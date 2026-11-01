@@ -55,3 +55,13 @@ test('rotas de autenticação recusam uso sem configuração de identidade', asy
     assert.equal(response.status, 503);
   } finally { child.kill(); }
 });
+
+test('o painel da plataforma rejeita requisição sem sessão', async () => {
+  const env = { ...process.env, PORT: '19883', DATABASE_URL: 'postgresql://example:example@127.0.0.1:1/example', BETTER_AUTH_URL: 'http://127.0.0.1:19883', WEB_ORIGIN: 'http://127.0.0.1:5173', BETTER_AUTH_SECRET: 'test-only-secret-at-least-thirty-two-characters' };
+  const child = spawn(process.execPath, ['dist/main.js'], { env, stdio: 'ignore' });
+  try {
+    let response;
+    for (let i=0; i<60; i++) { if (child.exitCode !== null) throw new Error('API encerrou antes de iniciar'); try { response=await fetch('http://127.0.0.1:19883/api/platform/overview'); break; } catch { await delay(100); } }
+    assert.ok(response); assert.equal(response.status, 401);
+  } finally { child.kill(); }
+});

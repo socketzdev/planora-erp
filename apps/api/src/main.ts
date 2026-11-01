@@ -4,7 +4,7 @@ import { NestFactory } from '@nestjs/core';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { sql } from 'drizzle-orm';
 import { Pool } from 'pg';
-import { toNodeHandler } from 'better-auth/node';
+import { fromNodeHeaders, toNodeHandler } from 'better-auth/node';
 import { createAuth } from './auth/auth';
 import { invitationInfo, invitationAccept } from './auth/invitation-http';
 
@@ -38,6 +38,22 @@ async function bootstrap(): Promise<void> {
   const authService = createAuth(process.env.DATABASE_URL);
   const adapter = app.getHttpAdapter().getInstance();
   const handler = authService ? toNodeHandler(authService.auth) : null;
+  adapter.get('/api/platform/overview', async (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!authService) { res.writeHead(503).end(JSON.stringify({ code: 'AUTH_UNAVAILABLE' })); return; }
+    if (!req.headers.cookie) { res.writeHead(401, { 'content-type': 'application/json' }).end(JSON.stringify({ code: 'UNAUTHENTICATED' })); return; }
+    try {
+      const sessionResult = await authService.auth.api.getSession({ headers: fromNodeHeaders(req.headers), returnHeaders: true });
+      const cookies = sessionResult?.headers?.getSetCookie() ?? [];
+      if (cookies.length) res.setHeader('Set-Cookie', cookies);
+      const session = sessionResult?.response;
+      if (!session?.user) { res.writeHead(401, { 'content-type': 'application/json' }).end(JSON.stringify({ code: 'UNAUTHENTICATED' })); return; }
+      const result = await authService.pool.query('SELECT 1 FROM public.platform_administrator WHERE user_id = $1 AND enabled = true', [session.user.id]);
+      if (!result.rowCount) { res.writeHead(403, { 'content-type': 'application/json' }).end(JSON.stringify({ code: 'FORBIDDEN' })); return; }
+      // Privileged access is fail-closed until session-level MFA has been verified.
+      res.writeHead(503, { 'content-type': 'application/json' }).end(JSON.stringify({ code: 'MFA_NOT_AVAILABLE' }));
+    } catch { res.writeHead(503, { 'content-type': 'application/json' }).end(JSON.stringify({ code: 'UNAVAILABLE' })); }
+  });
   adapter.get('/api/invitations/:token', (req: Parameters<typeof invitationInfo>[0], res: import('http').ServerResponse) => {
     if (!authService) { res.writeHead(503).end(); return; }
     void invitationInfo(req, res, authService.pool);

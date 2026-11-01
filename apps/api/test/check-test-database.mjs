@@ -1,0 +1,7 @@
+const fail = () => { console.error('Informe URLs do banco de teste local planora_test com papéis separados.'); process.exitCode = 1; };
+try {
+  const runtime = new URL(process.env.TEST_DATABASE_URL || '');
+  const migration = new URL(process.env.TEST_MIGRATION_DATABASE_URL || '');
+  const valid = url => ['postgres:', 'postgresql:'].includes(url.protocol) && ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) && url.pathname === '/planora_test' && !url.search && !url.hash;
+  if (!valid(runtime) || !valid(migration) || runtime.hostname !== migration.hostname || (runtime.port || '5432') !== (migration.port || '5432') || runtime.username !== 'planora_runtime' || migration.username !== 'planora_migration') fail();
+} catch { fail(); }

@@ -11,3 +11,7 @@
 01/11/2026: prova isolada Better Auth 1.7.14 com PostgreSQL real passou cadastro, sessão, logout, rejeição da sessão anterior e novo login. Não testa integração Nest/Drizzle, MFA ou RLS; veja ADR 003. Após revisão, build, lint, typecheck, 3 testes API e 2 de integração passaram novamente no workspace.
 
 01/11/2026: GitHub Actions passou no commit 9815211beaac4232775007e57b7c2fe0dc246f8c, incluindo instalação, build, lint, tipos, testes de API e integração PostgreSQL: https://github.com/socketzdev/planora-erp/actions/runs/41272396421
+
+01/11/2026: painel de plataforma: `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test` (5 API, 3 web) e `pnpm test:integration` (8) passaram em PostgreSQL local de teste. Verificado HTTP 401 sem sessão, 403 para conta comum e 503 `MFA_NOT_AVAILABLE` para administrador sem MFA. Conta sintética criada para verificação visual em navegador e excluída ao terminar; nenhum dado administrativo é apresentado.
+
+Revisão adicional: protegida a migração dos testes por validação prévia das duas URLs; `pnpm test` passou com 7 testes API e 3 web. A suíte de 8 integrações passou após verificar renovação do cookie, desativação do papel e ausência de privilégios de escrita/concessão no cadastro de administradores. Conta sintética comum conseguiu encerrar a sessão após perda de acesso. Revisão visual do shell bloqueado realizada em celular e desktop.

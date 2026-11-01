@@ -1,0 +1,16 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+
+test('proteção rejeita banco remoto antes da migração de teste', () => {
+  const env = { ...process.env, TEST_DATABASE_URL: 'postgresql://planora_runtime:example@127.0.0.1:5432/planora_test', TEST_MIGRATION_DATABASE_URL: 'postgresql://planora_migration:example@remote.example:5432/planora_test' };
+  const result = spawnSync(process.execPath, ['test/check-test-database.mjs'], { env, encoding: 'utf8' });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /banco de teste local/i);
+});
+
+test('proteção aceita apenas os papéis do mesmo banco local de testes', () => {
+  const env = { ...process.env, TEST_DATABASE_URL: 'postgresql://planora_runtime:example@127.0.0.1:5432/planora_test', TEST_MIGRATION_DATABASE_URL: 'postgresql://planora_migration:example@127.0.0.1:5432/planora_test' };
+  const result = spawnSync(process.execPath, ['test/check-test-database.mjs'], { env, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+});

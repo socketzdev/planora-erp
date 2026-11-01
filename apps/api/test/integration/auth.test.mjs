@@ -15,6 +15,8 @@ test('login real, bloqueio de cadastro público e revogação de sessão', async
   const client = new pg.Client({connectionString: databaseUrl});
   const id = randomUUID(); const email = `teste-${id}@example.test`; const password = 'Teste-seguro-35917';
   await client.connect();
+  const access = await client.query("SELECT has_table_privilege(current_user, 'public.platform_administrator', 'SELECT') AS can_read, has_table_privilege(current_user, 'public.platform_administrator', 'INSERT') AS can_insert, has_table_privilege(current_user, 'public.platform_administrator', 'UPDATE') AS can_update, has_table_privilege(current_user, 'public.platform_administrator', 'DELETE') AS can_delete, has_table_privilege(current_user, 'public.platform_administrator', 'TRUNCATE') AS can_truncate, has_table_privilege(current_user, 'public.platform_administrator', 'SELECT WITH GRANT OPTION') AS can_grant, has_column_privilege(current_user, 'public.platform_administrator', 'enabled', 'UPDATE') AS can_update_column");
+  assert.deepEqual(access.rows[0], {can_read: true, can_insert: false, can_update: false, can_delete: false, can_truncate: false, can_grant: false, can_update_column: false});
   await client.query('DELETE FROM public."rateLimit"');
   await client.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)',[id,'Teste',email]);
   await client.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())',[randomUUID(),id,'credential',id,await hashPassword(password)]);
@@ -34,7 +36,21 @@ test('login real, bloqueio de cadastro público e revogação de sessão', async
     assert.equal(login.status,200,await login.clone().text());
     const header=login.headers.get('set-cookie'); assert.ok(header); assert.match(header,/HttpOnly/i); assert.match(header,/SameSite=Lax/i);
     const cookie=header.split(';')[0];
+    await client.query("UPDATE public.session SET \"updatedAt\" = now() - interval '2 days' WHERE \"userId\" = $1", [id]);
+    const forbidden = await call('/api/platform/overview',null,cookie);
+    assert.equal(forbidden.status,403);
+    assert.match(forbidden.headers.get('set-cookie') || '', /session_token/i);
     const session=await call('/api/auth/get-session',null,cookie); assert.equal((await session.json()).user.email,email);
+    const admin = new pg.Client({connectionString: process.env.TEST_MIGRATION_DATABASE_URL});
+    await admin.connect();
+    try {
+      await admin.query('INSERT INTO public.platform_administrator (user_id) VALUES ($1)', [id]);
+      const blocked = await call('/api/platform/overview',null,cookie);
+      assert.equal(blocked.status,503);
+      assert.equal((await blocked.json()).code,'MFA_NOT_AVAILABLE');
+      await admin.query('UPDATE public.platform_administrator SET enabled = false WHERE user_id = $1', [id]);
+      assert.equal((await call('/api/platform/overview',null,cookie)).status,403);
+    } finally { await admin.end(); }
     const evil=await call('/api/auth/sign-out',{},cookie,'https://evil.example'); assert.equal(evil.status,403);
     assert.equal((await call('/api/auth/sign-out',{},cookie)).status,200);
     assert.equal(await (await call('/api/auth/get-session',null,cookie)).json(),null);
