@@ -22,6 +22,7 @@ test('link SMTP real é de uso único e revoga sessão anterior', async () => {
   const smtp=new SMTPServer({secure:false,key:await readFile(key),cert:await readFile(cert),onAuth(_auth,_session,callback){callback(null,{user:'test'});},onData(stream,_session,callback){stream.on('data',chunk=>{message+=chunk.toString();});stream.on('end',()=>callback());}});
   await new Promise((resolve,reject)=>{smtp.once('error',reject);smtp.listen(19881,'127.0.0.1',resolve);});
   const client=new pg.Client({connectionString:databaseUrl}); await client.connect();
+  await client.query('DELETE FROM public."rateLimit"');
   const id=randomUUID(), email=`reset-${id}@example.test`, password='Senha-antiga-583';
   await client.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)',[id,'Teste',email]);
   await client.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())',[randomUUID(),id,'credential',id,await hashPassword(password)]);

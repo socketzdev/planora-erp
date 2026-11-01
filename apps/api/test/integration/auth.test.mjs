@@ -15,6 +15,7 @@ test('login real, bloqueio de cadastro público e revogação de sessão', async
   const client = new pg.Client({connectionString: databaseUrl});
   const id = randomUUID(); const email = `teste-${id}@example.test`; const password = 'Teste-seguro-35917';
   await client.connect();
+  await client.query('DELETE FROM public."rateLimit"');
   await client.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)',[id,'Teste',email]);
   await client.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())',[randomUUID(),id,'credential',id,await hashPassword(password)]);
   const env = { ...process.env, PORT:'19880', DATABASE_URL:databaseUrl, BETTER_AUTH_URL:'http://127.0.0.1:19880', WEB_ORIGIN:'http://127.0.0.1:5173', BETTER_AUTH_SECRET:'test-only-secret-at-least-thirty-two-characters' };
