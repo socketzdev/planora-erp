@@ -9,3 +9,5 @@
 01/11/2026, revisão da base: actionlint 1.7.12 passou para workflow; comandos reproduzidos em instância PostgreSQL 18.6 nova: pnpm install --frozen-lockfile, build, lint, typecheck, test 3/3 e test:integration 2/2. UI inicial observada em navegador local. Migration 0001 e teste de permissões revistos: acesso explícito à tabela de fundação e nenhum SELECT concedido por padrão a tabelas futuras. Pipeline remoto ainda não executado; repositório local não tem remoto.
 
 01/11/2026: prova isolada Better Auth 1.7.14 com PostgreSQL real passou cadastro, sessão, logout, rejeição da sessão anterior e novo login. Não testa integração Nest/Drizzle, MFA ou RLS; veja ADR 003. Após revisão, build, lint, typecheck, 3 testes API e 2 de integração passaram novamente no workspace.
+
+01/11/2026: GitHub Actions passou no commit 9815211beaac4232775007e57b7c2fe0dc246f8c, incluindo instalação, build, lint, tipos, testes de API e integração PostgreSQL: https://github.com/socketzdev/planora-erp/actions/runs/41272396421
