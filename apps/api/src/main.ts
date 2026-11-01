@@ -4,6 +4,9 @@ import { NestFactory } from '@nestjs/core';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { sql } from 'drizzle-orm';
 import { Pool } from 'pg';
+import { toNodeHandler } from 'better-auth/node';
+import { createAuth } from './auth/auth';
+import { invitationInfo, invitationAccept } from './auth/invitation-http';
 
 @Injectable()
 class DatabaseService implements OnApplicationShutdown {
@@ -31,7 +34,27 @@ async function bootstrap(): Promise<void> {
   const port = Number(rawPort);
   if (!rawPort || !Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT deve ser um número inteiro entre 1 e 65535.');
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL é obrigatória.');
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { bodyParser: false });
+  const authService = createAuth(process.env.DATABASE_URL);
+  const adapter = app.getHttpAdapter().getInstance();
+  const handler = authService ? toNodeHandler(authService.auth) : null;
+  adapter.get('/api/invitations/:token', (req: Parameters<typeof invitationInfo>[0], res: import('http').ServerResponse) => {
+    if (!authService) { res.writeHead(503).end(); return; }
+    void invitationInfo(req, res, authService.pool);
+  });
+  adapter.post('/api/invitations/:token/accept', (req: Parameters<typeof invitationAccept>[0], res: import('http').ServerResponse) => {
+    if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); return; }
+    void invitationAccept(req, res, authService.pool, process.env.WEB_ORIGIN);
+  });
+  adapter.get('/api/auth/capabilities', (_req: import('http').IncomingMessage, res: import('http').ServerResponse) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ google: Boolean(authService?.googleConfigured) })); });
+  adapter.all('/api/auth/*splat', async (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
+    const path = new URL(req.url ?? '/', 'http://localhost').pathname;
+    if (path === '/api/auth/sign-up/email') { res.writeHead(403, { 'content-type': 'application/json' }); res.end(JSON.stringify({ message: 'Cadastro disponível somente por convite.' })); return; }
+    if (!handler || (path === '/api/auth/request-password-reset' && !authService?.smtpConfigured)) { res.writeHead(503, { 'content-type': 'application/json' }); res.end(JSON.stringify({ message: 'Serviço de autenticação indisponível.' })); return; }
+    if (path === '/api/auth/request-password-reset' && !(await authService!.verifyMail())) { res.writeHead(503, { 'content-type': 'application/json' }); res.end(JSON.stringify({ message: 'Serviço de autenticação indisponível.' })); return; }
+    await handler(req, res);
+  });
+  app.getHttpServer().on('close', () => { if (authService) void authService.pool.end(); });
   app.enableShutdownHooks();
   await app.listen(port, '127.0.0.1');
 }

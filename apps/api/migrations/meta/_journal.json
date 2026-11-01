@@ -15,6 +15,27 @@
       "when": 1793506048124,
       "tag": "0001_restrict_default_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793506048125,
+      "tag": "0002_auth",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793506048126,
+      "tag": "0003_invitation",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793506048127,
+      "tag": "0004_invitation_rate",
+      "breakpoints": true
     }
   ]
 }

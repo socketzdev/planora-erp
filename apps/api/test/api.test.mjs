@@ -40,3 +40,18 @@ test('health responde sem expor variáveis de ambiente', async () => {
   assert.notEqual(code, 0);
   assert.match(output, /DATABASE_URL/);
 });
+
+test('rotas de autenticação recusam uso sem configuração de identidade', async () => {
+  const env = { ...process.env, PORT: '19879', DATABASE_URL: 'postgresql://example:example@127.0.0.1:1/example' };
+  delete env.BETTER_AUTH_SECRET;
+  const child = spawn(process.execPath, ['dist/main.js'], { env, stdio: 'ignore' });
+  try {
+    let response;
+    for (let i = 0; i < 60; i++) {
+      if (child.exitCode !== null) throw new Error('API encerrou antes de iniciar');
+      try { response = await fetch('http://127.0.0.1:19879/api/auth/get-session'); break; } catch { await delay(100); }
+    }
+    assert.ok(response);
+    assert.equal(response.status, 503);
+  } finally { child.kill(); }
+});

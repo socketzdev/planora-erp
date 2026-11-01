@@ -5,9 +5,9 @@
   "scripts": {
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm --filter @planora/api test",
+    "test": "pnpm -r --if-present test",
     "test:integration": "pnpm --filter @planora/api test:integration",
-    "lint": "eslint apps/api/src apps/api/test apps/web/src"
+    "lint": "eslint apps/api/src apps/api/test apps/web/src apps/web/test"
   },
   "devDependencies": {
     "eslint": "10.14.0",

@@ -1,0 +1,41 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
+import pg from 'pg';
+import { hashPassword } from 'better-auth/crypto';
+
+const databaseUrl = process.env.TEST_DATABASE_URL;
+if (!databaseUrl) throw new Error('TEST_DATABASE_URL é obrigatória.');
+const parsed = new URL(databaseUrl);
+if (!['postgres:', 'postgresql:'].includes(parsed.protocol) || parsed.pathname !== '/planora_test' || !['127.0.0.1','localhost','[::1]'].includes(parsed.hostname) || parsed.username !== 'planora_runtime' || parsed.search || parsed.hash) throw new Error('Teste exige banco local isolado planora_test.');
+
+test('login real, bloqueio de cadastro público e revogação de sessão', async () => {
+  const client = new pg.Client({connectionString: databaseUrl});
+  const id = randomUUID(); const email = `teste-${id}@example.test`; const password = 'Teste-seguro-35917';
+  await client.connect();
+  await client.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)',[id,'Teste',email]);
+  await client.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())',[randomUUID(),id,'credential',id,await hashPassword(password)]);
+  const env = { ...process.env, PORT:'19880', DATABASE_URL:databaseUrl, BETTER_AUTH_URL:'http://127.0.0.1:19880', WEB_ORIGIN:'http://127.0.0.1:5173', BETTER_AUTH_SECRET:'test-only-secret-at-least-thirty-two-characters' };
+  delete env.SMTP_HOST; delete env.GOOGLE_CLIENT_ID; delete env.GOOGLE_CLIENT_SECRET;
+  const child = spawn(process.execPath, ['dist/main.js'], { env, stdio:'ignore' });
+  const call = (path, body, cookie, origin='http://127.0.0.1:5173') => fetch('http://127.0.0.1:19880'+path,{method:body?'POST':'GET', headers:{origin,'content-type':'application/json',...(cookie?{cookie}:{})},...(body?{body:JSON.stringify(body)}:{})});
+  try {
+    let ready;
+    for(let i=0;i<80;i++){ if(child.exitCode!==null) throw new Error('API não iniciou'); try {ready=await call('/health');break;}catch{await delay(100);} }
+    assert.equal(ready?.status,200);
+    assert.deepEqual(await (await call('/api/auth/capabilities')).json(),{google:false});
+    assert.equal((await call('/api/auth/request-password-reset',{email,redirectTo:'http://127.0.0.1:5173/redefinir-senha'})).status,503);
+    for (const path of ['/api/auth/sign-up/email','/api/auth/sign-up/email/']) assert.notEqual((await call(path,{name:'X',email:'outra@example.test',password})).status,200);
+    assert.notEqual((await call('/api/auth/sign-in/email',{email,password:'senha-errada'})).status,200);
+    const login=await call('/api/auth/sign-in/email',{email,password,rememberMe:false});
+    assert.equal(login.status,200,await login.clone().text());
+    const header=login.headers.get('set-cookie'); assert.ok(header); assert.match(header,/HttpOnly/i); assert.match(header,/SameSite=Lax/i);
+    const cookie=header.split(';')[0];
+    const session=await call('/api/auth/get-session',null,cookie); assert.equal((await session.json()).user.email,email);
+    const evil=await call('/api/auth/sign-out',{},cookie,'https://evil.example'); assert.equal(evil.status,403);
+    assert.equal((await call('/api/auth/sign-out',{},cookie)).status,200);
+    assert.equal(await (await call('/api/auth/get-session',null,cookie)).json(),null);
+  } finally { child.kill(); await client.query('DELETE FROM public."user" WHERE id=$1',[id]); await client.end(); }
+});
