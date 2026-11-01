@@ -1,0 +1,3 @@
+# ADR 002 — isolamento proposto
+
+Status: proposta, sem implementação ou teste. Compartilhar PostgreSQL com tenant como fronteira, políticas RLS em tabelas privadas, papel de runtime sem superusuário/BYPASSRLS e separado de migration. Contexto definido em transação e removido ao terminar, com default deny. Testar conexões reutilizadas, acesso direto e cruzado A/B, chaves compostas e jobs. Alternativas: banco por tenant reduz compartilhamento mas amplia operação; filtro apenas na aplicação não fornece defesa independente. RLS não substitui autorização por empresa e filial. Avaliar FORCE ROW LEVEL SECURITY e papel proprietário nos testes reais.

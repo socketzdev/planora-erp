@@ -1,0 +1,9 @@
+# Registro
+
+01/11/2026: início documental da Fase 00; cópia integral da especificação e registros de preparação. Nenhuma alteração de produto ou dados.
+
+01/11/2026: workspace inicial, health HTTP, página de estado, testes básicos e configuração de CI; CI remoto e banco ainda pendentes.
+
+01/11/2026: base de dados de desenvolvimento e testes com PostgreSQL/Drizzle, migration, papéis, readiness, lint, testes de integração e instalação limpa; configuração CI expandida. CI remoto continua pendente.
+
+01/11/2026, revisão: privilégios padrão de banco reduzidos, testes de isolamento do banco de teste fortalecidos, workflow verificado sintaticamente e comandos reproduzidos em instância nova.
