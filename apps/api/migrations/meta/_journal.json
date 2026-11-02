@@ -43,6 +43,55 @@
       "when": 1793506048128,
       "tag": "0005_platform_administrator",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793506048129,
+      "tag": "0006_platform_mfa",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1793506048130,
+      "tag": "0007_platform_grant_version",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1793506048131,
+      "tag": "0008_mfa_factor_generation",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1793506048132,
+      "tag": "0009_mfa_enabled_generation",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1793506048133,
+      "tag": "0010_ecosystem_catalog",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1793506048134,
+      "tag": "0011_module_catalog",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1793506048135,
+      "tag": "0012_user_email_case_insensitive",
+      "breakpoints": true
     }
   ]
 }

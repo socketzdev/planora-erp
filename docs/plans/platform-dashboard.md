@@ -1,9 +1,9 @@
 # Painel da plataforma
 
-Objetivo: criar o painel administrativo do Planora coerente com o login, sem confundir acesso autenticado com privilégio. A identidade visual usa o mesmo marfim, verde suave e Albert Sans. Dados reais serão mostrados apenas quando os módulos correspondentes existirem.
+Objetivo: console interno do Planora coerente com o login e com a especificação `docs/specs/superadmin-enterprise.md`, sem confundir identidade, privilégio e dados de clientes.
 
-- Área exclusiva para a equipe interna; contas comuns recebem acesso negado no servidor.
-- Papel de superadministrador explícito no banco, concedido apenas por operação administrativa controlada, sem cadastro público.
-- MFA é obrigatório conforme C06: enquanto não houver comprovação por sessão, operações privilegiadas permanecem bloqueadas.
-- Navegação e indicadores ainda sem implementação apresentam estado indisponível, sem números fabricados.
-- Testar ausência de sessão, sessão comum, superadministrador sem MFA e tentativa de acessar API diretamente.
+- O servidor exige sessão, papel de plataforma ativo e confirmação TOTP por sessão para a visão geral e o catálogo. O runtime tem leitura, mas não escrita, sobre o papel e os catálogos.
+- A estrutura visual cobre as áreas principais pedidas; navegação, busca de páginas, tema e catálogo inicial funcionam. Áreas e indicadores ainda não implementados são identificados explicitamente.
+- O catálogo de Food, Beauty, Retail, Imob e Services contém segmentos e módulos **planejados** conforme a especificação. Ele não representa adoção, assinaturas ou serviços em operação.
+- A concessão auditável, recuperação de MFA, sessão interna independente, RBAC, auditoria e isolamento multi-tenant ainda são dependências antes da liberação de operações administrativas e dados de clientes.
+- Testes cobrem ausência de sessão, conta comum, administrador sem prova MFA, prova de outra sessão, revogação de papel, alteração do fator e consulta do catálogo.

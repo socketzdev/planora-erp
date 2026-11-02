@@ -4,9 +4,11 @@ import { NestFactory } from '@nestjs/core';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { sql } from 'drizzle-orm';
 import { Pool } from 'pg';
-import { fromNodeHeaders, toNodeHandler } from 'better-auth/node';
+import { toNodeHandler } from 'better-auth/node';
 import { createAuth } from './auth/auth';
 import { invitationInfo, invitationAccept } from './auth/invitation-http';
+import { platformOverview, platformEcosystems, verifyPlatformMfa, guardTwoFactor } from './auth/platform-mfa';
+import { clientIp, prepareAuthBody } from './auth/request-security';
 
 @Injectable()
 class DatabaseService implements OnApplicationShutdown {
@@ -38,21 +40,17 @@ async function bootstrap(): Promise<void> {
   const authService = createAuth(process.env.DATABASE_URL);
   const adapter = app.getHttpAdapter().getInstance();
   const handler = authService ? toNodeHandler(authService.auth) : null;
-  adapter.get('/api/platform/overview', async (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
-    res.setHeader('Cache-Control', 'no-store');
-    if (!authService) { res.writeHead(503).end(JSON.stringify({ code: 'AUTH_UNAVAILABLE' })); return; }
-    if (!req.headers.cookie) { res.writeHead(401, { 'content-type': 'application/json' }).end(JSON.stringify({ code: 'UNAUTHENTICATED' })); return; }
-    try {
-      const sessionResult = await authService.auth.api.getSession({ headers: fromNodeHeaders(req.headers), returnHeaders: true });
-      const cookies = sessionResult?.headers?.getSetCookie() ?? [];
-      if (cookies.length) res.setHeader('Set-Cookie', cookies);
-      const session = sessionResult?.response;
-      if (!session?.user) { res.writeHead(401, { 'content-type': 'application/json' }).end(JSON.stringify({ code: 'UNAUTHENTICATED' })); return; }
-      const result = await authService.pool.query('SELECT 1 FROM public.platform_administrator WHERE user_id = $1 AND enabled = true', [session.user.id]);
-      if (!result.rowCount) { res.writeHead(403, { 'content-type': 'application/json' }).end(JSON.stringify({ code: 'FORBIDDEN' })); return; }
-      // Privileged access is fail-closed until session-level MFA has been verified.
-      res.writeHead(503, { 'content-type': 'application/json' }).end(JSON.stringify({ code: 'MFA_NOT_AVAILABLE' }));
-    } catch { res.writeHead(503, { 'content-type': 'application/json' }).end(JSON.stringify({ code: 'UNAVAILABLE' })); }
+  adapter.get('/api/platform/overview', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
+    if (!authService) { res.writeHead(503).end(); return; }
+    void platformOverview(req, res, authService);
+  });
+  adapter.get('/api/platform/ecosystems', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
+    if (!authService) { res.writeHead(503).end(); return; }
+    void platformEcosystems(req, res, authService);
+  });
+  adapter.post('/api/platform/verify-mfa', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
+    if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); return; }
+    void verifyPlatformMfa(req, res, authService, process.env.WEB_ORIGIN);
   });
   adapter.get('/api/invitations/:token', (req: Parameters<typeof invitationInfo>[0], res: import('http').ServerResponse) => {
     if (!authService) { res.writeHead(503).end(); return; }
@@ -64,10 +62,15 @@ async function bootstrap(): Promise<void> {
   });
   adapter.get('/api/auth/capabilities', (_req: import('http').IncomingMessage, res: import('http').ServerResponse) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ google: Boolean(authService?.googleConfigured) })); });
   adapter.all('/api/auth/*splat', async (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
-    const path = new URL(req.url ?? '/', 'http://localhost').pathname;
+    // Only a configured proxy can supply the client address; it must overwrite this header.
+    req.headers['x-planora-peer-ip'] = clientIp(req.socket.remoteAddress, req.headers['x-planora-client-ip'], process.env.PLANORA_TRUSTED_PROXY_IP);
+    if (!req.headers['x-planora-peer-ip']) { res.writeHead(503).end(); req.resume(); return; }
+    if (!await prepareAuthBody(req, res)) return;
+    const path = new URL(req.url ?? '/', 'http://localhost').pathname.replace(/\/+$/, '');
     if (path === '/api/auth/sign-up/email') { res.writeHead(403, { 'content-type': 'application/json' }); res.end(JSON.stringify({ message: 'Cadastro disponível somente por convite.' })); return; }
     if (!handler || (path === '/api/auth/request-password-reset' && !authService?.smtpConfigured)) { res.writeHead(503, { 'content-type': 'application/json' }); res.end(JSON.stringify({ message: 'Serviço de autenticação indisponível.' })); return; }
     if (path === '/api/auth/request-password-reset' && !(await authService!.verifyMail())) { res.writeHead(503, { 'content-type': 'application/json' }); res.end(JSON.stringify({ message: 'Serviço de autenticação indisponível.' })); return; }
+    if (path.startsWith('/api/auth/two-factor/') && authService && process.env.WEB_ORIGIN && !await guardTwoFactor(req, res, authService, path, process.env.WEB_ORIGIN)) return;
     await handler(req, res);
   });
   app.getHttpServer().on('close', () => { if (authService) void authService.pool.end(); });

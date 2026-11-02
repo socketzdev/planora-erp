@@ -1,67 +1,103 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import './platform.css';
+import PlatformShell from './PlatformShell';
 
-type Access = 'loading' | 'signed-out' | 'forbidden' | 'mfa-unavailable' | 'unavailable';
-const sections = [
-  ['Visão geral', '◫'], ['Empresas', '▦'], ['Implantações', '◇'],
-  ['Planos e contratos', '▤'], ['Integrações', '◎'], ['Suporte', '◉'],
-] as const;
+type Access = 'loading' | 'signed-out' | 'forbidden' | 'mfa-unavailable' | 'setup' | 'verify' | 'ready' | 'unavailable';
+async function post(path: string, body: object): Promise<Response> {
+  return fetch(path, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+}
 
-function PlatformShell() {
-  const [signingOut, setSigningOut] = useState(false);
+function MfaGate({ mode, onVerified, onSignOut, signOutError }: { mode: 'setup' | 'verify'; onVerified: () => void; onSignOut: () => void; signOutError: string }) {
+  const [password, setPassword] = useState('');
+  const [uri, setUri] = useState('');
+  const [code, setCode] = useState('');
+  const [configured, setConfigured] = useState(mode === 'verify');
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  async function signOut() {
-    setSigningOut(true); setError('');
-    try {
-      const res = await fetch('/api/auth/sign-out', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-      if (!res.ok) throw new Error('Não foi possível encerrar a sessão.');
-      window.location.assign('/login');
-    } catch { setError('Não foi possível sair. Tente novamente.'); setSigningOut(false); }
+  let key = '';
+  if (uri) {
+    try { const parsed = new URL(uri); if (parsed.protocol === 'otpauth:' && parsed.hostname === 'totp') key = parsed.searchParams.get('secret') ?? ''; } catch { /* Invalid setup data is handled on submission. */ }
   }
-  return <main className="platform-layout">
-    <aside className="platform-sidebar" aria-label="Navegação da plataforma">
-      <a className="platform-brand" href="/app"><span className="platform-mark">✳</span><span>planora<small>PLATAFORMA</small></span></a>
-      <div className="platform-menu-label">ADMINISTRAÇÃO</div>
-      <nav className="platform-nav" aria-label="Áreas da plataforma">{sections.map(([label, symbol], index) => index === 0 ? <span className="platform-nav-current" aria-current="page" key={label}><i aria-hidden="true">{symbol}</i>{label}</span> : <span className="platform-nav-disabled" aria-disabled="true" key={label}><i aria-hidden="true">{symbol}</i>{label}<small>Em breve</small></span>)}</nav>
-      <div className="platform-side-bottom"><span className="platform-side-icon">✳</span><div><strong>Planora</strong><small>Console da plataforma</small></div></div>
-    </aside>
-    <div className="platform-content">
-      <header className="platform-topbar"><div className="platform-breadcrumb">Plataforma <span>/</span> Visão geral</div><div className="platform-top-actions"><span className="platform-secure">● &nbsp; Área interna</span><button type="button" onClick={signOut} disabled={signingOut}>{signingOut ? 'Saindo…' : 'Sair'} <span aria-hidden="true">↗</span></button></div></header>
-      <div className="platform-main">
-        {error && <p className="platform-error" role="alert">{error}</p>}
-        <div className="platform-intro"><div><p className="platform-eyebrow">PAINEL DA PLATAFORMA</p><h1>Uma visão mais clara<br/>do que está acontecendo.</h1><p>Acompanhe a operação do Planora em um só lugar.</p></div><span className="platform-version">CONSOLE ADMINISTRATIVO</span></div>
-        <section className="platform-lock" aria-labelledby="platform-lock-title"><div className="platform-lock-icon" aria-hidden="true">⌁</div><div><span className="platform-lock-tag">ETAPA DE SEGURANÇA</span><h2 id="platform-lock-title">Falta ativar a verificação em duas etapas.</h2><p>O acesso do superadministrador ficará disponível após a implementação e validação do MFA. Por enquanto, nenhum dado administrativo é exibido.</p></div></section>
-        <div className="platform-heading"><div><p className="platform-eyebrow">VISÃO GERAL</p><h2>A operação em perspectiva</h2></div><span>Dados indisponíveis</span></div>
-        <section className="platform-metrics" aria-label="Indicadores da plataforma">{[['Empresas ativas','Total de empresas ativas'],['Implantações','Implantações em andamento'],['Integrações','Estado das conexões'],['Pendências','Itens que precisam de atenção']].map(([title, caption])=><article className="platform-metric" key={title}><div><span>{title}</span><span aria-hidden="true">↗</span></div><strong>—</strong><small>{caption}</small><p>Disponível após a configuração</p></article>)}</section>
-        <div className="platform-grid"><section className="platform-card platform-card-large"><div className="platform-card-head"><div><p className="platform-eyebrow">ACOMPANHAMENTO</p><h2>Empresas e implantações</h2></div><span className="platform-card-badge">INDISPONÍVEL</span></div><div className="platform-empty"><span className="platform-empty-icon" aria-hidden="true">▦</span><h3>Um lugar para acompanhar cada etapa.</h3><p>Quando o provisionamento estiver implementado e seu acesso for validado, as empresas e suas pendências aparecerão aqui.</p></div></section><section className="platform-card"><div className="platform-card-head"><div><p className="platform-eyebrow">SAÚDE DA PLATAFORMA</p><h2>O que precisa de atenção</h2></div></div><div className="platform-status-list">{['Integrações','Filas e tarefas','Acessos e segurança'].map(label=><div key={label}><span><i/> {label}</span><small>Não configurado</small></div>)}</div><div className="platform-notice">A disponibilidade será informada quando os serviços estiverem conectados.</div></section></div>
-        <footer className="platform-footer"><span>Planora · Console da plataforma</span><span>Acesso protegido · Em desenvolvimento</span></footer>
-      </div>
-    </div>
-  </main>;
+  async function beginSetup(event: FormEvent) {
+    event.preventDefault(); setError(''); setLoading(true);
+    try {
+      let response = await post('/api/auth/two-factor/enable', { password, method: 'totp' });
+      if (response.status === 409) response = await post('/api/auth/two-factor/get-totp-uri', { password });
+      if (!response.ok) throw new Error(response.status === 429 ? 'Muitas tentativas. Aguarde alguns minutos e tente novamente.' : response.status === 409 ? 'Uma configuração já está em andamento. Tente novamente.' : 'Não foi possível iniciar a configuração. Verifique sua senha.');
+      const data: { totpURI?: string } = await response.json();
+      const parsed = new URL(data.totpURI ?? '');
+      if (parsed.protocol !== 'otpauth:' || parsed.hostname !== 'totp' || !/^[A-Z2-7]+=*$/i.test(parsed.searchParams.get('secret') ?? '')) throw new Error('Não foi possível iniciar a configuração. Tente novamente.');
+      setUri(parsed.href); setPassword('');
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Não foi possível iniciar a configuração.'); }
+    finally { setLoading(false); }
+  }
+  async function verify(event: FormEvent) {
+    event.preventDefault(); setError(''); setLoading(true);
+    try {
+      if (!configured) {
+        const activated = await post('/api/auth/two-factor/verify-totp', { code, trustDevice: false });
+        if (!activated.ok) throw new Error(activated.status === 429 ? 'Muitas tentativas. Aguarde alguns minutos e tente novamente.' : 'Código inválido. Confira o aplicativo e tente novamente.');
+        setConfigured(true); setUri('');
+      }
+      const response = await post('/api/platform/verify-mfa', { code });
+      if (!response.ok) throw new Error(response.status === 429 ? 'Muitas tentativas. Aguarde alguns minutos e tente novamente.' : 'Não foi possível confirmar o código. Tente novamente.');
+      setCode(''); onVerified();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Não foi possível confirmar o código.'); }
+    finally { setLoading(false); }
+  }
+  const beginning = mode === 'setup' && !configured && !uri;
+  return <main className="auth-page single-page mfa-page"><div className="orb orb-top"/><section className="auth-shell single-card mfa-card">
+    <header className="single-header"><a className="brand" href="/login"><span className="brand-mark">✳</span><span>planora</span></a><button className="mfa-signout" type="button" onClick={onSignOut}>Sair</button></header>
+    <div className="single-content"><div className="icon-tile tile-green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg></div>
+      <p className="eyebrow muted">SEGURANÇA DA PLATAFORMA</p><h1>{beginning ? 'Proteja seu acesso.' : uri ? 'Configure seu autenticador.' : 'Confirme que é você.'}</h1>
+      <p className="description">{beginning ? 'O acesso de superadministrador exige verificação em duas etapas. Confirme sua senha para começar.' : uri ? 'Adicione a chave abaixo ao seu aplicativo autenticador e informe o código gerado.' : 'Digite o código de seis dígitos do seu aplicativo autenticador para abrir o painel.'}</p>
+      {beginning ? <form onSubmit={beginSetup}><label htmlFor="mfa-password">Sua senha</label><div className="input-wrap plain"><input id="mfa-password" type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} required maxLength={128}/></div>{error && <p className="feedback error" role="alert">{error}</p>}<button className="action" disabled={loading}>{loading ? 'Preparando…' : 'Continuar'}</button></form> : <form onSubmit={verify}>
+        {uri && <div className="mfa-key"><span>CHAVE DE CONFIGURAÇÃO</span><strong>{key}</strong><a href={uri}>Abrir aplicativo autenticador</a></div>}
+        <label htmlFor="mfa-code">Código de verificação</label><div className="input-wrap plain"><input id="mfa-code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} placeholder="000000" value={code} onChange={event => setCode(event.target.value.replace(/[^0-9]/g, '').slice(0, 6))} required/></div>
+        {error && <p className="feedback error" role="alert">{error}</p>}<button className="action" disabled={loading}>{loading ? 'Verificando…' : 'Confirmar e acessar'}</button>
+      </form>}
+      {signOutError && <p className="feedback error" role="alert">{signOutError}</p>}
+      {mode === 'setup' && <div className="security-note"><strong>Cuide do seu autenticador</strong><p>Guarde o acesso ao aplicativo. A recuperação do segundo fator ainda não está disponível.</p></div>}
+    </div></section></main>;
 }
 
 export default function PlatformDashboard() {
   const [access, setAccess] = useState<Access>('loading');
+  const latestCheck = useRef(0);
   const [signOutError, setSignOutError] = useState('');
   async function signOut() {
     try {
-      const res = await fetch('/api/auth/sign-out', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      const res = await post('/api/auth/sign-out', {});
       if (!res.ok) throw new Error('Falha ao sair');
       window.location.assign('/login');
     } catch { setSignOutError('Não foi possível sair. Tente novamente.'); }
   }
+  async function refresh(signal?: AbortSignal) {
+    const check = ++latestCheck.current;
+    const update = (next: Access) => { if (check === latestCheck.current && !signal?.aborted) setAccess(next); };
+    try {
+      const res = await fetch('/api/platform/overview', { credentials: 'include', signal });
+      if (res.status === 401) return update('signed-out');
+      if (res.status === 403) return update('forbidden');
+      if (res.ok) return update('ready');
+      const data: {code?: string} = await res.json();
+      if (res.status === 428 && data.code === 'MFA_SETUP_REQUIRED') return update('setup');
+      if (res.status === 428 && data.code === 'MFA_REQUIRED') return update('verify');
+      return update(data.code === 'MFA_NOT_AVAILABLE' ? 'mfa-unavailable' : 'unavailable');
+    } catch (error) { if (!(error instanceof DOMException && error.name === 'AbortError')) update('unavailable'); }
+  }
   useEffect(() => {
     const controller = new AbortController();
-    fetch('/api/platform/overview', { credentials: 'include', signal: controller.signal }).then(async res => {
-      if (res.status === 401) return setAccess('signed-out');
-      if (res.status === 403) return setAccess('forbidden');
-      if (res.status === 503) { const data: {code?: string} = await res.json(); return setAccess(data.code === 'MFA_NOT_AVAILABLE' ? 'mfa-unavailable' : 'unavailable'); }
-      return setAccess('unavailable');
-    }).catch(error => { if (error.name !== 'AbortError') setAccess('unavailable'); });
-    return () => controller.abort();
+    const check = () => { if (document.visibilityState === 'visible') void refresh(controller.signal); };
+    void refresh(controller.signal);
+    const timer = window.setInterval(check, 30000);
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('focus', check);
+    return () => { controller.abort(); window.clearInterval(timer); document.removeEventListener('visibilitychange', check); window.removeEventListener('focus', check); };
   }, []);
-  if (access === 'mfa-unavailable') return <PlatformShell/>;
+  if (access === 'ready') return <PlatformShell onAccessChange={() => void refresh()}/>;
+  if (access === 'setup' || access === 'verify') return <MfaGate key={access} mode={access} onVerified={() => { setAccess('loading'); void refresh(); }} onSignOut={() => void signOut()} signOutError={signOutError}/>;
   const title = access === 'loading' ? 'Verificando acesso…' : access === 'signed-out' ? 'Sua sessão não está ativa.' : access === 'forbidden' ? 'Esta área é restrita.' : 'Não foi possível verificar seu acesso.';
-  const description = access === 'forbidden' ? 'O console da plataforma é exclusivo para administradores autorizados.' : access === 'unavailable' ? 'Tente novamente em alguns instantes.' : 'Entre com sua conta para continuar.';
+  const description = access === 'forbidden' ? 'O console da plataforma é exclusivo para administradores autorizados.' : access === 'mfa-unavailable' ? 'A verificação em duas etapas está indisponível. Entre em contato com o responsável pela plataforma.' : access === 'unavailable' ? 'Tente novamente em alguns instantes.' : 'Entre com sua conta para continuar.';
   return <main className="auth-page single-page"><section className="auth-shell single-card"><a className="brand" href="/login"><span className="brand-mark">✳</span><span>planora</span></a><div className="single-content"><h1>{title}</h1><p className="description">{access !== 'loading' && description}</p>{access === 'forbidden' ? <button className="action" type="button" onClick={signOut}>Sair da conta</button> : access !== 'loading' && <a href="/login">Voltar ao login</a>}{signOutError && <p className="feedback error" role="alert">{signOutError}</p>}</div></section></main>;
 }

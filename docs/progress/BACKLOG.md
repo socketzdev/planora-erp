@@ -2,12 +2,16 @@
 
 | Prioridade | Item | Estado |
 |---|---|---|
-| P0 | Fundação web/API, build e testes | executado localmente; pipeline reproduzido |
-| P0 | PostgreSQL real, migration e papéis separados | executado e testado localmente |
-| P0 | Instalação em cópia limpa | verificada |
-| P0 | Execução do CI remoto | aprovado no GitHub Actions no commit 9815211beaac4232775007e57b7c2fe0dc246f8c |
-| P0 | Autenticação mantida e sessão revogável | prova isolada de sessão e revogação concluída; integração e escolha final pendentes |
-| P0 | Identidade, tenant, RLS e testes A/B | Fase 02, pendente |
-| P1 | Matriz de ASVS 5.0 e ameaças | inicial, precisa ser detalhada |
-| P1 | Piloto, responsáveis e custos | pendente de informações de negócio |
-| P1 | Fiscal, pagamentos e impressão | sem homologação nem fornecedor definido |
+| P0 | Fundação web/API, PostgreSQL, migrações e testes | implementado e verificado localmente |
+| P0 | Login, convite, recuperação de senha e sessão revogável | implementados; SMTP e Google reais dependem de configuração e homologação |
+| P0 | Acesso do console com MFA por sessão | implementado para papel de plataforma; recuperação de MFA ainda ausente |
+| P0 | Conta inicial de administrador em desenvolvimento local | comando interativo implementado; sem concessão para produção |
+| P0 | Sessão interna independente, RBAC granular e concessão auditável | pendente |
+| P0 | Tenants, empresas, filiais, RLS e testes de isolamento A/B | pendente |
+| P0 | Auditoria administrativa protegida e segregação de credenciais de identidade | pendente |
+| P1 | Catálogo inicial de ecossistemas, segmentos e módulos planejados | leitura protegida implementada; edição e disponibilização operacional pendentes |
+| P1 | Planos, assinaturas, cotas e provisionamento | pendente |
+| P1 | Integração Asaas, cobrança e conciliação | pendente de implementação e homologação |
+| P1 | Suporte, monitoramento e relatórios reais | pendente |
+| P1 | Matriz ASVS e modelo de ameaças | inicial, requer revisão |
+| P1 | Fiscal, impressão e pagamentos | sem homologação nem fornecedor definido |

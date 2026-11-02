@@ -1,17 +1,17 @@
-# Estado
+# Estado do Planora
 
-Fase 01 concluída: fundação local e CI remoto verificados. Repositório privado socketzdev/planora-erp inicializado; base publicada no commit c334047b9039c3eea32c60b157005bc2aa28350e.
+## Fundação existente
 
-Base entregue: monorepo pnpm, React/Vite, API Nest com health e readiness, PostgreSQL de desenvolvimento e teste, migrações Drizzle, usuários separados, lint, tipos, testes, instruções e workflow CI. A migration 0001 remove a concessão automática de leitura em tabelas futuras e concede leitura apenas à tabela de fundação. Testes exigem banco isolado local, verificam papéis e não executam DDL para testar privilégios.
+O projeto contém monorepo pnpm, React/Vite, API Nest, PostgreSQL, migrações Drizzle, papéis distintos para migração e runtime, login por convite, recuperação de senha e sessões revogáveis. A base anterior foi publicada no GitHub e teve CI aprovado no commit `9815211beaac4232775007e57b7c2fe0dc246f8c`. A execução local usa dados sintéticos; integrações reais de SMTP e Google dependem de configuração externa.
 
-Evidências em 01/11/2026: página inicial observada no navegador; `actionlint` sem erros; reprodução local dos comandos do workflow em PostgreSQL 18.6 novo: instalação congelada, build, lint, typecheck, 3 testes API e 2 integrações passaram. `pnpm audit --prod` sem vulnerabilidades conhecidas. Isso não é execução do GitHub Actions.
+## Superadmin — 02/11/2026
 
-CI GitHub Actions passou no commit 9815211beaac4232775007e57b7c2fe0dc246f8c: https://github.com/socketzdev/planora-erp/actions/runs/41272396421. Próxima tarefa: planejar Fase 02 de identidade, tenancy e isolamento. A prova isolada de Better Auth validou cadastro, sessão, logout e revogação com PostgreSQL; integração Nest/Drizzle, MFA e convites seguem pendentes. Antes da fase 02, concluir avaliação de identidade e controles ASVS pertinentes; implementar e testar identidade, revogação e isolamento tenant A/B. A base não é ERP comercial e não tem login, RLS ou funções de negócio implementadas.
+O console em `/app` exige sessão autenticada, papel ativo em `platform_administrator` e confirmação TOTP para a sessão atual. A prova expira após 15 minutos e é vinculada à sessão, à concessão do papel e à geração do fator. Mudanças, remoção ou reativação do fator e do papel invalidam a prova anterior. A API limita tentativas por conta, valida origem, limita corpos e usa IP encaminhado apenas pelo proxy explicitamente confiável. O fator em configuração não pode ter seu segredo substituído por uma segunda tentativa; pode ser retomado com a senha da conta. Recuperação de MFA ainda não está disponível.
 
-## Painel da plataforma — 01/11/2026
+O catálogo inicial em PostgreSQL contém Food, Beauty, Retail, Imob e Services, seus segmentos e módulos planejados, extraídos da especificação. O runtime tem somente leitura. A API valida o acesso em cada consulta. O console apresenta o catálogo, busca, navegação recolhível e temas claro/escuro; os indicadores e demais áreas ficam indisponíveis até existir implementação real. O catálogo não comprova que os módulos tenham sido desenvolvidos.
 
-Estrutura do dashboard de administração criada em `/app`. O servidor consulta a sessão e uma tabela separada de administradores da plataforma; a credencial de runtime tem somente leitura dessa tabela. Usuário sem sessão recebe 401, conta sem permissão recebe 403 e administrador ativo recebe `MFA_NOT_AVAILABLE` (503) até existir comprovação de MFA por sessão. O cliente mostra apenas a estrutura visual bloqueada, sem dados ou ações administrativas. Não há conta superadministradora automática nem mecanismo de concessão pela interface.
+Um comando interativo, restrito a `NODE_ENV=development` e ao banco local `planora_dev`, cria a primeira conta administradora sem senha padrão e sem alterar contas existentes. A concessão para produção ainda não foi implementada.
 
-Testes locais: build, lint, typecheck, 5 testes da API, 3 da web e 8 integrações com PostgreSQL e SMTP de teste passaram; a integração inclui conta comum e administrador sem MFA. Inspeção visual com conta sintética em desktop e celular; conta removida em seguida. A UI, MFA, autorização de plataforma separada, gestão de permissões, auditoria e módulos de dados reais ainda não constituem console operacional.
+A implementação ainda não contém sessão interna independente, RBAC granular, fluxo auditável de concessão e revogação de papéis, auditoria administrativa completa, recuperação de MFA, tenancy/RLS, empresas, planos, assinaturas, Asaas, faturamento, fiscal, suporte ou monitoramento real. A credencial de runtime ainda pode escrever em tabelas de identidade e sessão; sua segregação precisa ser reforçada antes de produção. O proxy deve sobrescrever o endereço de cliente e ser configurado conforme o README.
 
-Próxima tarefa: implementar e testar MFA de sessão, sessão interna separada, processo auditável de concessão/revogação de papel e leitura de indicadores reais. Somente então liberar rotas e ações administrativas.
+A especificação integral está em `docs/specs/superadmin-enterprise.md`; o plano da primeira entrega do catálogo está em `docs/superpowers/plans/2026-11-02-superadmin-foundation.md`. As fases seguintes devem começar por identidade interna, papéis/permissões, auditoria e isolamento de tenants antes de liberar operações sensíveis.

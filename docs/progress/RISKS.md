@@ -10,3 +10,10 @@
 | Infraestrutura não disponível | alta / médio | obter banco de teste isolado | técnico a designar |
 | Dependências incompatíveis | desconhecida / médio | instalar e executar conjunto fixado | técnico a designar |
 | Custo do piloto desconhecido | alta / alto | cotações e cenários explícitos | negócio a designar |
+
+| Risco atual | Impacto | Situação |
+|---|---|---|
+| Perda do autenticador de um administrador | Alto | Recuperação de MFA ainda não implementada; não liberar operação em produção. |
+| Credencial de runtime da identidade comprometida | Crítico | Runtime ainda escreve em tabelas de identidade e sessão; segregar credenciais e revisar arquitetura antes de produção. |
+| Proxy não substitui o IP do cliente | Alto | Exigir proxy confiável configurado e cabeçalho sobrescrito conforme README; validar implantação real. |
+| Concessão ou revogação administrativa sem auditoria | Alto | Não há fluxo administrativo de concessão; implementar RBAC, auditoria e revisão antes de liberar operações sensíveis. |

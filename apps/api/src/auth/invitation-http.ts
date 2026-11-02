@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Pool } from 'pg';
 import { acceptInvitation, getInvitation } from './invitations';
+import { clientIp } from './request-security';
 
 type Request = IncomingMessage & { params: { token: string } };
 const respond = (res: ServerResponse, status: number, value: unknown): void => {
@@ -9,7 +10,9 @@ const respond = (res: ServerResponse, status: number, value: unknown): void => {
   res.end(JSON.stringify(value));
 };
 async function allowed(pool: Pool, req: IncomingMessage): Promise<boolean> {
-  const key = createHash('sha256').update(req.socket.remoteAddress ?? 'unknown').digest('hex');
+  const address = clientIp(req.socket.remoteAddress, req.headers['x-planora-client-ip'], process.env.PLANORA_TRUSTED_PROXY_IP);
+  if (!address) throw new Error('IP do cliente indisponível');
+  const key = createHash('sha256').update(address).digest('hex');
   const result = await pool.query<{count: number}>(`INSERT INTO public.planora_invitation_rate (key, count, window_start) VALUES ($1, 1, now())
     ON CONFLICT (key) DO UPDATE SET count = CASE WHEN planora_invitation_rate.window_start < now() - interval '1 minute' THEN 1 ELSE planora_invitation_rate.count + 1 END,
     window_start = CASE WHEN planora_invitation_rate.window_start < now() - interval '1 minute' THEN now() ELSE planora_invitation_rate.window_start END RETURNING count`, [key]);

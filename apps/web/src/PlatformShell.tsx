@@ -1,0 +1,116 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+
+type IconName = 'grid' | 'layers' | 'users' | 'building' | 'briefcase' | 'wallet' | 'package' | 'activity' | 'monitor' | 'shield' | 'chart' | 'settings' | 'search' | 'menu' | 'moon' | 'sun' | 'arrow' | 'logout';
+type Ecosystem = { id: string; name: string; description: string; segments: {name: string}[]; modules: {id: string; name: string}[] };
+const iconPaths: Record<IconName, ReactNode> = {
+  grid:<><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>,
+  layers:<><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></>,
+  users:<><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M17 14a5 5 0 0 1 4 5v1"/></>,
+  building:<><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2M10 21v-5h4v5"/></>,
+  briefcase:<><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/></>,
+  wallet:<><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 9h18M16 14h2"/></>,
+  package:<><path d="m12 3 9 5-9 5-9-5 9-5ZM3 8v9l9 4 9-4V8M12 13v8"/></>,
+  activity:<><path d="M3 12h4l3-7 4 14 3-7h4"/></>,
+  monitor:<><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></>,
+  shield:<><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></>,
+  chart:<><path d="M4 20V4M4 20h17M8 16v-4M12 16V8M16 16v-6M20 16V5"/></>,
+  settings:<><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l1.7-1.4-1.8-3.1-2.1.7a7 7 0 0 0-1.7-1L14.6 4h-3.4l-.4 2.2a7 7 0 0 0-1.7 1L7 6.5 5.2 9.6 7 11a7 7 0 0 0 0 2l-1.8 1.4L7 17.5l2.1-.7a7 7 0 0 0 1.7 1l.4 2.2h3.4l.4-2.2a7 7 0 0 0 1.7-1l2.1.7 1.8-3.1-1.7-1.4a7 7 0 0 0 .1-1Z"/></>,
+  search:<><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></>,
+  menu:<><path d="M4 7h16M4 12h16M4 17h16"/></>,
+  moon:<><path d="M20 15A8 8 0 0 1 9 4a8 8 0 1 0 11 11Z"/></>,
+  sun:<><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></>,
+  arrow:<><path d="M5 12h14m-6-6 6 6-6 6"/></>,
+  logout:<><path d="M10 4H5v16h5M14 8l4 4-4 4M8 12h10"/></>,
+};
+function Icon({ name }: {name: IconName}) { return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>; }
+const navigation: {label: string; icon: IconName; href?: string}[] = [
+  {label:'Visão geral',icon:'grid',href:'/app'}, {label:'Ecossistemas',icon:'layers',href:'/app/ecossistemas'},
+  {label:'Clientes',icon:'users'}, {label:'Estrutura SaaS',icon:'building'}, {label:'Comercial',icon:'briefcase'},
+  {label:'Financeiro',icon:'wallet'}, {label:'Produto',icon:'package'}, {label:'Operações',icon:'activity'},
+  {label:'Tecnologia',icon:'monitor'}, {label:'Segurança',icon:'shield'}, {label:'Inteligência de negócio',icon:'chart'}, {label:'Configurações',icon:'settings'},
+];
+
+export default function PlatformShell({ onAccessChange }: {onAccessChange: () => void}) {
+  const catalogPage = window.location.pathname.replace(/\/$/, '') === '/app/ecossistemas';
+  const selected = new URLSearchParams(window.location.search).get('ecossistema') ?? '';
+  const [catalog, setCatalog] = useState<Ecosystem[] | null>(null);
+  const [catalogError, setCatalogError] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const mobileFirstLink = useRef<HTMLAnchorElement>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const searchDialog = useRef<HTMLElement>(null);
+  const previousFocus = useRef<HTMLElement | null>(null);
+  function openSearch() { previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setSearchOpen(true); }
+  const [filter, setFilter] = useState('');
+  const [signingOut, setSigningOut] = useState(false);
+  const [error, setError] = useState('');
+  const [dark, setDark] = useState(() => { try { return window.localStorage.getItem('planora-theme') === 'dark'; } catch { return false; } });
+  async function loadCatalog(signal?: AbortSignal) {
+    try {
+      const response = await fetch('/api/platform/ecosystems', { credentials:'include', signal });
+      if ([401,403,428].includes(response.status)) { setCatalog(null); setCatalogError(true); onAccessChange(); return; }
+      if (!response.ok) throw new Error('catálogo indisponível');
+      const data: {ecosystems: Ecosystem[]} = await response.json();
+      setCatalog(data.ecosystems); setCatalogError(false);
+    } catch (cause) { if (!(cause instanceof DOMException && cause.name === 'AbortError')) setCatalogError(true); }
+  }
+  useEffect(() => { const controller = new AbortController(); void loadCatalog(controller.signal); return () => controller.abort(); }, []);
+  useEffect(() => { if (mobileOpen) mobileFirstLink.current?.focus(); }, [mobileOpen]);
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); openSearch(); }
+      if (event.key === 'Escape') setSearchOpen(false);
+    };
+    window.addEventListener('keydown', handleKey); return () => window.removeEventListener('keydown', handleKey);
+  }, []);
+  useEffect(() => {
+    if (!searchOpen) return;
+    const handleTab = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab' || !searchDialog.current) return;
+      const items = Array.from(searchDialog.current.querySelectorAll<HTMLElement>('input:not([disabled]),button:not([disabled]),a[href]'));
+      if (!items.length) return;
+      if (event.shiftKey && document.activeElement === items[0]) { event.preventDefault(); items[items.length - 1].focus(); }
+      else if (!event.shiftKey && document.activeElement === items[items.length - 1]) { event.preventDefault(); items[0].focus(); }
+    };
+    document.addEventListener('keydown', handleTab);
+    return () => { document.removeEventListener('keydown', handleTab); previousFocus.current?.focus(); };
+  }, [searchOpen]);
+  function toggleTheme() { setDark(previous => { try { window.localStorage.setItem('planora-theme', previous ? 'light' : 'dark'); } catch { /* Theme still changes for this session. */ } return !previous; }); }
+  async function signOut() {
+    setSigningOut(true); setError('');
+    try {
+      const res = await fetch('/api/auth/sign-out', { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body:'{}' });
+      if (!res.ok) throw new Error('Falha ao sair');
+      window.location.assign('/login');
+    } catch { setError('Não foi possível sair. Tente novamente.'); setSigningOut(false); }
+  }
+  const query = filter.trim().toLocaleLowerCase('pt-BR');
+  const visibleCatalog = (catalog ?? []).filter(item => (!selected || item.id === selected) && (!query || [item.name,item.description,...item.segments.map(segment=>segment.name),...item.modules.map(module=>module.name)].some(value=>value.toLocaleLowerCase('pt-BR').includes(query))));
+  const pageLinks = [{name:'Visão geral',href:'/app'},{name:'Ecossistemas',href:'/app/ecossistemas'},...(catalog ?? []).map(item=>({name:item.name,href:`/app/ecossistemas?ecossistema=${encodeURIComponent(item.id)}`}))].filter(item=>item.name.toLocaleLowerCase('pt-BR').includes(search.trim().toLocaleLowerCase('pt-BR')));
+  return <main className={`platform-layout${collapsed ? ' is-collapsed' : ''}`} data-theme={dark ? 'dark' : 'light'}>
+    <aside id="platform-navigation" className={`platform-sidebar${mobileOpen ? ' is-open' : ''}`} aria-label="Navegação da plataforma">
+      <div className="platform-sidebar-head"><a className="platform-brand" href="/app"><span className="platform-mark">✳</span><span className="platform-brand-copy">planora<small>SUPERADMIN</small></span></a><button className="platform-collapse" type="button" onClick={()=>setCollapsed(!collapsed)} aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'}><Icon name="menu"/></button></div>
+      <div className="platform-menu-label">ÁREAS DA PLATAFORMA</div>
+      <nav className="platform-nav" aria-label="Áreas da plataforma">{navigation.map(item=>item.href ? <a ref={item.href === '/app' ? mobileFirstLink : undefined} key={item.label} href={item.href} title={item.label} aria-current={(item.href === '/app' ? !catalogPage : catalogPage) ? 'page' : undefined} className={(item.href === '/app' ? !catalogPage : catalogPage) ? 'platform-nav-current' : 'platform-nav-link'}><Icon name={item.icon}/><span>{item.label}</span></a> : <span key={item.label} className="platform-nav-disabled" aria-disabled="true" title={`${item.label}: em desenvolvimento`}><Icon name={item.icon}/><span>{item.label}</span><small>Em breve</small></span>)}</nav>
+      <div className="platform-side-bottom"><span className="platform-side-icon"><Icon name="shield"/></span><div><strong>Área interna</strong><small>Acesso protegido</small></div></div>
+    </aside>
+    <div className="platform-content"><header className="platform-topbar"><div className="platform-top-left"><button className="platform-mobile-menu" type="button" onClick={()=>setMobileOpen(!mobileOpen)} aria-label={mobileOpen ? 'Fechar menu' : 'Abrir menu'} aria-expanded={mobileOpen} aria-controls="platform-navigation"><Icon name="menu"/></button><div className="platform-breadcrumb">Plataforma <span>/</span> {catalogPage ? 'Ecossistemas' : 'Visão geral'}</div></div><div className="platform-top-actions"><button className="platform-search-trigger" type="button" onClick={openSearch} aria-label="Buscar páginas"><Icon name="search"/><span>Buscar páginas</span><kbd>⌘ K</kbd></button><button className="platform-icon-button" type="button" onClick={toggleTheme} aria-label={dark ? 'Ativar tema claro' : 'Ativar tema escuro'}><Icon name={dark ? 'sun' : 'moon'}/></button><button className="platform-signout" type="button" onClick={signOut} disabled={signingOut} aria-label={signingOut ? 'Saindo' : 'Sair da conta'}><Icon name="logout"/><span>{signingOut ? 'Saindo…' : 'Sair'}</span></button></div></header>
+      <div className="platform-main">{error && <p className="platform-error" role="alert">{error}</p>}
+        {catalogPage ? <><div className="platform-intro"><div><p className="platform-eyebrow">CATÁLOGO DA PLATAFORMA</p><h1>Ecossistemas</h1><p>Um núcleo compartilhado, preparado para diferentes formas de operar.</p></div><span className="platform-version">CATÁLOGO INICIAL</span></div>
+          <div className="platform-catalog-tools"><div><h2>Explore os segmentos</h2><p>Os ecossistemas abaixo estão cadastrados como referência para a construção do produto.</p></div><label className="platform-filter"><Icon name="search"/><span className="sr-only">Buscar ecossistema, segmento ou módulo</span><input value={filter} onChange={event=>setFilter(event.target.value)} placeholder="Buscar no catálogo"/></label></div>
+          {selected && <a className="platform-back" href="/app/ecossistemas">← Ver todos os ecossistemas</a>}
+          {catalogError ? <div className="platform-empty-state" role="alert">Não foi possível carregar o catálogo. <button onClick={()=>void loadCatalog()}>Tentar novamente</button></div> : catalog === null ? <div className="platform-empty-state" role="status">Carregando ecossistemas…</div> : visibleCatalog.length === 0 ? <div className="platform-empty-state">Nenhum segmento encontrado para essa busca.</div> : <div className="platform-ecosystem-list">{visibleCatalog.map(item=><article className="platform-ecosystem-card" key={item.id}><div className={`ecosystem-symbol symbol-${item.id}`} aria-hidden="true">{item.name.split(' ').at(-1)?.slice(0,1)}</div><div className="ecosystem-content"><div className="ecosystem-card-title"><div><span className="platform-eyebrow">ECOSSISTEMA</span><h3>{item.name}</h3><p>{item.description}</p></div><span className="platform-pill">Planejado</span></div><div className="ecosystem-segments"><span>SEGMENTOS</span><div>{item.segments.map(segment=><span className="segment-tag" key={segment.name}>{segment.name}</span>)}</div></div><details className="ecosystem-modules" open={Boolean(query && item.modules.some(module=>module.name.toLocaleLowerCase('pt-BR').includes(query)))}><summary>Módulos planejados <span>{item.modules.length}</span></summary><div>{item.modules.map(module=><span className="segment-tag" key={module.id}>{module.name}</span>)}</div></details></div></article>)}</div>}
+          <p className="platform-caption">Catálogo inicial da especificação. Os módulos e operações de cada ecossistema serão disponibilizados nas próximas etapas.</p>
+        </> : <><div className="platform-intro"><div><p className="platform-eyebrow">PAINEL DA PLATAFORMA</p><h1>Uma visão mais clara<br/>do que está acontecendo.</h1><p>Acompanhe a operação do Planora em um só lugar.</p></div><span className="platform-version">CONSOLE ADMINISTRATIVO</span></div>
+          <section className="platform-lock" aria-labelledby="platform-lock-title"><div className="platform-lock-icon"><Icon name="shield"/></div><div><span className="platform-lock-tag">ACESSO CONFIRMADO</span><h2 id="platform-lock-title">Sua sessão está protegida.</h2><p>A verificação em duas etapas foi concluída. Os indicadores aparecerão conforme os serviços forem conectados.</p></div></section>
+          <div className="platform-heading"><div><p className="platform-eyebrow">VISÃO GERAL</p><h2>A operação em perspectiva</h2></div><span>Dados em implantação</span></div>
+          <section className="platform-metrics" aria-label="Indicadores da plataforma">{[['Clientes ativos','Base de clientes'],['Receita recorrente','Finanças do Planora'],['Estabelecimentos','Estrutura dos clientes'],['Incidentes','Acompanhamento técnico']].map(([title,caption])=><article className="platform-metric" key={title}><div><span>{title}</span><Icon name="arrow"/></div><strong>—</strong><small>{caption}</small><p>Aguardando implementação</p></article>)}</section>
+          <div className="platform-grid"><section className="platform-card platform-card-large"><div className="platform-card-head"><div><p className="platform-eyebrow">ECOSSISTEMAS</p><h2>Uma plataforma, diferentes negócios.</h2></div><a className="platform-text-link" href="/app/ecossistemas">Ver catálogo <Icon name="arrow"/></a></div>{catalogError ? <div className="platform-empty-state" role="alert">Não foi possível carregar o catálogo. <button onClick={()=>void loadCatalog()}>Tentar novamente</button></div> : catalog === null ? <div className="platform-empty-state" role="status">Carregando ecossistemas…</div> : <div className="platform-ecosystem-rows">{catalog.map(item=><a href={`/app/ecossistemas?ecossistema=${encodeURIComponent(item.id)}`} key={item.id}><span className={`ecosystem-dot symbol-${item.id}`}/><span><strong>{item.name}</strong><small>{item.description}</small></span><span className="row-detail">{item.segments.length} segmentos</span><Icon name="arrow"/></a>)}</div>}</section><section className="platform-card"><div className="platform-card-head"><div><p className="platform-eyebrow">SAÚDE DA PLATAFORMA</p><h2>O que precisa de atenção</h2></div></div><div className="platform-status-list">{['Integrações','Filas e tarefas','Acessos e segurança'].map(label=><div key={label}><span><i/> {label}</span><small>Não configurado</small></div>)}</div><div className="platform-notice">A disponibilidade será informada quando os serviços estiverem conectados.</div></section></div>
+        </>}
+        <footer className="platform-footer"><span>Planora · Console da plataforma</span><span>Acesso protegido · Em desenvolvimento</span></footer>
+      </div></div>
+    {searchOpen && <div className="platform-search-overlay" onClick={()=>setSearchOpen(false)}><section ref={searchDialog} role="dialog" aria-modal="true" aria-labelledby="search-title" className="platform-search-dialog" onClick={event=>event.stopPropagation()}><div className="platform-search-head"><Icon name="search"/><label htmlFor="platform-search" id="search-title" className="sr-only">Buscar páginas do console</label><input id="platform-search" autoFocus placeholder="Buscar páginas do console…" value={search} onChange={event=>setSearch(event.target.value)}/><button type="button" onClick={()=>setSearchOpen(false)} aria-label="Fechar busca">Esc</button></div><div className="platform-search-results">{pageLinks.length ? pageLinks.map(item=><a href={item.href} key={item.href}><span>{item.name}</span><Icon name="arrow"/></a>) : <p>Nenhuma página encontrada.</p>}</div></section></div>}
+  </main>;
+}
