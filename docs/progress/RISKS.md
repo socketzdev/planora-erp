@@ -19,3 +19,5 @@
 | Concessão ou revogação administrativa sem auditoria | Alto | Não há fluxo de concessão com identificação humana; o registro técnico pode ser alterado pelo proprietário do banco. Implementar auditoria independente e revisão antes de liberar operações sensíveis. |
 
 | Requisição em andamento durante revogação | Médio | A leitura atual valida a autorização no início; operações futuras com dados sensíveis exigem política transacional explícita. |
+| Contexto de tenant forjado por SQL arbitrário | Crítico | Variáveis de contexto são definidas pelo runtime; RLS protege contra filtros omitidos, mas não contra credencial comprometida ou injeção SQL. Reforçar a fronteira antes de produção. |
+| Cobertura parcial de isolamento | Alto | As verificações atuais cobrem apenas as leituras implementadas de tenants, empresas e unidades. Arquivos, filas, relatórios e escritas ainda não existem. |

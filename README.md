@@ -1,6 +1,6 @@
 # Planora — base do ERP e Superadmin
 
-Monorepo com React/Vite, API NestJS, PostgreSQL e Drizzle. O console interno oferece autenticação, verificação em duas etapas e um catálogo inicial de ecossistemas, segmentos e módulos planejados. Clientes, tenants, cobrança, fiscal e operações de negócio ainda não estão implementados; esta base não está pronta para produção.
+Monorepo com React/Vite, API NestJS, PostgreSQL e Drizzle. O console interno oferece autenticação, verificação em duas etapas e um catálogo inicial de ecossistemas, segmentos e módulos planejados. Há uma base inicial de leitura para tenants, empresas e unidades; cadastro de clientes, provisionamento, cobrança, fiscal e operações de negócio ainda não estão implementados. Esta base não está pronta para produção.
 
 ## Preparação local
 
@@ -56,6 +56,12 @@ location /api/ {
 Nesse exemplo, `PLANORA_TRUSTED_PROXY_IP=127.0.0.1` e `BETTER_AUTH_URL`/`WEB_ORIGIN` usam o mesmo hostname público HTTPS. Se houver CDN ou outro proxy anterior, sua identidade e a política de IP real devem ser configuradas e testadas explicitamente; não confie cegamente em cabeçalhos do cliente. O proxy de desenvolvimento Vite também sobrescreve esse cabeçalho.
 
 O runtime consulta papéis e permissões, mas não pode concedê-los nem alterar o catálogo. As duas permissões implementadas controlam a visão geral e o catálogo de forma independente; o papel Root de recuperação não recebe acesso cotidiano. Alterações de papel ou política invalidam provas MFA anteriores. O registro técnico dessas alterações identifica a conexão de banco, não o operador humano. A credencial de runtime ainda possui acesso de escrita a tabelas de identidade e sessão do Better Auth: comprometimento dessa credencial ou uma injeção SQL na aplicação pode comprometer a identidade. O proprietário do banco ainda pode alterar ou apagar a auditoria técnica. A segregação de identidade, sessão interna, concessões com identificação humana e armazenamento independente de auditoria deve ser concluída antes de produção.
+
+## Contexto inicial de clientes
+
+As rotas autenticadas `GET /api/tenant-contexts`, `GET /api/tenant-contexts/:tenantId` e `GET /api/tenant-contexts/:tenantId/companies/:companyId/branches` retornam apenas vínculos ativos e os escopos de empresa e unidade associados à sessão. A lista de tenants usa `cursor`, a de empresas usa `companyCursor` e a de unidades usa `cursor`; os campos `nextCursor`, `nextCompanyCursor` e `nextBranchCursor` indicam continuação. Identificadores informados na URL selecionam o contexto, mas não concedem acesso. Não há interface ou operação de cadastro e concessão para esses dados.
+
+As tabelas privadas usam RLS e o runtime tem apenas leitura. A API configura usuário e tenant localmente na transação, valida o papel de banco e falha fechada durante alterações incompatíveis no esquema. A RLS é uma defesa adicional contra filtros ausentes; como o runtime pode definir as variáveis de contexto, ela **não** protege contra SQL arbitrário ou comprometimento da credencial. A cobertura atual limita-se a essas leituras e não comprova isolamento de arquivos, filas, relatórios ou futuras operações de escrita.
 
 Consulte a [especificação Superadmin](docs/specs/superadmin-enterprise.md), a [especificação mestre](PLANORA_MASTER_SPEC.md) e o [estado de implementação](docs/progress/STATE.md).
 

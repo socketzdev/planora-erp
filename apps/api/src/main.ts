@@ -9,6 +9,7 @@ import { createAuth } from './auth/auth';
 import { invitationInfo, invitationAccept } from './auth/invitation-http';
 import { platformAccess, platformOverview, platformEcosystems, verifyPlatformMfa, guardTwoFactor } from './auth/platform-mfa';
 import { clientIp, prepareAuthBody } from './auth/request-security';
+import { tenantList, tenantContext, tenantBranches } from './auth/tenant-context';
 
 @Injectable()
 class DatabaseService implements OnApplicationShutdown {
@@ -40,6 +41,18 @@ async function bootstrap(): Promise<void> {
   const authService = createAuth(process.env.DATABASE_URL);
   const adapter = app.getHttpAdapter().getInstance();
   const handler = authService ? toNodeHandler(authService.auth) : null;
+  adapter.get('/api/tenant-contexts', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
+    if (!authService) { res.writeHead(503).end(); return; }
+    void tenantList(req, res, authService);
+  });
+  adapter.get('/api/tenant-contexts/:tenantId', (req: Parameters<typeof tenantContext>[0], res: import('http').ServerResponse) => {
+    if (!authService) { res.writeHead(503).end(); return; }
+    void tenantContext(req, res, authService);
+  });
+  adapter.get('/api/tenant-contexts/:tenantId/companies/:companyId/branches', (req: Parameters<typeof tenantBranches>[0], res: import('http').ServerResponse) => {
+    if (!authService) { res.writeHead(503).end(); return; }
+    void tenantBranches(req, res, authService);
+  });
   adapter.get('/api/platform/access', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
     if (!authService) { res.writeHead(503).end(); return; }
     void platformAccess(req, res, authService);

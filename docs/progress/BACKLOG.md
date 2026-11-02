@@ -8,7 +8,7 @@
 | P0 | Conta inicial de administrador em desenvolvimento local | comando interativo implementado; sem concessão para produção |
 | P0 | Permissões de leitura da visão geral e catálogo | implementadas com papéis internos e invalidação MFA |
 | P0 | Sessão interna independente, gerenciamento de papéis e concessão com operador identificado | pendente |
-| P0 | Tenants, empresas, filiais, RLS e testes de isolamento A/B | pendente |
+| P0 | Tenants, empresas, filiais, RLS e testes de isolamento A/B | modelos e leituras iniciais implementados; provisionamento, interface, escrita e isolamento de outros serviços pendentes |
 | P0 | Auditoria administrativa independente e segregação de credenciais de identidade | registro técnico parcial implementado; proteção independente e ator humano pendentes |
 | P1 | Catálogo inicial de ecossistemas, segmentos e módulos planejados | leitura protegida implementada; edição e disponibilização operacional pendentes |
 | P1 | Planos, assinaturas, cotas e provisionamento | pendente |

@@ -148,6 +148,20 @@
       "when": 1793506048143,
       "tag": "0020_consistent_access_snapshot",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1793506048144,
+      "tag": "0021_tenant_context",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1793506048145,
+      "tag": "0022_tenant_scope_policies",
+      "breakpoints": true
     }
   ]
 }

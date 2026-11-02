@@ -15,3 +15,5 @@
 02/11/2026: adicionados papéis internos e permissões distintas de leitura, invalidação de MFA por mudanças de atribuição/política e registro técnico das mudanças. A identidade do operador humano e a retenção independente da auditoria ainda não foram implementadas.
 
 02/11/2026: endurecidas as funções de auditoria, bloqueado TRUNCATE nas tabelas de segurança e registrada uma fotografia consistente dos papéis, permissões e atribuições. A migração usa NOWAIT e deve ser repetida manualmente caso uma transação concorrente esteja escrevendo nesses dados.
+
+02/11/2026: adicionados modelos de tenant, empresa, unidade, vínculo e escopos; RLS e rotas autenticadas de leitura com paginação e contexto transacional. Provisionamento e gestão de vínculos continuam pendentes.
