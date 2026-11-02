@@ -45,6 +45,7 @@ test('login real, bloqueio de cadastro público e revogação de sessão', async
     await admin.connect();
     try {
       await admin.query('INSERT INTO public.platform_administrator (user_id) VALUES ($1)', [id]);
+      await admin.query('INSERT INTO public.platform_administrator_role (user_id, role_id) VALUES ($1, $2)', [id, 'platform_admin']);
       const blocked = await call('/api/platform/overview',null,cookie);
       assert.equal(blocked.status,503);
       assert.equal((await blocked.json()).code,'MFA_NOT_AVAILABLE');
@@ -54,5 +55,5 @@ test('login real, bloqueio de cadastro público e revogação de sessão', async
     const evil=await call('/api/auth/sign-out',{},cookie,'https://evil.example'); assert.equal(evil.status,403);
     assert.equal((await call('/api/auth/sign-out',{},cookie)).status,200);
     assert.equal(await (await call('/api/auth/get-session',null,cookie)).json(),null);
-  } finally { child.kill(); await client.query('DELETE FROM public."user" WHERE id=$1',[id]); await client.end(); }
+  } finally { child.kill(); await client.query('DELETE FROM public."user" WHERE id=$1',[id]); const cleanup = new pg.Client({connectionString: process.env.TEST_MIGRATION_DATABASE_URL}); await cleanup.connect(); try { await cleanup.query('DELETE FROM public.platform_access_audit WHERE subject_user_id=$1', [id]); } finally { await cleanup.end(); } await client.end(); }
 });

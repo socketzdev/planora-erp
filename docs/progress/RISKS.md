@@ -16,4 +16,6 @@
 | Perda do autenticador de um administrador | Alto | Recuperação de MFA ainda não implementada; não liberar operação em produção. |
 | Credencial de runtime da identidade comprometida | Crítico | Runtime ainda escreve em tabelas de identidade e sessão; segregar credenciais e revisar arquitetura antes de produção. |
 | Proxy não substitui o IP do cliente | Alto | Exigir proxy confiável configurado e cabeçalho sobrescrito conforme README; validar implantação real. |
-| Concessão ou revogação administrativa sem auditoria | Alto | Não há fluxo administrativo de concessão; implementar RBAC, auditoria e revisão antes de liberar operações sensíveis. |
+| Concessão ou revogação administrativa sem auditoria | Alto | Não há fluxo de concessão com identificação humana; o registro técnico pode ser alterado pelo proprietário do banco. Implementar auditoria independente e revisão antes de liberar operações sensíveis. |
+
+| Requisição em andamento durante revogação | Médio | A leitura atual valida a autorização no início; operações futuras com dados sensíveis exigem política transacional explícita. |

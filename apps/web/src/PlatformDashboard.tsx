@@ -63,6 +63,7 @@ function MfaGate({ mode, onVerified, onSignOut, signOutError }: { mode: 'setup' 
 
 export default function PlatformDashboard() {
   const [access, setAccess] = useState<Access>('loading');
+  const [permissions, setPermissions] = useState<string[]>([]);
   const latestCheck = useRef(0);
   const [signOutError, setSignOutError] = useState('');
   async function signOut() {
@@ -76,10 +77,15 @@ export default function PlatformDashboard() {
     const check = ++latestCheck.current;
     const update = (next: Access) => { if (check === latestCheck.current && !signal?.aborted) setAccess(next); };
     try {
-      const res = await fetch('/api/platform/overview', { credentials: 'include', signal });
+      const res = await fetch('/api/platform/access', { credentials: 'include', signal });
       if (res.status === 401) return update('signed-out');
       if (res.status === 403) return update('forbidden');
-      if (res.ok) return update('ready');
+      if (res.ok) {
+        const data: { code?: string; permissions?: unknown } = await res.json();
+        if (data.code !== 'READY' || !Array.isArray(data.permissions) || !data.permissions.every(value => typeof value === 'string')) return update('unavailable');
+        if (check === latestCheck.current && !signal?.aborted) { setPermissions(data.permissions as string[]); setAccess('ready'); }
+        return;
+      }
       const data: {code?: string} = await res.json();
       if (res.status === 428 && data.code === 'MFA_SETUP_REQUIRED') return update('setup');
       if (res.status === 428 && data.code === 'MFA_REQUIRED') return update('verify');
@@ -95,7 +101,7 @@ export default function PlatformDashboard() {
     window.addEventListener('focus', check);
     return () => { controller.abort(); window.clearInterval(timer); document.removeEventListener('visibilitychange', check); window.removeEventListener('focus', check); };
   }, []);
-  if (access === 'ready') return <PlatformShell onAccessChange={() => void refresh()}/>;
+  if (access === 'ready') return <PlatformShell permissions={permissions} onAccessChange={() => void refresh()}/>;
   if (access === 'setup' || access === 'verify') return <MfaGate key={access} mode={access} onVerified={() => { setAccess('loading'); void refresh(); }} onSignOut={() => void signOut()} signOutError={signOutError}/>;
   const title = access === 'loading' ? 'Verificando acesso…' : access === 'signed-out' ? 'Sua sessão não está ativa.' : access === 'forbidden' ? 'Esta área é restrita.' : 'Não foi possível verificar seu acesso.';
   const description = access === 'forbidden' ? 'O console da plataforma é exclusivo para administradores autorizados.' : access === 'mfa-unavailable' ? 'A verificação em duas etapas está indisponível. Entre em contato com o responsável pela plataforma.' : access === 'unavailable' ? 'Tente novamente em alguns instantes.' : 'Entre com sua conta para continuar.';

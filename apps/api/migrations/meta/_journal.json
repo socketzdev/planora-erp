@@ -92,6 +92,62 @@
       "when": 1793506048135,
       "tag": "0012_user_email_case_insensitive",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1793506048136,
+      "tag": "0013_internal_permissions",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1793506048137,
+      "tag": "0014_permission_change_invalidation",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1793506048138,
+      "tag": "0015_role_policy_audit",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1793506048139,
+      "tag": "0016_audit_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1793506048140,
+      "tag": "0017_role_policy_generation",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1793506048141,
+      "tag": "0018_role_catalog_baseline",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1793506048142,
+      "tag": "0019_role_identifier_and_policy_audit",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1793506048143,
+      "tag": "0020_consistent_access_snapshot",
+      "breakpoints": true
     }
   ]
 }

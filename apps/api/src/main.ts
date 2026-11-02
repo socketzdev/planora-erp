@@ -7,7 +7,7 @@ import { Pool } from 'pg';
 import { toNodeHandler } from 'better-auth/node';
 import { createAuth } from './auth/auth';
 import { invitationInfo, invitationAccept } from './auth/invitation-http';
-import { platformOverview, platformEcosystems, verifyPlatformMfa, guardTwoFactor } from './auth/platform-mfa';
+import { platformAccess, platformOverview, platformEcosystems, verifyPlatformMfa, guardTwoFactor } from './auth/platform-mfa';
 import { clientIp, prepareAuthBody } from './auth/request-security';
 
 @Injectable()
@@ -40,6 +40,10 @@ async function bootstrap(): Promise<void> {
   const authService = createAuth(process.env.DATABASE_URL);
   const adapter = app.getHttpAdapter().getInstance();
   const handler = authService ? toNodeHandler(authService.auth) : null;
+  adapter.get('/api/platform/access', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
+    if (!authService) { res.writeHead(503).end(); return; }
+    void platformAccess(req, res, authService);
+  });
   adapter.get('/api/platform/overview', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
     if (!authService) { res.writeHead(503).end(); return; }
     void platformOverview(req, res, authService);

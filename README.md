@@ -1,6 +1,6 @@
 # Planora — base do ERP e Superadmin
 
-Monorepo com React/Vite, API NestJS, PostgreSQL e Drizzle. O console interno oferece autenticação, verificação em duas etapas e um catálogo inicial de ecossistemas, segmentos e módulos planejados. Clientes, tenants, cobrança, fiscal, permissões granulares e operações de negócio ainda não estão implementados; esta base não está pronta para produção.
+Monorepo com React/Vite, API NestJS, PostgreSQL e Drizzle. O console interno oferece autenticação, verificação em duas etapas e um catálogo inicial de ecossistemas, segmentos e módulos planejados. Clientes, tenants, cobrança, fiscal e operações de negócio ainda não estão implementados; esta base não está pronta para produção.
 
 ## Preparação local
 
@@ -55,7 +55,7 @@ location /api/ {
 
 Nesse exemplo, `PLANORA_TRUSTED_PROXY_IP=127.0.0.1` e `BETTER_AUTH_URL`/`WEB_ORIGIN` usam o mesmo hostname público HTTPS. Se houver CDN ou outro proxy anterior, sua identidade e a política de IP real devem ser configuradas e testadas explicitamente; não confie cegamente em cabeçalhos do cliente. O proxy de desenvolvimento Vite também sobrescreve esse cabeçalho.
 
-A permissão `planora_runtime` não pode conceder o papel de administrador nem alterar o catálogo. A credencial de runtime ainda possui acesso de escrita a tabelas de identidade e sessão do Better Auth: comprometimento dessa credencial ou uma injeção SQL na aplicação pode comprometer a identidade. A segregação adicional de identidade, sessão interna, concessões e auditoria deve ser concluída antes de produção.
+O runtime consulta papéis e permissões, mas não pode concedê-los nem alterar o catálogo. As duas permissões implementadas controlam a visão geral e o catálogo de forma independente; o papel Root de recuperação não recebe acesso cotidiano. Alterações de papel ou política invalidam provas MFA anteriores. O registro técnico dessas alterações identifica a conexão de banco, não o operador humano. A credencial de runtime ainda possui acesso de escrita a tabelas de identidade e sessão do Better Auth: comprometimento dessa credencial ou uma injeção SQL na aplicação pode comprometer a identidade. O proprietário do banco ainda pode alterar ou apagar a auditoria técnica. A segregação de identidade, sessão interna, concessões com identificação humana e armazenamento independente de auditoria deve ser concluída antes de produção.
 
 Consulte a [especificação Superadmin](docs/specs/superadmin-enterprise.md), a [especificação mestre](PLANORA_MASTER_SPEC.md) e o [estado de implementação](docs/progress/STATE.md).
 

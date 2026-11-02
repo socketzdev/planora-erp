@@ -26,10 +26,12 @@ export async function createLocalAdministrator(connectionString: string, input: 
   await client.connect();
   try {
     await client.query('BEGIN');
+    await client.query("SELECT set_config('planora.audit_reason', $1, true)", ['Bootstrap local de desenvolvimento']);
     const id = randomUUID();
     await client.query('INSERT INTO public."user" (id, name, email, "emailVerified") VALUES ($1, $2, $3, true)', [id, name, email]);
     await client.query('INSERT INTO public.account (id, "accountId", "providerId", "userId", password, "updatedAt") VALUES ($1, $2, $3, $2, $4, now())', [randomUUID(), id, 'credential', hash]);
     await client.query('INSERT INTO public.platform_administrator (user_id) VALUES ($1)', [id]);
+    await client.query('INSERT INTO public.platform_administrator_role (user_id, role_id) VALUES ($1, $2)', [id, 'platform_admin']);
     await client.query('COMMIT');
   } catch (error) {
     await client.query('ROLLBACK');

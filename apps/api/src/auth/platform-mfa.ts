@@ -6,7 +6,7 @@ import { authOriginPolicy, type createAuth } from './auth';
 
 type Service = NonNullable<ReturnType<typeof createAuth>>;
 type Session = { session: { id: string }; user: { id: string } };
-type Factor = { enabled: boolean; secret: string | null; verified: boolean | null; grant_id: string; mfa_generation: string };
+type Factor = { enabled: boolean; secret: string | null; verified: boolean | null; grant_id: string; mfa_generation: string; role_state: string; permissions: string[] };
 const cookieName = 'planora_platform_mfa';
 const proofLifetimeMs = 15 * 60 * 1000;
 
@@ -26,7 +26,14 @@ async function sessionFor(req: IncomingMessage, res: ServerResponse, service: Se
   return result.response;
 }
 async function factorFor(service: Service, userId: string): Promise<Factor | null> {
-  const result = await service.pool.query<Factor>(`SELECT u."twoFactorEnabled" AS enabled, f.secret, f.verified, a.grant_id, u.mfa_generation
+  const result = await service.pool.query<Factor>(`SELECT u."twoFactorEnabled" AS enabled, f.secret, f.verified, a.grant_id, u.mfa_generation,
+    ARRAY(SELECT DISTINCT rp.permission_code FROM public.platform_administrator_role ar
+      JOIN public.platform_role r ON r.id = ar.role_id AND r.recovery_only = false
+      JOIN public.platform_role_permission rp ON rp.role_id = r.id
+      WHERE ar.user_id = u.id ORDER BY rp.permission_code) AS permissions,
+    COALESCE((SELECT json_agg(json_build_array(r2.id, r2.policy_generation::text) ORDER BY r2.id)::text
+      FROM public.platform_administrator_role ar2 JOIN public.platform_role r2 ON r2.id = ar2.role_id
+      WHERE ar2.user_id = u.id), '[]') AS role_state
     FROM public.platform_administrator a JOIN public."user" u ON u.id = a.user_id
     LEFT JOIN public."twoFactor" f ON f."userId" = u.id
     WHERE a.user_id = $1 AND a.enabled = true`, [userId]);
@@ -40,11 +47,11 @@ async function allowedAttempt(service: Service, userId: string): Promise<boolean
     RETURNING attempts`, [userId]);
   return result.rows[0].attempts <= 8;
 }
-function signature(secret: string, expires: string, session: Session, factorSecret: string, grantId: string, generation: string): Buffer {
+function signature(secret: string, expires: string, session: Session, factorSecret: string, grantId: string, generation: string, roleState: string): Buffer {
   const factorHash = createHash('sha256').update(factorSecret).digest('hex');
-  return createHmac('sha256', secret).update(JSON.stringify(['planora-platform-v1', expires, session.user.id, session.session.id, factorHash, grantId, generation])).digest();
+  return createHmac('sha256', secret).update(JSON.stringify(['planora-platform-v1', expires, session.user.id, session.session.id, factorHash, grantId, generation, roleState])).digest();
 }
-function hasProof(req: IncomingMessage, secret: string, session: Session, factorSecret: string, grantId: string, generation: string): boolean {
+function hasProof(req: IncomingMessage, secret: string, session: Session, factorSecret: string, grantId: string, generation: string, roleState: string): boolean {
   const cookies = (req.headers.cookie ?? '').split(';').map(value => value.trim()).filter(value => value.startsWith(`${cookieName}=`));
   if (cookies.length !== 1) return false;
   const match = /^([0-9]{13})\.([A-Za-z0-9_-]{43})$/.exec(cookies[0].slice(cookieName.length + 1));
@@ -52,7 +59,7 @@ function hasProof(req: IncomingMessage, secret: string, session: Session, factor
   const expires = Number(match[1]);
   if (expires <= Date.now() || expires > Date.now() + proofLifetimeMs) return false;
   const provided = Buffer.from(match[2], 'base64url');
-  const expected = signature(secret, match[1], session, factorSecret, grantId, generation);
+  const expected = signature(secret, match[1], session, factorSecret, grantId, generation, roleState);
   return provided.length === expected.length && provided.toString('base64url') === match[2] && timingSafeEqual(provided, expected);
 }
 async function readCode(req: IncomingMessage): Promise<string | null> {
@@ -71,26 +78,36 @@ async function readCode(req: IncomingMessage): Promise<string | null> {
   } catch { return null; }
 }
 
-async function authorizePlatform(req: IncomingMessage, res: ServerResponse, service: Service): Promise<Session | null> {
+async function authorizePlatform(req: IncomingMessage, res: ServerResponse, service: Service, required?: string): Promise<{ session: Session; permissions: string[] } | null> {
   try {
     const session = await sessionFor(req, res, service);
     if (!session) { respond(res, 401, 'UNAUTHENTICATED'); return null; }
     const factor = await factorFor(service, session.user.id);
-    if (!factor) { respond(res, 403, 'FORBIDDEN'); return null; }
+    if (!factor || !factor.permissions.length || (required && !factor.permissions.includes(required))) { respond(res, 403, 'FORBIDDEN'); return null; }
     const secret = signingSecret();
     if (!secret) { respond(res, 503, 'MFA_NOT_AVAILABLE'); return null; }
     if (!factor.enabled || !factor.secret || !factor.verified) { respond(res, 428, 'MFA_SETUP_REQUIRED'); return null; }
-    if (!hasProof(req, secret, session, factor.secret, factor.grant_id, factor.mfa_generation)) { respond(res, 428, 'MFA_REQUIRED'); return null; }
-    return session;
+    if (!hasProof(req, secret, session, factor.secret, factor.grant_id, factor.mfa_generation, factor.role_state)) { respond(res, 428, 'MFA_REQUIRED'); return null; }
+    return { session, permissions: factor.permissions };
   } catch { respond(res, 503, 'UNAVAILABLE'); return null; }
 }
 
+export async function platformAccess(req: IncomingMessage, res: ServerResponse, service: Service): Promise<void> {
+  const access = await authorizePlatform(req, res, service);
+  if (!access) return;
+  res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
+  res.end(JSON.stringify({ code: 'READY', permissions: access.permissions }));
+}
+
 export async function platformOverview(req: IncomingMessage, res: ServerResponse, service: Service): Promise<void> {
-  if (await authorizePlatform(req, res, service)) respond(res, 200, 'READY');
+  const access = await authorizePlatform(req, res, service, 'platform.overview.read');
+  if (!access) return;
+  res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
+  res.end(JSON.stringify({ code: 'READY', permissions: access.permissions }));
 }
 
 export async function platformEcosystems(req: IncomingMessage, res: ServerResponse, service: Service): Promise<void> {
-  if (!await authorizePlatform(req, res, service)) return;
+  if (!await authorizePlatform(req, res, service, 'platform.catalog.read')) return;
   try {
     const result = await service.pool.query(`SELECT e.id, e.name, e.description,
       COALESCE((SELECT json_agg(json_build_object('name', s.name) ORDER BY s.position)
@@ -123,9 +140,9 @@ export async function verifyPlatformMfa(req: IncomingMessage, res: ServerRespons
       return respond(res, 503, 'UNAVAILABLE');
     }
     const current = await factorFor(service, session.user.id);
-    if (!current || !current.enabled || !current.verified || current.secret !== factor.secret || current.grant_id !== factor.grant_id || current.mfa_generation !== factor.mfa_generation) return respond(res, 403, 'FORBIDDEN');
+    if (!current || !current.enabled || !current.verified || current.secret !== factor.secret || current.grant_id !== factor.grant_id || current.mfa_generation !== factor.mfa_generation || current.role_state !== factor.role_state) return respond(res, 403, 'FORBIDDEN');
     const expires = String(Date.now() + proofLifetimeMs);
-    const value = `${expires}.${signature(secret, expires, session, factor.secret, factor.grant_id, factor.mfa_generation).toString('base64url')}`;
+    const value = `${expires}.${signature(secret, expires, session, factor.secret, factor.grant_id, factor.mfa_generation, factor.role_state).toString('base64url')}`;
     const secure = authOriginPolicy(process.env.BETTER_AUTH_URL ?? '', trustedOrigin, process.env.NODE_ENV === 'production')?.secure ? '; Secure' : '';
     res.setHeader('Set-Cookie', [...(res.getHeader('Set-Cookie') as string[] | undefined ?? []), `${cookieName}=${value}; Path=/api/platform; HttpOnly; SameSite=Strict; Max-Age=900${secure}`]);
     return respond(res, 200, 'VERIFIED');
