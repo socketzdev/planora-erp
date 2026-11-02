@@ -6,6 +6,8 @@ Monorepo com React/Vite, API NestJS, PostgreSQL e Drizzle. O console interno ofe
 
 Requisitos: Linux, Node 24.18.0, pnpm 11.25.0 e PostgreSQL 18.6. Em uma instância PostgreSQL **nova e isolada**, `psql -v ON_ERROR_STOP=1 -U postgres -f scripts/init-local.sql` cria usuários e bancos de desenvolvimento e teste. O script não é para bancos existentes ou produção; suas senhas são exemplos públicos locais.
 
+Se o comando `pnpm` não existir no seu terminal, você pode instalá-lo para seu usuário, sem `sudo`, com `npm install --global --prefix "$HOME/.local" pnpm@11.25.0`. Garanta que `$HOME/.local/bin` esteja no `PATH` do seu shell; em seguida, confira com `pnpm --version`.
+
 Alternativa com Podman: `./scripts/local-db.sh` cria uma instância exclusiva na porta 55439. Ele não substitui um container existente. Para iniciar e parar depois: `podman start planora-local-postgres` e `podman stop planora-local-postgres`.
 
 Na raiz do projeto:
@@ -35,6 +37,8 @@ Não existe superadministrador automático nem fluxo de concessão auditável pa
 ```bash
 NODE_ENV=development MIGRATION_DATABASE_URL='postgresql://planora_migration:local_migration_only@127.0.0.1:55439/planora_dev' pnpm --filter @planora/api admin:local
 ```
+
+Se a API já foi compilada, o comando também pode ser executado sem pnpm, substituindo a última parte por `node apps/api/dist/auth/local-admin-cli.js`.
 
 Convites e recuperação de senha dependem de SMTP configurado. O login Google depende de credenciais reais configuradas. Não use contas ou credenciais de teste em produção.
 
