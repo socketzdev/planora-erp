@@ -6,7 +6,7 @@
 | P0 | Login, convite, recuperação de senha e sessão revogável | implementados; SMTP e Google reais dependem de configuração e homologação |
 | P0 | Acesso do console com MFA por sessão | implementado para papel de plataforma; recuperação de MFA ainda ausente |
 | P0 | Conta inicial de administrador em desenvolvimento local | comando interativo implementado; sem concessão para produção |
-| P0 | Permissões de leitura da visão geral e catálogo | implementadas com papéis internos e invalidação MFA |
+| P0 | Permissões de leitura da visão geral, catálogo e papéis internos | implementadas com papéis internos, painel de consulta e invalidação MFA |
 | P0 | Sessão interna independente, gerenciamento de papéis e concessão com operador identificado | pendente |
 | P0 | Tenants, empresas, filiais, RLS e testes de isolamento A/B | modelos e leituras iniciais implementados; provisionamento, interface, escrita e isolamento de outros serviços pendentes |
 | P0 | Auditoria administrativa independente e segregação de credenciais de identidade | registro técnico parcial implementado; proteção independente e ator humano pendentes |

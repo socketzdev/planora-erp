@@ -121,6 +121,20 @@ export async function platformEcosystems(req: IncomingMessage, res: ServerRespon
   } catch { respond(res, 503, 'UNAVAILABLE'); }
 }
 
+export async function platformRoles(req: IncomingMessage, res: ServerResponse, service: Service): Promise<void> {
+  if (!await authorizePlatform(req, res, service, 'platform.access.read')) return;
+  try {
+    const result = await service.pool.query(`SELECT r.id, r.name, r.recovery_only AS "recoveryOnly",
+      COALESCE(json_agg(json_build_object('code', p.code, 'description', p.description) ORDER BY p.code)
+        FILTER (WHERE p.code IS NOT NULL), '[]'::json) AS permissions
+      FROM public.platform_role r LEFT JOIN public.platform_role_permission rp ON rp.role_id=r.id
+      LEFT JOIN public.platform_permission p ON p.code=rp.permission_code
+      GROUP BY r.id ORDER BY r.name, r.id`);
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
+    res.end(JSON.stringify({ roles: result.rows }));
+  } catch { respond(res, 503, 'UNAVAILABLE'); }
+}
+
 export async function verifyPlatformMfa(req: IncomingMessage, res: ServerResponse, service: Service, trustedOrigin: string): Promise<void> {
   if (req.headers.origin !== trustedOrigin) return respond(res, 403, 'FORBIDDEN_ORIGIN');
   try {

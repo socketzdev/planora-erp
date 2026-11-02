@@ -7,7 +7,7 @@ import { Pool } from 'pg';
 import { toNodeHandler } from 'better-auth/node';
 import { createAuth } from './auth/auth';
 import { invitationInfo, invitationAccept } from './auth/invitation-http';
-import { platformAccess, platformOverview, platformEcosystems, verifyPlatformMfa, guardTwoFactor } from './auth/platform-mfa';
+import { platformAccess, platformOverview, platformEcosystems, platformRoles, verifyPlatformMfa, guardTwoFactor } from './auth/platform-mfa';
 import { clientIp, prepareAuthBody } from './auth/request-security';
 import { tenantList, tenantContext, tenantBranches } from './auth/tenant-context';
 
@@ -64,6 +64,10 @@ async function bootstrap(): Promise<void> {
   adapter.get('/api/platform/ecosystems', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
     if (!authService) { res.writeHead(503).end(); return; }
     void platformEcosystems(req, res, authService);
+  });
+  adapter.get('/api/platform/roles', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
+    if (!authService) { res.writeHead(503).end(); return; }
+    void platformRoles(req, res, authService);
   });
   adapter.post('/api/platform/verify-mfa', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
     if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); return; }

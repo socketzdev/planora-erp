@@ -95,11 +95,13 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
     await client.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())', [randomUUID(), id, 'credential', id, await hashPassword(password)]);
     for (let i = 0; i < 80; i++) { if (child.exitCode !== null) throw new Error('API não iniciou'); try { await first.call('/health'); break; } catch { await delay(100); } }
     assert.equal((await first.call('/api/platform/ecosystems')).status, 401);
+    assert.equal((await first.call('/api/platform/roles')).status, 401);
     assert.equal((await first.call('/api/auth/sign-in/email', { padding: 'x'.repeat(20000) })).status, 413);
     assert.equal(await chunkedOversize(), 413);
     assert.equal((await first.call('/api/auth/sign-in/email', { email, password })).status, 200);
     assert.equal((await first.call('/api/platform/overview')).status, 403);
     assert.equal((await first.call('/api/platform/ecosystems')).status, 403);
+    assert.equal((await first.call('/api/platform/roles')).status, 403);
     assert.equal((await first.call('/api/platform/verify-mfa', { code: '123456' })).status, 403);
     assert.equal((await first.call('/api/auth/two-factor/enable', { password })).status, 403);
     await admin.query('INSERT INTO public.platform_role (id,name) VALUES ($1,$2)', [testRole, `Perfil ${testRole}`]);
@@ -154,6 +156,17 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
     assert.equal(roleIdChangeDenied, true);
     const roleCreated = await admin.query('SELECT event FROM public.platform_access_audit WHERE role_id=$1 AND subject_user_id IS NULL', [testRole]);
     assert.ok(roleCreated.rows.some(row=>row.event === 'role_created'));
+    await admin.query('BEGIN');
+    try {
+      await admin.query("DELETE FROM public.platform_role_permission WHERE permission_code='platform.access.read'");
+      await admin.query("DELETE FROM public.platform_permission WHERE code='platform.access.read'");
+      await admin.query("SELECT set_config('planora.audit_reason', 'motivo anterior', true)");
+      const migration = await readFile(new URL('../../migrations/0023_platform_access_catalog.sql', import.meta.url), 'utf8');
+      await admin.query(migration);
+      await admin.query('UPDATE public.platform_role SET name=$2 WHERE id=$1', [testRole, `Revisão ${testRole}`]);
+      const recorded = await admin.query("SELECT reason FROM public.platform_access_audit WHERE role_id=$1 AND event='role_renamed' ORDER BY occurred_at DESC LIMIT 1", [testRole]);
+      assert.equal(recorded.rows[0].reason, 'motivo anterior');
+    } finally { await admin.query('ROLLBACK'); }
     await admin.query('UPDATE public.platform_role SET name=$2 WHERE id=$1', [testRole, `Perfil alterado ${testRole}`]);
     const roleRenamed = await admin.query('SELECT event FROM public.platform_access_audit WHERE role_id=$1 AND subject_user_id IS NULL', [testRole]);
     assert.ok(roleRenamed.rows.some(row=>row.event === 'role_renamed'));
@@ -167,6 +180,7 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
     assert.equal(response.status, 428);
     assert.equal((await response.json()).code, 'MFA_SETUP_REQUIRED');
     assert.equal((await first.call('/api/platform/ecosystems')).status, 428);
+    assert.equal((await first.call('/api/platform/roles')).status, 428);
     assert.equal((await first.call('/api/auth/two-factor/enable', { password }, 'https://evil.example')).status, 403);
     response = await first.call('/api/auth/two-factor/enable', { password, method: 'totp' });
     assert.equal(response.status, 200);
@@ -199,6 +213,12 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
     assert.equal(overview.code, 'READY');
     assert.ok(overview.permissions.includes('platform.overview.read'));
     assert.ok(overview.permissions.includes('platform.catalog.read'));
+    assert.ok(overview.permissions.includes('platform.access.read'));
+    const rolesResponse = await first.call('/api/platform/roles');
+    assert.equal(rolesResponse.status, 200);
+    const roles = (await rolesResponse.json()).roles;
+    assert.ok(roles.some(role => role.id === 'platform_admin' && role.permissions.some(permission => permission.code === 'platform.access.read')));
+    assert.ok(roles.some(role => role.id === 'root_recovery' && role.recoveryOnly === true && role.permissions.length === 0));
     const catalogResponse = await first.call('/api/platform/ecosystems');
     assert.equal(catalogResponse.status, 200);
     const catalog = await catalogResponse.json();
@@ -263,6 +283,7 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
     assert.equal((await first.call('/api/platform/verify-mfa', { code: totp(setup.totpURI) })).status, 200);
     assert.equal((await first.call('/api/platform/overview')).status, 200);
     assert.equal((await first.call('/api/platform/ecosystems')).status, 403);
+    assert.equal((await first.call('/api/platform/roles')).status, 403);
     await admin.query('UPDATE public.platform_role SET recovery_only=true WHERE id=$1', [testRole]);
     assert.equal((await first.call('/api/platform/overview')).status, 403);
     await admin.query('UPDATE public.platform_role SET recovery_only=false WHERE id=$1', [testRole]);
@@ -280,6 +301,14 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
     assert.equal((await first.call('/api/platform/ecosystems')).status, 200);
     await admin.query('DELETE FROM public.platform_role_permission WHERE role_id=$1 AND permission_code=$2', [testRole,'platform.catalog.read']);
     assert.equal((await first.call('/api/platform/ecosystems')).status, 403);
+    await admin.query('INSERT INTO public.platform_role_permission (role_id, permission_code) VALUES ($1,$2)', [testRole,'platform.access.read']);
+    await admin.query('DELETE FROM public.platform_mfa_attempt WHERE user_id=$1', [id]);
+    assert.equal((await first.call('/api/platform/verify-mfa', { code: totp(setup.totpURI) })).status, 200);
+    assert.equal((await first.call('/api/platform/access')).status, 200);
+    assert.equal((await first.call('/api/platform/roles')).status, 200);
+    assert.equal((await first.call('/api/platform/overview')).status, 403);
+    assert.equal((await first.call('/api/platform/ecosystems')).status, 403);
+    await admin.query('DELETE FROM public.platform_role_permission WHERE role_id=$1 AND permission_code=$2', [testRole,'platform.access.read']);
     await admin.query('DELETE FROM public.platform_administrator_role WHERE user_id=$1 AND role_id=$2', [id, testRole]);
     await admin.query('INSERT INTO public.platform_administrator_role (user_id, role_id) VALUES ($1,$2)', [id, 'root_recovery']);
     assert.equal((await first.call('/api/platform/overview')).status, 403);
