@@ -1,6 +1,6 @@
 # Planora — base do ERP e Superadmin
 
-Monorepo com React/Vite, API NestJS, PostgreSQL e Drizzle. O console interno oferece autenticação, verificação em duas etapas e um catálogo inicial de ecossistemas, segmentos e módulos planejados. Há uma base inicial de leitura para tenants, empresas e unidades; cadastro de clientes, provisionamento, cobrança, fiscal e operações de negócio ainda não estão implementados. Esta base não está pronta para produção.
+Monorepo com React/Vite, API NestJS, PostgreSQL e Drizzle. O console interno oferece autenticação, verificação em duas etapas, diretório de empresas em leitura e um catálogo inicial de ecossistemas, segmentos e módulos planejados. Há uma base inicial de leitura para tenants, empresas e unidades; cadastro de clientes, provisionamento, cobrança, fiscal e operações de negócio ainda não estão implementados. Esta base não está pronta para produção.
 
 ## Preparação local
 
@@ -20,6 +20,7 @@ pnpm typecheck
 pnpm test
 export TEST_DATABASE_URL='postgresql://planora_runtime:local_runtime_only@127.0.0.1:55439/planora_test'
 export TEST_MIGRATION_DATABASE_URL='postgresql://planora_migration:local_migration_only@127.0.0.1:55439/planora_test'
+export TEST_PLATFORM_CONTROL_DATABASE_URL='postgresql://planora_control:local_control_only@127.0.0.1:55439/planora_test'
 pnpm test:integration
 ```
 
@@ -31,6 +32,22 @@ pnpm --filter @planora/api db:migrate
 ```
 
 A API precisa de `DATABASE_URL`, `PORT`, `BETTER_AUTH_URL`, `WEB_ORIGIN`, `BETTER_AUTH_SECRET` e `PLATFORM_MFA_SECRET`. Os dois últimos devem ser valores aleatórios, independentes e com pelo menos 32 bytes; mantenha-os fora do Git e dos logs. O arquivo ignorado `.env.local` pode ser usado em desenvolvimento com `node --env-file=../../.env.local dist/main.js` a partir de `apps/api`. Por exemplo, a interface local usa `WEB_ORIGIN=http://127.0.0.1:4177`, a API usa `BETTER_AUTH_URL=http://127.0.0.1:3000` e a interface é iniciada com `pnpm --filter @planora/web dev --port 4177 --strictPort`. Os dois endereços devem ter o mesmo hostname. A API escuta apenas em `127.0.0.1`.
+
+Para habilitar o diretório de empresas, configure também `PLATFORM_CONTROL_DATABASE_URL`, por exemplo `postgresql://planora_control:local_control_only@127.0.0.1:55439/planora_dev` exclusivamente nessa instância local de exemplo. A credencial deve apontar ao mesmo servidor, banco e opções da URL de runtime; sem ela, o diretório retorna serviço indisponível. O papel `planora_control` é separado: não deve ter acesso direto a tabelas ou colunas, poder criar objetos no schema público, ser membro do runtime ou do papel de migração, nem ter privilégios elevados. As funções de consulta falham fechadas quando essa separação é quebrada.
+
+Em um container local criado antes dessa credencial existir, confira primeiro se o papel já existe. Se não existir, crie-o e conceda apenas acesso ao schema nos dois bancos locais, usando o administrador **desse container de desenvolvimento**:
+
+```bash
+podman exec -i planora-local-postgres psql -U postgres -v ON_ERROR_STOP=1 <<'SQL'
+CREATE ROLE planora_control LOGIN PASSWORD 'local_control_only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+ALTER ROLE planora_control SET statement_timeout = '5s';
+ALTER ROLE planora_control SET idle_in_transaction_session_timeout = '5s';
+\connect planora_dev
+GRANT USAGE ON SCHEMA public TO planora_control;
+\connect planora_test
+GRANT USAGE ON SCHEMA public TO planora_control;
+SQL
+```
 
 Não existe superadministrador automático nem fluxo de concessão auditável para produção. Para criar a primeira conta **somente no banco local de desenvolvimento**, execute o comando abaixo em um terminal interativo; informe nome, e-mail e uma senha própria quando solicitado. A senha não aparece na tela, exige de 12 a 128 caracteres com letras e números, e sequências Unicode compostas não suportadas são recusadas com aviso. O comando não altera uma conta existente. No primeiro login será necessário configurar um aplicativo autenticador. A recuperação do segundo fator ainda não está disponível.
 
@@ -59,7 +76,7 @@ location /api/ {
 
 Nesse exemplo, `PLANORA_TRUSTED_PROXY_IP=127.0.0.1` e `BETTER_AUTH_URL`/`WEB_ORIGIN` usam o mesmo hostname público HTTPS. Se houver CDN ou outro proxy anterior, sua identidade e a política de IP real devem ser configuradas e testadas explicitamente; não confie cegamente em cabeçalhos do cliente. O proxy de desenvolvimento Vite também sobrescreve esse cabeçalho.
 
-O runtime consulta papéis e permissões, mas não pode concedê-los nem alterar o catálogo. Três permissões implementadas controlam de forma independente a visão geral, o catálogo de ecossistemas e a consulta aos papéis internos em `/app/seguranca`; o papel Root de recuperação não recebe acesso cotidiano. Alterações de papel ou política invalidam provas MFA anteriores. O registro técnico dessas alterações identifica a conexão de banco, não o operador humano. A credencial de runtime ainda possui acesso de escrita a tabelas de identidade e sessão do Better Auth: comprometimento dessa credencial ou uma injeção SQL na aplicação pode comprometer a identidade. O proprietário do banco ainda pode alterar ou apagar a auditoria técnica. A segregação de identidade, sessão interna, concessões com identificação humana e armazenamento independente de auditoria deve ser concluída antes de produção.
+O runtime consulta papéis e permissões, mas não pode concedê-los nem alterar o catálogo. Permissões independentes controlam a visão geral, o catálogo, o diretório de empresas e a consulta aos papéis internos em `/app/seguranca`; o papel Root de recuperação não recebe acesso cotidiano. Alterações de papel ou política invalidam provas MFA anteriores. O registro técnico dessas alterações identifica a conexão de banco, não o operador humano. A credencial de runtime ainda possui acesso de escrita a tabelas de identidade e sessão do Better Auth: comprometimento dessa credencial ou uma injeção SQL na aplicação pode comprometer a identidade. A credencial de controle precisa ser protegida separadamente: seu comprometimento permite chamadas diretas às funções administrativas. Os registros de leitura são gravados na mesma transação da consulta, podem ser revertidos por quem possui essa credencial e podem ser alterados pelo proprietário do banco; não são uma auditoria independente ou imutável. A segregação de identidade, sessão interna, concessões com identificação humana e armazenamento independente de auditoria deve ser concluída antes de produção.
 
 ## Contexto inicial de clientes
 

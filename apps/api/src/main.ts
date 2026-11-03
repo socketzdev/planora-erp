@@ -10,6 +10,8 @@ import { invitationInfo, invitationAccept } from './auth/invitation-http';
 import { platformAccess, platformOverview, platformEcosystems, platformRoles, verifyPlatformMfa, guardTwoFactor } from './auth/platform-mfa';
 import { clientIp, prepareAuthBody } from './auth/request-security';
 import { tenantList, tenantContext, tenantBranches } from './auth/tenant-context';
+import { companyDirectory, companyMetrics } from './platform/company-directory';
+import { createControlPool } from './platform/control-database';
 
 @Injectable()
 class DatabaseService implements OnApplicationShutdown {
@@ -39,6 +41,7 @@ async function bootstrap(): Promise<void> {
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL é obrigatória.');
   const app = await NestFactory.create(AppModule, { bodyParser: false });
   const authService = createAuth(process.env.DATABASE_URL);
+  const controlPool = createControlPool(process.env.DATABASE_URL, process.env.PLATFORM_CONTROL_DATABASE_URL);
   const adapter = app.getHttpAdapter().getInstance();
   const handler = authService ? toNodeHandler(authService.auth) : null;
   adapter.get('/api/tenant-contexts', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
@@ -56,6 +59,14 @@ async function bootstrap(): Promise<void> {
   adapter.get('/api/platform/access', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
     if (!authService) { res.writeHead(503).end(); return; }
     void platformAccess(req, res, authService);
+  });
+  adapter.get('/api/platform/companies', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
+    if (!authService) { res.writeHead(503).end(); return; }
+    void companyDirectory(req, res, authService, controlPool);
+  });
+  adapter.get('/api/platform/company-metrics', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
+    if (!authService) { res.writeHead(503).end(); return; }
+    void companyMetrics(req, res, authService, controlPool);
   });
   adapter.get('/api/platform/overview', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
     if (!authService) { res.writeHead(503).end(); return; }
@@ -94,7 +105,7 @@ async function bootstrap(): Promise<void> {
     if (path.startsWith('/api/auth/two-factor/') && authService && process.env.WEB_ORIGIN && !await guardTwoFactor(req, res, authService, path, process.env.WEB_ORIGIN)) return;
     await handler(req, res);
   });
-  app.getHttpServer().on('close', () => { if (authService) void authService.pool.end(); });
+  app.getHttpServer().on('close', () => { if (authService) void authService.pool.end(); if (controlPool) void controlPool.end(); });
   app.enableShutdownHooks();
   await app.listen(port, '127.0.0.1');
 }

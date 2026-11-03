@@ -78,7 +78,7 @@ async function readCode(req: IncomingMessage): Promise<string | null> {
   } catch { return null; }
 }
 
-async function authorizePlatform(req: IncomingMessage, res: ServerResponse, service: Service, required?: string): Promise<{ session: Session; permissions: string[] } | null> {
+export async function authorizePlatform(req: IncomingMessage, res: ServerResponse, service: Service, required?: string): Promise<{ session: Session; permissions: string[]; grantId: string; mfaGeneration: string; roleState: string } | null> {
   try {
     const session = await sessionFor(req, res, service);
     if (!session) { respond(res, 401, 'UNAUTHENTICATED'); return null; }
@@ -88,7 +88,7 @@ async function authorizePlatform(req: IncomingMessage, res: ServerResponse, serv
     if (!secret) { respond(res, 503, 'MFA_NOT_AVAILABLE'); return null; }
     if (!factor.enabled || !factor.secret || !factor.verified) { respond(res, 428, 'MFA_SETUP_REQUIRED'); return null; }
     if (!hasProof(req, secret, session, factor.secret, factor.grant_id, factor.mfa_generation, factor.role_state)) { respond(res, 428, 'MFA_REQUIRED'); return null; }
-    return { session, permissions: factor.permissions };
+    return { session, permissions: factor.permissions, grantId: factor.grant_id, mfaGeneration: factor.mfa_generation, roleState: factor.role_state };
   } catch { respond(res, 503, 'UNAVAILABLE'); return null; }
 }
 

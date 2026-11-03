@@ -1,9 +1,14 @@
 -- Apenas para uma instância PostgreSQL nova e isolada, nunca produção.
 CREATE ROLE planora_migration LOGIN PASSWORD 'local_migration_only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
 CREATE ROLE planora_runtime LOGIN PASSWORD 'local_runtime_only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+CREATE ROLE planora_control LOGIN PASSWORD 'local_control_only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+ALTER ROLE planora_control SET statement_timeout = '5s';
+ALTER ROLE planora_control SET idle_in_transaction_session_timeout = '5s';
 CREATE DATABASE planora_dev OWNER planora_migration;
 CREATE DATABASE planora_test OWNER planora_migration;
 \connect planora_dev
 GRANT USAGE ON SCHEMA public TO planora_runtime;
+GRANT USAGE ON SCHEMA public TO planora_control;
 \connect planora_test
 GRANT USAGE ON SCHEMA public TO planora_runtime;
+GRANT USAGE ON SCHEMA public TO planora_control;

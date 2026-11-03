@@ -10,7 +10,8 @@ import { hashPassword } from 'better-auth/crypto';
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 const migrationUrl = process.env.TEST_MIGRATION_DATABASE_URL;
-for (const [value, user] of [[databaseUrl, 'planora_runtime'], [migrationUrl, 'planora_migration']]) {
+const controlUrl = process.env.TEST_PLATFORM_CONTROL_DATABASE_URL;
+for (const [value, user] of [[databaseUrl, 'planora_runtime'], [migrationUrl, 'planora_migration'], [controlUrl, 'planora_control']]) {
   const parsed = new URL(value);
   if (!['postgres:', 'postgresql:'].includes(parsed.protocol) || parsed.pathname !== '/planora_test' || !['127.0.0.1', 'localhost', '[::1]'].includes(parsed.hostname) || parsed.username !== user || parsed.search || parsed.hash) throw new Error('Teste exige banco local isolado planora_test.');
 }
@@ -66,9 +67,11 @@ function chunkedOversize() {
 test('console exige TOTP válido para cada sessão e respeita revogações', async () => {
   const client = new pg.Client({ connectionString: databaseUrl });
   const admin = new pg.Client({ connectionString: migrationUrl });
+  const control = new pg.Client({ connectionString: controlUrl });
   const id = randomUUID(); const email = `mfa-${id}@example.test`; const otherId = randomUUID(); const testRole = `role_${randomUUID()}`; const otherEmail = `mfa-${otherId}@example.test`; const password = 'Teste-seguro-35917';
-  await client.connect(); await admin.connect();
-  const env = { ...process.env, PORT: '19885', DATABASE_URL: databaseUrl, BETTER_AUTH_URL: 'http://127.0.0.1:19885', WEB_ORIGIN: 'http://127.0.0.1:5173', BETTER_AUTH_SECRET: 'test-only-secret-at-least-thirty-two-characters', PLATFORM_MFA_SECRET: 'different-test-only-platform-secret-at-least-32-bytes' };
+  const tenantId = randomUUID(); const companyA = randomUUID(); const companyB = randomUUID(); const companyUnicodeA = randomUUID(); const companyUnicodeB = randomUUID(); const companyPrefix = `Diretorio ${id.slice(0, 8)}`; const unicodePrefix = `Unicode ${id.slice(0, 8)} `;
+  await client.connect(); await admin.connect(); await control.connect();
+  const env = { ...process.env, PORT: '19885', DATABASE_URL: databaseUrl, PLATFORM_CONTROL_DATABASE_URL: controlUrl, BETTER_AUTH_URL: 'http://127.0.0.1:19885', WEB_ORIGIN: 'http://127.0.0.1:5173', BETTER_AUTH_SECRET: 'test-only-secret-at-least-thirty-two-characters', PLATFORM_MFA_SECRET: 'different-test-only-platform-secret-at-least-32-bytes' };
   delete env.SMTP_HOST; delete env.GOOGLE_CLIENT_ID; delete env.GOOGLE_CLIENT_SECRET;
   const child = spawn(process.execPath, ['dist/main.js'], { env, stdio: 'ignore' });
   const first = browser(); const second = browser();
@@ -96,12 +99,14 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
     for (let i = 0; i < 80; i++) { if (child.exitCode !== null) throw new Error('API não iniciou'); try { await first.call('/health'); break; } catch { await delay(100); } }
     assert.equal((await first.call('/api/platform/ecosystems')).status, 401);
     assert.equal((await first.call('/api/platform/roles')).status, 401);
+    assert.equal((await first.call('/api/platform/companies')).status, 401);
     assert.equal((await first.call('/api/auth/sign-in/email', { padding: 'x'.repeat(20000) })).status, 413);
     assert.equal(await chunkedOversize(), 413);
     assert.equal((await first.call('/api/auth/sign-in/email', { email, password })).status, 200);
     assert.equal((await first.call('/api/platform/overview')).status, 403);
     assert.equal((await first.call('/api/platform/ecosystems')).status, 403);
     assert.equal((await first.call('/api/platform/roles')).status, 403);
+    assert.equal((await first.call('/api/platform/companies')).status, 403);
     assert.equal((await first.call('/api/platform/verify-mfa', { code: '123456' })).status, 403);
     assert.equal((await first.call('/api/auth/two-factor/enable', { password })).status, 403);
     await admin.query('INSERT INTO public.platform_role (id,name) VALUES ($1,$2)', [testRole, `Perfil ${testRole}`]);
@@ -181,6 +186,7 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
     assert.equal((await response.json()).code, 'MFA_SETUP_REQUIRED');
     assert.equal((await first.call('/api/platform/ecosystems')).status, 428);
     assert.equal((await first.call('/api/platform/roles')).status, 428);
+    assert.equal((await first.call('/api/platform/companies')).status, 428);
     assert.equal((await first.call('/api/auth/two-factor/enable', { password }, 'https://evil.example')).status, 403);
     response = await first.call('/api/auth/two-factor/enable', { password, method: 'totp' });
     assert.equal(response.status, 200);
@@ -214,6 +220,77 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
     assert.ok(overview.permissions.includes('platform.overview.read'));
     assert.ok(overview.permissions.includes('platform.catalog.read'));
     assert.ok(overview.permissions.includes('platform.access.read'));
+    assert.ok(overview.permissions.includes('platform.companies.read'));
+    const beforeMetrics = await first.call('/api/platform/company-metrics');
+    assert.equal(beforeMetrics.status, 200);
+    const beforeTotal = BigInt((await beforeMetrics.json()).totalCompanies);
+    await admin.query('INSERT INTO public.tenant (id,name) VALUES ($1,$2)', [tenantId, `Cliente ${id}`]);
+    await admin.query(`INSERT INTO public.company (tenant_id,id,name,created_at) VALUES
+      ($1,$2,$3,'2026-11-02 12:00:00.123456+00'),($1,$4,$5,'2026-11-02 12:00:00.123455+00'),
+      ($1,$6,$7,'2026-11-02 12:00:00.123456+00'),($1,$8,$9,'2026-11-02 12:00:00.123455+00')`, [tenantId, companyA, `${companyPrefix} Alfa`, companyB, `${companyPrefix} Beta`, companyUnicodeA, `${unicodePrefix}${'😀'.repeat(101)} A`, companyUnicodeB, `${unicodePrefix}${'😀'.repeat(101)} B`]);
+    const metrics = await first.call('/api/platform/company-metrics');
+    assert.equal(metrics.status, 200);
+    assert.equal(BigInt((await metrics.json()).totalCompanies), beforeTotal + 4n);
+    const firstPage = await first.call(`/api/platform/companies?query=${encodeURIComponent(companyPrefix)}&limit=1`);
+    assert.equal(firstPage.status, 200);
+    const firstData = await firstPage.json();
+    assert.deepEqual(firstData.companies.map(row => row.id), [companyA]);
+    assert.ok(firstData.nextCursor);
+    // A paginação não pode depender de o registro anterior ainda existir.
+    await admin.query('DELETE FROM public.company WHERE tenant_id=$1 AND id=$2', [tenantId, companyA]);
+    const secondPage = await first.call(`/api/platform/companies?query=${encodeURIComponent(companyPrefix)}&limit=1&cursor=${encodeURIComponent(firstData.nextCursor)}`);
+    assert.equal(secondPage.status, 200);
+    assert.deepEqual((await secondPage.json()).companies.map(row => row.id), [companyB]);
+    await admin.query("INSERT INTO public.company (tenant_id,id,name,created_at) VALUES ($1,$2,$3,'2026-11-02 12:00:00.123456+00')", [tenantId, companyA, `${companyPrefix} Alfa`]);
+    assert.equal((await first.call('/api/platform/companies?limit=0')).status, 400);
+    assert.equal((await first.call('/api/platform/companies?cursor=invalid')).status, 400);
+    const unicodeFirst = await (await first.call(`/api/platform/companies?query=${encodeURIComponent(unicodePrefix.trim())}&limit=1`)).json();
+    assert.deepEqual(unicodeFirst.companies.map(row => row.id), [companyUnicodeA]);
+    await admin.query('UPDATE public.company SET name=$3 WHERE tenant_id=$1 AND id=$2', [tenantId, companyUnicodeA, 'Nome alterado']);
+    const unicodeSecond = await (await first.call(`/api/platform/companies?query=${encodeURIComponent(unicodePrefix.trim())}&limit=1&cursor=${encodeURIComponent(unicodeFirst.nextCursor)}`)).json();
+    assert.deepEqual(unicodeSecond.companies.map(row => row.id), [companyUnicodeB]);
+    for (const createdAt of ['2026-11-02T12:00:00.123456Z', null]) {
+      await admin.query('UPDATE public.company SET created_at=$3 WHERE tenant_id=$1 AND id=ANY($2::uuid[])', [tenantId, [companyA, companyB], createdAt]);
+      const query = `/api/platform/companies?query=${encodeURIComponent(companyPrefix)}&limit=1`;
+      const pageOne = await (await first.call(query)).json();
+      assert.ok(pageOne.nextCursor);
+      const pageTwoResponse = await first.call(`${query}&cursor=${encodeURIComponent(pageOne.nextCursor)}`);
+      assert.equal(pageTwoResponse.status, 200);
+      const pageTwo = await pageTwoResponse.json();
+      assert.deepEqual(new Set([...pageOne.companies, ...pageTwo.companies].map(row => row.id)), new Set([companyA, companyB]));
+    }
+    assert.equal((await client.query('SELECT id FROM public.company WHERE tenant_id=$1', [tenantId])).rowCount, 0);
+    await assert.rejects(client.query('SELECT * FROM public.platform_company_page($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', ['invalid', 'invalid', randomUUID(), randomUUID(), '[]', '', null, null, null, 2]), error => error.code === '42501');
+    await assert.rejects(control.query('SELECT id FROM public.company'), error => error.code === '42501');
+    const sessionId = (await (await first.call('/api/auth/get-session')).json()).session.id;
+    const state = await admin.query(`SELECT a.grant_id, u.mfa_generation,
+      COALESCE((SELECT json_agg(json_build_array(r.id,r.policy_generation::text) ORDER BY r.id)::text FROM public.platform_administrator_role ar JOIN public.platform_role r ON r.id=ar.role_id WHERE ar.user_id=u.id),'[]') AS roles
+      FROM public.platform_administrator a JOIN public."user" u ON u.id=a.user_id WHERE u.id=$1`, [id]);
+    const authArgs = [id, sessionId, state.rows[0].grant_id, state.rows[0].mfa_generation, state.rows[0].roles];
+    assert.equal(BigInt((await control.query('SELECT public.platform_company_total($1,$2,$3,$4,$5) AS total', authArgs)).rows[0].total), beforeTotal + 4n);
+    await admin.query('GRANT SELECT ON public."user" TO planora_control');
+    try {
+      await assert.rejects(control.query('SELECT public.platform_company_total($1,$2,$3,$4,$5)', authArgs), error => error.code === '42501');
+    } finally { await admin.query('REVOKE SELECT ON public."user" FROM planora_control'); }
+    await admin.query('GRANT SELECT (id) ON public."user" TO planora_control');
+    try {
+      await assert.rejects(control.query('SELECT public.platform_company_total($1,$2,$3,$4,$5)', authArgs), error => error.code === '42501');
+    } finally { await admin.query('REVOKE SELECT (id) ON public."user" FROM planora_control'); }
+    for (const statement of [
+      ['DELETE FROM public.session WHERE id=$1', [sessionId]],
+      ['UPDATE public.platform_administrator SET enabled=false WHERE user_id=$1', [id]],
+      ['UPDATE public."user" SET "twoFactorEnabled"=false WHERE id=$1', [id]],
+      ['SELECT id FROM public.platform_role WHERE id=$1 FOR UPDATE', ['platform_admin']],
+    ]) {
+      await admin.query('BEGIN');
+      try {
+        await admin.query(statement[0], statement[1]);
+        await assert.rejects(control.query('SELECT public.platform_company_total($1,$2,$3,$4,$5)', authArgs), error => error.code === '55P03');
+      } finally { await admin.query('ROLLBACK'); }
+    }
+    const accessAudit = await admin.query('SELECT event FROM public.platform_company_access_audit WHERE actor_user_id=$1', [id]);
+    assert.ok(accessAudit.rows.some(row => row.event === 'company_directory_viewed'));
+    assert.ok(accessAudit.rows.some(row => row.event === 'company_metrics_viewed'));
     const rolesResponse = await first.call('/api/platform/roles');
     assert.equal(rolesResponse.status, 200);
     const roles = (await rolesResponse.json()).roles;
@@ -284,6 +361,7 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
     assert.equal((await first.call('/api/platform/overview')).status, 200);
     assert.equal((await first.call('/api/platform/ecosystems')).status, 403);
     assert.equal((await first.call('/api/platform/roles')).status, 403);
+    assert.equal((await first.call('/api/platform/companies')).status, 403);
     await admin.query('UPDATE public.platform_role SET recovery_only=true WHERE id=$1', [testRole]);
     assert.equal((await first.call('/api/platform/overview')).status, 403);
     await admin.query('UPDATE public.platform_role SET recovery_only=false WHERE id=$1', [testRole]);
@@ -376,6 +454,7 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
     assert.equal((await first.call('/api/auth/sign-out', {})).status, 200);
     assert.equal((await first.call('/api/platform/overview')).status, 401);
     assert.equal((await first.call('/api/platform/ecosystems')).status, 401);
+    assert.equal((await first.call('/api/platform/companies')).status, 401);
 
     await client.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)', [otherId, 'Outro teste', otherEmail]);
     await client.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())', [randomUUID(), otherId, 'credential', otherId, await hashPassword(password)]);
@@ -394,11 +473,13 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
     assert.equal(spoofed.rowCount, 0);
   } finally {
     child.kill();
+    await admin.query('DELETE FROM public.tenant WHERE id=$1', [tenantId]);
     await admin.query('DELETE FROM public.platform_role_permission WHERE role_id=$1 AND permission_code=$2', [testRole,'platform.catalog.read']);
     await client.query('DELETE FROM public."user" WHERE id = ANY($1::text[])', [[id, otherId]]);
     await admin.query('DELETE FROM public.platform_role_permission WHERE role_id=$1', [testRole]);
     await admin.query('DELETE FROM public.platform_role WHERE id=$1', [testRole]);
     await admin.query('DELETE FROM public.platform_access_audit WHERE subject_user_id = ANY($1::text[]) OR role_id=$2', [[id, otherId], testRole]);
-    await client.end(); await admin.end();
+    await admin.query('DELETE FROM public.platform_company_access_audit WHERE actor_user_id = ANY($1::text[])', [[id, otherId]]);
+    await client.end(); await admin.end(); await control.end();
   }
 });
