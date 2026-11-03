@@ -1,6 +1,6 @@
 # Planora — base do ERP e Superadmin
 
-Monorepo com React/Vite, API NestJS, PostgreSQL e Drizzle. O console interno oferece autenticação, verificação em duas etapas, diretório de empresas em leitura e um catálogo inicial de ecossistemas, segmentos e módulos planejados. Há uma base inicial de leitura para tenants, empresas e unidades; cadastro de clientes, provisionamento, cobrança, fiscal e operações de negócio ainda não estão implementados. Esta base não está pronta para produção.
+Monorepo com React/Vite, API NestJS, PostgreSQL e Drizzle. O console interno oferece autenticação, verificação em duas etapas, diretório e cadastro inicial de empresas pendentes e um catálogo de ecossistemas, segmentos e módulos planejados. Há uma base inicial de leitura para tenants, empresas e unidades; provisionamento, convites vinculados a empresas, cobrança, fiscal e operações de negócio ainda não estão implementados. Esta base não está pronta para produção.
 
 ## Preparação local
 
@@ -34,6 +34,14 @@ pnpm --filter @planora/api db:migrate
 A API precisa de `DATABASE_URL`, `PORT`, `BETTER_AUTH_URL`, `WEB_ORIGIN`, `BETTER_AUTH_SECRET` e `PLATFORM_MFA_SECRET`. Os dois últimos devem ser valores aleatórios, independentes e com pelo menos 32 bytes; mantenha-os fora do Git e dos logs. O arquivo ignorado `.env.local` pode ser usado em desenvolvimento com `node --env-file=../../.env.local dist/main.js` a partir de `apps/api`. Por exemplo, a interface local usa `WEB_ORIGIN=http://127.0.0.1:4177`, a API usa `BETTER_AUTH_URL=http://127.0.0.1:3000` e a interface é iniciada com `pnpm --filter @planora/web dev --port 4177 --strictPort`. Os dois endereços devem ter o mesmo hostname. A API escuta apenas em `127.0.0.1`.
 
 Para habilitar o diretório de empresas, configure também `PLATFORM_CONTROL_DATABASE_URL`, por exemplo `postgresql://planora_control:local_control_only@127.0.0.1:55439/planora_dev` exclusivamente nessa instância local de exemplo. A credencial deve apontar ao mesmo servidor, banco e opções da URL de runtime; sem ela, o diretório retorna serviço indisponível. O papel `planora_control` é separado: não deve ter acesso direto a tabelas ou colunas, poder criar objetos no schema público, ser membro do runtime ou do papel de migração, nem ter privilégios elevados. As funções de consulta falham fechadas quando essa separação é quebrada.
+
+O cadastro de empresas também exige uma chave de assinatura distinta da credencial de banco. **Somente para o `planora_dev` local**, após aplicar as migrações e criar `.env.local` com permissão `600`, execute o comando abaixo. Ele grava `PLATFORM_WRITE_KEY_ID` e `PLATFORM_WRITE_SECRET` no arquivo ignorado e cadastra a chave no banco sem exibir seus valores. Se já existir configuração, não a substitui nem reativa uma chave revogada. Reinicie a API depois de configurar.
+
+```bash
+NODE_ENV=development MIGRATION_DATABASE_URL='postgresql://planora_migration:local_migration_only@127.0.0.1:55439/planora_dev' node apps/api/scripts/setup-local-company-key.mjs
+```
+
+Esta rotina não configura produção. A chave deve ser gerada aleatoriamente, provisionada por um operador autorizado e protegida separadamente em qualquer outra implantação. Restringir logs de parâmetros no PostgreSQL faz parte da configuração operacional, pois os dados cadastrais passam pelo banco. A aplicação não registra o conteúdo das requisições. A migração requer a extensão confiável `pgcrypto` disponível no schema `public`.
 
 Em um container local criado antes dessa credencial existir, confira primeiro se o papel já existe. Se não existir, crie-o e conceda apenas acesso ao schema nos dois bancos locais, usando o administrador **desse container de desenvolvimento**:
 
@@ -76,7 +84,7 @@ location /api/ {
 
 Nesse exemplo, `PLANORA_TRUSTED_PROXY_IP=127.0.0.1` e `BETTER_AUTH_URL`/`WEB_ORIGIN` usam o mesmo hostname público HTTPS. Se houver CDN ou outro proxy anterior, sua identidade e a política de IP real devem ser configuradas e testadas explicitamente; não confie cegamente em cabeçalhos do cliente. O proxy de desenvolvimento Vite também sobrescreve esse cabeçalho.
 
-O runtime consulta papéis e permissões, mas não pode concedê-los nem alterar o catálogo. Permissões independentes controlam a visão geral, o catálogo, o diretório de empresas e a consulta aos papéis internos em `/app/seguranca`; o papel Root de recuperação não recebe acesso cotidiano. Alterações de papel ou política invalidam provas MFA anteriores. O registro técnico dessas alterações identifica a conexão de banco, não o operador humano. A credencial de runtime ainda possui acesso de escrita a tabelas de identidade e sessão do Better Auth: comprometimento dessa credencial ou uma injeção SQL na aplicação pode comprometer a identidade. A credencial de controle precisa ser protegida separadamente: seu comprometimento permite chamadas diretas às funções administrativas. Os registros de leitura são gravados na mesma transação da consulta, podem ser revertidos por quem possui essa credencial e podem ser alterados pelo proprietário do banco; não são uma auditoria independente ou imutável. A segregação de identidade, sessão interna, concessões com identificação humana e armazenamento independente de auditoria deve ser concluída antes de produção.
+O runtime consulta papéis e permissões, mas não pode concedê-los nem alterar o catálogo. Permissões independentes controlam a visão geral, o catálogo, o diretório, a consulta detalhada, o cadastro e a edição de empresas e a consulta aos papéis internos em `/app/seguranca`; o papel Root de recuperação não recebe acesso cotidiano. Alterações de papel ou política invalidam provas MFA anteriores. O registro técnico dessas alterações identifica a conexão de banco, não o operador humano. A credencial de runtime ainda possui acesso de escrita a tabelas de identidade e sessão do Better Auth: comprometimento dessa credencial ou uma injeção SQL na aplicação pode comprometer a identidade e permitir uma prova administrativa válida. A assinatura adicional protege a escrita contra o uso isolado da credencial de controle, não contra comprometimento da identidade, da chave de assinatura ou do processo da API. Os registros de leitura e escrita são gravados na mesma transação e podem ser alterados pelo proprietário do banco; não são uma auditoria independente ou imutável. A segregação de identidade, sessão interna, concessões com identificação humana e armazenamento independente de auditoria deve ser concluída antes de produção.
 
 ## Contexto inicial de clientes
 
@@ -98,3 +106,5 @@ HAVING count(*) > 1;
 ```
 
 A resolução das duplicatas deve ser feita manualmente após identificar as contas; não há escolha automática de qual manter. Se a migração falhar, nenhuma dessas contas é apagada.
+
+O cadastro de empresas exige navegador em contexto seguro com Web Locks e armazenamento disponíveis. Uma referência opaca da tentativa permite consultar ou cancelar um resultado não confirmado, inclusive após fechar a aba; não guarda os campos cadastrados. São mantidos até 100 comprovantes por operador neste navegador. Limpeza do armazenamento, outro dispositivo, outro operador ou alterações nos dados podem impedir a identificação de uma tentativa antiga sem CPF/CNPJ. A recuperação durável entre dispositivos continua pendente.

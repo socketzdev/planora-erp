@@ -17,7 +17,7 @@ function EmptyIcon({type}: {type: 'chart' | 'company' | 'attention'}) {
   </svg>;
 }
 
-export default function PlatformOverview({catalog, catalogAllowed, catalogError, reloadCatalog, securityAllowed, companiesAllowed, onAccessChange}: {
+export default function PlatformOverview({catalog, catalogAllowed, catalogError, reloadCatalog, securityAllowed, companiesAllowed, onAccessChange, companyCreateAllowed}: {
   catalog: Ecosystem[] | null;
   catalogAllowed: boolean;
   catalogError: boolean;
@@ -25,6 +25,7 @@ export default function PlatformOverview({catalog, catalogAllowed, catalogError,
   securityAllowed: boolean;
   companiesAllowed: boolean;
   onAccessChange: () => void;
+  companyCreateAllowed: boolean;
 }) {
   const [companyData, setCompanyData] = useState<{page: CompanyPage; total: string} | null>(null);
   const [companyError, setCompanyError] = useState(false);
@@ -59,7 +60,7 @@ export default function PlatformOverview({catalog, catalogAllowed, catalogError,
   return <>
     <header className="overview-header">
       <div><p className="overview-kicker">ÁREA DA PLATAFORMA</p><h1>Dashboard</h1><p>Visão geral da sua plataforma.</p></div>
-      <div className="overview-session"><span aria-hidden="true"/> Sessão protegida</div>
+      <div className="overview-header-actions"><div className="overview-session"><span aria-hidden="true"/> Sessão protegida</div>{companyCreateAllowed && <a className="company-primary-link" href="/app/empresas/nova">+ Criar empresa</a>}</div>
     </header>
 
     <section className="overview-indicators" aria-label="Indicadores principais">

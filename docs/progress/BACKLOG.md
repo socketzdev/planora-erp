@@ -9,7 +9,7 @@
 | P0 | Permissões de leitura da visão geral, catálogo e papéis internos | implementadas com papéis internos, painel de consulta e invalidação MFA |
 | P0 | Sessão interna independente, gerenciamento de papéis e concessão com operador identificado | pendente |
 | P0 | Tenants, empresas, filiais, RLS e testes de isolamento A/B | modelos e leituras iniciais implementados; provisionamento, interface, escrita e isolamento de outros serviços pendentes |
-| P0 | Diretório de empresas do Superadmin | leitura com busca, paginação, permissão e MFA; criação e edição pendentes |
+| P0 | Empresas do Superadmin | cadastro, listagem, detalhes e edição protegidos; ciclo de vida completo, responsável, planos e provisionamento pendentes |
 | P0 | Auditoria administrativa independente e segregação de credenciais de identidade | registro técnico parcial implementado; proteção independente e ator humano pendentes |
 | P1 | Catálogo inicial de ecossistemas, segmentos e módulos planejados | leitura protegida implementada; edição e disponibilização operacional pendentes |
 | P1 | Planos, assinaturas, cotas e provisionamento | pendente |

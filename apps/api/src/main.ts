@@ -7,11 +7,14 @@ import { Pool } from 'pg';
 import { toNodeHandler } from 'better-auth/node';
 import { createAuth } from './auth/auth';
 import { invitationInfo, invitationAccept } from './auth/invitation-http';
-import { platformAccess, platformOverview, platformEcosystems, platformRoles, verifyPlatformMfa, guardTwoFactor } from './auth/platform-mfa';
+import { platformAccess, platformOverview, platformEcosystems, platformCompanyOptions, platformRoles, verifyPlatformMfa, guardTwoFactor } from './auth/platform-mfa';
 import { clientIp, prepareAuthBody } from './auth/request-security';
 import { tenantList, tenantContext, tenantBranches } from './auth/tenant-context';
 import { companyDirectory, companyMetrics } from './platform/company-directory';
 import { createControlPool } from './platform/control-database';
+import { createCompany } from './platform/company-create';
+import { companyDetails, updateCompany } from './platform/company-details';
+import { companyAttempt } from './platform/company-attempt';
 
 @Injectable()
 class DatabaseService implements OnApplicationShutdown {
@@ -64,6 +67,22 @@ async function bootstrap(): Promise<void> {
     if (!authService) { res.writeHead(503).end(); return; }
     void companyDirectory(req, res, authService, controlPool);
   });
+  adapter.post('/api/platform/companies', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
+    if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }
+    void createCompany(req, res, authService, controlPool, process.env.WEB_ORIGIN);
+  });
+  adapter.post('/api/platform/company-attempts/:kind/:key', (req: Parameters<typeof companyAttempt>[0], res: import('http').ServerResponse) => {
+    if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }
+    void companyAttempt(req, res, authService, controlPool, process.env.WEB_ORIGIN);
+  });
+  adapter.get('/api/platform/companies/:tenantId/:companyId', (req: Parameters<typeof companyDetails>[0], res: import('http').ServerResponse) => {
+    if (!authService) { res.writeHead(503).end(); return; }
+    void companyDetails(req, res, authService, controlPool);
+  });
+  adapter.patch('/api/platform/companies/:tenantId/:companyId', (req: Parameters<typeof updateCompany>[0], res: import('http').ServerResponse) => {
+    if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }
+    void updateCompany(req, res, authService, controlPool, process.env.WEB_ORIGIN);
+  });
   adapter.get('/api/platform/company-metrics', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
     if (!authService) { res.writeHead(503).end(); return; }
     void companyMetrics(req, res, authService, controlPool);
@@ -75,6 +94,10 @@ async function bootstrap(): Promise<void> {
   adapter.get('/api/platform/ecosystems', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
     if (!authService) { res.writeHead(503).end(); return; }
     void platformEcosystems(req, res, authService);
+  });
+  adapter.get('/api/platform/company-options', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
+    if (!authService) { res.writeHead(503).end(); return; }
+    void platformCompanyOptions(req, res, authService);
   });
   adapter.get('/api/platform/roles', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
     if (!authService) { res.writeHead(503).end(); return; }

@@ -1,5 +1,12 @@
-export type PlatformCompany = { id: string; tenantId: string; name: string; tenantStatus: 'active' | 'suspended'; createdAt: string | null };
+export type PlatformCompany = { id: string; tenantId: string; name: string; tenantStatus: 'active' | 'suspended' | 'pending'; createdAt: string | null };
 export type CompanyPage = { companies: PlatformCompany[]; nextCursor: string | null };
+export type CompanyDetails = PlatformCompany & {
+  profileAvailable: boolean; version: number; legalName: string | null; document: string | null; email: string | null;
+  phone: string | null; whatsapp: string | null; website: string | null; stateRegistration: string | null;
+  municipalRegistration: string | null; address: string | null; city: string | null; state: string | null;
+  postalCode: string | null; country: string | null; timezone: string | null; currency: string | null;
+  locale: string | null; ecosystemId: string | null; segmentName: string | null;
+};
 
 export function companyDate(value: string | null): string {
   if (!value) return 'Não informada';
@@ -8,5 +15,5 @@ export function companyDate(value: string | null): string {
 }
 
 export function tenantStatus(value: PlatformCompany['tenantStatus']): string {
-  return value === 'active' ? 'Espaço ativo' : value === 'suspended' ? 'Espaço suspenso' : 'Situação desconhecida';
+  return value === 'active' ? 'Espaço ativo' : value === 'suspended' ? 'Espaço suspenso' : value === 'pending' ? 'Cadastro pendente' : 'Situação desconhecida';
 }

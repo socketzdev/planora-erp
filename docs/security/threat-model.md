@@ -1,5 +1,7 @@
 # Ameaças iniciais
 
+Atualização de 02/11/2026: MFA por sessão, permissões internas, catálogo e leituras limitadas de empresas estão implementados. Existe RLS para as leituras atuais, mas o runtime pode forjar o contexto por SQL arbitrário e ainda escreve em identidade/sessão. A trilha administrativa no mesmo banco não é independente. O console agora tem acesso de leitura protegido; as afirmações anteriores de que o console não acessa dados descrevem o estado histórico, não a implementação atual. Escritas, arquivos, filas e integrações continuam sem isolamento demonstrado. Veja a [auditoria](../progress/2026-11-02-auditoria-nucleo-saas.md).
+
 | Ameaça | Controle proposto | Evidência pendente |
 |---|---|---|
 | Acesso entre tenants | Autorização, RLS e contexto transacional | Ataques A/B e pool real |

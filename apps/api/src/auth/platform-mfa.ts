@@ -96,7 +96,7 @@ export async function platformAccess(req: IncomingMessage, res: ServerResponse, 
   const access = await authorizePlatform(req, res, service);
   if (!access) return;
   res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
-  res.end(JSON.stringify({ code: 'READY', permissions: access.permissions }));
+  res.end(JSON.stringify({ code: 'READY', permissions: access.permissions, viewerId: access.session.user.id }));
 }
 
 export async function platformOverview(req: IncomingMessage, res: ServerResponse, service: Service): Promise<void> {
@@ -118,6 +118,20 @@ export async function platformEcosystems(req: IncomingMessage, res: ServerRespon
       FROM public.platform_ecosystem e ORDER BY e.position`);
     res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
     res.end(JSON.stringify({ code: 'READY', ecosystems: result.rows }));
+  } catch { respond(res, 503, 'UNAVAILABLE'); }
+}
+
+export async function platformCompanyOptions(req: IncomingMessage, res: ServerResponse, service: Service): Promise<void> {
+  const access = await authorizePlatform(req, res, service);
+  if (!access) return;
+  if (!access.permissions.some(permission => ['platform.companies.create','platform.companies.edit'].includes(permission))) return respond(res, 403, 'FORBIDDEN');
+  try {
+    const result = await service.pool.query(`SELECT e.id, e.name,
+      COALESCE((SELECT json_agg(json_build_object('name', s.name) ORDER BY s.position)
+        FROM public.platform_segment s WHERE s.ecosystem_id = e.id), '[]'::json) AS segments
+      FROM public.platform_ecosystem e ORDER BY e.position`);
+    res.writeHead(200, { 'content-type':'application/json', 'cache-control':'no-store', 'x-content-type-options':'nosniff' });
+    res.end(JSON.stringify({ecosystems:result.rows}));
   } catch { respond(res, 503, 'UNAVAILABLE'); }
 }
 
