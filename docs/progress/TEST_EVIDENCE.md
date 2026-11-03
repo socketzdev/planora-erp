@@ -1,5 +1,12 @@
 # Evidências
 
+## 03/11/2026 — proteção de sessões e MFA em contextos de clientes
+
+- `pnpm build`, `pnpm lint`, `pnpm typecheck` e `pnpm test` passaram: 27 testes da API e 16 da interface. `pnpm test:integration` passou com 19 testes em PostgreSQL 18.6 novo, após aplicar todas as migrações até 0044.
+- Contas e empresas sintéticas verificaram a não exposição dos tokens internos nos caminhos HTTP cobertos, a revogação seletiva das próprias sessões, recusa de acesso a sessões de terceiros, validação de origem, MFA e permissão, bloqueios concorrentes, expiração e auditoria transacional. Testes exercitaram as três leituras de contexto de tenant com e sem prova MFA, promoção e revogação concorrentes, usuário comum e expiração de sessão. Um conflito entre exclusão de usuário e alteração administrativa foi reproduzido antes da correção e testado novamente depois.
+- A tela de sessões e a revogação de uma sessão foram observadas em navegador com serviço de prévia simulado e dados sintéticos; a API e o banco reais foram verificados pelos testes isolados. O login Google real, recuperação de MFA, auditoria independente e política completa de duração de sessão não foram testados nem considerados concluídos.
+- As migrações 0043–0044 foram aplicadas no ambiente local; as contagens permaneceram em 0 tenants, 0 empresas, 1 usuário e 1 administrador. A API e a página de login retornaram 200, e os privilégios da função de revogação e da tabela de auditoria foram conferidos para os papéis locais.
+
 ## 03/11/2026 — fila inicial e auditoria de dependências
 
 - `pnpm build`, `pnpm lint`, `pnpm typecheck` e `pnpm test` passaram: 27 testes de API e 16 de interface. `pnpm exec drizzle-kit check --config=drizzle.config.ts` passou após a atualização das dependências.

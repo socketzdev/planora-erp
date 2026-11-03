@@ -17,7 +17,7 @@ for (const [value, user] of [[runtimeUrl, 'planora_runtime'], [migrationUrl, 'pl
 test('contexto autenticado restringe tenants, empresas e unidades e não vaza pelo pool', async () => {
   const owner = new pg.Client({ connectionString: migrationUrl });
   const pool = new pg.Pool({ connectionString: runtimeUrl, max: 1 });
-  const a = randomUUID(); const a2 = randomUUID(); const b = randomUUID();
+  const a = randomUUID(); const a2 = randomUUID(); const b = randomUUID(); const probeSession=randomUUID();
   const tenantA = randomUUID(); const tenantB = randomUUID();
   const companyA = randomUUID(); const companyA2 = randomUUID(); const companyB = randomUUID();
   const branchA = randomUUID(); const branchHidden = randomUUID(); const branchA2 = randomUUID(); const branchB = randomUUID();
@@ -29,7 +29,7 @@ test('contexto autenticado restringe tenants, empresas e unidades e não vaza pe
   const probe = targetPool => {
     let status; let body;
     const response = { setHeader() {}, writeHead(code) { status = code; return this; }, end(value) { body = JSON.parse(value); } };
-    const service = { pool: targetPool, auth: { api: { getSession: async () => ({ response: { user: { id: a } }, headers: { getSetCookie: () => [] } }) } } };
+    const service = { pool: targetPool, auth: { api: { getSession: async () => ({ response: { user: { id: a },session:{id:probeSession} }, headers: { getSetCookie: () => [] } }) } } };
     return { done: tenantList({ headers: { cookie: 'session=fixture' }, url: '/api/tenant-contexts' }, response, service), result: () => ({ status, body }) };
   };
   await owner.connect();
@@ -39,6 +39,7 @@ test('contexto autenticado restringe tenants, empresas e unidades e não vaza pe
       await pool.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)', [id, 'Conta de teste', `${id}@example.test`]);
       await pool.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())', [randomUUID(), id, 'credential', id, await hashPassword(password)]);
     }
+    await pool.query('INSERT INTO public.session (id,token,"userId","expiresAt","updatedAt") VALUES ($1,$2,$3,now()+interval \'1 hour\',now())',[probeSession,randomUUID(),a]);
     await owner.query('INSERT INTO public.tenant (id, name) VALUES ($1,$2),($3,$4)', [tenantA, 'Tenant A', tenantB, 'Tenant B']);
     await owner.query('INSERT INTO public.tenant_membership (tenant_id,user_id) VALUES ($1,$2),($1,$3),($4,$5),($4,$3)', [tenantA, a, a2, tenantB, b]);
     await owner.query('INSERT INTO public.company (tenant_id,id,name) VALUES ($1,$2,$3),($1,$4,$5),($6,$7,$8)', [tenantA, companyA, 'Empresa A1', companyA2, 'Empresa A2', tenantB, companyB, 'Empresa B']);
@@ -85,10 +86,18 @@ test('contexto autenticado restringe tenants, empresas e unidades e não vaza pe
     assert.deepEqual(resetProbe.result().body.tenants.map(row => row.id), [tenantA]);
     assert.equal((await pool.query('SELECT id FROM public.company')).rowCount, 0);
     assert.equal((await pool.query('SELECT id FROM public.branch')).rowCount, 0);
+    await pool.query('UPDATE public.session SET "expiresAt"=clock_timestamp()+interval \'500 milliseconds\' WHERE id=$1',[probeSession]);
+    const expiringPool={query(...args) {return pool.query(...args);},async connect() {
+      const client=await pool.connect();
+      return {async query(...args) {const result=await client.query(...args);if (String(args[0]).includes('SELECT id, name FROM public.tenant WHERE')) await delay(800);return result;},release(discard) {client.release(discard);}};
+    }};
+    const expiredProbe=probe(expiringPool);await expiredProbe.done;
+    assert.equal(expiredProbe.result().status,401);
+    await pool.query('UPDATE public.session SET "expiresAt"=clock_timestamp()+interval \'1 hour\' WHERE id=$1',[probeSession]);
     let checked; let unblock;
     const checkedPromise = new Promise(resolve => { checked = resolve; });
     const unblockPromise = new Promise(resolve => { unblock = resolve; });
-    const instrumentedPool = { async connect() {
+    const instrumentedPool = { query(...args) {return pool.query(...args);}, async connect() {
       const client = await pool.connect();
       return { async query(...args) { const result = await client.query(...args); if (String(args[0]).includes('FROM pg_roles r')) { checked(); await unblockPromise; } return result; }, release(discard) { client.release(discard); } };
     } };

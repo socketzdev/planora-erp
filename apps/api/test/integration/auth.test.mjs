@@ -34,13 +34,26 @@ test('login real, bloqueio de cadastro público e revogação de sessão', async
     assert.notEqual((await call('/api/auth/sign-in/email',{email,password:'senha-errada'})).status,200);
     const login=await call('/api/auth/sign-in/email',{email,password,rememberMe:false});
     assert.equal(login.status,200,await login.clone().text());
+    assert.equal(Object.hasOwn(await login.clone().json(),'token'),false);
     const header=login.headers.get('set-cookie'); assert.ok(header); assert.match(header,/HttpOnly/i); assert.match(header,/SameSite=Lax/i);
-    const cookie=header.split(';')[0];
+    let cookie=header.split(';')[0];
     await client.query("UPDATE public.session SET \"updatedAt\" = now() - interval '2 days' WHERE \"userId\" = $1", [id]);
     const forbidden = await call('/api/platform/overview',null,cookie);
     assert.equal(forbidden.status,403);
     assert.match(forbidden.headers.get('set-cookie') || '', /session_token/i);
-    const session=await call('/api/auth/get-session',null,cookie); assert.equal((await session.json()).user.email,email);
+    const session=await call('/api/auth/get-session',null,cookie); const sessionData=await session.json();
+    assert.equal(sessionData.user.email,email); assert.equal(Object.hasOwn(sessionData.session,'token'),false);
+    const sessions=await call('/api/auth/list-sessions',null,cookie); assert.equal(sessions.status,200);
+    const sessionList=await sessions.json(); assert.ok(sessionList.length>0); assert.ok(sessionList.every(item=>!Object.hasOwn(item,'token')));
+    assert.match(sessions.headers.get('cache-control') || '',/no-store/i);
+    for (const endpoint of ['/api/auth/get-access-token','/api/auth/refresh-token']) {
+      assert.equal((await call(endpoint,{providerId:'google'},cookie)).status,404);
+    }
+    const secondLogin=await call('/api/auth/sign-in/email',{email,password}); assert.equal(secondLogin.status,200);
+    const secondCookie=secondLogin.headers.get('set-cookie').split(';')[0];
+    assert.equal((await call('/api/auth/revoke-other-sessions',{},cookie)).status,200);
+    assert.equal(await (await call('/api/auth/get-session',null,secondCookie)).json(),null);
+    assert.equal((await (await call('/api/auth/get-session',null,cookie)).json()).user.email,email);
     const admin = new pg.Client({connectionString: process.env.TEST_MIGRATION_DATABASE_URL});
     await admin.connect();
     try {
@@ -52,8 +65,12 @@ test('login real, bloqueio de cadastro público e revogação de sessão', async
       await admin.query('UPDATE public.platform_administrator SET enabled = false WHERE user_id = $1', [id]);
       assert.equal((await call('/api/platform/overview',null,cookie)).status,403);
     } finally { await admin.end(); }
+    const changed=await call('/api/auth/change-password',{currentPassword:password,newPassword:'Nova-senha-segura-452',revokeOtherSessions:true},cookie);
+    assert.equal(changed.status,200); assert.equal(Object.hasOwn(await changed.clone().json(),'token'),false);
+    cookie=changed.headers.get('set-cookie').split(';')[0];
+    assert.equal((await (await call('/api/auth/get-session',null,cookie)).json()).user.email,email);
     const evil=await call('/api/auth/sign-out',{},cookie,'https://evil.example'); assert.equal(evil.status,403);
     assert.equal((await call('/api/auth/sign-out',{},cookie)).status,200);
     assert.equal(await (await call('/api/auth/get-session',null,cookie)).json(),null);
-  } finally { child.kill(); await client.query('DELETE FROM public."user" WHERE id=$1',[id]); const cleanup = new pg.Client({connectionString: process.env.TEST_MIGRATION_DATABASE_URL}); await cleanup.connect(); try { await cleanup.query('DELETE FROM public.platform_access_audit WHERE subject_user_id=$1', [id]); } finally { await cleanup.end(); } await client.end(); }
+  } finally { child.kill(); await client.query('DELETE FROM public."user" WHERE id=$1',[id]); await client.query('DELETE FROM public."rateLimit"'); const cleanup = new pg.Client({connectionString: process.env.TEST_MIGRATION_DATABASE_URL}); await cleanup.connect(); try { await cleanup.query('DELETE FROM public.platform_access_audit WHERE subject_user_id=$1', [id]); } finally { await cleanup.end(); } await client.end(); }
 });

@@ -302,6 +302,20 @@
       "when": 1793506048165,
       "tag": "0042_login_account_throttle",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1793506048166,
+      "tag": "0043_platform_session_audit",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1793506048167,
+      "tag": "0044_tenant_admin_boundary",
+      "breakpoints": true
     }
   ]
 }

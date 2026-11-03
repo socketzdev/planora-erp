@@ -7,7 +7,8 @@ import { authOriginPolicy, type createAuth } from './auth';
 type Service = NonNullable<ReturnType<typeof createAuth>>;
 type Session = { session: { id: string }; user: { id: string } };
 type Factor = { enabled: boolean; secret: string | null; verified: boolean | null; grant_id: string; mfa_generation: string; role_state: string; permissions: string[] };
-const cookieName = 'planora_platform_mfa';
+const cookieName = 'planora_platform_mfa_v2';
+const legacyCookieName = 'planora_platform_mfa';
 const proofLifetimeMs = 15 * 60 * 1000;
 
 function respond(res: ServerResponse, status: number, code: string): void {
@@ -51,16 +52,16 @@ function signature(secret: string, expires: string, session: Session, factorSecr
   const factorHash = createHash('sha256').update(factorSecret).digest('hex');
   return createHmac('sha256', secret).update(JSON.stringify(['planora-platform-v1', expires, session.user.id, session.session.id, factorHash, grantId, generation, roleState])).digest();
 }
-function hasProof(req: IncomingMessage, secret: string, session: Session, factorSecret: string, grantId: string, generation: string, roleState: string): boolean {
+function proofExpiration(req: IncomingMessage, secret: string, session: Session, factorSecret: string, grantId: string, generation: string, roleState: string): number | null {
   const cookies = (req.headers.cookie ?? '').split(';').map(value => value.trim()).filter(value => value.startsWith(`${cookieName}=`));
-  if (cookies.length !== 1) return false;
+  if (cookies.length !== 1) return null;
   const match = /^([0-9]{13})\.([A-Za-z0-9_-]{43})$/.exec(cookies[0].slice(cookieName.length + 1));
-  if (!match) return false;
+  if (!match) return null;
   const expires = Number(match[1]);
-  if (expires <= Date.now() || expires > Date.now() + proofLifetimeMs) return false;
+  if (expires <= Date.now() || expires > Date.now() + proofLifetimeMs) return null;
   const provided = Buffer.from(match[2], 'base64url');
   const expected = signature(secret, match[1], session, factorSecret, grantId, generation, roleState);
-  return provided.length === expected.length && provided.toString('base64url') === match[2] && timingSafeEqual(provided, expected);
+  return provided.length === expected.length && provided.toString('base64url') === match[2] && timingSafeEqual(provided, expected) ? expires : null;
 }
 async function readCode(req: IncomingMessage): Promise<string | null> {
   if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) return null;
@@ -78,7 +79,7 @@ async function readCode(req: IncomingMessage): Promise<string | null> {
   } catch { return null; }
 }
 
-export async function authorizePlatform(req: IncomingMessage, res: ServerResponse, service: Service, required?: string): Promise<{ session: Session; permissions: string[]; grantId: string; mfaGeneration: string; roleState: string } | null> {
+export async function authorizePlatform(req: IncomingMessage, res: ServerResponse, service: Service, required?: string): Promise<{ session: Session; permissions: string[]; grantId: string; mfaGeneration: string; roleState: string; proofExpiresAt: number } | null> {
   try {
     const session = await sessionFor(req, res, service);
     if (!session) { respond(res, 401, 'UNAUTHENTICATED'); return null; }
@@ -87,8 +88,9 @@ export async function authorizePlatform(req: IncomingMessage, res: ServerRespons
     const secret = signingSecret();
     if (!secret) { respond(res, 503, 'MFA_NOT_AVAILABLE'); return null; }
     if (!factor.enabled || !factor.secret || !factor.verified) { respond(res, 428, 'MFA_SETUP_REQUIRED'); return null; }
-    if (!hasProof(req, secret, session, factor.secret, factor.grant_id, factor.mfa_generation, factor.role_state)) { respond(res, 428, 'MFA_REQUIRED'); return null; }
-    return { session, permissions: factor.permissions, grantId: factor.grant_id, mfaGeneration: factor.mfa_generation, roleState: factor.role_state };
+    const proofExpiresAt=proofExpiration(req, secret, session, factor.secret, factor.grant_id, factor.mfa_generation, factor.role_state);
+    if (proofExpiresAt===null) { respond(res, 428, 'MFA_REQUIRED'); return null; }
+    return { session, permissions: factor.permissions, grantId: factor.grant_id, mfaGeneration: factor.mfa_generation, roleState: factor.role_state, proofExpiresAt };
   } catch { respond(res, 503, 'UNAVAILABLE'); return null; }
 }
 
@@ -172,7 +174,7 @@ export async function verifyPlatformMfa(req: IncomingMessage, res: ServerRespons
     const expires = String(Date.now() + proofLifetimeMs);
     const value = `${expires}.${signature(secret, expires, session, factor.secret, factor.grant_id, factor.mfa_generation, factor.role_state).toString('base64url')}`;
     const secure = authOriginPolicy(process.env.BETTER_AUTH_URL ?? '', trustedOrigin, process.env.NODE_ENV === 'production')?.secure ? '; Secure' : '';
-    res.setHeader('Set-Cookie', [...(res.getHeader('Set-Cookie') as string[] | undefined ?? []), `${cookieName}=${value}; Path=/api/platform; HttpOnly; SameSite=Strict; Max-Age=900${secure}`]);
+    res.setHeader('Set-Cookie', [...(res.getHeader('Set-Cookie') as string[] | undefined ?? []), `${legacyCookieName}=; Path=/api/platform; HttpOnly; SameSite=Strict; Max-Age=0${secure}`, `${legacyCookieName}=; Path=/api; HttpOnly; SameSite=Strict; Max-Age=0${secure}`, `${cookieName}=${value}; Path=/api; HttpOnly; SameSite=Strict; Max-Age=900${secure}`]);
     return respond(res, 200, 'VERIFIED');
   } catch { return respond(res, 503, 'UNAVAILABLE'); }
 }

@@ -3,6 +3,7 @@ import { twoFactor } from 'better-auth/plugins';
 import { Pool } from 'pg';
 import { isIP } from 'node:net';
 import nodemailer from 'nodemailer';
+import { browserSessionPrivacy } from './browser-session-privacy';
 
 export function authOriginPolicy(baseURL: string, webOrigin: string, production: boolean): { secure: boolean } | null {
   let url: URL; let origin: URL;
@@ -30,7 +31,7 @@ export function createAuth(connectionString: string) {
   const googleConfigured = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
   const auth = betterAuth({
     appName: 'Planora', baseURL, secret, database: pool, trustedOrigins: [webOrigin],
-    plugins: [twoFactor({ issuer: 'Planora' })],
+    plugins: [twoFactor({ issuer: 'Planora' }),browserSessionPrivacy],
     socialProviders: googleConfigured ? { google: { clientId: process.env.GOOGLE_CLIENT_ID!, clientSecret: process.env.GOOGLE_CLIENT_SECRET!, disableSignUp: true } } : {},
     emailAndPassword: {
       enabled: true, disableSignUp: true, minPasswordLength: 8, maxPasswordLength: 128,

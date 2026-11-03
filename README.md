@@ -74,6 +74,8 @@ Em produção, autenticação exige HTTPS e `PLANORA_TRUSTED_PROXY_IP` com o end
 
 O login por senha aplica um limite adicional por identificador normalizado: até dez tentativas, inclusive as bem-sucedidas, em uma janela de quinze minutos. O banco recebe apenas uma referência HMAC, e a contagem é atômica entre processos; se o limite estiver indisponível, o login falha fechado. O bloqueio é temporário, mas tentativas dirigidas a um endereço conhecido podem impedir seu uso durante a janela. Há também limitação por IP na biblioteca; proteção de rede e monitoramento precisam ser configurados na implantação real. A troca do segredo de autenticação altera as referências usadas pelo limite.
 
+No console, **Minhas sessões** lista os acessos da própria conta e permite encerrá-los individualmente. O encerramento exige a permissão `platform.sessions.manage`, uma prova MFA válida e uma confirmação assinada; o banco revalida as concessões e a validade da prova antes de remover a sessão e registrar a ação. O registro permanece no mesmo banco e não constitui auditoria independente. A interface usa o identificador da sessão, sem receber o token interno. As respostas das rotas de sessão e login usadas pela interface não incluem esse token; chamadas que fornecem um objeto `Request` ao Better Auth também recebem a saída filtrada. As rotas HTTP de obtenção e renovação direta de tokens de provedores estão indisponíveis, pois a interface não precisa dessas credenciais.
+
 Exemplo para um Nginx na mesma máquina, com TLS configurado no servidor e sem outro proxy à frente:
 
 ```nginx
@@ -92,6 +94,8 @@ O runtime consulta papéis e permissões, mas não pode concedê-los nem alterar
 ## Contexto inicial de clientes
 
 As rotas autenticadas `GET /api/tenant-contexts`, `GET /api/tenant-contexts/:tenantId` e `GET /api/tenant-contexts/:tenantId/companies/:companyId/branches` retornam apenas vínculos ativos e os escopos de empresa e unidade associados à sessão. A lista de tenants usa `cursor`, a de empresas usa `companyCursor` e a de unidades usa `cursor`; os campos `nextCursor`, `nextCompanyCursor` e `nextBranchCursor` indicam continuação. Identificadores informados na URL selecionam o contexto, mas não concedem acesso. Não há interface ou operação de cadastro e concessão para esses dados.
+
+Para administradores, essas três consultas também exigem a confirmação MFA do console; sessão, concessão e fator são revalidados durante a transação. Após a atualização do cookie de confirmação, o administrador deve confirmar o autenticador novamente. A fronteira usa bloqueios de curta duração e pode recusar uma alteração administrativa ou consulta concorrente; nesse caso a operação deve ser repetida. O callback Google real ainda não foi testado.
 
 As tabelas privadas usam RLS e o runtime tem apenas leitura. A API configura usuário e tenant localmente na transação, valida o papel de banco e falha fechada durante alterações incompatíveis no esquema. A RLS é uma defesa adicional contra filtros ausentes; como o runtime pode definir as variáveis de contexto, ela **não** protege contra SQL arbitrário ou comprometimento da credencial. A cobertura atual limita-se a essas leituras e não comprova isolamento de arquivos, filas, relatórios ou futuras operações de escrita.
 

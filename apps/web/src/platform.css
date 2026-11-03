@@ -1227,6 +1227,29 @@ a.overview-state:hover { color: var(--p-ink); }
 .platform-account-item:hover { background: var(--p-subtle); }
 .platform-account-item:focus-visible { outline: none; background: var(--p-subtle); }
 .platform-account-item svg { width: 16px; height: 16px; }
+a.platform-account-item { color: var(--p-ink); text-decoration: none; }
+
+.platform-session-list { display: grid; gap: 12px; margin-top: 24px; }
+.platform-session-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 22px 24px;
+  border: 1px solid var(--p-line);
+  border-radius: 18px;
+  background: var(--p-card);
+}
+.platform-session-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.platform-session-heading h2 { margin: 0; font-size: 16px; }
+.platform-session-card p { margin: 7px 0 0; color: var(--p-muted); font-size: 13px; line-height: 1.5; }
+.platform-session-agent { overflow-wrap: anywhere; }
+.platform-session-confirm { display: grid; justify-items: end; gap: 10px; color: var(--p-muted); font-size: 13px; }
+.platform-session-confirm > div { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 700px) {
+  .platform-session-card { align-items: flex-start; flex-direction: column; gap: 16px; }
+  .platform-session-confirm { justify-items: start; }
+}
 
 /* O gate de MFA pertence ao fluxo do Superadmin: mesmo verde do console. */
 .mfa-page {

@@ -10,6 +10,7 @@ import { invitationInfo, invitationAccept } from './auth/invitation-http';
 import { platformAccess, platformOverview, platformEcosystems, platformCompanyOptions, platformRoles, verifyPlatformMfa, guardTwoFactor } from './auth/platform-mfa';
 import { clientIp, prepareAuthBody } from './auth/request-security';
 import { guardLoginAttempt } from './auth/login-throttle';
+import { revokePlatformSession } from './auth/platform-sessions';
 import { tenantList, tenantContext, tenantBranches } from './auth/tenant-context';
 import { companyDirectory, companyMetrics } from './platform/company-directory';
 import { createControlPool } from './platform/control-database';
@@ -112,6 +113,10 @@ async function bootstrap(): Promise<void> {
     if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); return; }
     void verifyPlatformMfa(req, res, authService, process.env.WEB_ORIGIN);
   });
+  adapter.post('/api/platform/sessions/:sessionId/revoke', (req: Parameters<typeof revokePlatformSession>[0], res: import('http').ServerResponse) => {
+    if (!authService || !process.env.WEB_ORIGIN) {res.writeHead(503).end();req.resume();return;}
+    void revokePlatformSession(req,res,authService,controlPool,process.env.WEB_ORIGIN);
+  });
   adapter.get('/api/invitations/:token', (req: Parameters<typeof invitationInfo>[0], res: import('http').ServerResponse) => {
     if (!authService) { res.writeHead(503).end(); return; }
     void invitationInfo(req, res, authService.pool);
@@ -128,6 +133,7 @@ async function bootstrap(): Promise<void> {
     if (!await prepareAuthBody(req, res)) return;
     const path = new URL(req.url ?? '/', 'http://localhost').pathname.replace(/\/+$/, '');
     if (path === '/api/auth/sign-up/email') { res.writeHead(403, { 'content-type': 'application/json' }); res.end(JSON.stringify({ message: 'Cadastro disponível somente por convite.' })); return; }
+    if (['/api/auth/get-access-token','/api/auth/refresh-token'].includes(path)) { res.writeHead(404, { 'content-type':'application/json','cache-control':'no-store' }); res.end(JSON.stringify({ message:'Rota indisponível.' })); return; }
     if (!handler || (path === '/api/auth/request-password-reset' && !authService?.smtpConfigured)) { res.writeHead(503, { 'content-type': 'application/json' }); res.end(JSON.stringify({ message: 'Serviço de autenticação indisponível.' })); return; }
     if (path === '/api/auth/sign-in/email' && authService && process.env.BETTER_AUTH_SECRET && process.env.WEB_ORIGIN && !await guardLoginAttempt(req,res,authService.pool,process.env.BETTER_AUTH_SECRET,process.env.WEB_ORIGIN)) return;
     if (path === '/api/auth/request-password-reset' && !(await authService!.verifyMail())) { res.writeHead(503, { 'content-type': 'application/json' }); res.end(JSON.stringify({ message: 'Serviço de autenticação indisponível.' })); return; }
