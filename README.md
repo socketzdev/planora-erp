@@ -1,6 +1,6 @@
 # Planora — base do ERP e Superadmin
 
-Monorepo com React/Vite, API NestJS, PostgreSQL e Drizzle. O console interno oferece autenticação, verificação em duas etapas, diretório e cadastro inicial de empresas pendentes e um catálogo de ecossistemas, segmentos e módulos planejados. Há uma base inicial de leitura para tenants, empresas e unidades; provisionamento, convites vinculados a empresas, cobrança, fiscal e operações de negócio ainda não estão implementados. Esta base não está pronta para produção.
+Monorepo com React/Vite, API NestJS, PostgreSQL e Drizzle. O console interno oferece autenticação, verificação em duas etapas, diretório e cadastro inicial de empresas pendentes e um catálogo de ecossistemas, segmentos e módulos planejados. Há uma base inicial de leitura para tenants, empresas e unidades e uma fila inicial de preparação de empresas. Convites vinculados a empresas, vinculação de planos, ativação automática, cobrança, fiscal e operações de negócio ainda não estão implementados. Esta base não está pronta para produção.
 
 ## Preparação local
 
@@ -21,6 +21,7 @@ pnpm test
 export TEST_DATABASE_URL='postgresql://planora_runtime:local_runtime_only@127.0.0.1:55439/planora_test'
 export TEST_MIGRATION_DATABASE_URL='postgresql://planora_migration:local_migration_only@127.0.0.1:55439/planora_test'
 export TEST_PLATFORM_CONTROL_DATABASE_URL='postgresql://planora_control:local_control_only@127.0.0.1:55439/planora_test'
+export TEST_PROVISION_DATABASE_URL='postgresql://planora_worker:local_worker_only@127.0.0.1:55439/planora_test'
 pnpm test:integration
 ```
 
@@ -71,6 +72,8 @@ Convites e recuperação de senha dependem de SMTP configurado. O login Google d
 
 Em produção, autenticação exige HTTPS e `PLANORA_TRUSTED_PROXY_IP` com o endereço IP exato do proxy que se conecta à API. O proxy deve **substituir**, nunca repassar do cliente, o cabeçalho `X-Planora-Client-IP` pelo endereço real do cliente; a API não aceita uma lista de endereços nesse cabeçalho. Restringir o acesso direto à API ao proxy é parte obrigatória dessa configuração. Sem cabeçalho válido vindo do proxy configurado, a autenticação falha fechada. Os cookies são `Secure` quando as origens são HTTPS; as requisições de autenticação têm limite de 16 KiB e dez segundos de leitura.
 
+O login por senha aplica um limite adicional por identificador normalizado: até dez tentativas, inclusive as bem-sucedidas, em uma janela de quinze minutos. O banco recebe apenas uma referência HMAC, e a contagem é atômica entre processos; se o limite estiver indisponível, o login falha fechado. O bloqueio é temporário, mas tentativas dirigidas a um endereço conhecido podem impedir seu uso durante a janela. Há também limitação por IP na biblioteca; proteção de rede e monitoramento precisam ser configurados na implantação real. A troca do segredo de autenticação altera as referências usadas pelo limite.
+
 Exemplo para um Nginx na mesma máquina, com TLS configurado no servidor e sem outro proxy à frente:
 
 ```nginx
@@ -106,5 +109,19 @@ HAVING count(*) > 1;
 ```
 
 A resolução das duplicatas deve ser feita manualmente após identificar as contas; não há escolha automática de qual manter. Se a migração falhar, nenhuma dessas contas é apagada.
+
+## Fila inicial de preparação
+
+A migração requer o papel separado `planora_worker` antes de ser aplicada. Em uma instalação local existente, um administrador do banco deve verificar se esse papel já existe e, somente se estiver ausente, criá-lo com login, senha local própria, `NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS`, limites de tempo para consultas e transações ociosas e apenas `USAGE` no schema `public` dos bancos necessários. O papel não deve possuir acesso direto a tabelas ou colunas, criar objetos, receber privilégios elevados ou participar de outros papéis. As migrações concedem somente a execução das funções específicas da fila. Não altere credenciais ou permissões de um papel existente sem avaliá-las; `scripts/init-local.sql` destina-se apenas a instâncias novas e isoladas.
+
+Depois de aplicar as migrações, execute o trabalhador em um processo separado. O exemplo abaixo usa somente a instância local criada pelo script de inicialização:
+
+```bash
+PROVISION_DATABASE_URL='postgresql://planora_worker:local_worker_only@127.0.0.1:55439/planora_dev' pnpm --filter @planora/api provision:worker
+```
+
+Para outra implantação, mantenha a credencial fora do repositório e use configuração apropriada para o ambiente. `PROVISION_WORKER_INTERVAL_MS` é opcional e aceita valores entre 250 e 60000. O trabalhador encerra se a credencial for inválida ou se o papel receber privilégios indevidos. Ele confere somente a estrutura inicial e mantém a empresa pendente enquanto responsável e plano não estiverem disponíveis. A tela mostra as etapas registradas e permite a um operador autorizado tentar novamente uma tarefa com falha; não há ativação automática nesta etapa.
+
+A retomada usa uma referência por operador e empresa, coordenada entre abas deste navegador, para recuperar uma resposta perdida. Ela exige armazenamento e Web Locks disponíveis em contexto seguro. Uma solicitação confirmada deixa um comprovante local e pede decisão explícita antes de iniciar outra. Os comprovantes são limitados aos 100 mais recentes por operador; a limpeza do armazenamento, outro navegador ou outro operador podem impedir essa recuperação.
 
 O cadastro de empresas exige navegador em contexto seguro com Web Locks e armazenamento disponíveis. Uma referência opaca da tentativa permite consultar ou cancelar um resultado não confirmado, inclusive após fechar a aba; não guarda os campos cadastrados. São mantidos até 100 comprovantes por operador neste navegador. Limpeza do armazenamento, outro dispositivo, outro operador ou alterações nos dados podem impedir a identificação de uma tentativa antiga sem CPF/CNPJ. A recuperação durável entre dispositivos continua pendente.

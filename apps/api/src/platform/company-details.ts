@@ -78,3 +78,31 @@ export async function updateCompany(req: CompanyRequest, res: ServerResponse, se
     return respond(res,503,{code:'WRITE_UNAVAILABLE'});
   }
 }
+
+export async function retryProvision(req: CompanyRequest, res: ServerResponse, service: Service, controlPool: Pool | null, trustedOrigin: string): Promise<void> {
+  if (req.headers.origin !== trustedOrigin) { req.resume(); return respond(res,403,{code:'FORBIDDEN_ORIGIN'}); }
+  const access=await authorizePlatform(req,res,service,'platform.companies.edit');
+  if (!access) { req.resume(); return; }
+  if (req.headers['x-planora-actor'] !== access.session.user.id) { req.resume(); return respond(res,403,{code:'ACTOR_CHANGED'}); }
+  const target=ids(req); if (!target) { req.resume(); return respond(res,404,{code:'NOT_FOUND'}); }
+  const idempotencyKey=req.headers['idempotency-key'];
+  if (typeof idempotencyKey!=='string' || !uuid.test(idempotencyKey)) { req.resume(); return respond(res,400,{code:'INVALID_IDEMPOTENCY_KEY'}); }
+  if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) { req.resume(); return respond(res,415,{code:'INVALID_CONTENT_TYPE'}); }
+  if (!await prepareAuthBody(req,res)) return;
+  let body:unknown;
+  try { body=JSON.parse((req as CompanyRequest & {body:string}).body) as unknown; } catch { return respond(res,400,{code:'INVALID_JSON'}); }
+  if (!body || typeof body!=='object' || Array.isArray(body) || Object.keys(body).length!==0) return respond(res,400,{code:'INVALID_REQUEST'});
+  const settings=config(); if (!controlPool || !settings) return respond(res,503,{code:'UNAVAILABLE'});
+  const payload=JSON.stringify(target);
+  const proof=createCompanyWriteProof({actor:access.session.user.id,session:access.session.session.id,grantId:access.grantId,mfaGeneration:access.mfaGeneration,roleState:access.roleState},payload,idempotencyKey.toLowerCase(),settings.keyId,settings.secret,'company.provision.retry');
+  if (!proof) return respond(res,503,{code:'UNAVAILABLE'});
+  try {
+    const result=await controlPool.query<{state:string}>('SELECT public.platform_provision_retry($1,$2,$3) AS state',[proof.assertion,proof.signature,payload]);
+    const state=result.rows[0]?.state;
+    if (state==='accepted') return respond(res,200,{result:'accepted'});
+    if (state==='not_found') return respond(res,404,{code:'NOT_FOUND'});
+    if (state==='invalid') return respond(res,400,{code:'INVALID_REQUEST'});
+    if (state==='conflict') return respond(res,409,{code:'STATE_CONFLICT'});
+    return respond(res,503,{code:'UNAVAILABLE'});
+  } catch (error) { return respond(res,errorCode(error)==='42501' ? 403 : 503,{code:errorCode(error)==='42501' ? 'FORBIDDEN' : 'UNAVAILABLE'}); }
+}

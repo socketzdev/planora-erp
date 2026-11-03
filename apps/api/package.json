@@ -7,6 +7,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --test test/*.test.mjs",
     "start": "node dist/main.js",
+    "provision:worker": "node dist/provisioning/worker.js",
     "db:migrate": "node dist/database/migrate.js",
     "test:integration": "node test/check-test-database.mjs && MIGRATION_DATABASE_URL=\"$TEST_MIGRATION_DATABASE_URL\" node dist/database/migrate.js && node --test --test-concurrency=1 test/integration/*.test.mjs",
     "invite": "node dist/auth/invite-cli.js",
@@ -29,6 +30,6 @@
     "@types/nodemailer": "7.0.11",
     "@types/pg": "8.23.1",
     "drizzle-kit": "0.31.11",
-    "smtp-server": "3.16.1"
+    "smtp-server": "3.21.3"
   }
 }

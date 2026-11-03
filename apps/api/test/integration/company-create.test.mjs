@@ -61,9 +61,12 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
     child=spawn(process.execPath,['dist/main.js'],{env,stdio:'ignore'});
     for (let i=0;i<80;i++) { if (child.exitCode!==null) throw new Error('API não iniciou'); try { await user.call('/health'); break; } catch { await delay(100); } }
     const createKey=randomUUID(); const headers={'idempotency-key':createKey};
+    const unauthRetryPath=`/api/platform/companies/${randomUUID()}/${randomUUID()}/provision-retry`;
     assert.equal((await user.call('/api/platform/companies',body,headers)).status,401);
+    assert.equal((await user.call(unauthRetryPath,{}, {'idempotency-key':randomUUID()})).status,401);
     assert.equal((await user.call('/api/auth/sign-in/email',{email,password})).status,200);
     assert.equal((await user.call('/api/platform/companies',body,headers)).status,428);
+    assert.equal((await user.call(unauthRetryPath,{}, {'idempotency-key':randomUUID()})).status,428);
     const setupResponse=await user.call('/api/auth/two-factor/enable',{password,method:'totp'}); assert.equal(setupResponse.status,200);
     const setup=await setupResponse.json();
     assert.equal((await user.call('/api/auth/two-factor/verify-totp',{code:totp(setup.totpURI)})).status,200);
@@ -91,6 +94,47 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
     const details=await user.call(detailPath); assert.equal(details.status,200);
     const detail=(await details.json()).company;
     assert.equal(detail.name,companyName); assert.equal(detail.document,document); assert.equal(detail.version,1); assert.equal(detail.tenantStatus,'pending');
+    assert.equal(detail.provisioning.state,'queued');
+    assert.deepEqual(detail.provisioning.steps.map(step=>step.state),['waiting','waiting','waiting','waiting']);
+    await admin.query("UPDATE public.platform_provision_job SET state='failed',last_error_code='REGISTRATION_INVALID' WHERE tenant_id=$1",[created.tenantId]);
+    const retryPath=`${detailPath}/provision-retry`;
+    const provisionKey=randomUUID(), provisionHeaders={'idempotency-key':provisionKey};
+    assert.equal((await user.call(retryPath,{}, {origin:'https://evil.example',...provisionHeaders})).status,403);
+    assert.equal((await user.call(retryPath,{}, {'x-planora-actor':mismatchedActor,...provisionHeaders})).status,403);
+    assert.equal((await user.call(retryPath,{})).status,400);
+    const retries=await Promise.all([user.call(retryPath,{},provisionHeaders),user.call(retryPath,{},provisionHeaders)]);
+    assert.deepEqual(retries.map(response=>response.status),[200,200]);
+    assert.deepEqual(await retries[0].json(),{result:'accepted'});
+    assert.equal((await admin.query("SELECT count(*)::integer AS n FROM public.platform_provision_event WHERE event='retry_requested' AND actor_user_id=$1",[id])).rows[0].n,1);
+    await admin.query("UPDATE public.platform_provision_job SET state='failed',attempts=5,last_error_code='REGISTRATION_INVALID' WHERE tenant_id=$1",[created.tenantId]);
+    assert.deepEqual(await (await user.call(retryPath,{},provisionHeaders)).json(),{result:'accepted'});
+    const afterReplay=(await admin.query('SELECT state,attempts FROM public.platform_provision_job WHERE tenant_id=$1',[created.tenantId])).rows[0];
+    assert.deepEqual(afterReplay,{state:'failed',attempts:5});
+    const newAttempt={'idempotency-key':randomUUID()};
+    assert.equal((await user.call(retryPath,{},newAttempt)).status,200);
+    await admin.query("UPDATE public.platform_provision_job SET state='blocked',blocked_reason='OWNER_AND_PLAN_REQUIRED' WHERE tenant_id=$1",[created.tenantId]);
+    assert.equal((await user.call(retryPath,{}, {'idempotency-key':randomUUID()})).status,409);
+    await admin.query("UPDATE public.platform_provision_job SET state='queued',blocked_reason=NULL WHERE tenant_id=$1",[created.tenantId]);
+    await admin.query("UPDATE public.tenant SET status='active' WHERE id=$1",[created.tenantId]);
+    assert.equal((await user.call(retryPath,{}, {'idempotency-key':randomUUID()})).status,409);
+    await admin.query("UPDATE public.tenant SET status='pending' WHERE id=$1",[created.tenantId]);
+    assert.equal((await admin.query("SELECT count(*)::integer AS n FROM public.platform_provision_event WHERE event='retry_requested' AND actor_user_id=$1",[id])).rows[0].n,2);
+    const retryErrors=await admin.query("SELECT previous_error_code FROM public.platform_provision_event WHERE event='retry_requested' AND actor_user_id=$1 ORDER BY occurred_at",[id]);
+    assert.deepEqual(retryErrors.rows,[{previous_error_code:'REGISTRATION_INVALID'},{previous_error_code:'REGISTRATION_INVALID'}]);
+    const raceTenant=randomUUID(), raceCompany=randomUUID(); createdTenants.push(raceTenant);
+    await admin.query("INSERT INTO public.tenant (id,name,status) VALUES ($1,'Empresa sintética','pending')",[raceTenant]);
+    await admin.query("INSERT INTO public.company (tenant_id,id,name) VALUES ($1,$2,'Empresa sintética')",[raceTenant,raceCompany]);
+    await admin.query("INSERT INTO public.company_profile (tenant_id,company_id,email,country,timezone,currency,locale,ecosystem_id,segment_name) VALUES ($1,$2,'teste@example.test','BR','America/Sao_Paulo','BRL','pt-BR','food','Pizzarias')",[raceTenant,raceCompany]);
+    await admin.query("UPDATE public.platform_provision_job SET state='failed',last_error_code='REGISTRATION_INVALID' WHERE tenant_id=ANY($1::uuid[])",[[created.tenantId,raceTenant]]);
+    const eventCount=async()=>Number((await admin.query("SELECT count(*) FROM public.platform_provision_event e JOIN public.platform_provision_job j ON j.id=e.job_id WHERE e.event='retry_requested' AND j.tenant_id=ANY($1::uuid[])",[[created.tenantId,raceTenant]])).rows[0].count);
+    const beforeRace=await eventCount();
+    const sharedKey=randomUUID();
+    const sameKeyDifferentJobs=await Promise.all([retryPath,`/api/platform/companies/${raceTenant}/${raceCompany}/provision-retry`].map(path=>user.call(path,{}, {'idempotency-key':sharedKey})));
+    assert.deepEqual(sameKeyDifferentJobs.map(response=>response.status).sort(),[200,409]);
+    assert.equal((await admin.query('SELECT count(*)::integer AS n FROM public.platform_provision_retry_request WHERE actor_user_id=$1 AND idempotency_key=$2',[id,sharedKey])).rows[0].n,1);
+    const raceStates=await admin.query('SELECT state FROM public.platform_provision_job WHERE tenant_id=ANY($1::uuid[]) ORDER BY state',[[created.tenantId,raceTenant]]);
+    assert.deepEqual(raceStates.rows,[{state:'failed'},{state:'queued'}]);
+    assert.equal(await eventCount(),beforeRace+1);
     const editKey=randomUUID(); const changed={...body,city:'Campinas'};
     assert.equal((await user.call(detailPath,{version:1,data:changed},{'idempotency-key':editKey,'x-planora-actor':mismatchedActor},'PATCH')).status,403);
     const edit=await user.call(detailPath,{version:1,data:changed},{'idempotency-key':editKey},'PATCH');
@@ -167,6 +211,10 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
     assert.equal((await control.query('SELECT public.platform_company_details($1,$2,$3) AS company',[detailProof.assertion,detailProof.signature,detailPayload])).rows[0].company.id,created.companyId);
     await assert.rejects(control.query('SELECT public.platform_company_details($1,$2,$3)',[detailProof.assertion,detailProof.signature,detailPayload]),error=>error.code==='42501');
     await assert.rejects(control.query('SELECT * FROM public.platform_company_update($1,$2,$3)',[detailProof.assertion,detailProof.signature,detailPayload]),error=>error.code==='42501');
+    const wrongRetryAction=createCompanyWriteProof(context,detailPayload,randomUUID(),keyId,secret.toString('base64url'),'company.details');
+    await assert.rejects(control.query('SELECT public.platform_provision_retry($1,$2,$3)',[wrongRetryAction.assertion,wrongRetryAction.signature,detailPayload]),error=>error.code==='42501');
+    const invalidRetryProof=createCompanyWriteProof(context,detailPayload,randomUUID(),keyId,secret.toString('base64url'),'company.provision.retry');
+    await assert.rejects(control.query('SELECT public.platform_provision_retry($1,$2,$3)',[invalidRetryProof.assertion,'0'.repeat(64),detailPayload]),error=>error.code==='42501');
     const conflictingData=validateCompany({...body,city:'Campinas',document:competingDocument}); assert.equal(conflictingData.ok,true);
     const conflictPayload=JSON.stringify({tenantId:created.tenantId,companyId:created.companyId,version:3,data:conflictingData.value});
     const conflictProof=createCompanyWriteProof(context,conflictPayload,randomUUID(),keyId,secret.toString('base64url'),'company.update');
@@ -208,6 +256,7 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
       ['company.create','SELECT * FROM public.platform_company_create($1,$2,$3)',payload],
       ['company.details','SELECT public.platform_company_details($1,$2,$3)',detailPayload],
       ['company.update','SELECT * FROM public.platform_company_update($1,$2,$3)',conflictPayload],
+      ['company.provision.retry','SELECT public.platform_provision_retry($1,$2,$3)',detailPayload],
     ];
     await assert.rejects(control.query('SELECT * FROM public.platform_company_create($1,$2,$3)',[proof.assertion,'0'.repeat(64),payload]),error=>error.code==='42501');
     await assert.rejects(control.query('SELECT * FROM public.platform_company_create($1,$2,$3)',[proof.assertion,proof.signature,payload+' ']),error=>error.code==='42501');
@@ -292,6 +341,7 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
     assert.equal((await user.call('/api/platform/companies')).status,403);
     assert.equal((await user.call(detailPath)).status,403);
     assert.equal((await user.call(detailPath,{version:2,data:changed},{'idempotency-key':randomUUID()},'PATCH')).status,403);
+    assert.equal((await user.call(retryPath,{}, {'idempotency-key':randomUUID()})).status,403);
     assert.equal((await user.call(`/api/platform/company-attempts/update/${randomUUID()}`,{action:'status'})).status,403);
     assert.equal((await user.call('/api/platform/ecosystems')).status,403);
     const companyOptions=await user.call('/api/platform/company-options'); assert.equal(companyOptions.status,200);

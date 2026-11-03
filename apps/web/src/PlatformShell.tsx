@@ -5,7 +5,7 @@ import PlatformCompanyCreate from './PlatformCompanyCreate';
 import type { CompanyDraftStore } from './PlatformCompanyCreate';
 import PlatformCompanyDetails from './PlatformCompanyDetails';
 
-type IconName = 'grid' | 'layers' | 'users' | 'building' | 'briefcase' | 'wallet' | 'package' | 'activity' | 'monitor' | 'shield' | 'chart' | 'settings' | 'search' | 'menu' | 'moon' | 'sun' | 'arrow' | 'logout';
+type IconName = 'grid' | 'layers' | 'users' | 'building' | 'briefcase' | 'wallet' | 'package' | 'activity' | 'monitor' | 'shield' | 'chart' | 'settings' | 'search' | 'menu' | 'moon' | 'sun' | 'arrow' | 'logout' | 'person';
 type Ecosystem = { id: string; name: string; description: string; segments: {name: string}[]; modules: {id: string; name: string}[] };
 type PlatformRole = { id: string; name: string; recoveryOnly: boolean; permissions: {code: string; description: string}[] };
 const iconPaths: Record<IconName, ReactNode> = {
@@ -27,6 +27,7 @@ const iconPaths: Record<IconName, ReactNode> = {
   sun:<><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></>,
   arrow:<><path d="M5 12h14m-6-6 6 6-6 6"/></>,
   logout:<><path d="M10 4H5v16h5M14 8l4 4-4 4M8 12h10"/></>,
+  person:<><circle cx="12" cy="8.2" r="3.4"/><path d="M5.8 19.6c1.2-2.8 3.5-4.2 6.2-4.2s5 1.4 6.2 4.2"/></>,
 };
 function Icon({ name }: {name: IconName}) { return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>; }
 const navigation: {label: string; icon: IconName; items: {label: string; icon: IconName; href?: string}[]}[] = [
@@ -74,6 +75,10 @@ export default function PlatformShell({ permissions, viewerId, draftStore, onAcc
   function openSearch() { previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setSearchOpen(true); }
   const [filter, setFilter] = useState('');
   const [signingOut, setSigningOut] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountRoot = useRef<HTMLDivElement>(null);
+  const accountTrigger = useRef<HTMLButtonElement>(null);
+  const accountMenu = useRef<HTMLDivElement>(null);
   const [error, setError] = useState('');
   const [dark, setDark] = useState(() => { try { return window.localStorage.getItem('planora-theme') === 'dark'; } catch { return false; } });
   async function loadCatalog(signal?: AbortSignal) {
@@ -127,6 +132,23 @@ export default function PlatformShell({ permissions, viewerId, draftStore, onAcc
     document.addEventListener('keydown', handleTab);
     return () => { document.removeEventListener('keydown', handleTab); previousFocus.current?.focus(); };
   }, [searchOpen]);
+  useEffect(() => {
+    if (!accountOpen) return;
+    accountMenu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+  }, [accountOpen]);
+  useEffect(() => {
+    if (!accountOpen) return;
+    const handlePointer = (event: PointerEvent) => { if (!accountRoot.current?.contains(event.target as Node)) setAccountOpen(false); };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      setAccountOpen(false);
+      accountTrigger.current?.focus();
+    };
+    document.addEventListener('pointerdown', handlePointer);
+    document.addEventListener('keydown', handleEscape);
+    return () => { document.removeEventListener('pointerdown', handlePointer); document.removeEventListener('keydown', handleEscape); };
+  }, [accountOpen]);
   function toggleTheme() { setDark(previous => { try { window.localStorage.setItem('planora-theme', previous ? 'light' : 'dark'); } catch { /* Theme still changes for this session. */ } return !previous; }); }
   async function signOut() {
     setSigningOut(true); setError('');
@@ -157,7 +179,7 @@ export default function PlatformShell({ permissions, viewerId, draftStore, onAcc
       })}</nav>
       <div className="platform-side-bottom"><span className="platform-side-icon"><Icon name="shield"/></span><div><strong>Área interna</strong><small>Acesso protegido</small></div></div>
     </aside>
-    <div className="platform-content"><header className="platform-topbar"><div className="platform-top-left"><button className="platform-mobile-menu" type="button" onClick={()=>setMobileOpen(!mobileOpen)} aria-label={mobileOpen ? 'Fechar menu' : 'Abrir menu'} aria-expanded={mobileOpen} aria-controls="platform-navigation"><Icon name="menu"/></button><div className="platform-breadcrumb">Plataforma <span>/</span> {companyCreatePage ? 'Empresas / Criar empresa' : companyDetail ? 'Empresas / Detalhes' : companiesPage ? 'Empresas' : catalogPage ? 'Produtos e módulos' : securityPage ? 'Segurança' : 'Dashboard'}</div></div><div className="platform-top-actions"><button className="platform-search-trigger" type="button" onClick={openSearch} aria-label="Buscar páginas"><Icon name="search"/><span>Buscar páginas</span><kbd>⌘ K</kbd></button><button className="platform-icon-button" type="button" onClick={toggleTheme} aria-label={dark ? 'Ativar tema claro' : 'Ativar tema escuro'}><Icon name={dark ? 'sun' : 'moon'}/></button><button className="platform-signout" type="button" onClick={signOut} disabled={signingOut} aria-label={signingOut ? 'Saindo' : 'Sair da conta'}><Icon name="logout"/><span>{signingOut ? 'Saindo…' : 'Sair'}</span></button></div></header>
+    <div className="platform-content"><header className="platform-topbar"><div className="platform-top-left"><button className="platform-mobile-menu" type="button" onClick={()=>setMobileOpen(!mobileOpen)} aria-label={mobileOpen ? 'Fechar menu' : 'Abrir menu'} aria-expanded={mobileOpen} aria-controls="platform-navigation"><Icon name="menu"/></button><div className="platform-breadcrumb">Plataforma <span>/</span> {companyCreatePage ? 'Empresas / Criar empresa' : companyDetail ? 'Empresas / Detalhes' : companiesPage ? 'Empresas' : catalogPage ? 'Produtos e módulos' : securityPage ? 'Segurança' : 'Dashboard'}</div></div><div className="platform-top-actions"><button className="platform-search-trigger" type="button" onClick={openSearch} aria-label="Buscar páginas"><Icon name="search"/><span>Buscar páginas</span><kbd>⌘ K</kbd></button><button className="platform-icon-button" type="button" onClick={toggleTheme} aria-label={dark ? 'Ativar tema claro' : 'Ativar tema escuro'}><Icon name={dark ? 'sun' : 'moon'}/></button><div className="platform-account" ref={accountRoot}><button ref={accountTrigger} className="platform-icon-button platform-account-trigger" type="button" aria-haspopup="menu" aria-expanded={accountOpen} aria-controls="platform-account-menu" aria-label={accountOpen ? 'Fechar menu da conta' : 'Abrir menu da conta'} onClick={()=>setAccountOpen(open=>!open)}><Icon name="person"/></button>{accountOpen && <div id="platform-account-menu" className="platform-account-menu" role="menu" aria-label="Conta da plataforma" ref={accountMenu}><div className="platform-account-head" role="none"><span className="platform-account-avatar" aria-hidden="true"><Icon name="person"/></span><span><strong>Conta da plataforma</strong><small>Sessão verificada</small></span></div><div className="platform-account-separator" role="separator"/><button className="platform-account-item" type="button" role="menuitem" onClick={()=>{setAccountOpen(false);void signOut();}}><Icon name="logout"/>Sair da conta</button></div>}</div><button className="platform-signout" type="button" onClick={signOut} disabled={signingOut} aria-label={signingOut ? 'Saindo' : 'Sair da conta'}><Icon name="logout"/><span>{signingOut ? 'Saindo…' : 'Sair'}</span></button></div></header>
       <div className="platform-main">{error && <p className="platform-error" role="alert">{error}</p>}
         {companyCreatePage ? companyCreateAllowed ? <PlatformCompanyCreate viewerId={viewerId} draftStore={draftStore} catalog={catalog} catalogAllowed={formCatalogAllowed} catalogError={catalogError} reloadCatalog={()=>void loadCatalog()} onAccessChange={onAccessChange} directoryAllowed={companiesAllowed}/> : <div className="platform-empty-state" role="status">Seu perfil não tem permissão para cadastrar empresas.</div> : companyDetail ? companyDetailsAllowed ? <PlatformCompanyDetails viewerId={viewerId} draftStore={draftStore} tenantId={companyDetail[1]} companyId={companyDetail[2]} canEdit={companyEditAllowed} catalog={catalog} catalogAllowed={formCatalogAllowed} catalogError={catalogError} reloadCatalog={()=>void loadCatalog()} onAccessChange={onAccessChange}/> : <div className="platform-empty-state" role="status">Seu perfil não tem permissão para consultar empresas.</div> : companiesPage ? companiesAllowed ? <PlatformCompanies onAccessChange={onAccessChange} canCreate={companyCreateAllowed} canViewDetails={companyDetailsAllowed}/> : <div className="platform-empty-state" role="status">Seu perfil não tem permissão para consultar empresas.</div> : securityPage ? !securityAllowed ? <div className="platform-empty-state" role="status">Seu perfil não tem permissão para consultar papéis e permissões.</div> : <><div className="platform-intro"><div><p className="platform-eyebrow">SEGURANÇA DA PLATAFORMA</p><h1>Papéis e permissões</h1><p>Veja os acessos internos definidos para a equipe Planora.</p></div><span className="platform-version">CONSULTA DE ACESSO</span></div>
           <section className="platform-lock"><div className="platform-lock-icon"><Icon name="shield"/></div><div><span className="platform-lock-tag">ACESSOS INTERNOS</span><h2>Clareza sobre cada papel.</h2><p>Estas são as permissões cadastradas para o console. A criação e a alteração de acessos ainda não estão disponíveis aqui.</p></div></section>

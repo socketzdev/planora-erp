@@ -2,3 +2,6 @@ packages:
   - apps/*
 allowBuilds:
   esbuild: true
+overrides:
+  '@esbuild-kit/core-utils>esbuild': 0.28.2
+  'minimatch@10.2.6': 11.0.4

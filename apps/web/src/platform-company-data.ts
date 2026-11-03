@@ -6,6 +6,7 @@ export type CompanyDetails = PlatformCompany & {
   municipalRegistration: string | null; address: string | null; city: string | null; state: string | null;
   postalCode: string | null; country: string | null; timezone: string | null; currency: string | null;
   locale: string | null; ecosystemId: string | null; segmentName: string | null;
+  provisioning: {state:string;blockedReason:string | null;updatedAt:string;steps:{step:string;state:string}[]} | null;
 };
 
 export function companyDate(value: string | null): string {

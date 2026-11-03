@@ -156,9 +156,9 @@ test('contexto autenticado restringe tenants, empresas e unidades e não vaza pe
     try {
       for (let i = 0; i < 80; i++) { if (wrongChild.exitCode !== null) throw new Error('API de configuração incorreta não iniciou'); try { await wrongCall('/health'); break; } catch { await delay(100); } }
       const wrongLogin = await wrongCall('/api/auth/sign-in/email', { email: `${a}@example.test`, password });
-      assert.equal(wrongLogin.status, 200); const wrongCookie = wrongLogin.headers.get('set-cookie').split(';')[0];
-      assert.equal((await wrongCall('/api/tenant-contexts', null, wrongCookie)).status, 503);
-      assert.equal((await wrongCall(`/api/tenant-contexts/${tenantB}`, null, wrongCookie)).status, 503);
+      assert.equal(wrongLogin.status, 503);
+      assert.equal((await wrongCall('/api/tenant-contexts', null, cookieA)).status, 503);
+      assert.equal((await wrongCall(`/api/tenant-contexts/${tenantB}`, null, cookieA)).status, 503);
     } finally { wrongChild.kill(); }
 
     await owner.query("UPDATE public.tenant_membership SET status='suspended' WHERE tenant_id=$1 AND user_id=$2", [tenantA, a]);

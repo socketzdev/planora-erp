@@ -2,7 +2,7 @@ import { createHash, createHmac, randomUUID } from 'node:crypto';
 
 type WriteContext = { actor: string; session: string; grantId: string; mfaGeneration: string; roleState: string };
 
-export function createCompanyWriteProof(context: WriteContext, payload: string, key: string, keyId: string, secret: string | undefined, action: 'company.create' | 'company.details' | 'company.update' | 'company.attempt' = 'company.create'): {assertion: string; signature: string} | null {
+export function createCompanyWriteProof(context: WriteContext, payload: string, key: string, keyId: string, secret: string | undefined, action: 'company.create' | 'company.details' | 'company.update' | 'company.attempt' | 'company.provision.retry' = 'company.create'): {assertion: string; signature: string} | null {
   if (!secret || !/^[A-Za-z0-9_-]{43}$/.test(secret)) return null;
   const bytes = Buffer.from(secret, 'base64url');
   if (bytes.length !== 32 || bytes.toString('base64url') !== secret) return null;

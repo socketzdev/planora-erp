@@ -9,11 +9,12 @@ import { createAuth } from './auth/auth';
 import { invitationInfo, invitationAccept } from './auth/invitation-http';
 import { platformAccess, platformOverview, platformEcosystems, platformCompanyOptions, platformRoles, verifyPlatformMfa, guardTwoFactor } from './auth/platform-mfa';
 import { clientIp, prepareAuthBody } from './auth/request-security';
+import { guardLoginAttempt } from './auth/login-throttle';
 import { tenantList, tenantContext, tenantBranches } from './auth/tenant-context';
 import { companyDirectory, companyMetrics } from './platform/company-directory';
 import { createControlPool } from './platform/control-database';
 import { createCompany } from './platform/company-create';
-import { companyDetails, updateCompany } from './platform/company-details';
+import { companyDetails, updateCompany, retryProvision } from './platform/company-details';
 import { companyAttempt } from './platform/company-attempt';
 
 @Injectable()
@@ -83,6 +84,10 @@ async function bootstrap(): Promise<void> {
     if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }
     void updateCompany(req, res, authService, controlPool, process.env.WEB_ORIGIN);
   });
+  adapter.post('/api/platform/companies/:tenantId/:companyId/provision-retry', (req: Parameters<typeof retryProvision>[0], res: import('http').ServerResponse) => {
+    if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }
+    void retryProvision(req,res,authService,controlPool,process.env.WEB_ORIGIN);
+  });
   adapter.get('/api/platform/company-metrics', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
     if (!authService) { res.writeHead(503).end(); return; }
     void companyMetrics(req, res, authService, controlPool);
@@ -124,6 +129,7 @@ async function bootstrap(): Promise<void> {
     const path = new URL(req.url ?? '/', 'http://localhost').pathname.replace(/\/+$/, '');
     if (path === '/api/auth/sign-up/email') { res.writeHead(403, { 'content-type': 'application/json' }); res.end(JSON.stringify({ message: 'Cadastro disponível somente por convite.' })); return; }
     if (!handler || (path === '/api/auth/request-password-reset' && !authService?.smtpConfigured)) { res.writeHead(503, { 'content-type': 'application/json' }); res.end(JSON.stringify({ message: 'Serviço de autenticação indisponível.' })); return; }
+    if (path === '/api/auth/sign-in/email' && authService && process.env.BETTER_AUTH_SECRET && process.env.WEB_ORIGIN && !await guardLoginAttempt(req,res,authService.pool,process.env.BETTER_AUTH_SECRET,process.env.WEB_ORIGIN)) return;
     if (path === '/api/auth/request-password-reset' && !(await authService!.verifyMail())) { res.writeHead(503, { 'content-type': 'application/json' }); res.end(JSON.stringify({ message: 'Serviço de autenticação indisponível.' })); return; }
     if (path.startsWith('/api/auth/two-factor/') && authService && process.env.WEB_ORIGIN && !await guardTwoFactor(req, res, authService, path, process.env.WEB_ORIGIN)) return;
     await handler(req, res);

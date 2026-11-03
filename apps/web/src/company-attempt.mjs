@@ -25,16 +25,29 @@ export function findCompanyAttempt(session, storage, storageKey, viewerId) {
   return null;
 }
 
-export async function prepareCompanyAttempt(storage, storageKey, payload, viewerId, locks=globalThis.navigator?.locks, session=storage, startNew=false) {
+export async function prepareCompanyAttempt(storage, storageKey, payload, viewerId, locks=globalThis.navigator?.locks, session=storage, startNew=false, requireFresh=false) {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(payload));
   const hash = Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
   return withLock(locks, () => {
     const tabRecord=readCompanyAttempt(session,storageKey), sharedRecord=readCompanyAttempt(storage,storageKey);
     if ((tabRecord && tabRecord.viewerId!==viewerId) || (sharedRecord && sharedRecord.viewerId!==viewerId)) return {kind:'other-user'};
-    const saved=findCompanyAttempt(session,storage,storageKey,viewerId);
+    let saved=findCompanyAttempt(session,storage,storageKey,viewerId);
     if (saved && saved.hash !== hash) return {kind:'mismatch'};
     if (typeof viewerId !== 'string' || !viewerId || viewerId.length > 128) throw new Error('Operador inválido.');
     const history=readCompanyAttempt(storage,`${storageKey}:completed:${hash}`);
+    if (requireFresh && startNew && saved && history?.viewerId===viewerId && history.key===saved.key && history.hash===saved.hash) {
+      const scope=scopeOf(storageKey);
+      for (const [source,key] of [[session,storageKey],[session,scope],[storage,storageKey],[storage,scope]]) {
+        const candidate=readCompanyAttempt(source,key);
+        if (candidate?.key===saved.key && candidate.viewerId===viewerId && candidate.hash===hash) {
+          source.removeItem(key);
+          if (source.getItem(key)!==null) throw new Error('Não foi possível confirmar a referência anterior.');
+        }
+      }
+      saved=findCompanyAttempt(session,storage,storageKey,viewerId);
+      if (saved && saved.hash!==hash) return {kind:'mismatch'};
+    }
+    if (requireFresh && startNew && saved) return {kind:'pending'};
     if (!saved && history?.viewerId===viewerId && !startNew) return {kind:'completed',key:history.key};
     const attempt=saved ?? {key:crypto.randomUUID(),hash,viewerId};
     const record=JSON.stringify(attempt);
