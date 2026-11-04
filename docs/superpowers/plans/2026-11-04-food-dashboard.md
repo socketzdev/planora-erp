@@ -11,3 +11,5 @@
 4. Comparar capturas com as imagens, registrar diferenças e limitações, e publicar somente arquivos desta entrega no ramo existente.
 
 **Limitações conhecidas:** cadastro de empresa não implica provisionamento, associação de usuário ou ativação; pagamentos, emissão fiscal, impressão e isolamento contra comprometimento de credencial não devem ser simulados como concluídos.
+
+**Continuação em 04/11:** a identificação de empresas Food pelo perfil e o cadastro inicial persistente de mesas foram implementados separadamente em `2026-11-04-food-mesas-reais.md`; permissão e vínculo do responsável ainda dependem de provisionamento.

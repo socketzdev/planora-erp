@@ -1,6 +1,6 @@
 # Planora — base do ERP e Superadmin
 
-Monorepo com React/Vite, API NestJS, PostgreSQL e Drizzle. O console interno oferece autenticação, verificação em duas etapas, diretório e cadastro inicial de empresas pendentes e um catálogo de ecossistemas, segmentos e módulos planejados. Há uma base inicial de leitura para tenants, empresas e unidades e uma fila inicial de preparação de empresas. Convites vinculados a empresas, vinculação de planos, ativação automática, cobrança, fiscal e operações de negócio ainda não estão implementados. Esta base não está pronta para produção.
+Monorepo com React/Vite, API NestJS, PostgreSQL e Drizzle. O console interno oferece autenticação, verificação em duas etapas, diretório e cadastro inicial de empresas pendentes e um catálogo de ecossistemas, segmentos e módulos planejados. Há uma base inicial de leitura para tenants, empresas e unidades, uma fila inicial de preparação de empresas e cadastro inicial de mesas Food. Convites vinculados a empresas, vinculação de planos, ativação automática, cobrança, fiscal e as demais operações de negócio ainda não estão implementados. Esta base não está pronta para produção.
 
 ## Preparação local
 
@@ -97,7 +97,13 @@ As rotas autenticadas `GET /api/tenant-contexts`, `GET /api/tenant-contexts/:ten
 
 Para administradores, essas três consultas também exigem a confirmação MFA do console; sessão, concessão e fator são revalidados durante a transação. Após a atualização do cookie de confirmação, o administrador deve confirmar o autenticador novamente. A fronteira usa bloqueios de curta duração e pode recusar uma alteração administrativa ou consulta concorrente; nesse caso a operação deve ser repetida. O callback Google real ainda não foi testado.
 
-As tabelas privadas usam RLS e o runtime tem apenas leitura. A API configura usuário e tenant localmente na transação, valida o papel de banco e falha fechada durante alterações incompatíveis no esquema. A RLS é uma defesa adicional contra filtros ausentes; como o runtime pode definir as variáveis de contexto, ela **não** protege contra SQL arbitrário ou comprometimento da credencial. A cobertura atual limita-se a essas leituras e não comprova isolamento de arquivos, filas, relatórios ou futuras operações de escrita.
+As tabelas de contexto usam RLS e o runtime tem apenas leitura nelas. A API configura usuário e tenant localmente na transação, valida o papel de banco e falha fechada durante alterações incompatíveis no esquema. A RLS é uma defesa adicional contra filtros ausentes; como o runtime pode definir as variáveis de contexto, ela **não** protege contra SQL arbitrário ou comprometimento da credencial. A cobertura atual não comprova isolamento de arquivos, filas, relatórios ou futuras operações de escrita.
+
+## Mesas do Planora Food
+
+A área autenticada em `/food` mostra apenas empresas ativas de alimentação vinculadas à conta. A tela consulta as mesas de cada unidade autorizada e permite acrescentar mesas quando a conta possui a permissão específica naquela unidade. A API valida origem, sessão, escopos, segmento e permissão; a chave de idempotência evita repetir um cadastro após resposta perdida. A concessão dessa permissão e o vínculo do responsável ainda dependem do provisionamento administrativo, que não está concluído. As migrações devem ser aplicadas antes de iniciar a API atualizada.
+
+O cadastro não determina ocupação: comandas e pedidos reais ainda não estão integrados. A prévia em `/preview/food/painel` continua usando exemplos locais e não cria registros reais.
 
 Consulte a [especificação Superadmin](docs/specs/superadmin-enterprise.md), a [especificação mestre](PLANORA_MASTER_SPEC.md) e o [estado de implementação](docs/progress/STATE.md).
 

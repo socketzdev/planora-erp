@@ -1,5 +1,11 @@
 # Estado do Planora
 
+## Planora Food — mesas reais, 04/11/2026
+
+A área autenticada lista apenas empresas Food ativas com escopo para a conta. O cadastro inicial de mesas grava nome, ambiente e capacidade opcional por unidade no PostgreSQL, com origem e sessão verificadas, RLS, permissão específica por unidade e chave de idempotência por operador e unidade. O vínculo, segmento e permissão são bloqueados durante a escrita para evitar revogação concorrente silenciosa. A tela não determina disponibilidade ou ocupação sem comandas e pedidos reais.
+
+Build, lint, 60 testes unitários e 20 testes de integração passaram em uma instância PostgreSQL isolada. Também foram conferidos no navegador o cadastro persistido, a separação entre unidades e a retirada de permissão. As migrações foram executadas em banco isolado novo e existente; **não foram aplicadas ao banco da empresa do usuário**. A concessão da permissão de mesas, o vínculo do responsável e a ativação da empresa continuam sem fluxo administrativo concluído. Como nos demais contextos, uma credencial runtime comprometida pode forjar variáveis de contexto; esta entrega não comprova segurança contra esse cenário.
+
 ## Núcleo operacional SaaS — fase ativa
 
 A fase 1 de auditoria e arquitetura foi registrada em `docs/progress/2026-11-02-auditoria-nucleo-saas.md`; a fase 2 entregou cadastro e edição iniciais e a fase 3 de provisionamento está parcial. O plano ordenado está em `docs/superpowers/plans/2026-11-02-nucleo-operacional-saas.md`. O cadastro inicial grava empresa e tenant pendente de forma transacional, com validação de CPF/CNPJ numérico ou alfanumérico, controle de duplicidade e idempotência. A escrita exige MFA, permissão e uma prova assinada adicional na função SQL. A consulta detalhada exige permissão distinta da listagem; a edição exige permissão própria, controla alterações concorrentes por versão e registra ator, versões e nomes dos campos modificados, sem armazenar seus valores na auditoria. As funções recusam provas adulteradas e, em autocommit, consomem a prova mesmo em conflitos esperados. O resultado de tentativas perdidas pode ser consultado ou cancelado de forma transacional; as gravações validam o operador da sessão. A conclusão do cadastro não significa convite, plano ou ativação; o ciclo de vida completo permanece pendente.

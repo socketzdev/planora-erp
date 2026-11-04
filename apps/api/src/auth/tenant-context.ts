@@ -9,20 +9,20 @@ type TenantRequest = IncomingMessage & { params: { tenantId: string } };
 type BranchRequest = IncomingMessage & { params: { tenantId: string; companyId: string } };
 type Tenant = { id: string; name: string };
 type Branch = { id: string; name: string };
-type Company = { id: string; name: string; branches: Branch[] };
+type Company = { id: string; name: string; branches: Branch[]; isFood: boolean };
 type PlatformAccess=NonNullable<Awaited<ReturnType<typeof authorizePlatform>>>;
-type Identity={userId:string;sessionId:string;platform:PlatformAccess | null};
-class TenantAccessError extends Error {constructor(readonly status:number,readonly code:string){super(code);}}
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export type Identity={userId:string;sessionId:string;platform:PlatformAccess | null};
+export class TenantAccessError extends Error {constructor(readonly status:number,readonly code:string){super(code);}}
+export const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const pageSize = 100;
 
-function respond(res: ServerResponse, status: number, value: object): void {
+export function respond(res: ServerResponse, status: number, value: object): void {
   res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
   res.end(JSON.stringify(value));
 }
 
-const accessHandled=Symbol('access-handled');
-async function userFor(req: IncomingMessage, res: ServerResponse, service: Service): Promise<Identity | typeof accessHandled | null> {
+export const accessHandled=Symbol('access-handled');
+export async function userFor(req: IncomingMessage, res: ServerResponse, service: Service): Promise<Identity | typeof accessHandled | null> {
   if (!req.headers.cookie) return null;
   const result = await service.auth.api.getSession({ headers: fromNodeHeaders(req.headers), returnHeaders: true });
   const cookies = result.headers.getSetCookie();
@@ -42,7 +42,7 @@ async function userFor(req: IncomingMessage, res: ServerResponse, service: Servi
 
 // The only caller supplying userId is the authenticated server session. Values are
 // local to this transaction so a reused pool connection never retains a context.
-async function withContext<T>(pool: Pool, identity: Identity, tenantId: string, action: (client: PoolClient) => Promise<T>): Promise<T> {
+export async function withContext<T>(pool: Pool, identity: Identity, tenantId: string, action: (client: PoolClient) => Promise<T>): Promise<T> {
   const client = await pool.connect();
   let started = false; let discard = false;
   try {
@@ -87,7 +87,7 @@ async function withContext<T>(pool: Pool, identity: Identity, tenantId: string, 
     throw error;
   } finally { client.release(discard); }
 }
-function fail(res:ServerResponse,error:unknown):void {
+export function fail(res:ServerResponse,error:unknown):void {
   return respond(res,error instanceof TenantAccessError ? error.status : 503,{code:error instanceof TenantAccessError ? error.code : 'UNAVAILABLE'});
 }
 
@@ -118,7 +118,7 @@ export async function tenantContext(req: TenantRequest, res: ServerResponse, ser
     const context = await withContext(service.pool, identity, tenantId, async client => {
       const tenant = (await client.query<Tenant>('SELECT id, name FROM public.tenant WHERE id=$1', [tenantId])).rows[0];
       if (!tenant) return null;
-      const companies = (await client.query<Company>(`SELECT c.id, c.name,
+      const companies = (await client.query<Company>(`SELECT c.id, c.name, public.food_company_enabled(c.tenant_id,c.id) AS "isFood",
         COALESCE((SELECT json_agg(json_build_object('id', b.id, 'name', b.name) ORDER BY b.id)
           FROM (SELECT id, name FROM public.branch WHERE tenant_id=c.tenant_id AND company_id=c.id ORDER BY id LIMIT $2) b), '[]'::json) AS branches
         FROM public.company c WHERE c.tenant_id=$1 AND ($3::uuid IS NULL OR c.id > $3::uuid) ORDER BY c.id LIMIT $2`, [tenantId, pageSize + 1, cursor])).rows;

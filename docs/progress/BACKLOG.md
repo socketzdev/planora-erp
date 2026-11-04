@@ -12,6 +12,7 @@
 | P0 | Empresas do Superadmin | cadastro, listagem, detalhes e edição protegidos; ciclo de vida completo, responsável, planos e provisionamento pendentes |
 | P0 | Auditoria administrativa independente e segregação de credenciais de identidade | registro técnico parcial implementado; proteção independente e ator humano pendentes |
 | P1 | Catálogo inicial de ecossistemas, segmentos e módulos planejados | leitura protegida implementada; edição e disponibilização operacional pendentes |
+| P1 | Planora Food: cadastro de mesas | API e interface iniciais verificadas; concessão de permissão, comandas e ocupação ainda pendentes |
 | P1 | Planos, assinaturas, cotas e provisionamento | pendente |
 | P1 | Integração Asaas, cobrança e conciliação | pendente de implementação e homologação |
 | P1 | Suporte, monitoramento e relatórios reais | pendente |

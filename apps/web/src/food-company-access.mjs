@@ -29,11 +29,12 @@ export async function getFoodCompanies(fetcher, signal) {
       if (seenCursors.size >= 100 || seenCursors.has(cursor)) throw new Error('Paginação inválida');
       seenCursors.add(cursor);
       const result = await getJson(fetcher, `/api/tenant-contexts/${encodeURIComponent(tenant.id)}${cursor ? `?companyCursor=${encodeURIComponent(cursor)}` : ''}`, signal);
-      if (!result || !Array.isArray(result.companies) || !result.companies.every(validEntry) || !validCursor(result.nextCompanyCursor)) throw new Error('Resposta inválida');
+      if (!result || !Array.isArray(result.companies) || !result.companies.every(company => validEntry(company) && typeof company.isFood === 'boolean') || !validCursor(result.nextCompanyCursor)) throw new Error('Resposta inválida');
       for (const company of result.companies) {
         const key = `${tenant.id}:${company.id}`;
         if (seenCompanies.has(key)) throw new Error('Empresa duplicada');
         seenCompanies.add(key);
+        if (!company.isFood) continue;
         companies.push({ id: company.id, name: company.name, tenantId: tenant.id, tenantName: tenant.name });
       }
       cursor = result.nextCompanyCursor;

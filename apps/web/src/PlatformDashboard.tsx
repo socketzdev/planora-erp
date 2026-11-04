@@ -84,8 +84,8 @@ export default function PlatformDashboard() {
       const res = await fetch('/api/platform/access', { credentials: 'include', signal });
       if (res.status === 401) return update('signed-out');
       if (res.status === 403) {
-        // The tenant API does not identify the company's ecosystem yet, so a
-        // customer must choose Food explicitly rather than being sent there.
+        // Customers choose an environment explicitly; Food later filters by the
+        // registered ecosystem and the caller's company scope.
         const companyAccess = await fetch('/api/tenant-contexts', { credentials: 'include', signal });
         if (companyAccess.ok) return update('customer');
         return update('forbidden');
@@ -115,6 +115,6 @@ export default function PlatformDashboard() {
   const description = access === 'forbidden' ? 'O console da plataforma é exclusivo para administradores autorizados.' : access === 'mfa-unavailable' ? 'A verificação em duas etapas está indisponível. Entre em contato com o responsável pela plataforma.' : access === 'unavailable' ? 'Tente novamente em alguns instantes.' : 'Entre com sua conta para continuar.';
   if (access === 'ready' && viewerId) return <PlatformShell key={viewerId} viewerId={viewerId} draftStore={draftStore.current} permissions={permissions} onAccessChange={() => void refresh()}/>;
   if (access === 'setup' || access === 'verify') return <MfaGate key={access} mode={access} onVerified={() => { setAccess('loading'); void refresh(); }} onSignOut={() => void signOut()} signOutError={signOutError}/>;
-  if (access === 'customer') return <main className="auth-page single-page"><section className="auth-shell single-card"><a className="brand" href="/login"><span className="brand-mark">✳</span><span>planora</span></a><div className="single-content"><h1>Escolha seu ambiente.</h1><p className="description">Se sua empresa é do segmento de alimentação, abra o Planora Food. A identificação automática do segmento ainda está em preparação.</p><a className="action" href="/food">Abrir Planora Food</a><button className="mfa-signout" type="button" onClick={signOut}>Sair da conta</button>{signOutError && <p className="feedback error" role="alert">{signOutError}</p>}</div></section></main>;
+  if (access === 'customer') return <main className="auth-page single-page"><section className="auth-shell single-card"><a className="brand" href="/login"><span className="brand-mark">✳</span><span>planora</span></a><div className="single-content"><h1>Escolha seu ambiente.</h1><p className="description">As empresas de alimentação vinculadas à sua conta aparecem no Planora Food.</p><a className="action" href="/food">Abrir Planora Food</a><button className="mfa-signout" type="button" onClick={signOut}>Sair da conta</button>{signOutError && <p className="feedback error" role="alert">{signOutError}</p>}</div></section></main>;
   return <main className="auth-page single-page"><section className="auth-shell single-card"><a className="brand" href="/login"><span className="brand-mark">✳</span><span>planora</span></a><div className="single-content"><h1>{title}</h1><p className="description">{access !== 'loading' && description}</p>{access === 'forbidden' ? <button className="action" type="button" onClick={signOut}>Sair da conta</button> : access !== 'loading' && <a href="/login">Voltar ao login</a>}{signOutError && <p className="feedback error" role="alert">{signOutError}</p>}</div></section></main>;
 }

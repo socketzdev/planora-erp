@@ -6,8 +6,8 @@ test('consulta somente contextos autorizados e acompanha as páginas da empresa'
   const requests = [];
   const replies = new Map([
     ['/api/tenant-contexts', { tenants: [{ id: 'tenant-a', name: 'Espaço A' }], nextCursor: null }],
-    ['/api/tenant-contexts/tenant-a', { companies: [{ id: 'company-a', name: 'Cantina A' }], nextCompanyCursor: 'next' }],
-    ['/api/tenant-contexts/tenant-a?companyCursor=next', { companies: [{ id: 'company-b', name: 'Cantina B' }], nextCompanyCursor: null }],
+    ['/api/tenant-contexts/tenant-a', { companies: [{ id: 'company-a', name: 'Cantina A', isFood: true }, { id: 'beauty', name: 'Salão', isFood: false }], nextCompanyCursor: 'next' }],
+    ['/api/tenant-contexts/tenant-a?companyCursor=next', { companies: [{ id: 'company-b', name: 'Cantina B', isFood: true }], nextCompanyCursor: null }],
   ]);
   const fetcher = async url => { requests.push(url); return { ok: true, json: async () => replies.get(url) }; };
   const result = await getFoodCompanies(fetcher, new AbortController().signal);
