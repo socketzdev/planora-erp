@@ -523,6 +523,73 @@ label { display: block; font-size: 13px; font-weight: 500; color: var(--ink); }
   mask-image: linear-gradient(to bottom, transparent, #000 7%, #000 84%, transparent);
 }
 
+/* Confirmação do login: a entrada continua sendo um único campo acessível. */
+.verification-page {
+  padding: 24px;
+  background: #f4f8f5;
+  --accent: #bcf6a2;
+  --accent-hover: #a7ef87;
+  --accent-contrast: #101810;
+  --accent-ink: #40c915;
+  --accent-soft: #e7fbdc;
+}
+.verification-shell {
+  display: grid;
+  grid-template-columns: 50.7% 49.3%;
+  width: min(1160px, 100%);
+  min-height: min(620px, calc(100dvh - 48px));
+  border-radius: 38px;
+  box-shadow: 0 20px 42px rgba(30, 49, 35, 0.09);
+}
+.verification-illustration { position: relative; overflow: hidden; background: linear-gradient(145deg, #effae7 0%, #effae7 29%, #e1f7d1 29%, #e1f7d1 100%); }
+.verification-illustration img { position: absolute; top: 50%; left: 52%; width: 115%; height: auto; transform: translate(-50%, -50%); opacity: 0.8; mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent); display: block; }
+.verification-panel { padding: 38px 42px; display: flex; flex-direction: column; }
+.verification-header { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+.verification-header .brand { gap: 11px; font-size: 24px; color: #101414; }
+.verification-header .brand-mark { width: 44px; height: 44px; font-size: 23px; background: #121716; color: #fff; }
+.verification-header .back-link { font-size: 16px; gap: 9px; color: #717783; }
+.verification-header .back-link svg { width: 20px; height: 20px; }
+.verification-content { margin-top: 26px; max-width: 510px; }
+.verification-content .verification-icon { width: 58px; height: 58px; border-radius: 17px; background: #e6fada; color: #3ac700; margin-bottom: 21px; }
+.verification-content .verification-icon svg { width: 28px; height: 28px; }
+.verification-content .eyebrow { font-size: 14px; letter-spacing: 0.09em; color: #6e7580; margin: 0 0 11px; }
+.verification-content h1 { color: #111514; font-size: clamp(28px, 2.4vw, 36px); line-height: 1.15; letter-spacing: -0.035em; font-weight: 650; margin: 0 0 15px; }
+.verification-content .description { color: #6c7480; font-size: 17px; line-height: 1.4; max-width: 470px; }
+.verification-content form { margin-top: 28px; }
+.verification-code { position: relative; width: 100%; }
+.verification-code-cells { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.verification-code-cell { position: relative; aspect-ratio: 1; max-height: 72px; display: grid; place-items: center; border: 2px solid #dce0e3; border-radius: 16px; background: #fcfcfc; color: #2a312c; font-size: 27px; font-weight: 500; }
+.verification-code-cell.is-active { border-color: #47c91c; box-shadow: 0 0 0 2px #278342; }
+.verification-code-cell.is-selected { background: #d6f3ca; }
+.verification-code-cell.is-caret-empty::after, .verification-code-cell.is-caret-before::after, .verification-code-cell.is-caret-after::after { content: ''; position: absolute; left: 50%; width: 2px; height: 1em; transform: translateX(-50%); background: #59616a; }
+.verification-code-cell.is-caret-before::after { left: calc(50% - 0.43em); }
+.verification-code-cell.is-caret-after::after { left: calc(50% + 0.43em); }
+.verification-code-input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; opacity: 0; cursor: text; touch-action: none; }
+.verification-content .feedback { margin: 14px 0 0; }
+.verification-content .action { min-height: 60px; margin-top: 32px; background: #c1f7a7; color: #101810; font-size: 18px; box-shadow: none; }
+.verification-content .action:hover:not(:disabled) { background: #aef18b; }
+.verification-content .action svg { width: 21px; height: 21px; }
+@media (max-width: 800px) {
+  .verification-page { align-items: center; padding: 20px 16px; }
+  .verification-shell { grid-template-columns: 1fr; width: min(560px, 100%); min-height: 0; border-radius: 32px; }
+  .verification-illustration { min-height: 150px; }
+  .verification-panel { padding: 24px 22px 26px; }
+  .verification-header .brand { font-size: 21px; gap: 10px; }
+  .verification-header .brand-mark { width: 40px; height: 40px; font-size: 21px; }
+  .verification-header .back-link { font-size: 15px; gap: 8px; }
+  .verification-header .back-link svg { width: 18px; height: 18px; }
+  .verification-content { margin-top: 20px; }
+  .verification-content .verification-icon { width: 48px; height: 48px; border-radius: 15px; margin-bottom: 16px; }
+  .verification-content .verification-icon svg { width: 26px; height: 26px; }
+  .verification-content .eyebrow { font-size: 12px; margin-bottom: 10px; }
+  .verification-content h1 { font-size: 26px; margin-bottom: 12px; }
+  .verification-content .description { font-size: 15px; }
+  .verification-content form { margin-top: 20px; }
+  .verification-code-cells { gap: 8px; }
+  .verification-code-cell { border-radius: 14px; font-size: 24px; }
+  .verification-content .action { min-height: 52px; margin-top: 24px; font-size: 16px; }
+}
+
 .login-panel { padding: 48px 44px; }
 .login-panel .form-inner { width: min(400px, 100%); }
 
