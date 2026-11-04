@@ -513,15 +513,13 @@ label { display: block; font-size: 13px; font-weight: 500; color: var(--ink); }
 }
 .login-page .auth-hero img {
   position: absolute;
-  top: 50%;
+  top: 0;
   left: 0;
-  width: 100%;
+  width: 130%;
   height: auto;
-  max-height: 100%;
   object-view-box: inset(0 43% 36% 0);
   object-fit: cover;
   object-position: left top;
-  transform: translateY(-50%);
   mask-image: linear-gradient(to bottom, transparent, #000 7%, #000 84%, transparent);
 }
 
