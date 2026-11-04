@@ -508,6 +508,22 @@ label { display: block; font-size: 13px; font-weight: 500; color: var(--ink); }
    até as bordas do painel — sem corte de conteúdo e sem espaço vazio. */
 .auth-hero { position: relative; border-radius: 20px; overflow: hidden; background: #eff6ed; }
 .auth-hero img { position: relative; width: 100%; height: 100%; object-fit: cover; object-position: left top; display: block; }
+.login-page .auth-hero {
+  background: linear-gradient(160deg, #e8f5ea 0%, #e3efe5 42%, #f0f7f0 100%);
+}
+.login-page .auth-hero img {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  object-view-box: inset(0 43% 36% 0);
+  object-fit: cover;
+  object-position: left top;
+  transform: translateY(-50%);
+  mask-image: linear-gradient(to bottom, transparent, #000 7%, #000 84%, transparent);
+}
 
 .login-panel { padding: 48px 44px; }
 .login-panel .form-inner { width: min(400px, 100%); }
