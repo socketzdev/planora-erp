@@ -18,6 +18,7 @@ import { createCompany } from './platform/company-create';
 import { companyDetails, updateCompany, retryProvision } from './platform/company-details';
 import { companyAttempt } from './platform/company-attempt';
 import { createFoodTable, listFoodTables } from './food/tables';
+import { createFoodProduct, listFoodProducts } from './food/products';
 
 @Injectable()
 class DatabaseService implements OnApplicationShutdown {
@@ -69,6 +70,14 @@ async function bootstrap(): Promise<void> {
   adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/tables', (req: Parameters<typeof createFoodTable>[0], res: import('http').ServerResponse) => {
     if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }
     void createFoodTable(req, res, authService, process.env.WEB_ORIGIN);
+  });
+  adapter.get('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/products', (req: Parameters<typeof listFoodProducts>[0], res: import('http').ServerResponse) => {
+    if (!authService) { res.writeHead(503).end(); return; }
+    void listFoodProducts(req, res, authService);
+  });
+  adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/products', (req: Parameters<typeof createFoodProduct>[0], res: import('http').ServerResponse) => {
+    if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }
+    void createFoodProduct(req, res, authService, process.env.WEB_ORIGIN);
   });
   adapter.get('/api/platform/access', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
     if (!authService) { res.writeHead(503).end(); return; }

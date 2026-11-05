@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
 import { hashPassword } from 'better-auth/crypto';
@@ -22,11 +22,12 @@ test('mesas Food exigem sessão, empresa Food autorizada e permissão para cadas
   const branchA = randomUUID(), branchA2 = randomUUID(), branchHidden = randomUUID(), branchB = randomUUID();
   const password = 'Teste-seguro-35917';
   const origin = 'http://127.0.0.1:5173';
-  const env = { ...process.env, PORT: '19892', DATABASE_URL: runtimeUrl, BETTER_AUTH_URL: 'http://127.0.0.1:19892', WEB_ORIGIN: origin, BETTER_AUTH_SECRET: 'test-only-secret-at-least-thirty-two-characters' };
+  const testIp = `127.${[...randomBytes(3)].join('.')}`;
+  const env = { ...process.env, PORT: '19892', DATABASE_URL: runtimeUrl, BETTER_AUTH_URL: 'http://127.0.0.1:19892', WEB_ORIGIN: origin, PLANORA_TRUSTED_PROXY_IP: '127.0.0.1', BETTER_AUTH_SECRET: 'test-only-secret-at-least-thirty-two-characters' };
   delete env.SMTP_HOST; delete env.GOOGLE_CLIENT_ID; delete env.GOOGLE_CLIENT_SECRET;
   const child = spawn(process.execPath, ['dist/main.js'], { env, stdio: 'ignore' });
   const endpoint = (tenant, company, branch) => `/api/tenant-contexts/${tenant}/companies/${company}/branches/${branch}/food/tables`;
-  const call = (path, { body, cookie, key, requestOrigin = origin, method = body === undefined ? 'GET' : 'POST' } = {}) => fetch(`http://127.0.0.1:19892${path}`, { method, headers: { origin: requestOrigin, ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...(cookie ? { cookie } : {}), ...(key ? { 'idempotency-key': key } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  const call = (path, { body, cookie, key, requestOrigin = origin, method = body === undefined ? 'GET' : 'POST' } = {}) => fetch(`http://127.0.0.1:19892${path}`, { method, headers: { origin: requestOrigin, 'x-planora-client-ip': testIp, ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...(cookie ? { cookie } : {}), ...(key ? { 'idempotency-key': key } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   await owner.connect();
   try {
     for (let i = 0; i < 80; i++) { if (child.exitCode !== null) throw new Error('API não iniciou'); try { await call('/health'); break; } catch { await delay(100); } }

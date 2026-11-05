@@ -1,5 +1,11 @@
 # Estado do Planora
 
+## Planora Food — catálogo e refinamento visual, 04/11/2026
+
+O cardápio autenticado lista e cadastra produtos por unidade, usando nome, descrição, categoria e preço em centavos. A API verifica sessão, origem, empresa Food, escopos e uma permissão própria de catálogo; a escrita tem idempotência e bloqueio contra revogação concorrente. Mesas e produtos descartam dados e formulários da unidade anterior quando o acesso ou a seleção muda. O visual Food recebeu tipografia de sistema semelhante à Apple, superfícies sólidas e ajustes para telas pequenas; a prévia continua identificada como fictícia.
+
+Build, lint, 67 testes unitários e 21 testes de integração passaram. O cadastro e a separação de unidades também foram conferidos no navegador com dados sintéticos. A migração de catálogo preservou usuários, empresas, unidades e mesas em um banco isolado existente e foi aplicada ao `planora_dev` local após backup legível; a conta administradora permaneceu e não havia empresas cadastradas. A concessão de permissões e o vínculo do responsável seguem dependentes do provisionamento administrativo. Produtos ainda não têm edição, estoque ou vínculo a pedidos e pagamentos. As limitações de segurança descritas abaixo permanecem.
+
 ## Planora Food — mesas reais, 04/11/2026
 
 A área autenticada lista apenas empresas Food ativas com escopo para a conta. O cadastro inicial de mesas grava nome, ambiente e capacidade opcional por unidade no PostgreSQL, com origem e sessão verificadas, RLS, permissão específica por unidade e chave de idempotência por operador e unidade. O vínculo, segmento e permissão são bloqueados durante a escrita para evitar revogação concorrente silenciosa. A tela não determina disponibilidade ou ocupação sem comandas e pedidos reais.

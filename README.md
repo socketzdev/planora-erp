@@ -1,6 +1,6 @@
 # Planora — base do ERP e Superadmin
 
-Monorepo com React/Vite, API NestJS, PostgreSQL e Drizzle. O console interno oferece autenticação, verificação em duas etapas, diretório e cadastro inicial de empresas pendentes e um catálogo de ecossistemas, segmentos e módulos planejados. Há uma base inicial de leitura para tenants, empresas e unidades, uma fila inicial de preparação de empresas e cadastro inicial de mesas Food. Convites vinculados a empresas, vinculação de planos, ativação automática, cobrança, fiscal e as demais operações de negócio ainda não estão implementados. Esta base não está pronta para produção.
+Monorepo com React/Vite, API NestJS, PostgreSQL e Drizzle. O console interno oferece autenticação, verificação em duas etapas, diretório e cadastro inicial de empresas pendentes e um catálogo de ecossistemas, segmentos e módulos planejados. Há uma base inicial de leitura para tenants, empresas e unidades, uma fila inicial de preparação de empresas e cadastros iniciais de mesas e produtos Food. Convites vinculados a empresas, vinculação de planos, ativação automática, cobrança, fiscal e as demais operações de negócio ainda não estão implementados. Esta base não está pronta para produção.
 
 ## Preparação local
 
@@ -102,6 +102,8 @@ As tabelas de contexto usam RLS e o runtime tem apenas leitura nelas. A API conf
 ## Mesas do Planora Food
 
 A área autenticada em `/food` mostra apenas empresas ativas de alimentação vinculadas à conta. A tela consulta as mesas de cada unidade autorizada e permite acrescentar mesas quando a conta possui a permissão específica naquela unidade. A API valida origem, sessão, escopos, segmento e permissão; a chave de idempotência evita repetir um cadastro após resposta perdida. A concessão dessa permissão e o vínculo do responsável ainda dependem do provisionamento administrativo, que não está concluído. As migrações devem ser aplicadas antes de iniciar a API atualizada.
+
+O cardápio autenticado também lista e cadastra produtos por unidade, com nome, descrição, categoria e preço em centavos. Sua permissão de gerenciamento é independente da permissão de mesas. Ao mudar ou perder o acesso a uma unidade, a interface descarta o formulário e os dados do contexto anterior. Edição, exclusão, estoque, pedidos e pagamentos ainda não são operações reais desta tela; a prévia continua identificada como fictícia.
 
 O cadastro não determina ocupação: comandas e pedidos reais ainda não estão integrados. A prévia em `/preview/food/painel` continua usando exemplos locais e não cria registros reais.
 

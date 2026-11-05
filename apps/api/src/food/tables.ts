@@ -1,8 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { PoolClient } from 'pg';
 import type { createAuth } from '../auth/auth';
 import { prepareAuthBody } from '../auth/request-security';
 import { accessHandled, fail, respond, TenantAccessError, userFor, uuid, withContext } from '../auth/tenant-context';
+import { checkFoodResource } from './access';
 
 type Service = NonNullable<ReturnType<typeof createAuth>>;
 type Request = IncomingMessage & { params: { tenantId: string; companyId: string; branchId: string } };
@@ -21,18 +21,6 @@ function validate(input: unknown): TableInput | null {
   return { name, area, capacity };
 }
 
-async function checkTables(client: PoolClient, tenantId: string, companyId: string, branchId: string): Promise<boolean> {
-  await client.query('LOCK TABLE public.food_table,public.food_table_permission IN ACCESS SHARE MODE NOWAIT');
-  const security = await client.query<{ safe: boolean }>(`SELECT count(*)=2 AS safe FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-    WHERE n.nspname='public' AND c.relname=ANY($1::text[]) AND c.relrowsecurity AND c.relforcerowsecurity
-      AND NOT pg_has_role(current_user,c.relowner,'MEMBER') AND has_table_privilege(current_user,c.oid,'SELECT')
-      AND NOT has_table_privilege(current_user,c.oid,'UPDATE, DELETE, TRUNCATE')
-      AND (c.relname='food_table' OR NOT has_table_privilege(current_user,c.oid,'INSERT'))`, [['food_table', 'food_table_permission']]);
-  if (!security.rows[0]?.safe) throw new Error('Configuração de mesas insegura.');
-  const result = await client.query<{ allowed: boolean }>('SELECT public.food_company_enabled($1,$2) AND EXISTS (SELECT 1 FROM public.branch WHERE tenant_id=$1 AND company_id=$2 AND id=$3) AS allowed', [tenantId, companyId, branchId]);
-  return result.rows[0]?.allowed === true;
-}
-
 export async function listFoodTables(req: Request, res: ServerResponse, service: Service): Promise<void> {
   try {
     const identity = await userFor(req, res, service);
@@ -43,7 +31,7 @@ export async function listFoodTables(req: Request, res: ServerResponse, service:
     const cursor = new URL(req.url ?? '/', 'http://localhost').searchParams.get('cursor');
     if (cursor !== null && !uuid.test(cursor)) return respond(res, 400, { code: 'INVALID_CURSOR' });
     const data = await withContext(service.pool, identity, tenantId, async client => {
-      if (!await checkTables(client, tenantId, companyId, branchId)) return null;
+      if (!await checkFoodResource(client, tenantId, companyId, branchId, 'table')) return null;
       const rows = (await client.query<TableRow>('SELECT id,name,area,capacity FROM public.food_table WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND ($4::uuid IS NULL OR id>$4::uuid) ORDER BY id LIMIT $5', [tenantId, companyId, branchId, cursor, pageSize + 1])).rows;
       const canManage = (await client.query('SELECT 1 FROM public.food_table_permission WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND user_id=$4 AND permission=$5', [tenantId, companyId, branchId, identity.userId, 'manage'])).rowCount === 1;
       const tables = rows.slice(0, pageSize);
@@ -71,7 +59,7 @@ export async function createFoodTable(req: Request, res: ServerResponse, service
     const table = validate(input);
     if (!table) return respond(res, 400, { code: 'INVALID_TABLE' });
     const result = await withContext(service.pool, identity, tenantId, async client => {
-      if (!await checkTables(client, tenantId, companyId, branchId)) return null;
+      if (!await checkFoodResource(client, tenantId, companyId, branchId, 'table')) return null;
       const permission = await client.query<{ allowed: boolean }>('SELECT public.food_lock_table_manage($1,$2,$3) AS allowed', [tenantId, companyId, branchId]);
       if (!permission.rows[0]?.allowed) throw new TenantAccessError(403, 'FORBIDDEN');
       const inserted = await client.query<TableRow>(`INSERT INTO public.food_table (tenant_id,company_id,branch_id,name,area,capacity,created_by,request_key)

@@ -330,6 +330,13 @@
       "when": 1793506048169,
       "tag": "0046_food_table_permission_lock",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1793506048170,
+      "tag": "0047_food_products",
+      "breakpoints": true
     }
   ]
 }
