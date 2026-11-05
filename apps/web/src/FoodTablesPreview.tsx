@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { advanceTable, countTables, exampleTables, filterTables, type ExampleTable, type TableStatus } from './food-tables-preview.mjs';
+import { FoodWordmark } from './FoodWordmark';
 import './food-tables-preview.css';
 
-type IconName = 'dashboard' | 'orders' | 'table' | 'menu' | 'wallet' | 'chart' | 'settings' | 'search' | 'plus' | 'users' | 'clock' | 'arrow' | 'chevron' | 'close' | 'check' | 'spark';
+type IconName = 'dashboard' | 'orders' | 'table' | 'menu' | 'wallet' | 'chart' | 'settings' | 'search' | 'plus' | 'users' | 'clock' | 'arrow' | 'chevron' | 'close' | 'check';
 function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   const paths: Record<IconName, ReactNode> = {
     dashboard: <><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></>,
@@ -19,7 +20,6 @@ function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
     arrow: <><path d="M5 12h14M14 7l5 5-5 5"/></>,
     chevron: <path d="m9 18 6-6-6-6"/>, close: <path d="m6 6 12 12M18 6 6 18"/>,
     check: <path d="m5 12 4 4L19 6"/>,
-    spark: <><path d="M12 2v20M2 12h20M5 5l14 14M19 5 5 19"/></>,
   };
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
 }
@@ -125,7 +125,7 @@ export default function FoodTablesPreview() {
     { value: 'occupied', label: 'Ocupadas', count: counts.occupied }, { value: 'bill', label: 'Conta solicitada', count: counts.bill },
   ];
   return <div className="food-preview">
-    <aside className="food-sidebar"><div className="food-logo"><span className="food-logo-mark"><Icon name="spark" size={18}/></span><span>planora</span><span className="food-logo-product">food</span><span className="food-mobile-demo">Prévia · dados fictícios</span></div>
+    <aside className="food-sidebar"><div className="food-logo"><FoodWordmark/><span className="food-mobile-demo">Prévia · dados fictícios</span></div>
       <div className="food-workspace"><span className="food-workspace-icon">C</span><span className="food-workspace-copy"><strong>Cantina da Serra</strong><small>Estabelecimento exemplo</small></span><Icon name="chevron" size={15}/></div>
       <div className="food-sidebar-label">MENU PRINCIPAL</div><nav className="food-navigation" aria-label="Navegação de exemplo">{navigation.map(item => item.active ? <span key={item.label} aria-current="page" className="food-nav-item is-active"><Icon name={item.icon}/><span>{item.label}</span></span> : <span key={item.label} className="food-nav-item is-muted" aria-disabled="true"><Icon name={item.icon}/><span>{item.label}</span></span>)}</nav>
       <div className="food-sidebar-bottom"><div className="food-divider"/><span className="food-nav-item is-muted" aria-disabled="true"><Icon name="settings"/><span>Configurações</span></span><div className="food-user"><span className="food-user-avatar">J</span><span><strong>Jonas</strong><small>Conta de demonstração</small></span><Icon name="chevron" size={16}/></div></div>
