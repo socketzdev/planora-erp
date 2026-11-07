@@ -1,0 +1,22 @@
+export class FoodSessionError extends Error { constructor(status: number, code?: string); status: number; code: string; }
+export type FoodSessionState = 'open' | 'awaiting_bill';
+export type FoodItemState = 'draft' | 'sent' | 'preparing' | 'ready' | 'delivered' | 'cancelled';
+export type FoodSessionItem = { id: string; productId: string; name: string; unitPriceCents: number; quantity: number; notes: string; state: FoodItemState; category?: string; addedAt?: string };
+export type FoodSessionEvent = { at: string; actor: string; event: string; details: Record<string, unknown> };
+export type FoodSession = { id: string; state: FoodSessionState; openedAt: string; partySize: number | null; notes: string; openedBy: string; items: FoodSessionItem[]; itemCents: number; feeCents: number; serviceFeePercent: number; totalCents: number; itemCount: number; quantity: number; events: FoodSessionEvent[] };
+export type FoodSessionSummary = { id: string; state: FoodSessionState; openedAt: string; partySize: number | null; items: number; totalCents: number };
+export type FoodKitchenItem = { id: string; name: string; quantity: number; notes: string; state: 'sent' | 'preparing' | 'ready'; sentAt: string | null; tableId: string; tableName: string; tableArea: string; sessionId: string };
+export function validItem(item: unknown): boolean;
+export function validSession(session: unknown): boolean;
+export function getFoodSession(fetcher: typeof fetch, company: import('./food-company-access.mjs').FoodCompany, branchId: string, tableId: string, signal?: AbortSignal): Promise<{ tableId: string; session: FoodSession | null }>;
+export function openFoodSession(fetcher: typeof fetch, company: import('./food-company-access.mjs').FoodCompany, branchId: string, tableId: string, input: { partySize: number | null; notes: string }, key: string): Promise<{ session: Pick<FoodSession, 'id' | 'state' | 'openedAt' | 'partySize' | 'notes'>; replayed: boolean }>;
+export function addSessionItem(fetcher: typeof fetch, company: import('./food-company-access.mjs').FoodCompany, branchId: string, tableId: string, input: { productId: string; quantity: number; notes: string }, key: string): Promise<{ item: FoodSessionItem; replayed: boolean }>;
+export function updateSessionItem(fetcher: typeof fetch, company: import('./food-company-access.mjs').FoodCompany, branchId: string, tableId: string, itemId: string, patch: { quantity?: number; notes?: string }): Promise<{ status: 'updated' }>;
+export function removeSessionItem(fetcher: typeof fetch, company: import('./food-company-access.mjs').FoodCompany, branchId: string, tableId: string, itemId: string): Promise<{ status: 'removed' }>;
+export function sendSessionItems(fetcher: typeof fetch, company: import('./food-company-access.mjs').FoodCompany, branchId: string, tableId: string): Promise<{ sent: number }>;
+export function advanceSessionItem(fetcher: typeof fetch, company: import('./food-company-access.mjs').FoodCompany, branchId: string, tableId: string, itemId: string, action: 'preparing' | 'ready' | 'delivered' | 'cancelled'): Promise<{ status: 'advanced' }>;
+export type FoodPaymentMethod = 'cash' | 'pix' | 'card_credit' | 'card_debit' | 'meal_voucher';
+export function closeFoodSession(fetcher: typeof fetch, company: import('./food-company-access.mjs').FoodCompany, branchId: string, tableId: string, method: FoodPaymentMethod): Promise<{ state: 'closed'; amountCents: number; method: FoodPaymentMethod; replayed: boolean }>;
+export function transferFoodSession(fetcher: typeof fetch, company: import('./food-company-access.mjs').FoodCompany, branchId: string, tableId: string, targetTableId: string): Promise<{ state: 'transferred'; tableId: string }>;
+export function requestSessionBill(fetcher: typeof fetch, company: import('./food-company-access.mjs').FoodCompany, branchId: string, tableId: string): Promise<{ state: 'awaiting_bill'; itemCents: number; feeCents: number; serviceFeePercent: number; totalCents: number; itemCount: number }>;
+export function getKitchen(fetcher: typeof fetch, company: import('./food-company-access.mjs').FoodCompany, branchId: string, signal?: AbortSignal): Promise<{ items: FoodKitchenItem[] }>;

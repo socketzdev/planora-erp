@@ -1,0 +1,143 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
+import pg from 'pg';
+import { hashPassword } from 'better-auth/crypto';
+
+const runtimeUrl = process.env.TEST_DATABASE_URL;
+const migrationUrl = process.env.TEST_MIGRATION_DATABASE_URL;
+for (const [value, user] of [[runtimeUrl, 'planora_runtime'], [migrationUrl, 'planora_migration']]) {
+  const url = new URL(value);
+  if (!['postgres:', 'postgresql:'].includes(url.protocol) || url.pathname !== '/planora_test' || !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) || url.username !== user || url.search || url.hash) throw new Error('Teste exige banco local isolado planora_test.');
+}
+
+test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () => {
+  const owner = new pg.Client({ connectionString: migrationUrl });
+  const runtime = new pg.Pool({ connectionString: runtimeUrl, max: 1 });
+  const manager = randomUUID(), reader = randomUUID();
+  const tenantA = randomUUID(), companyA = randomUUID(), branchA = randomUUID(), branchB = randomUUID();
+  const product1 = randomUUID(), product2 = randomUUID(), tableId = randomUUID();
+  const password = 'Teste-seguro-35917';
+  const origin = 'http://127.0.0.1:5173';
+  const testIp = `127.${[...randomBytes(3)].join('.')}`;
+  const env = { ...process.env, PORT: '19899', DATABASE_URL: runtimeUrl, BETTER_AUTH_URL: 'http://127.0.0.1:19899', WEB_ORIGIN: origin, PLANORA_TRUSTED_PROXY_IP: '127.0.0.1', BETTER_AUTH_SECRET: 'test-only-secret-at-least-thirty-two-characters' };
+  delete env.SMTP_HOST; delete env.GOOGLE_CLIENT_ID; delete env.GOOGLE_CLIENT_SECRET;
+  const child = spawn(process.execPath, ['dist/main.js'], { env, stdio: 'ignore' });
+  const endpoint = (suffix) => `/api/tenant-contexts/${tenantA}/companies/${companyA}/branches/${branchA}/food/tables/${tableId}${suffix ?? ''}`;
+  const call = (path, { body, cookie, key, requestOrigin = origin, method } = {}) => fetch(`http://127.0.0.1:19899${path}`, { method: method ?? (body === undefined ? 'GET' : 'POST'), headers: { origin: requestOrigin, 'x-planora-client-ip': testIp, ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...(cookie ? { cookie } : {}), ...(key ? { 'idempotency-key': key } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  let managerCookie = '', readerCookie = '';
+  const login = async (email) => { const response = await call('/api/auth/sign-in/email', { body: { email, password } }); assert.equal(response.status, 200); return response.headers.get('set-cookie').split(';')[0]; };
+  const cleanup = async () => {
+    child.kill();
+    await owner.query('DELETE FROM public.tenant WHERE id = $1', [tenantA]).catch(() => {});
+    await runtime.query('DELETE FROM public."user" WHERE id = ANY($1::text[])', [[manager, reader]]).catch(() => {});
+    await runtime.end(); await owner.end();
+  };
+  try {
+    await owner.connect();
+    for (let i = 0; i < 80; i++) { if (child.exitCode !== null) throw new Error('API não iniciou'); try { await call('/health'); break; } catch { await delay(100); } }
+    await runtime.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true),($4,$5,$6,true)', [manager, 'Garçom Teste', `manager-${manager}@example.test`, reader, 'Leitor Teste', `reader-${reader}@example.test`]);
+    const hash = await hashPassword(password);
+    for (const [id] of [[manager], [reader]]) {
+      await runtime.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())', [randomUUID(), id, 'credential', id, hash]);
+    }
+    await owner.query('INSERT INTO public.tenant (id,name) VALUES ($1,$2)', [tenantA, 'Pizzaria Teste']);
+    await owner.query('INSERT INTO public.company (tenant_id,id,name) VALUES ($1,$2,$3)', [tenantA, companyA, 'Pizzaria Teste']);
+    await owner.query('INSERT INTO public.branch (tenant_id,company_id,id,name) VALUES ($1,$2,$3,$4),($1,$2,$5,$6)', [tenantA, companyA, branchA, 'Salão', branchB, 'Varanda']);
+    await owner.query("INSERT INTO public.company_profile (tenant_id,company_id,email,country,timezone,currency,locale,ecosystem_id,segment_name) VALUES ($1,$2,'pizzaria@example.test','BR','America/Sao_Paulo','BRL','pt-BR','food','Pizzarias')", [tenantA, companyA]);
+    await owner.query('INSERT INTO public.tenant_membership (tenant_id,user_id) VALUES ($1,$2),($1,$3)', [tenantA, manager, reader]);
+    await owner.query('INSERT INTO public.membership_company_scope (tenant_id,user_id,company_id) VALUES ($1,$2,$3),($1,$4,$3)', [tenantA, manager, companyA, reader]);
+    await owner.query('INSERT INTO public.membership_branch_scope (tenant_id,user_id,company_id,branch_id) VALUES ($1,$2,$3,$4),($1,$5,$3,$4)', [tenantA, manager, companyA, branchA, reader]);
+    await owner.query("INSERT INTO public.food_table_permission (tenant_id,company_id,branch_id,user_id,permission) VALUES ($1,$2,$3,$4,'manage')", [tenantA, companyA, branchA, manager]);
+    await owner.query("INSERT INTO public.food_product_permission (tenant_id,company_id,branch_id,user_id,permission) VALUES ($1,$2,$3,$4,'manage')", [tenantA, companyA, branchA, manager]);
+    await owner.query('INSERT INTO public.food_table (tenant_id,company_id,branch_id,id,name,area,capacity,created_by,request_key) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)', [tenantA, companyA, branchA, tableId, 'Mesa 01', 'Salão', 4, manager, randomUUID()]);
+    await owner.query('INSERT INTO public.food_product (tenant_id,company_id,branch_id,id,name,description,category,price_cents,created_by,request_key) VALUES ($1,$2,$3,$4,$7,$8,$6,$5,$9,$10),($1,$2,$3,$11,$14,$15,$13,$12,$9,$16)', [tenantA, companyA, branchA, product1, 6990, 'Pizzas', 'Pizza Calabresa', 'Grande · 8 fatias', manager, randomUUID(), product2, 1200, 'Bebidas', 'Refrigerante 2L', 'Lata 350 ml', randomUUID()]);
+    managerCookie = await login(`manager-${manager}@example.test`);
+    readerCookie = await login(`reader-${reader}@example.test`);
+    // Sem sessão: 401. Origem errada: 403. Empresa de outra unidade: 404.
+    assert.equal((await call(`/api/tenant-contexts/${tenantA}/companies/${companyA}/branches/${branchA}/food/kitchen`)).status, 401);
+    assert.equal((await call(`${endpoint()}/session`, { method: 'POST', body: {}, requestOrigin: 'https://evil.example' })).status, 403);
+    // Leitor sem permissão não abre atendimento.
+    assert.equal((await call(`${endpoint()}/session`, { method: 'POST', body: { partySize: 2, notes: '' }, cookie: readerCookie, key: randomUUID() })).status, 403);
+    // Abertura com chave idempotente e repetição com a mesma chave.
+    const openKey = randomUUID();
+    const opened = await call(`${endpoint()}/session`, { method: 'POST', body: { partySize: 4, notes: 'Aniversário' }, cookie: managerCookie, key: openKey });
+    assert.equal(opened.status, 201);
+    const replay = await call(`${endpoint()}/session`, { method: 'POST', body: { partySize: 4, notes: 'Aniversário' }, cookie: managerCookie, key: openKey });
+    assert.equal(replay.status, 200); assert.equal((await replay.json()).replayed, true);
+    // Outra chave com a mesa ocupada: conflito informando o estado atual.
+    const conflict = await call(`${endpoint()}/session`, { method: 'POST', body: { partySize: 2 }, cookie: managerCookie, key: randomUUID() });
+    assert.equal(conflict.status, 409); assert.equal((await conflict.json()).code, 'TABLE_UNAVAILABLE');
+    // Adicionar itens (um com repetição) e conferir totais reais.
+    const addKey = randomUUID();
+    const added1 = await call(`${endpoint()}/session/items`, { method: 'POST', body: { productId: product1, quantity: 1, notes: 'sem cebola' }, cookie: managerCookie, key: addKey });
+    assert.equal(added1.status, 201);
+    const replayItem = await call(`${endpoint()}/session/items`, { method: 'POST', body: { productId: product1, quantity: 1, notes: 'sem cebola' }, cookie: managerCookie, key: addKey });
+    assert.equal(replayItem.status, 200);
+    const added2 = await call(`${endpoint()}/session/items`, { method: 'POST', body: { productId: product2, quantity: 2 }, cookie: managerCookie, key: randomUUID() });
+    assert.equal(added2.status, 201);
+    const session = await (await call(`${endpoint()}/session`, { cookie: managerCookie })).json();
+    assert.equal(session.session.items.length, 2);
+    assert.equal(session.session.totalCents, 6990 + 2 * 1200);
+    assert.equal(session.session.itemCount, 2);
+    assert.equal(session.session.state, 'open');
+    // A conta não pode ser solicitada com rascunhos pendentes (guarda no servidor).
+    const earlyBill = await call(`${endpoint()}/session/request-bill`, { method: 'POST', body: {}, cookie: managerCookie });
+    assert.equal(earlyBill.status, 409); assert.equal((await earlyBill.json()).code, 'BILL_PENDING_DRAFTS');
+    // Enviar para a cozinha e reenviar sem efeito; conferir a fila.
+    assert.equal((await call(`${endpoint()}/session/send`, { method: 'POST', body: {}, cookie: managerCookie })).status, 200);
+    const sentAgain = await call(`${endpoint()}/session/send`, { method: 'POST', body: {}, cookie: managerCookie });
+    assert.equal((await sentAgain.json()).sent, 0);
+    const kitchen = await (await call(`/api/tenant-contexts/${tenantA}/companies/${companyA}/branches/${branchA}/food/kitchen`, { cookie: managerCookie })).json();
+    assert.deepEqual(kitchen.items.map(item => item.state).sort(), ['sent', 'sent']);
+    // Avanço até pronto; entregue confirma; totais de itens conferem.
+    const target = kitchen.items.find(item => item.name === 'Pizza Calabresa');
+    assert.equal((await call(`${endpoint()}/session/items/${target.id}/advance`, { method: 'POST', body: { action: 'preparing' }, cookie: managerCookie })).status, 200);
+    assert.equal((await call(`${endpoint()}/session/items/${target.id}/advance`, { method: 'POST', body: { action: 'ready' }, cookie: managerCookie })).status, 200);
+    assert.equal((await call(`${endpoint()}/session/items/${target.id}/advance`, { method: 'POST', body: { action: 'delivered' }, cookie: managerCookie })).status, 200);
+    const deliveredAgain = await call(`${endpoint()}/session/items/${target.id}/advance`, { method: 'POST', body: { action: 'delivered' }, cookie: managerCookie });
+    assert.equal(deliveredAgain.status, 409);
+    // Solicitar a conta: fica aguardando caixa e bloqueia novos itens.
+    const bill = await call(`${endpoint()}/session/request-bill`, { method: 'POST', body: {}, cookie: managerCookie });
+    const billBody = await bill.json();
+    assert.equal(bill.status, 200); assert.equal(billBody.state, 'awaiting_bill');
+    const lateItem = await call(`${endpoint()}/session/items`, { method: 'POST', body: { productId: product2, quantity: 1 }, cookie: managerCookie, key: randomUUID() });
+    assert.equal(lateItem.status, 409); assert.equal((await lateItem.json()).code, 'SESSION_CLOSED');
+    const tables = await (await call(`/api/tenant-contexts/${tenantA}/companies/${companyA}/branches/${branchA}/food/tables`, { cookie: managerCookie })).json();
+    const listed = tables.tables.find(item => item.id === tableId);
+    assert.equal(listed.status, 'awaiting_bill');
+    assert.equal(listed.session.totalCents, 6990 + 2 * 1200);
+    // Leitor enxerga a sessão (tem escopo) mas não muta nada.
+    assert.equal((await call(`${endpoint()}/session`, { cookie: readerCookie })).status, 200);
+    // Após solicitar a conta, enviar para a cozinha é recusado.
+    const lateSend = await call(`${endpoint()}/session/send`, { method: 'POST', body: {}, cookie: managerCookie });
+    assert.equal(lateSend.status, 409);
+    assert.equal((await lateSend.json()).code, 'SESSION_CLOSED');
+    const sessionAfter = await (await call(`${endpoint()}/session`, { cookie: managerCookie })).json();
+    assert.deepEqual(sessionAfter.session.items.map(item => item.state).sort(), ['delivered', 'sent']);
+    // Taxa de serviço: leitura para toda a unidade, escrita só para gestão, e valores reais na conta e no fechamento.
+    const configUrl = `/api/tenant-contexts/${tenantA}/companies/${companyA}/branches/${branchA}/food/config`;
+    assert.equal((await call(configUrl, { method: 'PUT', body: { serviceFeePercent: 10 }, requestOrigin: 'https://evil.example' })).status, 403);
+    assert.equal((await call(configUrl, { method: 'PUT', body: { serviceFeePercent: 10 }, cookie: readerCookie })).status, 403);
+    const invalidFee = await call(configUrl, { method: 'PUT', body: { serviceFeePercent: 21 }, cookie: managerCookie });
+    assert.equal(invalidFee.status, 400); assert.equal((await invalidFee.json()).code, 'INVALID_CONFIG');
+    assert.equal((await call(configUrl, { method: 'PUT', body: { serviceFeePercent: 10 }, cookie: managerCookie })).status, 200);
+    assert.equal((await (await call(configUrl, { cookie: readerCookie })).json()).serviceFeePercent, 10);
+    const sessionFee = await (await call(`${endpoint()}/session`, { cookie: managerCookie })).json();
+    assert.equal(sessionFee.session.itemCents, 9390); assert.equal(sessionFee.session.feeCents, 939); assert.equal(sessionFee.session.totalCents, 9390 + 939); assert.equal(sessionFee.session.serviceFeePercent, 10);
+    const tablesFee = await (await call(`/api/tenant-contexts/${tenantA}/companies/${companyA}/branches/${branchA}/food/tables`, { cookie: managerCookie })).json();
+    assert.equal(tablesFee.tables.find(item => item.id === tableId).session.totalCents, 10329);
+    const billFee = await (await call(`${endpoint()}/session/request-bill`, { method: 'POST', body: {}, cookie: managerCookie })).json();
+    assert.equal(billFee.feeCents, 939); assert.equal(billFee.totalCents, 10329);
+    const paid = await call(`${endpoint()}/session/close`, { method: 'POST', body: { method: 'cash' }, cookie: managerCookie });
+    assert.equal(paid.status, 200);
+    const paidBody = await paid.json();
+    assert.equal(paidBody.amountCents, 10329); assert.equal(paidBody.feeCents, 939); assert.equal(paidBody.replayed, false);
+    // Fechar novamente pela API reflete a sessão encerrada (404), e o banco guarda a taxa no pagamento.
+    assert.equal((await call(`${endpoint()}/session/close`, { method: 'POST', body: { method: 'cash' }, cookie: managerCookie })).status, 404);
+    const payment = await owner.query('SELECT amount_cents::int AS "amountCents", fee_cents::int AS "feeCents" FROM public.food_payment WHERE tenant_id=$1 AND session_id=$2', [tenantA, (sessionFee.session.id)]);
+    assert.equal(payment.rowCount, 1); assert.equal(payment.rows[0].amountCents, 10329); assert.equal(payment.rows[0].feeCents, 939);
+  } finally { await cleanup(); }
+});

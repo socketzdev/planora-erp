@@ -1,0 +1,49 @@
+import { betterAuth } from 'better-auth';
+import { twoFactor } from 'better-auth/plugins';
+import { Pool } from 'pg';
+import { isIP } from 'node:net';
+import nodemailer from 'nodemailer';
+import { browserSessionPrivacy } from './browser-session-privacy';
+
+export function authOriginPolicy(baseURL: string, webOrigin: string, production: boolean): { secure: boolean } | null {
+  let url: URL; let origin: URL;
+  try { url = new URL(baseURL); origin = new URL(webOrigin); } catch { return null; }
+  const local = (value: URL) => ['localhost', '127.0.0.1', '[::1]'].includes(value.hostname);
+  if (!['http:', 'https:'].includes(url.protocol) || !['http:', 'https:'].includes(origin.protocol)) return null;
+  if (url.origin !== baseURL || origin.origin !== webOrigin || url.hostname !== origin.hostname) return null;
+  if ((url.protocol === 'http:' && (production || !local(url))) || (origin.protocol === 'http:' && (production || !local(origin)))) return null;
+  return { secure: url.protocol === 'https:' || origin.protocol === 'https:' };
+}
+
+export function createAuth(connectionString: string) {
+  const secret = process.env.BETTER_AUTH_SECRET;
+  const baseURL = process.env.BETTER_AUTH_URL;
+  const webOrigin = process.env.WEB_ORIGIN;
+  if (!secret || secret.length < 32 || !baseURL || !webOrigin) return null;
+  const policy = authOriginPolicy(baseURL, webOrigin, process.env.NODE_ENV === 'production');
+  if (!policy) return null;
+  if (process.env.NODE_ENV === 'production' && !isIP(process.env.PLANORA_TRUSTED_PROXY_IP ?? '')) return null;
+  const smtpConfigured = Boolean(process.env.SMTP_HOST && process.env.SMTP_PORT && process.env.SMTP_FROM && process.env.SMTP_USER && process.env.SMTP_PASSWORD);
+  const smtpPort = Number(process.env.SMTP_PORT);
+  if (smtpConfigured && (!Number.isInteger(smtpPort) || smtpPort < 1 || smtpPort > 65535)) return null;
+  const transporter = smtpConfigured ? nodemailer.createTransport({ host: process.env.SMTP_HOST, port: smtpPort, secure: smtpPort === 465, requireTLS: smtpPort !== 465, connectionTimeout: 5000, greetingTimeout: 5000, socketTimeout: 10000, auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD } }) : null;
+  const pool = new Pool({ connectionString, connectionTimeoutMillis: 5000 });
+  const googleConfigured = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+  const auth = betterAuth({
+    appName: 'Planora', baseURL, secret, database: pool, trustedOrigins: [webOrigin],
+    plugins: [twoFactor({ issuer: 'Planora' }),browserSessionPrivacy],
+    socialProviders: googleConfigured ? { google: { clientId: process.env.GOOGLE_CLIENT_ID!, clientSecret: process.env.GOOGLE_CLIENT_SECRET!, disableSignUp: true } } : {},
+    emailAndPassword: {
+      enabled: true, disableSignUp: true, minPasswordLength: 8, maxPasswordLength: 128,
+      revokeSessionsOnPasswordReset: true, resetPasswordTokenExpiresIn: 3600,
+      sendResetPassword: async ({ user, url: resetUrl }) => {
+        if (!transporter) throw new Error('SMTP não configurado');
+        try { await transporter.sendMail({ from: process.env.SMTP_FROM, to: user.email, subject: 'Redefinição de senha — Planora', text: `Use o link para redefinir sua senha: ${resetUrl}\nSe não foi você, ignore esta mensagem.` }); } catch { console.error('Falha no envio de mensagem de recuperação.'); }
+      },
+    },
+    session: { expiresIn: 60 * 60 * 24 * 7, updateAge: 60 * 60 * 24, cookieCache: { enabled: false } },
+    advanced: { ipAddress: { ipAddressHeaders: ['x-planora-peer-ip'] }, useSecureCookies: policy.secure, defaultCookieAttributes: { httpOnly: true, sameSite: 'lax', secure: policy.secure } },
+    rateLimit: { enabled: true, storage: 'database', window: 60, max: 30 },
+  });
+  return { auth, pool, smtpConfigured, googleConfigured, sendInvitation: async (email: string, token: string) => { if (!transporter) throw new Error('SMTP não configurado'); const link = new URL('/convite', webOrigin); link.searchParams.set('token', token); await transporter.sendMail({ from: process.env.SMTP_FROM, to: email, subject: 'Seu convite para o Planora', text: `Você recebeu um convite para criar sua conta. Acesse: ${link.href}\nO convite expira em 24 horas.` }); }, verifyMail: async () => { if (!transporter) return false; try { await transporter.verify(); return true; } catch { return false; } } };
+}

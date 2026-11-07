@@ -1,0 +1,101 @@
+type Ecosystem = { id: string; name: string; description: string; segments: {name: string}[] };
+
+const indicators = [
+  { label: 'Empresas cadastradas', detail: 'Base de clientes' },
+  { label: 'Receita recorrente', detail: 'MRR da plataforma' },
+  { label: 'Assinaturas ativas', detail: 'Planos contratados' },
+  { label: 'Em avaliação', detail: 'Empresas em teste' },
+];
+
+function Arrow() {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>;
+}
+
+function EmptyIcon({type}: {type: 'chart' | 'company' | 'attention'}) {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    {type === 'chart' ? <><path d="M4 4v16h16M8 16v-4M12 16V8M16 16v-3"/></> : type === 'company' ? <><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h2m4 0h2M8 12h2m4 0h2m-6 9v-5h4v5"/></> : <><path d="M12 3 3.5 19h17L12 3Z"/><path d="M12 9v4m0 3h.01"/></>}
+  </svg>;
+}
+
+export default function PlatformOverview({catalog, catalogAllowed, catalogError, reloadCatalog, securityAllowed, companiesAllowed, onAccessChange, companyCreateAllowed}: {
+  catalog: Ecosystem[] | null;
+  catalogAllowed: boolean;
+  catalogError: boolean;
+  reloadCatalog: () => void;
+  securityAllowed: boolean;
+  companiesAllowed: boolean;
+  onAccessChange: () => void;
+  companyCreateAllowed: boolean;
+}) {
+  const [companyData, setCompanyData] = useState<{page: CompanyPage; total: string} | null>(null);
+  const [companyError, setCompanyError] = useState(false);
+  const [companyLoading, setCompanyLoading] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const accessChange = useRef(onAccessChange);
+  accessChange.current = onAccessChange;
+  useEffect(() => {
+    const controller = new AbortController();
+    setCompanyData(null); setCompanyError(false);
+    if (!companiesAllowed) { setCompanyLoading(false); return () => controller.abort(); }
+    setCompanyLoading(true);
+    void (async () => {
+      try {
+        const [pageResponse, metricResponse] = await Promise.all([
+          fetch('/api/platform/companies?limit=5', { credentials: 'include', signal: controller.signal }),
+          fetch('/api/platform/company-metrics', { credentials: 'include', signal: controller.signal }),
+        ]);
+        if (controller.signal.aborted) return;
+        if ([pageResponse.status, metricResponse.status].some(status => [401, 403, 428].includes(status))) { setCompanyError(true); accessChange.current(); return; }
+        if (!pageResponse.ok || !metricResponse.ok) throw new Error('Consulta indisponível');
+        const page: CompanyPage = await pageResponse.json();
+        const metric: {totalCompanies: string} = await metricResponse.json();
+        if (!/^\d+$/.test(metric.totalCompanies)) throw new Error('Indicador inválido');
+        if (!controller.signal.aborted) setCompanyData({ page, total: metric.totalCompanies });
+      } catch (cause) {
+        if (!(cause instanceof DOMException && cause.name === 'AbortError')) setCompanyError(true);
+      } finally { if (!controller.signal.aborted) setCompanyLoading(false); }
+    })();
+    return () => controller.abort();
+  }, [companiesAllowed, revision]);
+  return <>
+    <header className="overview-header">
+      <div><p className="overview-kicker">ÁREA DA PLATAFORMA</p><h1>Dashboard</h1><p>Visão geral da sua plataforma.</p></div>
+      <div className="overview-header-actions"><div className="overview-session"><span aria-hidden="true"/> Sessão protegida</div>{companyCreateAllowed && <a className="company-primary-link" href="/app/empresas/nova">+ Criar empresa</a>}</div>
+    </header>
+
+    <section className="overview-indicators" aria-label="Indicadores principais">
+      {indicators.map((item, index)=><article className="overview-indicator" key={item.label}>
+        <div className="overview-indicator-top"><span>{item.label}</span><span className="overview-indicator-dot" aria-hidden="true"/></div>
+        <strong>{index === 0 && companyData ? new Intl.NumberFormat('pt-BR').format(BigInt(companyData.total)) : '—'}</strong><p>{item.detail}</p><small>{index !== 0 ? 'Dados ainda não disponíveis' : !companiesAllowed ? 'Seu perfil não tem acesso' : companyLoading ? 'Carregando dados…' : companyError ? 'Dados indisponíveis' : 'Total de empresas cadastradas'}</small>
+      </article>)}
+    </section>
+
+    <div className="overview-primary-grid">
+      <section className="overview-panel overview-finance" aria-labelledby="overview-finance-title">
+        <div className="overview-panel-heading"><div><span className="overview-section-label">FINANCEIRO</span><h2 id="overview-finance-title">Receita ao longo do tempo</h2><p>Acompanhe a evolução financeira da plataforma.</p></div><span className="overview-state">Aguardando dados</span></div>
+        <div className="overview-finance-empty"><div className="overview-empty-icon"><EmptyIcon type="chart"/></div><strong>Seu gráfico aparecerá aqui</strong><p>As informações financeiras serão exibidas quando a fonte de dados estiver conectada.</p></div>
+      </section>
+
+      <section className="overview-panel overview-products" aria-labelledby="overview-products-title">
+        <div className="overview-panel-heading"><div><span className="overview-section-label">PRODUTOS</span><h2 id="overview-products-title">Ecossistemas</h2><p>As soluções que fazem parte do Planora.</p></div></div>
+        {!catalogAllowed ? <div className="overview-inline-empty">Seu perfil não tem acesso ao catálogo.</div> : catalogError ? <div className="overview-inline-empty" role="alert">Não foi possível carregar o catálogo. <button type="button" onClick={reloadCatalog}>Tentar novamente</button></div> : catalog === null ? <div className="overview-inline-empty" role="status">Carregando produtos…</div> : catalog.length === 0 ? <div className="overview-inline-empty">Nenhum produto cadastrado.</div> : <div className="overview-product-list">{catalog.map(item=><a href={`/app/ecossistemas?ecossistema=${encodeURIComponent(item.id)}`} key={item.id}><span className={`overview-product-icon symbol-${item.id}`}>{item.name.split(' ').at(-1)?.slice(0, 1)}</span><span><strong>{item.name}</strong><small>{item.description}</small></span><Arrow/></a>)}</div>}
+      </section>
+    </div>
+
+    <div className="overview-secondary-grid">
+      <section className="overview-panel overview-recent" aria-labelledby="overview-recent-title">
+        <div className="overview-panel-heading"><div><span className="overview-section-label">CLIENTES</span><h2 id="overview-recent-title">Empresas recentes</h2><p>As empresas adicionadas à sua plataforma.</p></div>{companiesAllowed && <a className="overview-state overview-directory-link" href="/app/empresas">Ver diretório</a>}</div>
+        {!companiesAllowed ? <div className="overview-small-empty"><div className="overview-empty-icon"><EmptyIcon type="company"/></div><div><strong>Consulta restrita</strong><p>Seu perfil não tem acesso ao diretório de empresas.</p></div></div> : companyLoading ? <div className="overview-inline-empty" role="status">Carregando empresas…</div> : companyError ? <div className="overview-inline-empty" role="alert">Não foi possível carregar as empresas. <button type="button" onClick={() => setRevision(value => value + 1)}>Tentar novamente</button></div> : !companyData?.page.companies.length ? <div className="overview-small-empty"><div className="overview-empty-icon"><EmptyIcon type="company"/></div><div><strong>Nenhuma empresa cadastrada</strong><p>As empresas cadastradas aparecerão aqui.</p></div></div> : <div className="overview-company-list">{companyData.page.companies.map(company => <div className="overview-company-row" key={`${company.tenantId}:${company.id}`}><strong>{company.name}</strong><span>{tenantStatus(company.tenantStatus)}</span><span>{companyDate(company.createdAt)}</span></div>)}</div>}
+      </section>
+
+      <section className="overview-panel overview-attention" aria-labelledby="overview-attention-title">
+        <div className="overview-panel-heading"><div><span className="overview-section-label">ACOMPANHAMENTO</span><h2 id="overview-attention-title">Central de atenção</h2><p>O que precisa da sua equipe.</p></div></div>
+        <div className="overview-small-empty"><div className="overview-empty-icon"><EmptyIcon type="attention"/></div><div><strong>Alertas ainda não conectados</strong><p>Eventos e falhas serão apresentados quando o monitoramento estiver disponível.</p></div></div>
+        {securityAllowed && <a className="overview-text-link" href="/app/seguranca">Consultar segurança <Arrow/></a>}
+      </section>
+    </div>
+  </>;
+}
+import { useEffect, useRef, useState } from 'react';
+import { companyDate, tenantStatus, type CompanyPage } from './platform-company-data';
+

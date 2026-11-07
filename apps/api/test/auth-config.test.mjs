@@ -1,0 +1,29 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { authOriginPolicy, createAuth } from '../dist/auth/auth.js';
+import { controlDatabaseUrlAllowed } from '../dist/platform/control-database.js';
+
+test('origem HTTPS exige cookies Secure mesmo sem modo de produção', () => {
+  assert.deepEqual(authOriginPolicy('https://app.example.test', 'https://app.example.test', false), { secure: true });
+});
+test('HTTP é permitido somente para desenvolvimento no computador local', () => {
+  assert.equal(authOriginPolicy('http://api.example.test', 'http://app.example.test', false), null);
+  assert.equal(authOriginPolicy('http://127.0.0.1:3000', 'http://localhost:5173', true), null);
+  assert.deepEqual(authOriginPolicy('http://127.0.0.1:3000', 'http://127.0.0.1:5173', false), { secure: false });
+  assert.equal(authOriginPolicy('https://api.example.test', 'https://app.example.test', false), null);
+});
+
+test('produção não inicia autenticação sem proxy confiável explícito', () => {
+  const original = { ...process.env };
+  Object.assign(process.env, { NODE_ENV:'production', BETTER_AUTH_URL:'https://app.example.test', WEB_ORIGIN:'https://app.example.test', BETTER_AUTH_SECRET:'test-only-secret-at-least-thirty-two-characters' });
+  delete process.env.PLANORA_TRUSTED_PROXY_IP;
+  try { assert.ok(createAuth('postgresql://test:test@127.0.0.1:1/test') === null); }
+  finally { process.env = original; }
+});
+
+test('conexão administrativa usa papel distinto no mesmo banco e mesmas opções', () => {
+  const runtime = 'postgresql://planora_runtime:senha@127.0.0.1:5432/planora_test?sslmode=require';
+  assert.equal(controlDatabaseUrlAllowed(runtime, 'postgresql://planora_control:outra@127.0.0.1:5432/planora_test?sslmode=require'), true);
+  for (const invalid of ['postgresql://planora_runtime:senha@127.0.0.1:5432/planora_test?sslmode=require', 'postgresql://planora_control:senha@remote.example:5432/planora_test?sslmode=require', 'postgresql://planora_control:senha@127.0.0.1:5432/outro?sslmode=require', 'postgresql://planora_control:senha@127.0.0.1:5432/planora_test']) assert.equal(controlDatabaseUrlAllowed(runtime, invalid), false);
+  assert.equal(controlDatabaseUrlAllowed('postgresql://planora_runtime:senha@127.0.0.1:5432/planora_test?user=planora_migration', 'postgresql://planora_control:senha@127.0.0.1:5432/planora_test?user=planora_migration'), false);
+});

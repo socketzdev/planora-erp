@@ -1,0 +1,24 @@
+# ADR 005 — vínculo do responsável com aceite da pessoa indicada
+
+**Estado:** implementado e verificado em 05/11/2026. Complementa as ADRs anteriores; não altera as restrições da ADR 004.
+
+A empresa pendente precisa de um responsável identificável antes de qualquer ativação, e a especificação (C08, passo 7; PRV-004) exige que o vínculo não seja uma transferência silenciosa de propriedade: a pessoa indicada confirma o vínculo no próprio acesso. A responsabilidade e os escopos de acesso só são criados no momento do aceite.
+
+Decisões:
+
+- O vínculo vive em `platform_owner_link` (migração 0048): empresa pendente, usuário indicado resolvido por e-mail no momento do pedido, estado `pending|accepted|refused|revoked`, validade de 30 dias, um único vínculo ativo por empresa (índice parcial único) e idempotência por `(tenant, company, concedente, idempotency-key)`.
+- O pedido exige sessão, papel de plataforma, permissão própria `platform.companies.owner` concedida apenas ao papel `platform_admin`, MFA por sessão, origem verificada e prova HMAC vinculada à operação e aos dados, verificada transacionalmente no banco com a credencial de controle — o mesmo padrão das demais escritas administrativas. Ações `owner.link` e `owner.revoke` passaram a ser ações assinadas reconhecidas pelo banco.
+- A pessoa indicada confirma em `/vincular`, autenticada pela própria sessão. O aceite cria `tenant_membership` (se ausente; se estiver suspenso, falha fechada), `membership_company_scope` e `membership_branch_scope` para todas as unidades existentes da empresa, dentro da mesma transação, e conclui a etapa `owner` da fila de provisionamento. O tenant permanece `pending`: o vínculo não libera acesso por si só.
+- Recusa e revogação são registradas como eventos `owner_refused`/`owner_revoked` e trilha `platform_owner_audit`. A revogação de um vínculo aceito encerra os escopos de unidade e empresa e devolve a etapa `owner` para aguardando, com o bloqueio de volta a `OWNER_AND_PLAN_REQUIRED`; o histórico não é apagado.
+- Convites a quem ainda não tem conta continuam de fora: a entrega do link depende de SMTP real, que não está configurado. Indicar um e-mail sem conta retorna `USER_NOT_FOUND` e o operador é orientado a criar a conta antes; o fluxo de convite vinculado à empresa fica registrado como pendência.
+- Matriz de acesso: a leitura dos vínculos do próprio usuário (`platform_owner_mine`) e a decisão (`platform_owner_link_accept`/`platform_owner_link_refuse`) são executáveis apenas pelo papel de runtime, sem concessão de escrita direta do runtime nas tabelas; o controle executa apenas `platform_owner_link_create`/`platform_owner_link_revoke`; o runtime não recebe escrita direta. A trilha `platform_owner_audit` não tem chave estrangeira para o vínculo, para sobreviver à exclusão do tenant; ela ainda é alterável pelo proprietário do banco e não substitui auditoria independente.
+- A aceitação concorrente é resolvida por `FOR UPDATE` na linha do vínculo; a indicação concorrente é resolvida pelo índice parcial único (a perdedora recebe conflito); revogação concorrente registra `not_found` para quem perde a corrida. O aceite é idempotente para a mesma pessoa.
+- O envelhecimento de vínculos pendentes é explícito: `expires_at` de 30 dias; vínculos expirados somem da lista do usuário e são recusados no aceite, sem limpeza automática destrutiva.
+
+Alternativas avaliadas:
+
+- Vincular automaticamente quem for indicado, sem aceite: cria transferência de acesso sem consentimento e viola a especificação e o PRV-004; rejeitada.
+- Reutilizar `planora_invitation` sem mudanças: o convite atual cria conta nova e não carrega vínculo com a empresa; a extensão para vínculo fica para a etapa seguinte, que depende de SMTP real para entrega.
+- Conceder escopos a todos os branches futuros automaticamente: contrariaria o escopo explícito por unidade; o aceite concede os escopos das unidades existentes; unidades criadas depois seguirão a regra da etapa de ativação.
+
+Consequências: a etapa `owner` da fila pode ser concluída de verdade, com trilha e consentimento, e o bloqueio passa a `PLAN_REQUIRED` quando o responsável confirma. Nenhum tenant é ativado, nenhum plano é criado e nenhum acesso operacional é liberado — a especificação continua exigindo integridade, vínculo e plano reais antes da ativação. A concessão de `platform.companies.owner` segue o mesmo caminho das demais permissões administrativas (migração + papel `platform_admin`); concessões finas a outros papéis dependem da decisão de governança sobre quem opera a plataforma em produção. Comprometimento da credencial de identidade ou da chave de assinatura continua fora da garantia, como nas demais escritas administrativas; a segregação da identidade e a auditoria independente permanecem pré-requisitos de produção.

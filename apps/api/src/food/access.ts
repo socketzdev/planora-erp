@@ -1,0 +1,31 @@
+import type { PoolClient } from 'pg';
+
+type FoodResource = 'table' | 'product' | 'session' | 'company';
+
+// Names come exclusively from the closed union below, never from the request.
+const resources: Record<FoodResource, { tables: string[]; permission: string; tablesWithInsert: string[]; expectRecords: number }> = {
+  table: { tables: ['food_table'], permission: 'food_table_permission', tablesWithInsert: ['food_table'], expectRecords: 2 },
+  product: { tables: ['food_product'], permission: 'food_product_permission', tablesWithInsert: ['food_product'], expectRecords: 2 },
+  // As tabelas de atendimento são escritas somente pelas funções; o runtime não tem INSERT.
+  session: { tables: ['food_table_session', 'food_session_item', 'food_session_event'], permission: 'food_table_permission', tablesWithInsert: [], expectRecords: 4 },
+  // Agregados da empresa: mesmas garantias de mesas, sem restrição a uma unidade.
+  company: { tables: ['food_table'], permission: 'food_table_permission', tablesWithInsert: ['food_table'], expectRecords: 2 },
+};
+
+export async function checkFoodResource(client: PoolClient, tenantId: string, companyId: string, branchId: string | null, resource: FoodResource): Promise<boolean> {
+  const config = resources[resource];
+  const locked = [...config.tables, config.permission];
+  await client.query(`LOCK TABLE ${locked.map(name => `public.${name}`).join(',')} IN ACCESS SHARE MODE NOWAIT`);
+  const security = await client.query<{ safe: boolean }>(`SELECT count(*)=$3 AS safe FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='public' AND c.relname=ANY($1::text[]) AND c.relrowsecurity AND c.relforcerowsecurity
+      AND NOT pg_has_role(current_user,c.relowner,'MEMBER') AND has_table_privilege(current_user,c.oid,'SELECT')
+      AND NOT has_table_privilege(current_user,c.oid,'UPDATE, DELETE, TRUNCATE')
+      AND (c.relname=ANY($2::text[]) OR NOT has_table_privilege(current_user,c.oid,'INSERT'))`, [[...config.tables, config.permission], config.tablesWithInsert, config.expectRecords]);
+  if (!security.rows[0]?.safe) throw new Error('Configuração Food insegura.');
+  if (branchId === null) {
+    const enabled = await client.query<{ enabled: boolean }>('SELECT public.food_company_enabled($1,$2) AS enabled', [tenantId, companyId]);
+    return enabled.rows[0]?.enabled === true;
+  }
+  const result = await client.query<{ allowed: boolean }>('SELECT public.food_company_enabled($1,$2) AND EXISTS (SELECT 1 FROM public.branch WHERE tenant_id=$1 AND company_id=$2 AND id=$3) AS allowed', [tenantId, companyId, branchId]);
+  return result.rows[0]?.allowed === true;
+}
