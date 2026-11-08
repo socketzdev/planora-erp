@@ -1,5 +1,17 @@
 # Estado do Planora
 
+## Planora Food — taxa de serviço e Configurações, 08/11/2026
+
+A taxa de serviço passou a ser uma configuração comercial real por unidade (spec C21.1). A migração 0053 criou `food_branch_config.service_fee_percent` (0–20%, padrão 0, ou seja, nenhuma taxa presumida). A taxa aparece em linha própria na comanda, nos cards de mesa, na conta pedida e no fechamento, e o pagamento grava `fee_cents`. O arredondamento é meio centavo para cima, igual no SQL e no JS. A migração 0054 permite remover ou incluir a taxa em uma conta específica (`fee_waived` na sessão). Cada mudança gera evento (`fee_waived`/`fee_restored`) com o percentual, a base e o valor no momento da decisão, e a conta pedida e o fechamento respeitam a remoção.
+
+A seção Configurações deixou de ser "indisponível". Ela mostra a taxa em lista agrupada no estilo Ajustes do iOS, com stepper de 0 a 20%, exemplo calculado e Salvar/Descartar. Quem não gerencia a unidade vê o valor em modo leitura (`GET /food/config` agora informa `canManage`). Na conta, um botão "Remover"/"Incluir" ao lado da linha da taxa altera só aquela sessão.
+
+Outros ajustes: as mesas são ordenadas naturalmente pelo nome (Mesa 2 antes de Mesa 10); a skin Apple HIG do Food foi refinada no mobile (filtro de categorias como controle segmentado, itens em lista inset, botão de remover discreto, cabeçalho do sheet sem estouro, foco visível só no teclado, título grande nas páginas sem cabeçalho mobile próprio).
+
+Verificação: build, lint e typecheck; 27 testes unitários da API e 38 da interface; `pnpm test:integration` com 24 testes em PostgreSQL local. O teste de sessão cobre a configuração (403 para origem estranha e para leitor, 400 para 21%, `canManage`), a remoção (403 de origem, 400 de entrada inválida, idempotência, evento, totais da comanda, cards e conta) e o fechamento com taxa. No navegador headless (390×844 e 1280×820) contra `planora_dev` com dados sintéticos, a Mesa 02 foi de R$ 136,18 para R$ 123,80 e voltou a R$ 136,18, com o evento no histórico e nenhum erro no console.
+
+Lacunas: Pedidos, PDV, Entregas, Clientes, Estoque, Financeiro e Relatórios seguem indisponíveis. Os indicadores da visão geral (faturamento, pedidos, ticket) ainda não somam `food_payment`. O cardápio não tem edição de produto. Também faltam gateway Asaas, divisão plena entre clientes, reservas, homologação fiscal/impressão e notificações.
+
 ## Vínculo do responsável — 05/11/2026
 
 A etapa 6 do provisionamento (vínculo de responsável) foi implementada e verificada de ponta a ponta. O operador com a nova permissão própria `platform.companies.owner` (concedida apenas ao papel `platform_admin`), MFA por sessão, origem e prova assinada indica a pessoa responsável pelo e-mail; a conta precisa existir (sem conta, `USER_NOT_FOUND` — a entrega de convite depende de SMTP real). A pessoa indicada confirma o vínculo em `/vincular`, autenticada pela própria sessão; só então são criados a associação de membro, os escopos de empresa e das unidades existentes, a conclusão da etapa `owner` da fila e a trilha transacional. Recusa e revogação são suportadas; revogar um vínculo aceito encerra os escopos e devolve a etapa `owner` para aguardando. O espaço permanece pendente: o vínculo não libera acesso operacional. Decisões em [ADR 005](../architecture/adr/005-owner-link.md); migração `0048_owner_link.sql` (aplicada em banco novo e existente).

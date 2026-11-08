@@ -63,19 +63,19 @@ export async function getFoodSession(req: TableRequest, res: ServerResponse, ser
       if (!await checkFoodResource(client, scope.tenantId, scope.companyId, scope.branchId, 'session')) return null;
       const table = (await client.query('SELECT 1 FROM public.food_table WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND id=$4', [scope.tenantId, scope.companyId, scope.branchId, tableId])).rowCount;
       if (!table) return null;
-      const sessionResult = await client.query(`SELECT s.id, s.state, s.opened_at AS "openedAt", s.party_size AS "partySize", s.notes, u.name AS "openedBy",
+      const sessionResult = await client.query(`SELECT s.id, s.state, s.opened_at AS "openedAt", s.party_size AS "partySize", s.notes, s.fee_waived AS "feeWaived", u.name AS "openedBy",
           COALESCE((SELECT SUM(i.unit_price_cents * i.quantity) FROM public.food_session_item i WHERE i.tenant_id=s.tenant_id AND i.company_id=s.company_id AND i.branch_id=s.branch_id AND i.session_id=s.id AND i.state<>'cancelled'), 0) AS "itemCents",
           COALESCE((SELECT c.service_fee_percent FROM public.food_branch_config c WHERE c.tenant_id=s.tenant_id AND c.company_id=s.company_id AND c.branch_id=s.branch_id), 0)::int AS "serviceFeePercent",
           COALESCE((SELECT COUNT(*) FROM public.food_session_item i WHERE i.tenant_id=s.tenant_id AND i.company_id=s.company_id AND i.branch_id=s.branch_id AND i.session_id=s.id AND i.state<>'cancelled'), 0) AS "itemCount",
           COALESCE((SELECT SUM(i.quantity) FROM public.food_session_item i WHERE i.tenant_id=s.tenant_id AND i.company_id=s.company_id AND i.branch_id=s.branch_id AND i.session_id=s.id AND i.state<>'cancelled'), 0) AS "quantity"
         FROM public.food_table_session s JOIN public."user" u ON u.id = s.opened_by
         WHERE s.tenant_id=$1 AND s.company_id=$2 AND s.branch_id=$3 AND s.table_id=$4 AND s.state <> 'closed'`, [scope.tenantId, scope.companyId, scope.branchId, tableId]);
-      const session = sessionResult.rows[0] as undefined | { id: string; state: string; openedAt: Date; partySize: number | null; notes: string; openedBy: string; itemCents: string | number; serviceFeePercent: string | number; itemCount: string | number; quantity: string | number };
+      const session = sessionResult.rows[0] as undefined | { id: string; state: string; openedAt: Date; partySize: number | null; notes: string; feeWaived: boolean; openedBy: string; itemCents: string | number; serviceFeePercent: string | number; itemCount: string | number; quantity: string | number };
       if (!session) return { tableId, session: null };
-      // Meio centavo para cima; mesma regra da migração 0053 (não alterar em só um lado).
+      // Meio centavo para cima; mesma regra das migrações 0053/0054 (não alterar em só um lado).
       const itemCents = Number(session.itemCents);
       const serviceFeePercent = Number(session.serviceFeePercent);
-      const feeCents = Math.floor((itemCents * serviceFeePercent + 50) / 100);
+      const feeCents = session.feeWaived ? 0 : Math.floor((itemCents * serviceFeePercent + 50) / 100);
       const items = (await client.query(`SELECT i.id, i.product_id AS "productId", i.name, i.unit_price_cents AS "unitPriceCents", i.quantity, i.notes, i.state, i.added_at AS "addedAt", p.category
         FROM public.food_session_item i JOIN public.food_product p ON p.tenant_id=i.tenant_id AND p.company_id=i.company_id AND p.branch_id=i.branch_id AND p.id=i.product_id
         WHERE i.tenant_id=$1 AND i.company_id=$2 AND i.branch_id=$3 AND i.session_id=$4
@@ -257,7 +257,38 @@ export async function requestSessionBill(req: TableRequest, res: ServerResponse,
     const mapped = mapWrite(result);
     if (mapped) return respond(res, mapped.status, mapped.body);
     if (!result) return respond(res, 404, { code: 'NOT_FOUND' });
-    return respond(res, 200, { state: 'awaiting_bill', itemCents: Number(result.itemCents), feeCents: Number(result.feeCents), totalCents: Number(result.totalCents), serviceFeePercent: Number(result.serviceFeePercent), itemCount: Number(result.itemCount) });
+    return respond(res, 200, { state: 'awaiting_bill', itemCents: Number(result.itemCents), feeCents: Number(result.feeCents), totalCents: Number(result.totalCents), serviceFeePercent: Number(result.serviceFeePercent), feeWaived: result.feeWaived === true, itemCount: Number(result.itemCount) });
+  } catch (error) {
+    const mapped = sqlError(error);
+    if (mapped) return respond(res, mapped.status, { code: mapped.code });
+    return fail(res, error);
+  }
+}
+
+export async function setSessionFeeWaiver(req: TableRequest, res: ServerResponse, service: Service, trustedOrigin: string): Promise<void> {
+  if (req.headers.origin !== trustedOrigin) { req.resume(); return respond(res, 403, { code: 'FORBIDDEN_ORIGIN' }); }
+  try {
+    const identity = await userFor(req, res, service);
+    if (identity === accessHandled) { req.resume(); return; }
+    if (!identity) { req.resume(); return respond(res, 401, { code: 'UNAUTHENTICATED' }); }
+    const scope = ids(req.params);
+    const tableId = req.params.tableId.toLowerCase();
+    if (!scope || !uuid.test(tableId)) { req.resume(); return respond(res, 404, { code: 'NOT_FOUND' }); }
+    const body = await readJson(req, res);
+    if (!body) return;
+    if (!onlyKeys(body, ['waived']) || typeof body.waived !== 'boolean') return respond(res, 400, { code: 'INVALID_INPUT' });
+    const waived = body.waived;
+    const result = await withContext(service.pool, identity, scope.tenantId, async client => {
+      if (!await checkFoodResource(client, scope.tenantId, scope.companyId, scope.branchId, 'session')) return null;
+      const sessionRow = (await client.query('SELECT id FROM public.food_table_session WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND table_id=$4 AND state <> \'closed\'', [scope.tenantId, scope.companyId, scope.branchId, tableId])).rows[0];
+      if (!sessionRow) return { error: 'not_found' };
+      const written = await client.query('SELECT public.food_set_session_fee_waiver($1,$2,$3,$4,$5,$6) AS result', [scope.tenantId, scope.companyId, scope.branchId, tableId, sessionRow.id, waived]);
+      return (written.rows[0]?.result as Record<string, unknown> | null | undefined) ?? null;
+    });
+    const mapped = mapWrite(result);
+    if (mapped) return respond(res, mapped.status, mapped.body);
+    if (!result) return respond(res, 404, { code: 'NOT_FOUND' });
+    return respond(res, 200, { feeWaived: result.feeWaived === true, changed: result.changed === true });
   } catch (error) {
     const mapped = sqlError(error);
     if (mapped) return respond(res, mapped.status, { code: mapped.code });

@@ -37,7 +37,8 @@ export async function getFoodConfig(req: ConfigRequest, res: ServerResponse, ser
         LEFT JOIN public.food_branch_config c ON c.tenant_id = b.tenant_id AND c.company_id = b.company_id AND c.branch_id = b.id
         WHERE b.tenant_id = $1 AND b.company_id = $2 AND b.id = $3`, [scope.tenantId, scope.companyId, scope.branchId]);
       if (!row.rowCount) return null;
-      return { serviceFeePercent: Number(row.rows[0].serviceFeePercent) };
+      const manage = await client.query('SELECT 1 FROM public.food_table_permission WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND user_id=$4 AND permission=$5', [scope.tenantId, scope.companyId, scope.branchId, identity.userId, 'manage']);
+      return { serviceFeePercent: Number(row.rows[0].serviceFeePercent), canManage: manage.rowCount === 1 };
     });
     return data ? respond(res, 200, data) : respond(res, 404, { code: 'NOT_FOUND' });
   } catch (error) { return fail(res, error); }

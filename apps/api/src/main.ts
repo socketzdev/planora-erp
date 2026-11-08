@@ -21,7 +21,7 @@ import { createOwnerLink, revokeOwnerLink, listMyOwnerLinks, acceptOwnerLink, re
 import { createFoodTable, listFoodTables, foodSummary } from './food/tables';
 import { createFoodProduct, listFoodProducts } from './food/products';
 import { getFoodConfig, setFoodConfig } from './food/config';
-import { getFoodSession, openFoodSession, addSessionItem, updateSessionItem, removeSessionItem, sendSessionItems, advanceSessionItem, requestSessionBill, closeFoodSession, transferFoodSession, listKitchen } from './food/sessions';
+import { getFoodSession, openFoodSession, addSessionItem, updateSessionItem, removeSessionItem, sendSessionItems, advanceSessionItem, requestSessionBill, setSessionFeeWaiver, closeFoodSession, transferFoodSession, listKitchen } from './food/sessions';
 
 @Injectable()
 class DatabaseService implements OnApplicationShutdown {
@@ -113,6 +113,10 @@ async function bootstrap(): Promise<void> {
   adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/tables/:tableId/session/request-bill', (req: Parameters<typeof requestSessionBill>[0], res: import('http').ServerResponse) => {
     if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }
     void requestSessionBill(req, res, authService, process.env.WEB_ORIGIN);
+  });
+  adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/tables/:tableId/session/service-fee', (req: Parameters<typeof setSessionFeeWaiver>[0], res: import('http').ServerResponse) => {
+    if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }
+    void setSessionFeeWaiver(req, res, authService, process.env.WEB_ORIGIN);
   });
   adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/tables/:tableId/session/close', (req: Parameters<typeof closeFoodSession>[0], res: import('http').ServerResponse) => {
     if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }

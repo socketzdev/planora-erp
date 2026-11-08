@@ -13,6 +13,8 @@
 | P0 | Auditoria administrativa independente e segregação de credenciais de identidade | registro técnico parcial implementado; proteção independente e ator humano pendentes |
 | P1 | Catálogo inicial de ecossistemas, segmentos e módulos planejados | leitura protegida implementada; edição e disponibilização operacional pendentes |
 | P1 | Planora Food: atendimento de mesas | abrir, itens, cozinha, solicitar conta, totais, fechar pagamento, transferir e imprimir: implementados e verificados; gateway Asaas, divisão plena entre clientes e reservas ainda pendentes |
+| P1 | Planora Food: taxa de serviço (C21.1) | configuração por unidade, tela Configurações e remoção auditada por conta: implementadas e verificadas |
+| P1 | Planora Food: indicadores e módulos restantes | visão geral sem faturamento real; Pedidos, PDV, Entregas, Clientes, Estoque, Financeiro e Relatórios pendentes |
 | P1 | Planora Food: catálogo por unidade | consulta e cadastro iniciais verificados; concessão de permissão, edição, estoque e pedidos ainda pendentes |
 | P1 | Planos, assinaturas, cotas e provisionamento | pendente |
 | P1 | Integração Asaas, cobrança e conciliação | pendente de implementação e homologação |

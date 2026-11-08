@@ -3,7 +3,7 @@ import { ArrowsLeftRight, ChartBar, ChartLineUp, CreditCard, Desk as Table, Dots
 import { FoodHeading, FoodMetric, FoodSearch, money } from './FoodDashboardUI';
 import type { FoodCompany } from './food-company-access.mjs';
 import { FoodTablesError, createFoodTable, getFoodTables, getFoodBranches, getFoodSummary, type FoodBranch, type FoodTable } from './food-tables-api.mjs';
-import { FoodSessionError, getFoodSession, openFoodSession, addSessionItem, updateSessionItem, removeSessionItem, sendSessionItems, advanceSessionItem, getKitchen, type FoodSession, type FoodSessionItem, type FoodKitchenItem } from './food-session-api.mjs';
+import { FoodSessionError, getFoodSession, openFoodSession, addSessionItem, setSessionFeeWaiver, updateSessionItem, removeSessionItem, sendSessionItems, advanceSessionItem, getKitchen, type FoodSession, type FoodSessionItem, type FoodKitchenItem } from './food-session-api.mjs';
 import { PayPanel, TransferPanel, SplitPanel, DonePanel } from './FoodServiceActions';
 import { FoodProductsError, createFoodProduct, getFoodProducts, parseFoodPrice, type FoodProduct, type FoodProductInput } from './food-products-api.mjs';
 import { currentFoodData, foodBranchSelection, foodContextKey, foodRequestPayload } from './food-context.mjs';
@@ -35,6 +35,8 @@ const eventText: Record<string, (details: Record<string, unknown>) => string> = 
   item_delivered: () => 'Item entregue à mesa',
   item_cancelled: () => 'Item cancelado',
   bill_requested: () => 'Conta solicitada',
+  fee_waived: details => `Taxa de serviço removida${typeof details.feeCents === 'number' ? ` (${money(details.feeCents)})` : ''}`,
+  fee_restored: () => 'Taxa de serviço restaurada',
 };
 const eventLine = (event: FoodSession['events'][number]) => (eventText[event.event] ?? (() => 'Movimentação registrada'))(event.details ?? {});
 
@@ -70,7 +72,7 @@ function ItemLine({ item, canManage, busy, onQuantity, onNotes, onRemove, onDeli
 // Retotalização da comanda no cliente: meio centavo para cima (mesma regra da migração 0053).
 function retotalFees(session: FoodSession, itemDelta: number) {
   const itemCents = session.itemCents + itemDelta;
-  const feeCents = Math.floor((itemCents * session.serviceFeePercent + 50) / 100);
+  const feeCents = session.feeWaived ? 0 : Math.floor((itemCents * session.serviceFeePercent + 50) / 100);
   return { itemCents, feeCents, totalCents: itemCents + feeCents };
 }
 
@@ -147,7 +149,8 @@ export function MesasPage({ company }: CompanyPageProps) {
   }, [showDetail]);
   useEffect(() => { if (currentData && selected && !currentData.tables.some(table => table.id === selected.id)) setSelected(null); }, [currentData, selected]);
   useEffect(() => { setDetailTab('pedido'); setCatalogOpen(false); setCatalogQuery(''); setCatalogCategory('Todos'); setSessionError(''); setPartySize(''); setOpeningNotes(''); }, [selected?.id]);
-  const tables = currentData?.tables ?? [];
+  // Ordem natural por nome (Mesa 02 antes de Mesa 10), independente do UUID da API.
+  const tables = [...(currentData?.tables ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { numeric: true, sensitivity: 'base' }) || a.area.localeCompare(b.area, 'pt-BR'));
   const areas = byFirst(tables, 'area');
   const areasWithAll = ['Todas', ...areas];
   const activeArea = tab === 'Todas' ? 'Todas' : (areas.includes(tab) ? tab : 'Todas');
@@ -167,7 +170,7 @@ export function MesasPage({ company }: CompanyPageProps) {
     try {
       const result = await openFoodSession(fetch, company, branchId, selectedFresh.id, input, sessionRequest.current.key);
       if (activeContext.current !== context) return;
-      setSessionLoad({ context, tableId: selectedFresh.id, session: { id: result.session.id, state: result.session.state as FoodSession['state'], openedAt: result.session.openedAt, partySize: result.session.partySize, notes: result.session.notes, openedBy: '', items: [], itemCents: 0, feeCents: 0, serviceFeePercent: 0, totalCents: 0, itemCount: 0, quantity: 0, events: [] } });
+      setSessionLoad({ context, tableId: selectedFresh.id, session: { id: result.session.id, state: result.session.state as FoodSession['state'], openedAt: result.session.openedAt, partySize: result.session.partySize, notes: result.session.notes, openedBy: '', items: [], itemCents: 0, feeCents: 0, serviceFeePercent: 0, feeWaived: false, totalCents: 0, itemCount: 0, quantity: 0, events: [] } });
       setNotice(result.replayed ? 'Atendimento já confirmado para esta tentativa.' : `Atendimento iniciado em ${selectedFresh.name}.`);
       sessionRequest.current = null;
       setPartySize(''); setOpeningNotes('');
@@ -240,6 +243,18 @@ export function MesasPage({ company }: CompanyPageProps) {
     setSessionBusy('send'); setSessionError('');
     try { await sendSessionItems(fetch, company, branchId, selectedFresh.id); refreshSilent(); }
     catch (reason) { if (activeContext.current === context) setSessionError(reason instanceof FoodSessionError && reason.status === 401 ? 'Sua sessão expirou. Entre novamente.' : 'Não foi possível enviar à cozinha. Tente novamente.'); }
+    finally { setSessionBusy(null); }
+  };
+  const toggleFee = async () => {
+    if (sessionBusy !== null || !session || !selectedFresh || !currentData?.canManage) return;
+    setSessionBusy('fee'); setSessionError('');
+    try {
+      const result = await setSessionFeeWaiver(fetch, company, branchId, selectedFresh.id, !session.feeWaived);
+      if (activeContext.current !== context) return;
+      setSessionLoad(previous => previous?.context === context && previous.session ? { ...previous, session: { ...previous.session, feeWaived: result.feeWaived, ...retotalFees({ ...previous.session, feeWaived: result.feeWaived }, 0) } } : previous);
+      setNotice(result.feeWaived ? 'Taxa de serviço removida desta conta.' : 'Taxa de serviço incluída novamente.');
+      refreshSilent();
+    } catch (reason) { if (activeContext.current === context) setSessionError(reason instanceof FoodSessionError && reason.status === 401 ? 'Sua sessão expirou. Entre novamente.' : 'Não foi possível alterar a taxa. Tente novamente.'); }
     finally { setSessionBusy(null); }
   };
   const loadCatalog = async () => {
@@ -322,7 +337,7 @@ export function MesasPage({ company }: CompanyPageProps) {
               {activeItems.length === 0 && <p className="fd-inline-empty">Nenhum item na comanda. {currentData.canManage ? 'Toque em Adicionar itens para começar.' : 'Aguarde os itens do pedido.'}</p>}
               {activeItems.length > 0 && filteredItems.length === 0 && <p className="fd-inline-empty">Nenhum item em {orderFilter}.</p>}
               {filteredItems.length > 0 && <ul className="fd-order-list">{filteredItems.map(item => <ItemLine key={item.id} item={item} canManage={currentData.canManage} busy={sessionBusy} onQuantity={(id, quantity) => void updateItem(id, { quantity })} onNotes={(id, notes) => void updateItem(id, { notes })} onRemove={id => void removeItem(id)} onDelivered={id => void advanceItem(id, 'delivered')} onCancel={id => void advanceItem(id, 'cancelled')}/>)}</ul>}
-              <div className="fd-order-totals"><div><span>Subtotal</span><strong>{money(session.itemCents)}</strong></div>{session.feeCents > 0 && <div><span>Taxa de serviço ({session.serviceFeePercent}%)</span><strong>{money(session.feeCents)}</strong></div>}<div className="is-total"><span>Total</span><strong>{money(session.totalCents)}</strong></div></div>
+              <div className="fd-order-totals"><div><span>Subtotal</span><strong>{money(session.itemCents)}</strong></div>{session.serviceFeePercent > 0 && <div className={session.feeWaived ? 'is-waived' : undefined}><span>Taxa de serviço ({session.serviceFeePercent}%){currentData.canManage && <button type="button" className="fd-fee-toggle" disabled={sessionBusy !== null} onClick={() => void toggleFee()}>{sessionBusy === 'fee' ? 'Salvando…' : session.feeWaived ? 'Incluir' : 'Remover'}</button>}</span><strong>{session.feeWaived ? 'Removida' : money(session.feeCents)}</strong></div>}<div className="is-total"><span>Total</span><strong>{money(session.totalCents)}</strong></div></div>
               {currentData.canManage && session.state === 'open' && draftCount > 0 && <button type="button" className="fd-pay-btn fd-send-btn" disabled={sessionBusy !== null} onClick={() => void sendToKitchen()}><CheckCircle size={20}/> {sessionBusy === 'send' ? 'Enviando…' : `Enviar para cozinha (${draftCount})`}</button>}
               {currentData.canManage && session.state === 'open' && !catalogOpen && <button type="button" className="fd-add-items" onClick={() => { setCatalogOpen(true); setCatalogError(''); }}><Plus size={20}/> Adicionar itens</button>}
               {currentData.canManage && catalogOpen && <div className="fd-catalog"><div className="fd-catalog-head"><FoodSearch value={catalogQuery} onChange={setCatalogQuery} placeholder="Buscar produto no cardápio..."/><button type="button" className="fd-icon-action" aria-label="Fechar catálogo" onClick={() => setCatalogOpen(false)}><X size={17}/></button></div><div className="fd-tabs fd-catalog-cats">{['Todos', ...menuCategories].map(item => <button type="button" key={item} className={catalogCategory === item ? 'is-active' : ''} aria-pressed={catalogCategory === item} onClick={() => setCatalogCategory(item)}>{item}</button>)}</div>{catalogLoading && <p className="fd-inline-empty">Carregando cardápio…</p>}{catalogError && <p className="fd-inline-error" role="alert">{catalogError} <button type="button" className="link-button" onClick={() => void loadCatalog()}>Tentar novamente</button></p>}{!catalogLoading && !catalogError && <ul className="fd-catalog-list">{catalogVisible.map(product => <li key={product.id}><button type="button" disabled={sessionBusy !== null} onClick={() => void addItem(product)}><span className="fd-catalog-name">{product.name}</span><small>{product.category}</small><b>{money(product.priceCents)}</b></button></li>)}{catalogVisible.length === 0 && <li className="fd-inline-empty">Nenhum produto encontrado.</li>}</ul>}</div>}

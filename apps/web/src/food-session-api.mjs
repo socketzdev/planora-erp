@@ -125,3 +125,11 @@ export async function getKitchen(fetcher, company, branchId, signal) {
   if (!data || !Array.isArray(data.items) || !data.items.every(validKitchenItem)) throw new FoodSessionError(503, 'INVALID_RESPONSE');
   return { items: data.items };
 }
+
+export async function setSessionFeeWaiver(fetcher, company, branchId, tableId, waived) {
+  if (typeof waived !== 'boolean') throw new FoodSessionError(400, 'INVALID_INPUT');
+  const response = await fetcher(`${sessionEndpoint(company, branchId, tableId)}/service-fee`, { method: 'POST', credentials: 'include', cache: 'no-store', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ waived }) });
+  const data = await responseJson(response);
+  if (!data || typeof data.feeWaived !== 'boolean') throw new FoodSessionError(503, 'INVALID_RESPONSE');
+  return { feeWaived: data.feeWaived, changed: data.changed === true };
+}

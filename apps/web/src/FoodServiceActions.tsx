@@ -33,7 +33,7 @@ export function PayPanel({ company, branchId, tableId, tableName, totalCents, on
   }
   return <div className="fd-flow" role="dialog" aria-label="Finalizar pagamento">
     <button type="button" className="fd-flow-back" onClick={onBack}><ArrowLeft size={17}/> Voltar à comanda</button>
-    <div className="fd-pay-total"><small>Total a pagar</small><strong>{money(totalCents)}</strong><p className="fd-demo-note" style={{ marginTop: 4 }}>{tableName}</p></div>
+    <div className="fd-pay-total"><small>Total a pagar</small><strong>{money(totalCents)}</strong><p className="fd-demo-note">{tableName}</p></div>
     <div className="fd-method-grid" role="radiogroup" aria-label="Forma de pagamento">{methods.map(item => <button key={item.key} type="button" role="radio" aria-checked={method === item.key} className={method === item.key ? 'is-selected' : ''} onClick={() => setMethod(item.key)}>{item.icon}<span>{item.label}</span></button>)}</div>
     {!confirming
       ? <button type="button" className="fd-pay-btn" disabled={!method || busy} onClick={() => setConfirming(true)}><CreditCard size={22}/> Confirmar pagamento · {money(totalCents)}</button>
@@ -65,8 +65,8 @@ export function TransferPanel({ company, branchId, tableId, tableName, tables, o
   }
   return <div className="fd-flow" role="dialog" aria-label="Transferir atendimento">
     <button type="button" className="fd-flow-back" onClick={onBack}><ArrowLeft size={17}/> Voltar à comanda</button>
-    <h2 style={{ margin: 0, fontSize: 20 }}>Transferir atendimento</h2>
-    <p className="fd-inline-empty" style={{ padding: 0, textAlign: 'left' }}>Escolha a mesa que receberá a comanda de <strong>{tableName}</strong>. Nenhum item ou valor é perdido.</p>
+    <h2 className="fd-flow-title">Transferir atendimento</h2>
+    <p className="fd-flow-desc">Escolha a mesa que receberá a comanda de <strong>{tableName}</strong>. Nenhum item ou valor é perdido.</p>
     {free.length === 0 && <p className="fd-inline-empty">Não há mesas livres nesta unidade.</p>}
     <div className="fd-transfer-list" role="radiogroup" aria-label="Mesas livres">{free.map(table => <button key={table.id} type="button" role="radio" aria-checked={target === table.id} className={target === table.id ? 'is-selected' : ''} onClick={() => setTarget(table.id)}><ForkKnife size={19}/><span><strong>{table.name}</strong><small>{table.area}{table.capacity ? ` · até ${table.capacity} pessoas` : ''}</small></span></button>)}</div>
     {error && <p className="fd-inline-error" role="alert">{error}</p>}
@@ -81,10 +81,10 @@ export function SplitPanel({ totalCents, tableName, onBack }: { totalCents: numb
   const remainder = perPerson * people - totalCents;
   return <div className="fd-flow" role="dialog" aria-label="Dividir conta">
     <button type="button" className="fd-flow-back" onClick={onBack}><ArrowLeft size={17}/> Voltar à comanda</button>
-    <h2 style={{ margin: 0, fontSize: 20 }}>Dividir igualmente</h2>
-    <p className="fd-inline-empty" style={{ padding: 0, textAlign: 'left' }}>{tableName} · Total {money(totalCents)}</p>
+    <h2 className="fd-flow-title">Dividir igualmente</h2>
+    <p className="fd-flow-desc">{tableName} · Total {money(totalCents)}</p>
     <div className="fd-split-stepper"><button type="button" aria-label="Uma pessoa a menos" onClick={() => setPeople(value => Math.max(1, value - 1))}><Minus size={18}/></button><strong>{people}</strong><span>{people === 1 ? 'pessoa' : 'pessoas'}</span><button type="button" aria-label="Uma pessoa a mais" onClick={() => setPeople(value => Math.min(30, value + 1))}><Plus size={18}/></button></div>
-    <div className="fd-pay-total"><small>Cada um paga</small><strong>{money(perPerson)}</strong>{remainder > 0 && <p className="fd-demo-note" style={{ marginTop: 4 }}>Arredondado para cima em {money(remainder)}; a diferença fica com quem for cobrado por último.</p>}</div>
+    <div className="fd-pay-total"><small>Cada um paga</small><strong>{money(perPerson)}</strong>{remainder > 0 && <p className="fd-demo-note">Arredondado para cima em {money(remainder)}; a diferença fica com quem for cobrado por último.</p>}</div>
     <p className="fd-demo-note">A divisão é apenas uma conferência; o pagamento é registrado no fechamento da conta.</p>
   </div>;
 }

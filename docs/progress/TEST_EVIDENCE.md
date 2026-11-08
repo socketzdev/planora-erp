@@ -1,5 +1,12 @@
 # Evidências
 
+## 08/11/2026 — taxa de serviço, remoção por conta e Configurações
+
+- `pnpm build`, `pnpm lint`, `pnpm typecheck` e `pnpm test` passaram (27 testes da API). `pnpm --filter @planora/web test` passou com 38 testes (3 novos em `food-config-api.test.mjs`).
+- `pnpm test:integration` passou com 24 testes em PostgreSQL local, com as migrações até 0054 aplicadas no `planora_test`. `food-sessions.test.mjs` cobre: configuração (origem estranha 403, leitor 403, 21% → 400, `canManage` false/true); remoção (origem 403, `waived` inválido 400, `changed` true/false, evento com `{serviceFeePercent:10,itemCents:9390,feeCents:939}`, comanda/cards/conta em R$ 93,90, `fee_restored`); fechamento com taxa (R$ 103,29, `fee_cents` 939 no banco).
+- 0054 aplicada no `planora_dev`. Verificado no Chromium headless (Playwright, 390×844 e 1280×820) com a conta sintética: Configurações em 10%, Mesa 02 R$ 123,80 + R$ 12,38 = R$ 136,18 → "Remover" → R$ 123,80 com "Taxa de serviço removida (R$ 12,38)" no histórico → "Incluir" → R$ 136,18. O console não registrou erros.
+- Não testado: pagamento por gateway, emissão fiscal, impressão homologada.
+
 ## 05/11/2026 — salão desenhado no modelo aprovado
 
 - `pnpm build`, `pnpm lint`, `pnpm typecheck` e `pnpm test` passaram: 27 testes da API e 35 da interface; `pnpm test:integration` executou 21 testes (+ 1 de sessão, ver abaixo) em PostgreSQL 18.6 isolado.
