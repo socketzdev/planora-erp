@@ -61,7 +61,7 @@ export async function createFoodTable(fetcher, company, branchId, table, key) {
 export async function getFoodSummary(fetcher, company, signal) {
   const response = await fetcher(`/api/tenant-contexts/${encodeURIComponent(company.tenantId)}/companies/${encodeURIComponent(company.id)}/food/summary`, { credentials: 'include', cache: 'no-store', signal });
   const data = await responseJson(response);
-  const keys = ['tables', 'occupied', 'awaitingBill', 'free', 'cleaning', 'blocked'];
+  const keys = ['tables', 'occupied', 'awaitingBill', 'free', 'cleaning', 'blocked', 'todayRevenueCents', 'todayOrders', 'todayTicketCents'];
   if (!data || !keys.every(key => Number.isSafeInteger(data[key]) && data[key] >= 0)) throw new FoodTablesError(503, 'INVALID_RESPONSE');
   return data;
 }

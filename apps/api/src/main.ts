@@ -19,7 +19,8 @@ import { companyDetails, updateCompany, retryProvision } from './platform/compan
 import { companyAttempt } from './platform/company-attempt';
 import { createOwnerLink, revokeOwnerLink, listMyOwnerLinks, acceptOwnerLink, refuseOwnerLink } from './platform/owner-link';
 import { createFoodTable, listFoodTables, foodSummary } from './food/tables';
-import { createFoodProduct, listFoodProducts } from './food/products';
+import { createFoodProduct, updateFoodProduct, listFoodProducts } from './food/products';
+import { foodFinance, foodReport, listFoodOrders } from './food/reports';
 import { getFoodConfig, setFoodConfig } from './food/config';
 import { getFoodSession, openFoodSession, addSessionItem, updateSessionItem, removeSessionItem, sendSessionItems, advanceSessionItem, requestSessionBill, setSessionFeeWaiver, closeFoodSession, transferFoodSession, listKitchen } from './food/sessions';
 
@@ -77,6 +78,22 @@ async function bootstrap(): Promise<void> {
   adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/tables', (req: Parameters<typeof createFoodTable>[0], res: import('http').ServerResponse) => {
     if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }
     void createFoodTable(req, res, authService, process.env.WEB_ORIGIN);
+  });
+  adapter.patch('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/products/:productId', (req: Parameters<typeof updateFoodProduct>[0], res: import('http').ServerResponse) => {
+    if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }
+    void updateFoodProduct(req, res, authService, process.env.WEB_ORIGIN);
+  });
+  adapter.get('/api/tenant-contexts/:tenantId/companies/:companyId/food/orders', (req: Parameters<typeof listFoodOrders>[0], res: import('http').ServerResponse) => {
+    if (!authService) { res.writeHead(503).end(); req.resume(); return; }
+    void listFoodOrders(req, res, authService);
+  });
+  adapter.get('/api/tenant-contexts/:tenantId/companies/:companyId/food/finance', (req: Parameters<typeof foodFinance>[0], res: import('http').ServerResponse) => {
+    if (!authService) { res.writeHead(503).end(); req.resume(); return; }
+    void foodFinance(req, res, authService);
+  });
+  adapter.get('/api/tenant-contexts/:tenantId/companies/:companyId/food/reports', (req: Parameters<typeof foodReport>[0], res: import('http').ServerResponse) => {
+    if (!authService) { res.writeHead(503).end(); req.resume(); return; }
+    void foodReport(req, res, authService);
   });
   adapter.get('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/kitchen', (req: Parameters<typeof listKitchen>[0], res: import('http').ServerResponse) => {
     if (!authService) { res.writeHead(503).end(); return; }

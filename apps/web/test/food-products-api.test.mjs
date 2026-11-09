@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createFoodProduct, getFoodProducts, parseFoodPrice } from '../src/food-products-api.mjs';
+import { createFoodProduct, getFoodProducts, parseFoodPrice, updateFoodProduct } from '../src/food-products-api.mjs';
 
 const company = { tenantId: 'tenant-a', id: 'company-a' }, branch = 'branch-a';
 const product = { id: 'product-1', name: 'Pizza Calabresa', description: 'Grande', category: 'Pizzas', priceCents: 6990 };
@@ -34,4 +34,14 @@ test('cadastro envia o preço inteiro e a chave idempotente', async () => {
   assert.deepEqual(JSON.parse(request.options.body), input);
   assert.equal(request.options.headers['idempotency-key'], 'key');
   assert.equal(request.options.credentials, 'include');
+});
+
+test('edição envia PATCH somente ao produto indicado e recusa resposta divergente', async () => {
+  const product = { id: 'product-1', name: 'Pizza', description: '', category: 'Pizzas', priceCents: 7490 };
+  let request;
+  const fetcher = async (url, options) => { request = { url, options }; return { ok: true, json: async () => ({ product }) }; };
+  assert.deepEqual(await updateFoodProduct(fetcher, company, branch, 'product-1', { name: 'Pizza', description: '', category: 'Pizzas', priceCents: 7490 }), product);
+  assert.equal(request.url, '/api/tenant-contexts/tenant-a/companies/company-a/branches/branch-a/food/products/product-1');
+  assert.equal(request.options.method, 'PATCH');
+  await assert.rejects(updateFoodProduct(async () => ({ ok: true, json: async () => ({ product: { ...product, id: 'other' } }) }), company, branch, 'product-1', { name: 'Pizza', description: '', category: 'Pizzas', priceCents: 7490 }), error => error.code === 'INVALID_RESPONSE');
 });

@@ -1,5 +1,17 @@
 # Estado do Planora
 
+## Planora Food — pedidos, financeiro, relatórios e edição de produto, 08/11/2026
+
+As seções Pedidos, Financeiro e Relatórios deixaram de ser "indisponíveis" e passaram a ler o histórico real do banco. Pedidos lista atendimentos com estado, mesa, unidade, ambiente, taxa efetiva (incluindo a remoção por conta), total e forma de pagamento quando encerrado. Financeiro soma os pagamentos registrados por período (7, 30 ou 90 dias), com totais por forma e a taxa de serviço recebida. Relatórios monta a série diária no fuso da empresa, os produtos mais vendidos e as formas de pagamento; dias sem venda aparecem zerados, sem estimativa.
+
+A visão geral agora usa dados reais: faturamento, pedidos e ticket médio do dia vêm de `food_payment`, e o gráfico de 7 dias, as formas de pagamento, os pedidos recentes e os produtos mais vendidos vêm dos novos endpoints. Uma função restrita `food_company_timezone` expõe apenas o fuso da empresa ao runtime, que não lê `company_profile`. Pedidos, Financeiro e Relatórios usam o recurso `report` (somente leitura, com verificação de RLS e privilégios).
+
+O cardápio ganhou edição de produto: `PATCH /food/products/:productId`, com a mesma validação do cadastro, origem, permissão e conflito de nome. O runtime não tem `UPDATE` direto; a escrita passa pela função auditável `food_update_product`, que reusa a trava de permissão do cadastro.
+
+Verificação: build, lint, typecheck, 42 testes da interface e `pnpm test:integration`. O teste de sessão cobre resumo do dia, pedidos, financeiro, relatórios e edição (403 para leitor e origem estranha, 400 para preço zero, 409 para nome duplicado, 404 para produto inexistente). No Chromium headless (1280×860 e 390×844), com dados sintéticos no `planora_dev`: pagamento manual da Mesa 01 em dinheiro (R$ 90,09, taxa R$ 8,19) apareceu no resumo, em Pedidos, Financeiro e Relatórios; edição abriu com os valores do produto; console sem erros e sem estouro horizontal no mobile.
+
+Lacunas: PDV (Balcão), Entregas, Clientes e Estoque seguem indisponíveis; não há vínculo de produto a estoque, reservas, divisão plena entre clientes, gateway Asaas, homologação fiscal/impressão nem notificações. A seção Cozinha continua funcional; o pagamento é manual e não dispara cobrança externa.
+
 ## Planora Food — taxa de serviço e Configurações, 08/11/2026
 
 A taxa de serviço passou a ser uma configuração comercial real por unidade (spec C21.1). A migração 0053 criou `food_branch_config.service_fee_percent` (0–20%, padrão 0, ou seja, nenhuma taxa presumida). A taxa aparece em linha própria na comanda, nos cards de mesa, na conta pedida e no fechamento, e o pagamento grava `fee_cents`. O arredondamento é meio centavo para cima, igual no SQL e no JS. A migração 0054 permite remover ou incluir a taxa em uma conta específica (`fee_waived` na sessão). Cada mudança gera evento (`fee_waived`/`fee_restored`) com o percentual, a base e o valor no momento da decisão, e a conta pedida e o fechamento respeitam a remoção.
@@ -10,7 +22,7 @@ Outros ajustes: as mesas são ordenadas naturalmente pelo nome (Mesa 2 antes de 
 
 Verificação: build, lint e typecheck; 27 testes unitários da API e 38 da interface; `pnpm test:integration` com 24 testes em PostgreSQL local. O teste de sessão cobre a configuração (403 para origem estranha e para leitor, 400 para 21%, `canManage`), a remoção (403 de origem, 400 de entrada inválida, idempotência, evento, totais da comanda, cards e conta) e o fechamento com taxa. No navegador headless (390×844 e 1280×820) contra `planora_dev` com dados sintéticos, a Mesa 02 foi de R$ 136,18 para R$ 123,80 e voltou a R$ 136,18, com o evento no histórico e nenhum erro no console.
 
-Lacunas: Pedidos, PDV, Entregas, Clientes, Estoque, Financeiro e Relatórios seguem indisponíveis. Os indicadores da visão geral (faturamento, pedidos, ticket) ainda não somam `food_payment`. O cardápio não tem edição de produto. Também faltam gateway Asaas, divisão plena entre clientes, reservas, homologação fiscal/impressão e notificações.
+Lacunas: na data desta entrega, Pedidos, Financeiro, Relatórios e a edição de produto ainda não existiam; o parágrafo acima registra o que veio depois. PDV, Entregas, Clientes e Estoque continuam pendentes, assim como gateway Asaas, divisão plena entre clientes, reservas, homologação fiscal/impressão e notificações.
 
 ## Vínculo do responsável — 05/11/2026
 

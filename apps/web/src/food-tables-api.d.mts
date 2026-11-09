@@ -9,6 +9,6 @@ export class FoodTablesError extends Error { readonly status: number; readonly c
 export const tableStates: Set<FoodTableState>;
 export function getFoodBranches(fetcher: typeof fetch, company: Pick<FoodCompany, 'tenantId' | 'id'>, signal: AbortSignal): Promise<FoodBranch[]>;
 export function getFoodTables(fetcher: typeof fetch, company: Pick<FoodCompany, 'tenantId' | 'id'>, branchId: string, signal: AbortSignal): Promise<{ tables: FoodTable[]; canManage: boolean }>;
-export type FoodSummary = { tables: number; occupied: number; awaitingBill: number; free: number; cleaning: number; blocked: number };
+export type FoodSummary = { tables: number; occupied: number; awaitingBill: number; free: number; cleaning: number; blocked: number; todayRevenueCents: number; todayOrders: number; todayTicketCents: number };
 export function getFoodSummary(fetcher: typeof fetch, company: Pick<FoodCompany, 'tenantId' | 'id'>, signal: AbortSignal): Promise<FoodSummary>;
 export function createFoodTable(fetcher: typeof fetch, company: Pick<FoodCompany, 'tenantId' | 'id'>, branchId: string, table: FoodTableInput, key: string): Promise<{ table: FoodTable; replayed: boolean }>;

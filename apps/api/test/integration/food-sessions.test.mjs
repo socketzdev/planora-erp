@@ -158,5 +158,40 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     assert.equal((await call(`${endpoint()}/session/close`, { method: 'POST', body: { method: 'cash' }, cookie: managerCookie })).status, 404);
     const payment = await owner.query('SELECT amount_cents::int AS "amountCents", fee_cents::int AS "feeCents" FROM public.food_payment WHERE tenant_id=$1 AND session_id=$2', [tenantA, (sessionFee.session.id)]);
     assert.equal(payment.rowCount, 1); assert.equal(payment.rows[0].amountCents, 10329); assert.equal(payment.rows[0].feeCents, 939);
+    // Indicadores da empresa: o resumo soma apenas pagamentos reais do dia, no fuso da empresa.
+    const companyUrl = `/api/tenant-contexts/${tenantA}/companies/${companyA}/food`;
+    const summary = await (await call(`${companyUrl}/summary`, { cookie: managerCookie })).json();
+    assert.equal(summary.todayRevenueCents, 10329); assert.equal(summary.todayOrders, 1); assert.equal(summary.todayTicketCents, 10329);
+    assert.equal(summary.occupied, 0); assert.equal(summary.free, 1);
+    // Pedidos: histórico real com estado, mesa, taxa e forma de pagamento.
+    const orders = await (await call(`${companyUrl}/orders?limit=10`, { cookie: managerCookie })).json();
+    assert.equal(orders.orders.length, 1);
+    assert.equal(orders.orders[0].state, 'closed'); assert.equal(orders.orders[0].tableName, 'Mesa 01'); assert.equal(orders.orders[0].branchName, 'Salão');
+    assert.equal(orders.orders[0].method, 'cash'); assert.equal(orders.orders[0].itemCents, 9390); assert.equal(orders.orders[0].feeCents, 939); assert.equal(orders.orders[0].totalCents, 10329);
+    assert.equal((await call(`${companyUrl}/orders?limit=0`, { cookie: managerCookie })).status, 400);
+    assert.equal((await call(`${companyUrl}/orders?limit=abc`, { cookie: managerCookie })).status, 400);
+    // Financeiro: pagamentos e totais por forma, sem valores estimados.
+    const finance = await (await call(`${companyUrl}/finance?days=7`, { cookie: managerCookie })).json();
+    assert.deepEqual(finance.totals, { revenueCents: 10329, feeCents: 939, orders: 1, ticketCents: 10329 });
+    assert.deepEqual(finance.methods, [{ method: 'cash', amountCents: 10329, orders: 1 }]);
+    assert.equal(finance.payments.length, 1); assert.equal(finance.payments[0].tableName, 'Mesa 01'); assert.equal(finance.payments[0].receivedBy, 'Garçom Teste');
+    assert.equal((await call(`${companyUrl}/finance?days=0`, { cookie: managerCookie })).status, 400);
+    // Relatórios: série diária preenche todos os dias, com totais e itens vendidos.
+    const report = await (await call(`${companyUrl}/reports?days=7`, { cookie: managerCookie })).json();
+    assert.equal(report.series.length, 7); assert.equal(report.series.at(-1).revenueCents, 10329); assert.equal(report.series.at(-1).orders, 1);
+    assert.deepEqual(report.totals, { revenueCents: 10329, orders: 1, ticketCents: 10329 });
+    assert.deepEqual(report.methods, [{ method: 'cash', amountCents: 10329, orders: 1 }]);
+    assert.ok(report.topProducts.length >= 2); assert.ok(report.topProducts.every(item => item.quantity >= 1 && item.revenueCents > 0));
+    assert.equal((await call(`${companyUrl}/reports?days=366`, { cookie: managerCookie })).status, 400);
+    // Edição de produto: só gestão, com validação e conflito de nome.
+    const patchUrl = `/api/tenant-contexts/${tenantA}/companies/${companyA}/branches/${branchA}/food/products/${product1}`;
+    const edit = { name: 'Pizza Calabresa Especial', description: 'Grande · 8 fatias', category: 'Pizzas', priceCents: 7490 };
+    assert.equal((await call(patchUrl, { method: 'PATCH', body: edit, cookie: readerCookie })).status, 403);
+    assert.equal((await call(patchUrl, { method: 'PATCH', body: edit, cookie: managerCookie, requestOrigin: 'https://evil.example' })).status, 403);
+    assert.equal((await call(patchUrl, { method: 'PATCH', body: { ...edit, priceCents: 0 }, cookie: managerCookie })).status, 400);
+    const patched = await call(patchUrl, { method: 'PATCH', body: edit, cookie: managerCookie });
+    assert.equal(patched.status, 200); assert.deepEqual((await patched.json()).product, { id: product1, ...edit });
+    assert.equal((await call(patchUrl, { method: 'PATCH', body: { ...edit, name: 'Refrigerante 2L' }, cookie: managerCookie })).status, 409);
+    assert.equal((await call(`/api/tenant-contexts/${tenantA}/companies/${companyA}/branches/${branchA}/food/products/${randomUUID()}`, { method: 'PATCH', body: edit, cookie: managerCookie })).status, 404);
   } finally { await cleanup(); }
 });

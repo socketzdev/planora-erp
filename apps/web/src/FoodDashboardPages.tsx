@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowsLeftRight, ChartBar, ChartLineUp, CreditCard, Desk as Table, DotsThree, ForkKnife, MagnifyingGlass, Plus, Printer, ShoppingCart, SquaresFour, ListBullets, UsersThree, X, CheckCircle, Clock } from '@phosphor-icons/react';
 import { FoodHeading, FoodMetric, FoodSearch, money } from './FoodDashboardUI';
+import { PaymentsByMethod, RecentOrders, SalesChart, TopProducts } from './FoodOperationsPages';
+import { getFoodOrders, getFoodReports, type FoodOrder } from './food-insights-api.mjs';
 import type { FoodCompany } from './food-company-access.mjs';
 import { FoodTablesError, createFoodTable, getFoodTables, getFoodBranches, getFoodSummary, type FoodBranch, type FoodTable } from './food-tables-api.mjs';
 import { FoodSessionError, getFoodSession, openFoodSession, addSessionItem, setSessionFeeWaiver, updateSessionItem, removeSessionItem, sendSessionItems, advanceSessionItem, getKitchen, type FoodSession, type FoodSessionItem, type FoodKitchenItem } from './food-session-api.mjs';
 import { PayPanel, TransferPanel, SplitPanel, DonePanel } from './FoodServiceActions';
-import { FoodProductsError, createFoodProduct, getFoodProducts, parseFoodPrice, type FoodProduct, type FoodProductInput } from './food-products-api.mjs';
+import { FoodProductsError, createFoodProduct, getFoodProducts, parseFoodPrice, updateFoodProduct, type FoodProduct, type FoodProductInput } from './food-products-api.mjs';
 import { currentFoodData, foodBranchSelection, foodContextKey, foodRequestPayload } from './food-context.mjs';
 
 type CompanyPageProps = { company: FoodCompany };
@@ -41,20 +43,44 @@ const eventText: Record<string, (details: Record<string, unknown>) => string> = 
 const eventLine = (event: FoodSession['events'][number]) => (eventText[event.event] ?? (() => 'Movimentação registrada'))(event.details ?? {});
 
 export function OverviewPage({ company }: CompanyPageProps) {
-  const [summary, setSummary] = useState<{ occupied: number; awaitingBill: number } | null>(null);
+  const [summary, setSummary] = useState<{ occupied: number; awaitingBill: number; todayRevenueCents: number; todayOrders: number; todayTicketCents: number } | null>(null);
+  const [report, setReport] = useState<Awaited<ReturnType<typeof getFoodReports>> | null>(null);
+  const [orders, setOrders] = useState<FoodOrder[] | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [revision, setRevision] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    getFoodSummary(fetch, company, controller.signal).then(result => { if (!controller.signal.aborted) setSummary(result); }).catch(() => { if (!controller.signal.aborted) setSummary(null); });
+    setLoading(true);
+    Promise.all([
+      getFoodSummary(fetch, company, controller.signal),
+      getFoodReports(fetch, company, 7, controller.signal),
+      getFoodOrders(fetch, company, 5, controller.signal),
+    ]).then(([nextSummary, nextReport, nextOrders]) => {
+      if (controller.signal.aborted) return;
+      setSummary(nextSummary); setReport(nextReport); setOrders(nextOrders); setLoading(false);
+    }).catch(() => { if (!controller.signal.aborted) { setSummary(null); setReport(null); setOrders(null); setLoading(false); } });
     return () => controller.abort();
-  }, [company]);
+  }, [company, revision]);
   const occupied = summary ? String(summary.occupied) : '—';
   const awaiting = summary ? String(summary.awaitingBill) : '—';
   return <>
-    <FoodHeading title="Visão geral" description={`Acompanhe as informações de ${company.name}.`}/>
-    <div className="fd-metric-grid"><FoodMetric icon={<ChartLineUp/>} label="Faturamento" value="—"/><FoodMetric icon={<ShoppingCart/>} label="Pedidos" value="—"/><FoodMetric icon={<UsersThree/>} label="Ticket médio" value="—"/><FoodMetric icon={<Table/>} label="Mesas ocupadas" value={occupied} detail={summary ? <small className="fd-metric-detail">{summary.awaitingBill} {summary.awaitingBill === 1 ? 'mesa aguarda' : 'mesas aguardam'} conta</small> : <small className="fd-metric-detail">sem dados ainda</small>}/></div>
-    <div className="fd-overview-charts"><section className="fd-panel fd-chart-panel"><div className="fd-panel-heading"><h2><span className="fd-panel-icon"><ChartBar size={18}/></span>Faturamento por período</h2></div><div className="fd-company-placeholder is-chart"><span>Nenhuma venda registrada ainda. Os pedidos serão conectados em uma próxima etapa.</span></div></section><section className="fd-panel fd-channel-panel"><div className="fd-panel-heading"><h2><span className="fd-panel-icon"><ShoppingCart size={18}/></span>Vendas por canal</h2></div><div className="fd-company-placeholder is-chart"><span>Nenhum canal disponível ainda.</span></div></section></div>
-    <div className="fd-overview-bottom">{[{ title: 'Pedidos recentes', icon: <ShoppingCart size={18}/> }, { title: 'Produtos mais vendidos', icon: <ForkKnife size={18}/> }, { title: 'Atividades de hoje', icon: <ChartLineUp size={18}/> }].map(item => <section className="fd-panel" key={item.title}><div className="fd-panel-heading"><h2><span className="fd-panel-icon">{item.icon}</span>{item.title}</h2></div><div className="fd-company-placeholder"><span>Aguardando a integração dos dados</span></div></section>)}</div>
-    <p className="fd-real-summary"><strong>{awaiting} {awaiting === '1' ? 'mesa aguardando' : 'mesas aguardando'} conta</strong><span>Os totais de mesa variam com cada atendimento.</span></p>
+    <FoodHeading title="Visão geral" description={`Acompanhe as informações de ${company.name}.`}><button type="button" className="fd-secondary" onClick={() => setRevision(value => value + 1)} disabled={loading}>Atualizar</button></FoodHeading>
+    {!summary && !loading && <div className="fd-real-feedback is-error" role="alert">Não foi possível carregar os indicadores.<button type="button" className="fd-secondary" onClick={() => setRevision(value => value + 1)}>Tentar novamente</button></div>}
+    <div className="fd-metric-grid">
+      <FoodMetric icon={<ChartLineUp/>} label="Faturamento hoje" value={summary ? money(summary.todayRevenueCents) : '—'} detail={summary ? <small className="fd-metric-detail">pagamentos confirmados no caixa</small> : undefined}/>
+      <FoodMetric icon={<ShoppingCart/>} label="Pedidos hoje" value={summary ? String(summary.todayOrders) : '—'}/>
+      <FoodMetric icon={<ChartBar/>} label="Ticket médio" value={summary ? money(summary.todayTicketCents) : '—'}/>
+      <FoodMetric icon={<Table/>} label="Mesas ocupadas" value={occupied} detail={summary ? <small className="fd-metric-detail">{summary.awaitingBill} {summary.awaitingBill === 1 ? 'mesa aguarda' : 'mesas aguardam'} conta</small> : <small className="fd-metric-detail">sem dados</small>}/>
+    </div>
+    <div className="fd-overview-charts">
+      <section className="fd-panel fd-chart-panel"><div className="fd-panel-heading"><h2><span className="fd-panel-icon"><ChartBar size={18}/></span>Faturamento dos últimos 7 dias</h2></div>{report && report.totals.orders > 0 ? <SalesChart series={report.series}/> : <div className="fd-company-placeholder is-chart"><span>{loading ? 'Carregando…' : 'Nenhuma venda registrada nos últimos 7 dias.'}</span></div>}</section>
+      <section className="fd-panel fd-channel-panel"><div className="fd-panel-heading"><h2><span className="fd-panel-icon"><ChartLineUp size={18}/></span>Formas de pagamento</h2></div>{report ? <PaymentsByMethod methods={report.methods}/> : <p className="fd-inline-empty">{loading ? 'Carregando…' : 'Sem dados.'}</p>}</section>
+    </div>
+    <div className="fd-overview-bottom">
+      <section className="fd-panel"><div className="fd-panel-heading"><h2><span className="fd-panel-icon"><ShoppingCart size={18}/></span>Pedidos recentes</h2></div><RecentOrders orders={orders ?? []} loading={loading}/></section>
+      <section className="fd-panel"><div className="fd-panel-heading"><h2><span className="fd-panel-icon"><ForkKnife size={18}/></span>Produtos mais vendidos</h2></div>{report ? <TopProducts products={report.topProducts}/> : <p className="fd-inline-empty">{loading ? 'Carregando…' : 'Sem dados.'}</p>}</section>
+      <section className="fd-panel"><div className="fd-panel-heading"><h2><span className="fd-panel-icon"><ChartBar size={18}/></span>Resumo dos 7 dias</h2></div>{report ? <ul className="fd-inset-list"><li className="fd-inset-row"><div className="fd-inset-main"><strong>Faturamento</strong><small>{report.totals.orders} pedidos pagos</small></div><div className="fd-inset-side"><b>{money(report.totals.revenueCents)}</b></div></li><li className="fd-inset-row"><div className="fd-inset-main"><strong>Ticket médio</strong><small>por pedido pago</small></div><div className="fd-inset-side"><b>{money(report.totals.ticketCents)}</b></div></li><li className="fd-inset-row"><div className="fd-inset-main"><strong>Mesas aguardando conta</strong><small>neste momento</small></div><div className="fd-inset-side"><b>{awaiting}</b></div></li></ul> : <p className="fd-inline-empty">{loading ? 'Carregando…' : 'Sem dados.'}</p>}</section>
+    </div>
   </>;
 }
 
@@ -361,7 +387,7 @@ export function MesasPage({ company }: CompanyPageProps) {
 export function CardapioPage({ company }: CompanyPageProps) {
   const [data, setData] = useState<MenuResult | null>(null); const [branches, setBranches] = useState<FoodBranch[] | null>(null); const [branchId, setBranchId] = useState('');
   const [loading, setLoading] = useState(true); const [revision, setRevision] = useState(0); const [formOpen, setFormOpen] = useState(false); const [saving, setSaving] = useState(false);
-  const [name, setName] = useState(''); const [description, setDescription] = useState(''); const [category, setCategory] = useState('Pizzas'); const [price, setPrice] = useState(''); const [filter, setFilter] = useState('Todos'); const [query, setQuery] = useState('');
+  const [name, setName] = useState(''); const [description, setDescription] = useState(''); const [category, setCategory] = useState('Pizzas'); const [price, setPrice] = useState(''); const [filter, setFilter] = useState('Todos'); const [query, setQuery] = useState(''); const [editing, setEditing] = useState<FoodProduct | null>(null);
   const [error, setError] = useState(''); const [notice, setNotice] = useState('');
   const request = useRef<{ payload: string; key: string } | null>(null);
   const context = foodContextKey(company, branchId); const activeContext = useRef(context);
@@ -374,7 +400,7 @@ export function CardapioPage({ company }: CompanyPageProps) {
       if (controller.signal.aborted) return;
       setBranches(units);
       const { selected, changed } = foodBranchSelection(branchId, units);
-      if (changed) { setData(null); setFormOpen(false); setName(''); setDescription(''); setCategory('Pizzas'); setPrice(''); setNotice(''); request.current = null; setBranchId(selected); if (selected) return; }
+      if (changed) { setData(null); setFormOpen(false); setEditing(null); setName(''); setDescription(''); setCategory('Pizzas'); setPrice(''); setNotice(''); request.current = null; setBranchId(selected); if (selected) return; }
       if (!selected) { setData(null); setError(''); setLoading(false); return; }
       const result = await getFoodProducts(fetch, company, selected, controller.signal);
       if (!controller.signal.aborted) { setData({ ...result, context: foodContextKey(company, selected) }); setError(''); setLoading(false); }
@@ -392,10 +418,18 @@ export function CardapioPage({ company }: CompanyPageProps) {
     const priceCents = parseFoodPrice(price);
     if (!name.trim() || priceCents === null) { setError('Informe o nome e um preço válido, como 69,90.'); return; }
     const input: FoodProductInput = { name: name.trim(), description: description.trim(), category, priceCents };
-    const payload = foodRequestPayload(context, input);
-    if (!request.current || request.current.payload !== payload) request.current = { payload, key: crypto.randomUUID() };
     setSaving(true); setError(''); setNotice('');
     try {
+      if (editing) {
+        const product = await updateFoodProduct(fetch, company, branchId, editing.id, input);
+        if (activeContext.current !== context) return;
+        setData(previous => previous?.context === context ? { ...previous, products: previous.products.map(item => item.id === product.id ? product : item) } : previous);
+        setName(''); setDescription(''); setPrice(''); setEditing(null); setFormOpen(false);
+        setNotice('Produto atualizado.');
+        return;
+      }
+      const payload = foodRequestPayload(context, input);
+      if (!request.current || request.current.payload !== payload) request.current = { payload, key: crypto.randomUUID() };
       const result = await createFoodProduct(fetch, company, branchId, input, request.current.key);
       if (activeContext.current !== context) return;
       setData(previous => previous?.context === context ? { ...previous, products: previous.products.some(product => product.id === result.product.id) ? previous.products : [...previous.products, result.product] } : previous);
@@ -413,16 +447,16 @@ export function CardapioPage({ company }: CompanyPageProps) {
   }
   const visible = currentData?.products.filter(product => (filter === 'Todos' || product.category === filter) && `${product.name} ${product.description}`.toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR'))) ?? [];
   const cats = ['Todos', ...menuCategories];
-  return <><FoodHeading title="Cardápio" description={`Produtos cadastrados em ${company.name}.`}>{branches && branches.length > 1 ? <label className="fd-real-branch">Unidade<select value={branchId} disabled={saving} onChange={event => { setData(null); setFormOpen(false); setName(''); setDescription(''); setCategory('Pizzas'); setPrice(''); setError(''); setNotice(''); setLoading(true); request.current = null; setBranchId(event.target.value); }}>{branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label> : branches?.length === 1 ? <span className="fd-static-chip">{branches[0].name}</span> : null}{currentData?.canManage && <button className="fd-primary" type="button" onClick={() => { setFormOpen(value => !value); setError(''); setNotice(''); }} aria-expanded={formOpen}><Plus size={17}/> Novo produto</button>}</FoodHeading>
+  return <><FoodHeading title="Cardápio" description={`Produtos cadastrados em ${company.name}.`}>{branches && branches.length > 1 ? <label className="fd-real-branch">Unidade<select value={branchId} disabled={saving} onChange={event => { setData(null); setFormOpen(false); setEditing(null); setName(''); setDescription(''); setCategory('Pizzas'); setPrice(''); setError(''); setNotice(''); setLoading(true); request.current = null; setBranchId(event.target.value); }}>{branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label> : branches?.length === 1 ? <span className="fd-static-chip">{branches[0].name}</span> : null}{currentData?.canManage && <button className="fd-primary" type="button" onClick={() => { setFormOpen(value => !value); setEditing(null); setName(''); setDescription(''); setCategory('Pizzas'); setPrice(''); setError(''); setNotice(''); }} aria-expanded={formOpen}><Plus size={17}/> Novo produto</button>}</FoodHeading>
     {loading && <section className="fd-panel fd-real-empty" role="status">Carregando cardápio…</section>}
     {error && <div className="fd-real-feedback is-error" role="alert">{error}{!currentData && <button type="button" className="fd-secondary" onClick={() => { setError(''); setLoading(true); setRevision(value => value + 1); }}>Tentar novamente</button>}</div>}
     {notice && <p className="fd-real-feedback" role="status">{notice}</p>}
     {!loading && !error && branches?.length === 0 && <section className="fd-panel fd-real-empty"><span className="fd-metric-icon"><ForkKnife size={22}/></span><h2>Nenhuma unidade disponível</h2><p>É necessário ter acesso a uma unidade para consultar o cardápio.</p></section>}
-    {formOpen && currentData?.canManage && <form className="fd-panel fd-real-form" onSubmit={event => void submit(event)}><h2>Cadastrar produto</h2><div><label>Nome do produto<input value={name} onChange={event => setName(event.target.value)} required maxLength={100} placeholder="Ex.: Pizza Calabresa" disabled={saving}/></label><label>Descrição <span>(opcional)</span><input value={description} onChange={event => setDescription(event.target.value)} maxLength={120} placeholder="Ex.: Grande · 8 fatias" disabled={saving}/></label><label>Categoria<select value={category} onChange={event => setCategory(event.target.value)} disabled={saving}>{menuCategories.map(item => <option key={item}>{item}</option>)}</select></label><label>Preço em reais<input value={price} onChange={event => setPrice(event.target.value)} required inputMode="decimal" placeholder="Ex.: 69,90" disabled={saving}/></label></div><div className="fd-real-form-actions"><button className="fd-secondary" type="button" disabled={saving} onClick={() => setFormOpen(false)}>Cancelar</button><button className="fd-primary" type="submit" disabled={saving}>{saving ? 'Salvando…' : 'Salvar produto'}</button></div></form>}
+    {formOpen && currentData?.canManage && <form className="fd-panel fd-real-form" onSubmit={event => void submit(event)}><h2>{editing ? `Editar ${editing.name}` : 'Cadastrar produto'}</h2><div><label>Nome do produto<input value={name} onChange={event => setName(event.target.value)} required maxLength={100} placeholder="Ex.: Pizza Calabresa" disabled={saving}/></label><label>Descrição <span>(opcional)</span><input value={description} onChange={event => setDescription(event.target.value)} maxLength={120} placeholder="Ex.: Grande · 8 fatias" disabled={saving}/></label><label>Categoria<select value={category} onChange={event => setCategory(event.target.value)} disabled={saving}>{menuCategories.map(item => <option key={item}>{item}</option>)}</select></label><label>Preço em reais<input value={price} onChange={event => setPrice(event.target.value)} required inputMode="decimal" placeholder="Ex.: 69,90" disabled={saving}/></label></div><div className="fd-real-form-actions"><button className="fd-secondary" type="button" disabled={saving} onClick={() => { setFormOpen(false); setEditing(null); setName(''); setDescription(''); setPrice(''); setError(''); }}>Cancelar</button><button className="fd-primary" type="submit" disabled={saving}>{saving ? 'Salvando…' : editing ? 'Salvar alterações' : 'Salvar produto'}</button></div></form>}
     {currentData && <>
       <div className="fd-tabs-row"><div className="fd-tabs">{cats.map(item => <button type="button" key={item} className={filter === item ? 'is-active' : ''} aria-pressed={filter === item} onClick={() => setFilter(item)}>{item}</button>)}</div></div><FoodSearch value={query} onChange={setQuery} placeholder="Buscar produto no cardápio..."/>
-      <p className="fd-real-summary"><strong>{currentData.products.length} {currentData.products.length === 1 ? 'produto cadastrado' : 'produtos cadastrados'}</strong><span>Pedidos e estoque chegam na próxima etapa.</span></p>
-      {visible.length ? <div className="fd-product-grid">{visible.map(product => <article className="fd-product-card fd-real-product" key={product.id}><img className="fd-product-image is-large" src={categoryArt[product.category] ?? categoryArt.Outros} alt="" loading="lazy"/><strong>{product.name}</strong><span>{product.description || product.category}</span><div><b>{money(product.priceCents)}</b><small>{product.category}</small></div></article>)}</div> : <section className="fd-panel fd-real-empty"><span className="fd-metric-icon"><ForkKnife size={22}/></span><h2>{currentData.products.length ? 'Nenhum produto encontrado' : 'Nenhum produto cadastrado'}</h2><p>{currentData.products.length ? 'Tente outra busca ou categoria.' : currentData.canManage ? 'Cadastre os produtos da sua unidade para organizar o cardápio.' : 'O cadastro de produtos depende da permissão de gerenciamento.'}</p></section>}
+      <p className="fd-real-summary"><strong>{currentData.products.length} {currentData.products.length === 1 ? 'produto cadastrado' : 'produtos cadastrados'}</strong><span>O vínculo com o estoque chega em uma próxima etapa.</span></p>
+      {visible.length ? <div className="fd-product-grid">{visible.map(product => <article className="fd-product-card fd-real-product" key={product.id}><img className="fd-product-image is-large" src={categoryArt[product.category] ?? categoryArt.Outros} alt="" loading="lazy"/><strong>{product.name}</strong><span>{product.description || product.category}</span><div><b>{money(product.priceCents)}</b><small>{product.category}</small></div>{currentData.canManage && <button type="button" className="fd-secondary fd-mini fd-product-edit" onClick={() => { setEditing(product); setName(product.name); setDescription(product.description); setCategory(product.category); setPrice((product.priceCents / 100).toFixed(2).replace('.', ',')); setFormOpen(true); setError(''); setNotice(''); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Editar</button>}</article>)}</div> : <section className="fd-panel fd-real-empty"><span className="fd-metric-icon"><ForkKnife size={22}/></span><h2>{currentData.products.length ? 'Nenhum produto encontrado' : 'Nenhum produto cadastrado'}</h2><p>{currentData.products.length ? 'Tente outra busca ou categoria.' : currentData.canManage ? 'Cadastre os produtos da sua unidade para organizar o cardápio.' : 'O cadastro de produtos depende da permissão de gerenciamento.'}</p></section>}
     </>}
   </>;
 }

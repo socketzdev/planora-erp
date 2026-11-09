@@ -1,5 +1,13 @@
 # Evidências
 
+## 08/11/2026 — pedidos, financeiro, relatórios e edição de produto
+
+- `pnpm build`, lint e typecheck da API e da interface passaram; `pnpm --filter @planora/web test` passou com 42 testes (3 novos em `food-insights-api.test.mjs`, 1 novo de edição em `food-products-api.test.mjs`).
+- `pnpm test:integration` passou com as migrações até 0056 no `planora_test`. `food-sessions.test.mjs` cobre o resumo do dia (`todayRevenueCents` 10329, `todayOrders` 1, `todayTicketCents` 10329), pedidos (`limit` validado, total 10329, taxa 939, forma `cash`), financeiro (totais e por forma), relatórios (série de 7 dias, totais, formas e produtos) e edição de produto (403 para leitor e origem estranha, 400 para preço zero, 200 com valores novos, 409 para nome duplicado, 404 para produto inexistente).
+- 0055 e 0056 aplicadas no `planora_dev`. Verificado no Chromium headless (1280×860 e 390×844) com a conta sintética: Mesa 01 paga em dinheiro pela interface (R$ 90,09; taxa R$ 8,19), resumo do dia com 1 pedido e R$ 90,09, Pedidos com 5 atendimentos e filtros, Financeiro com totais e recebimento, Relatórios com série de 30 dias e produtos, edição abrindo "Editar Pizza Marguerita" com os valores do produto. Console sem erros; no mobile, nenhuma página estourou a largura.
+- Ajustes de HIG mobile feitos após a inspeção: métricas em coluna única dentro do cartão (rótulo inteiro e valores alinhados), seletor de período em linha própria e rótulos do gráfico a cada 5/15 dias, sempre incluindo o último dia.
+- Não testado: gateway de pagamento, emissão fiscal, impressão homologada, PDV, Entregas, Clientes e Estoque.
+
 ## 08/11/2026 — taxa de serviço, remoção por conta e Configurações
 
 - `pnpm build`, `pnpm lint`, `pnpm typecheck` e `pnpm test` passaram (27 testes da API). `pnpm --filter @planora/web test` passou com 38 testes (3 novos em `food-config-api.test.mjs`).

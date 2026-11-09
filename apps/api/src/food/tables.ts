@@ -116,7 +116,17 @@ export async function foodSummary(req: CompanyRequest, res: ServerResponse, serv
         COUNT(*) FILTER (WHERE status = 'cleaning')::int AS cleaning,
         COUNT(*) FILTER (WHERE status = 'blocked')::int AS blocked
         FROM public.food_table WHERE tenant_id=$1 AND company_id=$2`, [tenantId, companyId]);
-      return result.rows[0];
+      // Faturamento do dia usa o fuso da empresa; nenhum valor é estimado.
+      const zone = (await client.query<{ timezone: string }>('SELECT public.food_company_timezone($1,$2) AS timezone', [tenantId, companyId])).rows[0]?.timezone;
+      const payments = await client.query<{ todayRevenueCents: string; todayOrders: number; todayTicketCents: string }>(`SELECT
+          COALESCE(SUM(p.amount_cents),0)::bigint AS "todayRevenueCents",
+          COUNT(*)::int AS "todayOrders",
+          COALESCE(ROUND(AVG(p.amount_cents)),0)::bigint AS "todayTicketCents"
+        FROM public.food_payment p
+        WHERE p.tenant_id=$1 AND p.company_id=$2
+          AND (p.created_at AT TIME ZONE $3)::date = (clock_timestamp() AT TIME ZONE $3)::date`, [tenantId, companyId, zone ?? 'America/Sao_Paulo']);
+      const paid = payments.rows[0];
+      return { ...result.rows[0], todayRevenueCents: Number(paid?.todayRevenueCents ?? 0), todayOrders: Number(paid?.todayOrders ?? 0), todayTicketCents: Number(paid?.todayTicketCents ?? 0) };
     });
     return data ? respond(res, 200, data) : respond(res, 404, { code: 'NOT_FOUND' });
   } catch (error) { return fail(res, error); }

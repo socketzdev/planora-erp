@@ -2124,6 +2124,16 @@
   .fd-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .fd-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .fd-method-grid { grid-template-columns: repeat(3, 1fr); }
+  /* Métricas em coluna única por cartão: o rótulo cabe inteiro e os valores alinham. */
+  .fd-metric { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 6px; padding: 14px; }
+  .fd-metric-content { align-content: start; }
+  .fd-metric-icon { width: 30px; height: 30px; border-radius: 8px; }
+  .fd-metric-icon svg { width: 17px; height: 17px; }
+  .fd-metric-content > span { overflow: visible; text-overflow: clip; white-space: nowrap; font-size: 12px; }
+  .fd-metric-content > strong { font-size: 24px; }
+  /* Um seletor de período precisa de linha própria para caber inteiro. */
+  .fd-heading:has(.fd-segmented) { flex-wrap: wrap; row-gap: 10px; }
+  .fd-heading:has(.fd-segmented) .fd-heading-actions { width: 100%; }
 }
 
 @media (max-width: 380px) {
@@ -2390,3 +2400,35 @@
 }
 .fd-detail-header > .fd-detail-actions { flex: none; margin-left: auto; }
 .fd-order-totals > div { align-items: center; }
+
+/* ── Listas agrupadas inset e controle segmentado (lists-and-tables.md, segmented-controls.md) ── */
+.fd-inset-list { list-style: none; margin: 0; padding: 0; overflow: hidden; border-radius: var(--radius-l, 12px); background: var(--apple-bg-secondary); }
+.fd-inset-list.is-scroll { max-height: 420px; overflow-y: auto; }
+.fd-inset-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 44px; padding: 10px 14px; }
+.fd-inset-row + .fd-inset-row { box-shadow: inset 0 .5px 0 var(--apple-separator); }
+.fd-inset-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fd-inset-main > strong { color: var(--apple-label); font-size: 15px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fd-inset-main > small { color: var(--apple-secondary); font-size: 12.5px; }
+.fd-inset-side { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }
+.fd-inset-side > b { color: var(--apple-label); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.fd-inset-side > small { color: var(--apple-secondary); font-size: 12px; }
+.fd-segmented { display: inline-flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--apple-fill); }
+.fd-segmented button { min-height: 28px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent; color: var(--apple-label); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+.fd-segmented button.is-active { background: var(--apple-surface); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); }
+.fd-segmented button:disabled { color: var(--apple-tertiary); cursor: default; }
+.fd-bars { display: flex; align-items: flex-end; gap: 6px; height: 168px; padding: 8px 2px 0; }
+.fd-bar { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%; min-width: 0; }
+.fd-bar > span { width: 100%; max-width: 34px; border-radius: 4px 4px 2px 2px; background: var(--apple-fill-strong); }
+.fd-bar > span.has-value { background: var(--apple-green); }
+.fd-bar > small { color: var(--apple-secondary); font-size: 10.5px; white-space: nowrap; }
+.fd-product-edit { align-self: flex-start; margin-top: 8px; }
+@media (max-width: 700px) {
+  .fd-segmented { display: flex; width: 100%; }
+  .fd-segmented button { flex: 1; min-height: 32px; }
+  .fd-bars { height: 140px; }
+  .fd-product-edit { min-height: 36px; }
+}
+.fd-bar > small.is-hidden { visibility: hidden; }
+.fd-bars.is-dense { gap: 2px; }
+.fd-bars.is-dense .fd-bar > span { border-radius: 2px 2px 1px 1px; }
+.fd-bars.is-dense .fd-bar > small { font-size: 10px; }

@@ -44,3 +44,11 @@ export async function createFoodProduct(fetcher, company, branchId, product, key
   if (!data || !validProduct(data.product) || typeof data.replayed !== 'boolean') throw new FoodProductsError(503, 'INVALID_RESPONSE');
   return data;
 }
+
+export async function updateFoodProduct(fetcher, company, branchId, id, product) {
+  if (typeof id !== 'string' || !id) throw new FoodProductsError(400, 'INVALID_ID');
+  const response = await fetcher(`${endpoint(company, branchId)}/${encodeURIComponent(id)}`, { method: 'PATCH', credentials: 'include', cache: 'no-store', headers: { 'content-type': 'application/json' }, body: JSON.stringify(product) });
+  const data = await responseJson(response);
+  if (!data || !validProduct(data.product) || data.product.id !== id) throw new FoodProductsError(503, 'INVALID_RESPONSE');
+  return data.product;
+}

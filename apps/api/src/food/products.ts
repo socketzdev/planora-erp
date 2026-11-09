@@ -75,3 +75,33 @@ export async function createFoodProduct(req: Request, res: ServerResponse, servi
     return fail(res, error);
   }
 }
+
+export async function updateFoodProduct(req: IncomingMessage & { params: { tenantId: string; companyId: string; branchId: string; productId: string } }, res: ServerResponse, service: Service, trustedOrigin: string): Promise<void> {
+  if (req.headers.origin !== trustedOrigin) { req.resume(); return respond(res, 403, { code: 'FORBIDDEN_ORIGIN' }); }
+  try {
+    const identity = await userFor(req, res, service);
+    if (identity === accessHandled) { req.resume(); return; }
+    if (!identity) { req.resume(); return respond(res, 401, { code: 'UNAUTHENTICATED' }); }
+    const tenantId = req.params.tenantId.toLowerCase(), companyId = req.params.companyId.toLowerCase(), branchId = req.params.branchId.toLowerCase(), productId = req.params.productId.toLowerCase();
+    if (!uuid.test(tenantId) || !uuid.test(companyId) || !uuid.test(branchId) || !uuid.test(productId)) { req.resume(); return respond(res, 404, { code: 'NOT_FOUND' }); }
+    if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) { req.resume(); return respond(res, 415, { code: 'INVALID_CONTENT_TYPE' }); }
+    if (!await prepareAuthBody(req, res)) return;
+    let input: unknown;
+    try { input = JSON.parse((req as unknown as { body: string }).body) as unknown; } catch { return respond(res, 400, { code: 'INVALID_JSON' }); }
+    const product = validate(input);
+    if (!product) return respond(res, 400, { code: 'INVALID_PRODUCT' });
+    const result = await withContext(service.pool, identity, tenantId, async client => {
+      if (!await checkFoodResource(client, tenantId, companyId, branchId, 'product')) return null;
+      const written = await client.query<{ result: Record<string, unknown> }>('SELECT public.food_update_product($1,$2,$3,$4,$5,$6,$7,$8) AS result', [tenantId, companyId, branchId, productId, product.name, product.description, product.category, product.priceCents]);
+      const row = written.rows[0]?.result;
+      if (!row) return null;
+      if (row.error === 'forbidden') throw new TenantAccessError(403, 'FORBIDDEN');
+      if (row.error === 'not_found') return null;
+      return { id: String(row.id), name: String(row.name), description: String(row.description), category: String(row.category), priceCents: Number(row.priceCents) };
+    });
+    return result ? respond(res, 200, { product: result }) : respond(res, 404, { code: 'NOT_FOUND' });
+  } catch (error) {
+    if (error && typeof error === 'object' && 'code' in error && error.code === '23505') return respond(res, 409, { code: 'PRODUCT_CONFLICT' });
+    return fail(res, error);
+  }
+}

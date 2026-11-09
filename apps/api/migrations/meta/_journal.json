@@ -386,6 +386,20 @@
       "when": 1796400000000,
       "tag": "0054_food_fee_waiver",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796500000000,
+      "tag": "0055_food_company_timezone",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1796600000000,
+      "tag": "0056_food_update_product",
+      "breakpoints": true
     }
   ]
 }
