@@ -2132,8 +2132,10 @@
   .fd-metric-content > span { overflow: visible; text-overflow: clip; white-space: nowrap; font-size: 12px; }
   .fd-metric-content > strong { font-size: 24px; }
   /* Um seletor de período precisa de linha própria para caber inteiro. */
-  .fd-heading:has(.fd-segmented) { flex-wrap: wrap; row-gap: 10px; }
-  .fd-heading:has(.fd-segmented) .fd-heading-actions { width: 100%; }
+  .fd-heading:has(.fd-segmented), .fd-heading:has(.fd-primary) { flex-wrap: wrap; row-gap: 10px; }
+  .fd-heading:has(.fd-segmented) .fd-heading-actions, .fd-heading:has(.fd-primary) .fd-heading-actions { width: 100%; }
+  .fd-heading:has(.fd-primary) .fd-heading-actions { justify-content: space-between; }
+  .fd-heading:has(.fd-primary) .fd-heading-actions .fd-primary { flex: 1; justify-content: center; }
 }
 
 @media (max-width: 380px) {
@@ -2432,3 +2434,35 @@
 .fd-bars.is-dense { gap: 2px; }
 .fd-bars.is-dense .fd-bar > span { border-radius: 2px 2px 1px 1px; }
 .fd-bars.is-dense .fd-bar > small { font-size: 10px; }
+
+/* Campo de busca do cardápio e dos clientes (search fields, HIG). */
+.fd-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 380px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: .5px solid var(--apple-separator);
+  border-radius: 10px;
+  background: var(--apple-surface);
+  color: var(--apple-secondary);
+}
+.fd-search svg { flex: none; }
+.fd-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--apple-label);
+  font: inherit;
+  font-size: 14px;
+}
+.fd-search:focus-within { border-color: var(--apple-blue); box-shadow: 0 0 0 3px rgba(0, 122, 255, .16); }
+@media (max-width: 700px) {
+  .fd-search { max-width: none; min-height: 44px; }
+  .fd-search input { font-size: 16px; }
+}

@@ -1,5 +1,15 @@
 # Estado do Planora
 
+## Planora Food — clientes e estoque, 08/11/2026
+
+Clientes e Estoque deixaram de ser "indisponíveis". A migração 0057 criou `food_customer`, `food_stock_item` e `food_stock_movement`, com RLS forçada e leitura por unidade. O runtime só insere clientes e itens; edição de cliente e ajuste de estoque passam por funções auditáveis (`food_update_customer` e `food_adjust_stock`), com a mesma trava de gestão do atendimento (`food_lock_service_manage`). Não há saldo presumido: o item nasce com o saldo inicial declarado e só muda por ajuste com motivo (`compra`, `consumo`, `perda` ou `ajuste`), registrado com ator e observação. Saída maior que o saldo é recusada com 409.
+
+A tela Clientes tem seletor de unidade, busca por nome/telefone, cadastro e edição; telefone é opcional, normalizado para dígitos e formatado na lista. A tela Estoque lista saldo, unidade e mínimo, destaca itens no mínimo e oferece cadastro com saldo inicial e ajuste por motivo. Ambas exigem permissão de gestão para escrever; quem só lê vê os dados em modo leitura. O vínculo do cliente com a mesa ainda não existe — o cadastro é independente do atendimento e a aba Clientes da mesa informa isso.
+
+Verificação: build, lint, typecheck, 46 testes da interface e `pnpm test:integration` (24 testes). O teste de sessão cobre clientes (401, 403 para leitor, 400 para telefone inválido, 201/200 idempotentes, 409 de conflito de chave, leitura com `canManage` false, edição 403/200/404) e estoque (403 para leitor, 400 para unidade e delta inválidos, 409 para nome repetido e saída acima do saldo, ajustes +5,25/−2,25 com dois movimentos no banco). No Chromium headless (1280×860 e 390×844), "Maria Validação" foi criada e editada e "Muçarela Validação" nasceu com 2,5 kg e foi para 7,5 kg após compra de 5; o banco confirma o movimento `5.000 · compra`. Console sem erros e sem estouro horizontal.
+
+Lacunas: PDV (Balcão) e Entregas seguem indisponíveis; clientes ainda não são vinculados à sessão, não há reservas, integração com gateway/fiscal, nem baixa automática de estoque a partir de itens vendidos.
+
 ## Planora Food — pedidos, financeiro, relatórios e edição de produto, 08/11/2026
 
 As seções Pedidos, Financeiro e Relatórios deixaram de ser "indisponíveis" e passaram a ler o histórico real do banco. Pedidos lista atendimentos com estado, mesa, unidade, ambiente, taxa efetiva (incluindo a remoção por conta), total e forma de pagamento quando encerrado. Financeiro soma os pagamentos registrados por período (7, 30 ou 90 dias), com totais por forma e a taxa de serviço recebida. Relatórios monta a série diária no fuso da empresa, os produtos mais vendidos e as formas de pagamento; dias sem venda aparecem zerados, sem estimativa.
@@ -10,7 +20,7 @@ O cardápio ganhou edição de produto: `PATCH /food/products/:productId`, com a
 
 Verificação: build, lint, typecheck, 42 testes da interface e `pnpm test:integration`. O teste de sessão cobre resumo do dia, pedidos, financeiro, relatórios e edição (403 para leitor e origem estranha, 400 para preço zero, 409 para nome duplicado, 404 para produto inexistente). No Chromium headless (1280×860 e 390×844), com dados sintéticos no `planora_dev`: pagamento manual da Mesa 01 em dinheiro (R$ 90,09, taxa R$ 8,19) apareceu no resumo, em Pedidos, Financeiro e Relatórios; edição abriu com os valores do produto; console sem erros e sem estouro horizontal no mobile.
 
-Lacunas: PDV (Balcão), Entregas, Clientes e Estoque seguem indisponíveis; não há vínculo de produto a estoque, reservas, divisão plena entre clientes, gateway Asaas, homologação fiscal/impressão nem notificações. A seção Cozinha continua funcional; o pagamento é manual e não dispara cobrança externa.
+Lacunas na data daquela entrega: PDV, Entregas, Clientes e Estoque ainda não existiam; o parágrafo acima registra o que veio depois. Continuam pendentes o vínculo de produto a estoque, reservas, divisão plena entre clientes, gateway Asaas, homologação fiscal/impressão e notificações. A seção Cozinha continua funcional; o pagamento é manual e não dispara cobrança externa.
 
 ## Planora Food — taxa de serviço e Configurações, 08/11/2026
 

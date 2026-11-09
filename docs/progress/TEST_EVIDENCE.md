@@ -1,5 +1,13 @@
 # Evidências
 
+## 08/11/2026 — clientes e estoque
+
+- `pnpm build`, lint e typecheck passaram; `pnpm --filter @planora/web test` passou com 46 testes (4 novos em `food-crm-api.test.mjs`).
+- `pnpm test:integration` passou com as migrações até 0057 no `planora_test`. O teste de sessão cobre clientes (401 sem sessão, 403 para leitor, 400 para telefone inválido, 201 e replay 200 com a mesma chave, 409 com a mesma chave e corpo diferente, lista com `canManage` true/false, edição 403/200/404) e estoque (401, 403, 400 para unidade/delta/motivo inválidos, 409 para nome repetido e para saída maior que o saldo, saldo 2,5 → 7,75 → 5,5 e dois movimentos `5.250 compra` e `-2.250 consumo` no banco).
+- 0057 aplicada no `planora_dev`. Chromium headless em 1280×860 e 390×844 com a conta sintética: "Maria Validação" criada com telefone e observação, editada para "Maria Validação Lima"; "Muçarela Validação" criada com 2,5 kg e mínimo 0,5, ajustada com compra de 5 para 7,5 kg. O banco confirma o cliente, o item e o movimento `5.000 · compra`. Console sem erros e sem estouro horizontal.
+- Ajustes de HIG encontrados na inspeção: campo de busca do cardápio/clientes sem estilo (adicionei campo com ícone, foco e 44 px no mobile), ações de cabeçalho em linha própria no mobile quando há botão principal, e a aba Clientes da mesa deixou de dizer que o módulo não existe.
+- Não testado: baixa automática de estoque por venda, vínculo de cliente à sessão, PDV, Entregas, gateway, fiscal e impressão.
+
 ## 08/11/2026 — pedidos, financeiro, relatórios e edição de produto
 
 - `pnpm build`, lint e typecheck da API e da interface passaram; `pnpm --filter @planora/web test` passou com 42 testes (3 novos em `food-insights-api.test.mjs`, 1 novo de edição em `food-products-api.test.mjs`).

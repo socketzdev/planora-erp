@@ -1,6 +1,6 @@
 import type { PoolClient } from 'pg';
 
-type FoodResource = 'table' | 'product' | 'session' | 'company' | 'report';
+type FoodResource = 'table' | 'product' | 'session' | 'company' | 'report' | 'customer' | 'stock';
 
 // Names come exclusively from the closed union below, never from the request.
 const resources: Record<FoodResource, { tables: string[]; permission: string; tablesWithInsert: string[]; expectRecords: number }> = {
@@ -12,6 +12,9 @@ const resources: Record<FoodResource, { tables: string[]; permission: string; ta
   company: { tables: ['food_table', 'food_payment'], permission: 'food_table_permission', tablesWithInsert: ['food_table'], expectRecords: 3 },
   // Pedidos, financeiro e relatórios leem o histórico inteiro, somente leitura.
   report: { tables: ['food_table', 'food_table_session', 'food_session_item', 'food_session_event', 'food_payment', 'food_branch_config'], permission: 'food_table_permission', tablesWithInsert: ['food_table'], expectRecords: 7 },
+  // Clientes e estoque são operados por quem gerencia o atendimento na unidade.
+  customer: { tables: ['food_customer'], permission: 'food_table_permission', tablesWithInsert: ['food_customer'], expectRecords: 2 },
+  stock: { tables: ['food_stock_item', 'food_stock_movement'], permission: 'food_table_permission', tablesWithInsert: ['food_stock_item'], expectRecords: 3 },
 };
 
 export async function checkFoodResource(client: PoolClient, tenantId: string, companyId: string, branchId: string | null, resource: FoodResource): Promise<boolean> {
