@@ -1,5 +1,11 @@
 # Evidências
 
+## 08/11/2026 — integração com `origin/main`
+
+- `origin/main` (`d6909a1`) foi integrado sem force-push no merge `3af7898`, preservando os três commits locais (taxa de serviço, pedidos/financeiro/relatórios e clientes/estoque). Os arquivos remotos novos (`.bolt/*`, `package-lock.json` e `apps/web/test/food-session-api.test.mjs`) entraram sem conflito.
+- Após o merge: `pnpm build`, lint e typecheck passaram; `pnpm --filter @planora/web test` passou com 191 testes (os 145 casos do teste de sessão remoto somados aos 46 locais); `pnpm test:integration` passou com 24 testes no `planora_test`.
+- `main` foi enviado para `socketzdev/planora-erp` e `origin/main` está em `3af7898`; o askpass temporário usado no push foi apagado.
+
 ## 08/11/2026 — clientes e estoque
 
 - `pnpm build`, lint e typecheck passaram; `pnpm --filter @planora/web test` passou com 46 testes (4 novos em `food-crm-api.test.mjs`).

@@ -2,6 +2,8 @@
 
 ## Planora Food — clientes e estoque, 08/11/2026
 
+O repositório foi sincronizado com `origin/main` (`d6909a1`) no merge `3af7898`, sem force-push, e os três commits desta entrega foram enviados para `socketzdev/planora-erp`. O teste de sessão remoto (145 casos) roda junto com os 46 locais, totalizando 191 testes da interface após o merge.
+
 Clientes e Estoque deixaram de ser "indisponíveis". A migração 0057 criou `food_customer`, `food_stock_item` e `food_stock_movement`, com RLS forçada e leitura por unidade. O runtime só insere clientes e itens; edição de cliente e ajuste de estoque passam por funções auditáveis (`food_update_customer` e `food_adjust_stock`), com a mesma trava de gestão do atendimento (`food_lock_service_manage`). Não há saldo presumido: o item nasce com o saldo inicial declarado e só muda por ajuste com motivo (`compra`, `consumo`, `perda` ou `ajuste`), registrado com ator e observação. Saída maior que o saldo é recusada com 409.
 
 A tela Clientes tem seletor de unidade, busca por nome/telefone, cadastro e edição; telefone é opcional, normalizado para dígitos e formatado na lista. A tela Estoque lista saldo, unidade e mínimo, destaca itens no mínimo e oferece cadastro com saldo inicial e ajuste por motivo. Ambas exigem permissão de gestão para escrever; quem só lê vê os dados em modo leitura. O vínculo do cliente com a mesa ainda não existe — o cadastro é independente do atendimento e a aba Clientes da mesa informa isso.
