@@ -121,7 +121,7 @@ DECLARE
   plan_rec public.platform_plan%ROWTYPE;
   target_tenant uuid; target_company uuid; target_plan uuid;
   new_status text; days integer; expected_version integer;
-  result jsonb;
+  v_result jsonb;
 BEGIN
   assertion:=public.verify_platform_company_request(p_assertion,p_signature,p_payload,
     'commercial.contract.assign','platform.commercial.manage');
@@ -162,20 +162,20 @@ BEGIN
   expected_version:=(payload->>'expectedVersion')::integer;
   PERFORM 1 FROM public.company WHERE tenant_id=target_tenant AND id=target_company FOR SHARE;
   IF NOT FOUND THEN
-    result:=jsonb_build_object('error','COMPANY_NOT_FOUND');
+    v_result:=jsonb_build_object('error','COMPANY_NOT_FOUND');
   ELSE
     SELECT * INTO existing FROM public.platform_company_contract
       WHERE tenant_id=target_tenant AND company_id=target_company FOR UPDATE;
     IF FOUND AND existing.version<>expected_version THEN
-      result:=jsonb_build_object('error','VERSION_CONFLICT');
+      v_result:=jsonb_build_object('error','VERSION_CONFLICT');
     ELSIF NOT FOUND AND (expected_version<>0 OR new_status='cancelled') THEN
-      result:=jsonb_build_object('error','VERSION_CONFLICT');
+      v_result:=jsonb_build_object('error','VERSION_CONFLICT');
     ELSE
       SELECT * INTO plan_rec FROM public.platform_plan WHERE id=target_plan FOR SHARE;
       IF NOT FOUND OR (new_status<>'cancelled' AND plan_rec.state<>'published') THEN
-        result:=jsonb_build_object('error','PLAN_UNAVAILABLE');
+        v_result:=jsonb_build_object('error','PLAN_UNAVAILABLE');
       ELSIF new_status='cancelled' AND (existing.plan_id IS DISTINCT FROM target_plan) THEN
-        result:=jsonb_build_object('error','VERSION_CONFLICT');
+        v_result:=jsonb_build_object('error','VERSION_CONFLICT');
       ELSE
         IF existing.tenant_id IS NULL THEN
           INSERT INTO public.platform_company_contract(
@@ -202,16 +202,16 @@ BEGIN
       END IF;
     END IF;
   END IF;
-  IF result IS NULL THEN
-    result:=jsonb_build_object('contract',jsonb_build_object('tenantId',assigned.tenant_id,
+  IF v_result IS NULL THEN
+    v_result:=jsonb_build_object('contract',jsonb_build_object('tenantId',assigned.tenant_id,
       'companyId',assigned.company_id,'planId',assigned.plan_id,'planName',assigned.plan_name,
       'priceCents',assigned.price_cents,'currency',assigned.currency,'billingPeriod',assigned.billing_period,
       'status',assigned.status,'effectiveStatus',assigned.status,'trialEndsAt',assigned.trial_ends_at,
       'version',assigned.version,'createdAt',assigned.created_at,'updatedAt',assigned.updated_at),'replayed',false);
   END IF;
-  UPDATE public.platform_contract_mutation SET result=result
+  UPDATE public.platform_contract_mutation SET result=v_result
     WHERE actor_user_id=actor AND request_key=idempotency_key;
-  RETURN result;
+  RETURN v_result;
 END;
 $$;
 --> statement-breakpoint
