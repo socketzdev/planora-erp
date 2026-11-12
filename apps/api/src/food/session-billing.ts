@@ -1,6 +1,6 @@
 import type { ServerResponse } from 'node:http';
 import { accessHandled, fail, respond, userFor, uuid, withContext } from '../auth/tenant-context';
-import { checkFoodResource } from './access';
+import { checkFoodResource, requireFoodManager } from './access';
 import type { Service, TableRequest } from './session-shared';
 import { ids, readJson, onlyKeys, mapWrite, sqlError } from './session-shared';
 
@@ -49,6 +49,7 @@ export async function setSessionFeeWaiver(req: TableRequest, res: ServerResponse
     const waived = body.waived;
     const result = await withContext(service.pool, identity, scope.tenantId, async client => {
       if (!await checkFoodResource(client, scope.tenantId, scope.companyId, scope.branchId, 'session')) return null;
+      await requireFoodManager(client,scope.tenantId,scope.companyId,scope.branchId);
       const sessionRow = (await client.query('SELECT id FROM public.food_table_session WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND table_id=$4 AND state <> \'closed\'', [scope.tenantId, scope.companyId, scope.branchId, tableId])).rows[0];
       if (!sessionRow) return { error: 'not_found' };
       const written = await client.query('SELECT public.food_set_session_fee_waiver($1,$2,$3,$4,$5,$6) AS result', [scope.tenantId, scope.companyId, scope.branchId, tableId, sessionRow.id, waived]);
@@ -81,6 +82,7 @@ export async function closeFoodSession(req: TableRequest, res: ServerResponse, s
     if (!['cash', 'pix', 'card_credit', 'card_debit', 'meal_voucher'].includes(method)) return respond(res, 400, { code: 'INVALID_METHOD' });
     const result = await withContext(service.pool, identity, scope.tenantId, async client => {
       if (!await checkFoodResource(client, scope.tenantId, scope.companyId, scope.branchId, 'session')) return null;
+      await requireFoodManager(client,scope.tenantId,scope.companyId,scope.branchId);
       const session = (await client.query('SELECT id FROM public.food_table_session WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND table_id=$4 AND state <> \'closed\'', [scope.tenantId, scope.companyId, scope.branchId, tableId])).rows[0];
       if (!session) return { error: 'not_found' };
       const written = await client.query('SELECT public.food_close_session($1,$2,$3,$4,$5,$6) AS result', [scope.tenantId, scope.companyId, scope.branchId, tableId, session.id, method]);

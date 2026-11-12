@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { createAuth } from '../auth/auth';
 import { prepareAuthBody } from '../auth/request-security';
 import { accessHandled, fail, respond, userFor, uuid, withContext } from '../auth/tenant-context';
-import { checkFoodResource } from './access';
+import { checkFoodResource, requireFoodManager } from './access';
 
 type Service = NonNullable<ReturnType<typeof createAuth>>;
 type ConfigRequest = IncomingMessage & { params: { tenantId: string; companyId: string; branchId: string } };
@@ -61,6 +61,7 @@ export async function setFoodConfig(req: ConfigRequest, res: ServerResponse, ser
     }
     const result = await withContext(service.pool, identity, scope.tenantId, async client => {
       if (!await checkFoodResource(client, scope.tenantId, scope.companyId, scope.branchId, 'session')) return null;
+      await requireFoodManager(client,scope.tenantId,scope.companyId,scope.branchId);
       const written = await client.query('SELECT public.food_set_service_fee($1,$2,$3,$4) AS result', [scope.tenantId, scope.companyId, scope.branchId, percent]);
       return (written.rows[0]?.result as Record<string, unknown> | null | undefined) ?? null;
     });

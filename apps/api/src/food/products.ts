@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { createAuth } from '../auth/auth';
 import { prepareAuthBody } from '../auth/request-security';
 import { accessHandled, fail, respond, TenantAccessError, userFor, uuid, withContext } from '../auth/tenant-context';
-import { checkFoodResource } from './access';
+import { checkFoodResource, isFoodWaiter } from './access';
 
 type Service = NonNullable<ReturnType<typeof createAuth>>;
 type Request = IncomingMessage & { params: { tenantId: string; companyId: string; branchId: string } };
@@ -60,6 +60,7 @@ export async function createFoodProduct(req: Request, res: ServerResponse, servi
     if (!product) return respond(res, 400, { code: 'INVALID_PRODUCT' });
     const result = await withContext(service.pool, identity, tenantId, async client => {
       if (!await checkFoodResource(client, tenantId, companyId, branchId, 'product')) return null;
+      if(await isFoodWaiter(client,tenantId,companyId)) throw new TenantAccessError(403,'FORBIDDEN');
       const permission = await client.query<{ allowed: boolean }>('SELECT public.food_lock_product_manage($1,$2,$3) AS allowed', [tenantId, companyId, branchId]);
       if (!permission.rows[0]?.allowed) throw new TenantAccessError(403, 'FORBIDDEN');
       const inserted = await client.query<Product>(`INSERT INTO public.food_product (tenant_id,company_id,branch_id,name,description,category,price_cents,created_by,request_key)
@@ -92,6 +93,7 @@ export async function updateFoodProduct(req: IncomingMessage & { params: { tenan
     if (!product) return respond(res, 400, { code: 'INVALID_PRODUCT' });
     const result = await withContext(service.pool, identity, tenantId, async client => {
       if (!await checkFoodResource(client, tenantId, companyId, branchId, 'product')) return null;
+      if(await isFoodWaiter(client,tenantId,companyId)) throw new TenantAccessError(403,'FORBIDDEN');
       const written = await client.query<{ result: Record<string, unknown> }>('SELECT public.food_update_product($1,$2,$3,$4,$5,$6,$7,$8) AS result', [tenantId, companyId, branchId, productId, product.name, product.description, product.category, product.priceCents]);
       const row = written.rows[0]?.result;
       if (!row) return null;

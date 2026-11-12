@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { createAuth } from '../auth/auth';
 import { prepareAuthBody } from '../auth/request-security';
 import { accessHandled, fail, respond, TenantAccessError, userFor, uuid, withContext } from '../auth/tenant-context';
-import { checkFoodResource } from './access';
+import { checkFoodResource, requireFoodManager } from './access';
 
 type Service = NonNullable<ReturnType<typeof createAuth>>;
 type Request = IncomingMessage & { params: { tenantId: string; companyId: string; branchId: string } };
@@ -72,6 +72,7 @@ export async function createFoodTable(req: Request, res: ServerResponse, service
     if (!table) return respond(res, 400, { code: 'INVALID_TABLE' });
     const result = await withContext(service.pool, identity, tenantId, async client => {
       if (!await checkFoodResource(client, tenantId, companyId, branchId, 'table')) return null;
+      await requireFoodManager(client,tenantId,companyId,branchId);
       const permission = await client.query<{ allowed: boolean }>('SELECT public.food_lock_table_manage($1,$2,$3) AS allowed', [tenantId, companyId, branchId]);
       if (!permission.rows[0]?.allowed) throw new TenantAccessError(403, 'FORBIDDEN');
       const inserted = await client.query<TableRow>(`INSERT INTO public.food_table (tenant_id,company_id,branch_id,name,area,capacity,created_by,request_key)
