@@ -1,0 +1,112 @@
+/* ==========================================================================
+   Conta (avatar na topbar) — material e menu suspenso
+   ========================================================================== */
+
+.platform-layout ::selection { background: rgba(52, 199, 89, 0.28); }
+.platform-layout[data-theme="dark"] ::selection { background: rgba(48, 209, 88, 0.32); }
+
+.platform-account { position: relative; }
+
+.platform-account-trigger svg { width: 19px; height: 19px; }
+.platform-account-trigger[aria-expanded="true"] { background: var(--p-subtle); color: var(--p-ink); }
+
+.platform-account-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 25;
+  min-width: 264px;
+  max-width: calc(100vw - 32px);
+  padding: 6px;
+  background: var(--p-material-strong);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  backdrop-filter: blur(40px) saturate(180%);
+  border: 1px solid var(--p-line);
+  border-radius: 14px;
+  box-shadow: var(--p-shadow-pop);
+  animation: platform-menu-in 0.18s var(--p-ease-out);
+}
+
+@keyframes platform-menu-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.platform-account-head { display: flex; align-items: center; gap: 10px; padding: 10px 10px 12px; }
+.platform-account-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--p-accent-soft);
+  color: var(--p-accent-ink);
+  flex: none;
+}
+.platform-account-avatar svg { width: 20px; height: 20px; }
+.platform-account-head strong { display: block; font-size: 13px; font-weight: 600; }
+.platform-account-head small { display: block; font-size: 11px; color: var(--p-soft); margin-top: 2px; }
+
+.platform-account-separator { height: 1px; background: var(--p-line); margin: 2px 8px; }
+
+.platform-account-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  padding: 9px 10px;
+  border-radius: 9px;
+  color: var(--p-danger);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+.platform-account-item:hover { background: var(--p-subtle); }
+.platform-account-item:focus-visible { outline: none; background: var(--p-subtle); }
+.platform-account-item svg { width: 16px; height: 16px; }
+a.platform-account-item { color: var(--p-ink); text-decoration: none; }
+
+.platform-session-list { display: grid; gap: 12px; margin-top: 24px; }
+.platform-session-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 22px 24px;
+  border: 1px solid var(--p-line);
+  border-radius: 18px;
+  background: var(--p-card);
+}
+.platform-session-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.platform-session-heading h2 { margin: 0; font-size: 16px; }
+.platform-session-card p { margin: 7px 0 0; color: var(--p-muted); font-size: 13px; line-height: 1.5; }
+.platform-session-agent { overflow-wrap: anywhere; }
+.platform-session-confirm { display: grid; justify-items: end; gap: 10px; color: var(--p-muted); font-size: 13px; }
+.platform-session-confirm > div { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 700px) {
+  .platform-session-card { align-items: flex-start; flex-direction: column; gap: 16px; }
+  .platform-session-confirm { justify-items: start; }
+}
+
+/* O gate de MFA pertence ao fluxo do Superadmin: mesmo verde do console. */
+.mfa-page {
+  --accent: #34c759;
+  --accent-hover: #2fb854;
+  --accent-ink: #1d7a35;
+  --accent-soft: rgba(52, 199, 89, 0.16);
+  --accent-contrast: #062b10;
+  --focus-ring: rgba(52, 199, 89, 0.5);
+}
+
+.company-owner-line { margin: 10px 0 0; font-size: 14px; line-height: 1.6; color: var(--ink, #101418); overflow-wrap: anywhere; }
+.company-owner-form { display: grid; gap: 10px; margin-top: 14px; max-width: 460px; }
+.company-owner-form label { display: grid; gap: 6px; font-size: 14px; }
+.company-owner-form input { border: 1px solid #dfe3dd; border-radius: 12px; padding: 12px 14px; font: inherit; background: #fff; }
+.company-owner-form input:focus { outline: 2px solid #278e23; outline-offset: 1px; border-color: transparent; }
+.company-owner-form .company-primary-button { justify-self: start; }
+.company-form-error { margin: 12px 0 0; font-size: 13px; color: #9f1d1d; background: #fbeeee; border-radius: 12px; padding: 10px 12px; line-height: 1.5; }
