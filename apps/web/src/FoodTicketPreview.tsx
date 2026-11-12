@@ -1,0 +1,62 @@
+import {useEffect,useRef} from 'react';
+import {Printer,X} from '@phosphor-icons/react';
+import type {FoodSession} from './food-session-api.mjs';
+
+export function FoodTicketPreview({companyName,tableName,tableArea,session,onClose}:{
+  companyName:string;tableName:string;tableArea:string;session:FoodSession;onClose:()=>void;
+}){
+  const closeButton=useRef<HTMLButtonElement>(null);
+  const printable=session.items.filter(item=>!['draft','cancelled'].includes(item.state));
+  useEffect(()=>{
+    const previous=document.activeElement instanceof HTMLElement?document.activeElement:null;
+    closeButton.current?.focus();
+    const keydown=(event:KeyboardEvent)=>{
+      if(event.key==='Escape'){event.preventDefault();onClose();}
+      if(event.key==='Tab'){
+        const buttons=Array.from(document.querySelectorAll<HTMLElement>('.fd-ticket-actions button:not(:disabled)'));
+        if(!buttons.length)return;
+        if(event.shiftKey&&document.activeElement===buttons[0]){event.preventDefault();buttons[buttons.length-1].focus();}
+        if(!event.shiftKey&&document.activeElement===buttons[buttons.length-1]){event.preventDefault();buttons[0].focus();}
+      }
+    };
+    document.addEventListener('keydown',keydown);
+    return ()=>{document.removeEventListener('keydown',keydown);previous?.focus();};
+  },[onClose]);
+  return <div className="fd-ticket-overlay" role="presentation">
+    <section className="fd-ticket-dialog" role="dialog" aria-modal="true" aria-labelledby="fd-ticket-title">
+      <div className="fd-ticket-preview-heading">
+        <div><strong id="fd-ticket-title">Comanda para impressão</strong>
+          <p>Confira os itens e selecione sua impressora térmica de 80 mm no sistema.</p></div>
+        <button ref={closeButton} aria-label="Fechar prévia" type="button" onClick={onClose}><X size={20}/></button>
+      </div>
+      <div className="fd-ticket-slip" id="fd-print-slip">
+        <div className="fd-ticket-brand">PLANORA FOOD</div>
+        <div className="fd-ticket-caption">COMANDA · CONFERÊNCIA DE PRODUÇÃO</div>
+        <div className="fd-ticket-separator"/>
+        <p className="fd-ticket-establishment">{companyName}</p>
+        <div className="fd-ticket-table"><strong>{tableName}</strong><span>{tableArea}</span></div>
+        <dl className="fd-ticket-info">
+          <div><dt>Atendimento</dt><dd>{session.id.slice(0,8).toUpperCase()}</dd></div>
+          <div><dt>Emitida</dt><dd>{new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</dd></div>
+          <div><dt>Responsável</dt><dd>{session.openedBy||'Atendimento da unidade'}</dd></div>
+        </dl>
+        <div className="fd-ticket-separator"/>
+        <h3>Itens registrados</h3>
+        <ul className="fd-ticket-items">{printable.map(item=><li key={item.id}>
+          <b>{item.quantity}×</b><div><strong>{item.name}</strong>
+            {item.notes&&<span>OBS: {item.notes}</span>}</div>
+        </li>)}</ul>
+        {!printable.length&&<p>Nenhum item confirmado para esta comanda.</p>}
+        <div className="fd-ticket-separator"/>
+        <p className="fd-ticket-footnote">Reimpressão da comanda completa. Confira duplicidades antes de preparar.</p>
+        <div className="fd-ticket-end">· · · · ·</div>
+      </div>
+      <div className="fd-ticket-actions">
+        <p>Imprimir abre o diálogo do sistema. O Planora ainda não consegue confirmar se o papel saiu da impressora.</p>
+        <button type="button" className="fd-secondary" onClick={onClose}>Voltar</button>
+        <button type="button" className="fd-primary" disabled={!printable.length} onClick={()=>window.print()}>
+          <Printer size={20}/> Imprimir comanda</button>
+      </div>
+    </section>
+  </div>;
+}
