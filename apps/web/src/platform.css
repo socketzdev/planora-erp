@@ -5,3 +5,5 @@
 @import './styles/platform/search-and-accessibility.css';
 @import './styles/platform/account-and-responsive.css';
 @import './styles/platform/apple-platform.css';
+@import './styles/platform/apple-operations.css';
+@import './styles/platform/apple-mobile-navigation.css';
