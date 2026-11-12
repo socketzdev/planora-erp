@@ -50,6 +50,7 @@ export async function createFoodPosSale(fetcher, company, branchId, items, metho
 export async function getFoodPosSales(fetcher, company, branchId, signal, limit = 20) {
   if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw new FoodPosError(400,'INVALID_QUERY');
   const data = await json(await fetcher(`${endpoint(company,branchId)}?limit=${limit}`,{credentials:'include',cache:'no-store',signal}));
-  if (!data || !Array.isArray(data.sales) || data.sales.length > limit || !data.sales.every(validSale)) throw new FoodPosError(503,'INVALID_RESPONSE');
-  return data.sales;
+  if (!data || !Array.isArray(data.sales) || data.sales.length > limit || !data.sales.every(validSale)
+    || typeof data.canSell!=='boolean') throw new FoodPosError(503,'INVALID_RESPONSE');
+  return { sales:data.sales, canSell:data.canSell };
 }

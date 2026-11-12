@@ -52,7 +52,7 @@ export function FoodPosPage({ company }: { company: FoodCompany }) {
     Promise.all([getFoodProducts(fetch,company,branchId,controller.signal),getFoodPosSales(fetch,company,branchId,controller.signal)])
       .then(([catalog,recent])=>{
         if (controller.signal.aborted) return;
-        setProducts(catalog.products);setCanManage(catalog.canManage);setSales(recent);setLoading(false);
+        setProducts(catalog.products);setCanManage(recent.canSell);setSales(recent.sales);setLoading(false);
       }).catch(reason=>{
         if (controller.signal.aborted) return;
         setProducts([]);setCanManage(false);setLoading(false);

@@ -22,8 +22,8 @@ test('PDV envia somente IDs e quantidades com chave de idempotência',async()=>{
   await assert.rejects(createFoodPosSale(fetcher,company,'branch-a',[], 'pix','key'),e=>e.code==='INVALID_SALE');
 });
 test('PDV lê vendas reais e rejeita total inconsistente com itens',async()=>{
-  const fetcher=async()=>({ok:true,status:200,json:async()=>({sales:[sale]})});
-  assert.deepEqual(await getFoodPosSales(fetcher,company,'branch-a'),[sale]);
-  await assert.rejects(getFoodPosSales(async()=>({ok:true,status:200,json:async()=>({sales:[{...sale,amountCents:1}]})}),company,'branch-a'),e=>e.code==='INVALID_RESPONSE');
+  const fetcher=async()=>({ok:true,status:200,json:async()=>({sales:[sale],canSell:true})});
+  assert.deepEqual(await getFoodPosSales(fetcher,company,'branch-a'),{sales:[sale],canSell:true});
+  await assert.rejects(getFoodPosSales(async()=>({ok:true,status:200,json:async()=>({sales:[{...sale,amountCents:1}],canSell:true})}),company,'branch-a'),e=>e.code==='INVALID_RESPONSE');
   await assert.rejects(getFoodPosSales(fetcher,company,'branch-a',undefined,51),e=>e.code==='INVALID_QUERY');
 });

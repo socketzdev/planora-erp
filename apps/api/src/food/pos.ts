@@ -76,7 +76,9 @@ export async function listPosSales(req: Request, res: ServerResponse, service: S
         FROM public.food_pos_sale s WHERE s.tenant_id=$1 AND s.company_id=$2 AND s.branch_id=$3
         ORDER BY s.created_at DESC,s.id DESC LIMIT $4`,
         [scope.tenantId,scope.companyId,scope.branchId,limit])).rows;
-      return { sales: rows.map(row => ({ ...row, amountCents: Number(row.amountCents) })) };
+      const permission = await client.query('SELECT 1 FROM public.food_table_permission WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND user_id=$4 AND permission=$5',
+        [scope.tenantId,scope.companyId,scope.branchId,identity.userId,'manage']);
+      return { sales: rows.map(row => ({ ...row, amountCents: Number(row.amountCents) })), canSell: permission.rowCount===1 };
     });
     return data ? respond(res,200,data) : respond(res,404,{code:'NOT_FOUND'});
   } catch(error) { return fail(res,error); }

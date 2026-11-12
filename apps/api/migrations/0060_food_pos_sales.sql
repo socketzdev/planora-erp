@@ -40,11 +40,15 @@ CREATE POLICY food_pos_item_maintenance ON public.food_pos_item FOR ALL TO plano
 --> statement-breakpoint
 CREATE POLICY food_pos_sale_read ON public.food_pos_sale FOR SELECT TO planora_runtime
   USING (public.food_company_enabled(tenant_id,company_id)
-    AND EXISTS (SELECT 1 FROM public.branch b WHERE b.tenant_id=food_pos_sale.tenant_id AND b.company_id=food_pos_sale.company_id AND b.id=food_pos_sale.branch_id));
+    AND EXISTS (SELECT 1 FROM public.branch b WHERE b.tenant_id=food_pos_sale.tenant_id AND b.company_id=food_pos_sale.company_id AND b.id=food_pos_sale.branch_id)
+    AND EXISTS (SELECT 1 FROM public.membership_branch_scope m WHERE m.tenant_id=food_pos_sale.tenant_id AND m.company_id=food_pos_sale.company_id
+      AND m.branch_id=food_pos_sale.branch_id AND m.user_id=NULLIF(current_setting('planora.user_id',true),'')));
 --> statement-breakpoint
 CREATE POLICY food_pos_item_read ON public.food_pos_item FOR SELECT TO planora_runtime
   USING (public.food_company_enabled(tenant_id,company_id)
-    AND EXISTS (SELECT 1 FROM public.branch b WHERE b.tenant_id=food_pos_item.tenant_id AND b.company_id=food_pos_item.company_id AND b.id=food_pos_item.branch_id));
+    AND EXISTS (SELECT 1 FROM public.branch b WHERE b.tenant_id=food_pos_item.tenant_id AND b.company_id=food_pos_item.company_id AND b.id=food_pos_item.branch_id)
+    AND EXISTS (SELECT 1 FROM public.membership_branch_scope m WHERE m.tenant_id=food_pos_item.tenant_id AND m.company_id=food_pos_item.company_id
+      AND m.branch_id=food_pos_item.branch_id AND m.user_id=NULLIF(current_setting('planora.user_id',true),'')));
 --> statement-breakpoint
 REVOKE ALL ON public.food_pos_sale,public.food_pos_item FROM PUBLIC,planora_runtime,planora_control,planora_worker;
 --> statement-breakpoint
