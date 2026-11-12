@@ -13,5 +13,5 @@ export function buildTicketBatch(previousDraftIds,confirmedItems,serverSentCount
   const set=new Set(previousDraftIds);
   if(set.size!==previousDraftIds.length||!previousDraftIds.every(id=>typeof id==='string'&&id.length>0))return null;
   const eligible=selectTicketItems(confirmedItems,previousDraftIds);
-  return eligible.length===serverSentCount&&eligible.length===set.size ? eligible.map(item=>item.id) : null;
+  return eligible.length===serverSentCount&&eligible.length===set.size&&new Set(eligible.map(item=>item.id)).size===set.size ? eligible.map(item=>item.id) : null;
 }

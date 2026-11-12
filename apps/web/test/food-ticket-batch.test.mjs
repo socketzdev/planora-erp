@@ -16,6 +16,7 @@ test('não inventa o lote se outros dispositivos enviaram itens ao mesmo tempo',
   assert.equal(buildTicketBatch(['new1'],items,2),null);
   assert.equal(buildTicketBatch(['new1','new2'],items,3),null);
   assert.equal(buildTicketBatch(['new1','new1'],items,1),null);
+  assert.equal(buildTicketBatch(['new1','new2'],[{id:'new1',state:'sent'},{id:'new1',state:'sent'}],2),null);
   assert.equal(buildTicketBatch(['draft'],items,1),null);
   assert.equal(buildTicketBatch([],items,0),null);
 });
