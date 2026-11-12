@@ -449,6 +449,13 @@
       "when": 1797300000000,
       "tag": "0063_platform_commercial_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1797400000000,
+      "tag": "0064_platform_commercial_contracts",
+      "breakpoints": true
     }
   ]
 }
