@@ -42,9 +42,10 @@ test('estoque lê itens e envia ajuste assinado', async () => {
   const creator = async (url, options) => { request = { url, options }; return { ok: true, json: async () => ({ item, replayed: false }) }; };
   assert.equal((await createFoodStockItem(creator, company, branch, { name: 'Muçarela', unit: 'kg', quantity: 2.5, minQuantity: 0.5 }, 'key-1')).item.quantity, 2.5);
   assert.equal(request.options.method, 'POST');
-  const adjusted = await adjustFoodStock(fetcher, company, branch, 'item-1', -1.5, 'consumo', 'pedido 12');
+  const adjusted = await adjustFoodStock(fetcher, company, branch, 'item-1', -1.5, 'consumo', 'pedido 12', 'key-2');
   assert.equal(adjusted.id, 'item-1');
   assert.equal(request.url, '/api/tenant-contexts/tenant-a/companies/company-a/branches/branch-a/food/stock/item-1/adjust');
+  assert.equal(request.options.headers['idempotency-key'], 'key-2');
   assert.deepEqual(JSON.parse(request.options.body), { delta: -1.5, reason: 'consumo', note: 'pedido 12' });
   await assert.rejects(adjustFoodStock(fetcher, company, branch, 'item-1', 0, 'compra'), error => error.code === 'INVALID_ADJUSTMENT');
   await assert.rejects(getFoodStock(async () => ({ ok: true, json: async () => ({ items: [{ ...item, quantity: '2,5' }], canManage: true }) }), company, branch), error => error.code === 'INVALID_RESPONSE');

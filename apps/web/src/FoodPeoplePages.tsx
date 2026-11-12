@@ -133,6 +133,7 @@ export function EstoquePage({ company }: CompanyPageProps) {
   const [adjusting, setAdjusting] = useState<FoodStockItem | null>(null); const [delta, setDelta] = useState(''); const [reason, setReason] = useState<AdjustReason>('compra'); const [adjustNote, setAdjustNote] = useState('');
   const [error, setError] = useState(''); const [notice, setNotice] = useState('');
   const request = useRef<{ payload: string; key: string } | null>(null);
+  const adjustmentRequest = useRef<{ payload: string; key: string } | null>(null);
   const context = foodContextKey(company, branchId); const activeContext = useRef(context); activeContext.current = context;
   const currentData = currentFoodData(data, context, loading);
 
@@ -175,10 +176,12 @@ export function EstoquePage({ company }: CompanyPageProps) {
     const signed = reason === 'compra' ? magnitude : -magnitude;
     setSaving(true); setError(''); setNotice('');
     try {
-      const item = await adjustFoodStock(fetch, company, branchId, adjusting.id, signed, reason, adjustNote);
+      const payload = foodRequestPayload(context, { id: adjusting.id, delta: signed, reason, note: adjustNote.trim() });
+      if (!adjustmentRequest.current || adjustmentRequest.current.payload !== payload) adjustmentRequest.current = { payload, key: crypto.randomUUID() };
+      const item = await adjustFoodStock(fetch, company, branchId, adjusting.id, signed, reason, adjustNote, adjustmentRequest.current.key);
       if (activeContext.current !== context) return;
       setData(previous => previous?.context === context ? { ...previous, items: previous.items.map(entry => entry.id === item.id ? item : entry) } : previous);
-      setAdjusting(null); setDelta(''); setAdjustNote(''); setNotice(`Estoque de ${item.name} atualizado.`);
+      adjustmentRequest.current = null; setAdjusting(null); setDelta(''); setAdjustNote(''); setNotice(`Estoque de ${item.name} atualizado.`);
     } catch (reasonError) {
       if (activeContext.current !== context) return;
       setError(reasonError instanceof FoodStockError && reasonError.code === 'INSUFFICIENT_STOCK' ? 'A saída é maior que o saldo disponível.' : 'Não foi possível ajustar o estoque. Tente novamente.');
@@ -187,8 +190,8 @@ export function EstoquePage({ company }: CompanyPageProps) {
 
   return <>
     <FoodHeading title="Estoque" description={`Saldos declarados por ${company.name}.`}>
-      <BranchPicker branches={branches} branchId={branchId} disabled={saving} onChange={id => { setData(null); setBranchId(id); resetForm(); setAdjusting(null); setNotice(''); }} />
-      {currentData?.canManage && <button className="fd-primary" type="button" onClick={() => { setName(''); setUnit('un'); setInitial(''); setMin(''); setAdjusting(null); setNotice(''); setFormOpen(value => !value); }} aria-expanded={formOpen}><Plus size={17}/> Novo item</button>}
+      <BranchPicker branches={branches} branchId={branchId} disabled={saving} onChange={id => { setData(null); setBranchId(id); resetForm(); setAdjusting(null); adjustmentRequest.current = null; setNotice(''); }} />
+      {currentData?.canManage && <button className="fd-primary" type="button" onClick={() => { setName(''); setUnit('un'); setInitial(''); setMin(''); setAdjusting(null); adjustmentRequest.current = null; setNotice(''); setFormOpen(value => !value); }} aria-expanded={formOpen}><Plus size={17}/> Novo item</button>}
     </FoodHeading>
     {branchError && <div className="fd-real-feedback is-error" role="alert">{branchError}</div>}
     {formOpen && currentData?.canManage && <form className="fd-panel fd-real-form" onSubmit={event => void submit(event)}>
@@ -212,7 +215,7 @@ export function EstoquePage({ company }: CompanyPageProps) {
           const low = item.minQuantity > 0 && item.quantity <= item.minQuantity;
           return <li className="fd-inset-row" key={item.id}>
             <div className="fd-inset-main"><strong>{item.name}</strong><small>{formatQuantity(item.quantity)} {unitLabel[item.unit]}{item.minQuantity > 0 ? ` · mínimo ${formatQuantity(item.minQuantity)}` : ''}</small></div>
-            <div className="fd-inset-side">{low && <span className="fd-item-badge is-draft">Repor</span>}{currentData.canManage && <button type="button" className="fd-secondary fd-mini" onClick={() => { setAdjusting(item); setDelta(''); setReason('compra'); setAdjustNote(''); setError(''); setNotice(''); }}>Ajustar</button>}</div>
+            <div className="fd-inset-side">{low && <span className="fd-item-badge is-draft">Repor</span>}{currentData.canManage && <button type="button" className="fd-secondary fd-mini" onClick={() => { setAdjusting(item); adjustmentRequest.current = null; setDelta(''); setReason('compra'); setAdjustNote(''); setError(''); setNotice(''); }}>Ajustar</button>}</div>
           </li>;
         })}</ul>}
       {adjusting && currentData.canManage && <form className="fd-panel fd-real-form" onSubmit={event => void adjust(event)}>
@@ -222,7 +225,7 @@ export function EstoquePage({ company }: CompanyPageProps) {
           <label>Motivo<select value={reason} onChange={event => setReason(event.target.value as typeof reason)} disabled={saving}>{adjustReasons.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           <label>Observação <span>(opcional)</span><input value={adjustNote} onChange={event => setAdjustNote(event.target.value)} maxLength={120} placeholder="Ex.: nota 1234" disabled={saving}/></label>
         </div>
-        <div className="fd-real-form-actions"><button className="fd-secondary" type="button" disabled={saving} onClick={() => { setAdjusting(null); setDelta(''); setAdjustNote(''); setError(''); }}>Cancelar</button><button className="fd-primary" type="submit" disabled={saving}>{saving ? 'Registrando…' : 'Registrar ajuste'}</button></div>
+        <div className="fd-real-form-actions"><button className="fd-secondary" type="button" disabled={saving} onClick={() => { setAdjusting(null); adjustmentRequest.current = null; setDelta(''); setAdjustNote(''); setError(''); }}>Cancelar</button><button className="fd-primary" type="submit" disabled={saving}>{saving ? 'Registrando…' : 'Registrar ajuste'}</button></div>
       </form>}
     </>}
   </>;

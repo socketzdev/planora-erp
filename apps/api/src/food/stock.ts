@@ -111,6 +111,8 @@ export async function adjustFoodStock(req: Request, res: ServerResponse, service
     const scope = ids(req);
     const itemId = req.params.itemId.toLowerCase();
     if (!scope || !uuid.test(itemId)) { req.resume(); return respond(res, 404, { code: 'NOT_FOUND' }); }
+    const key = req.headers['idempotency-key'];
+    if (typeof key !== 'string' || !uuid.test(key)) { req.resume(); return respond(res, 400, { code: 'INVALID_IDEMPOTENCY_KEY' }); }
     const input = await readBody(req, res);
     if (input === undefined) return;
     if (!input || typeof input !== 'object' || Array.isArray(input)) return respond(res, 400, { code: 'INVALID_ADJUSTMENT' });
@@ -122,13 +124,14 @@ export async function adjustFoodStock(req: Request, res: ServerResponse, service
     if (delta === null || delta === 0 || !reason || note.length > 120 || /[\u0000-\u001f\u007f]/.test(note)) return respond(res, 400, { code: 'INVALID_ADJUSTMENT' });
     const result = await withContext(service.pool, identity, scope.tenantId, async client => {
       if (!await checkFoodResource(client, scope.tenantId, scope.companyId, scope.branchId, 'stock')) return null;
-      const written = await client.query<{ result: Record<string, unknown> }>('SELECT public.food_adjust_stock($1,$2,$3,$4,$5,$6,$7) AS result',
-        [scope.tenantId, scope.companyId, scope.branchId, itemId, delta, reason, note]);
+      const written = await client.query<{ result: Record<string, unknown> }>('SELECT public.food_adjust_stock($1,$2,$3,$4,$5,$6,$7,$8) AS result',
+        [scope.tenantId, scope.companyId, scope.branchId, itemId, delta, reason, note, key.toLowerCase()]);
       const row = written.rows[0]?.result;
       if (!row) return null;
       if (row.error === 'forbidden') throw new TenantAccessError(403, 'FORBIDDEN');
       if (row.error === 'not_found') return null;
       if (row.error === 'insufficient') throw new TenantAccessError(409, 'INSUFFICIENT_STOCK');
+      if (row.error === 'idempotency_conflict') throw new TenantAccessError(409, 'IDEMPOTENCY_CONFLICT');
       if (row.error) throw new TenantAccessError(400, 'INVALID_ADJUSTMENT');
       return item(row);
     });
