@@ -62,9 +62,11 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
     for (let i=0;i<80;i++) { if (child.exitCode!==null) throw new Error('API não iniciou'); try { await user.call('/health'); break; } catch { await delay(100); } }
     const createKey=randomUUID(); const headers={'idempotency-key':createKey};
     const unauthRetryPath=`/api/platform/companies/${randomUUID()}/${randomUUID()}/provision-retry`;
+    assert.equal((await user.call('/api/platform/operations')).status,401);
     assert.equal((await user.call('/api/platform/companies',body,headers)).status,401);
     assert.equal((await user.call(unauthRetryPath,{}, {'idempotency-key':randomUUID()})).status,401);
     assert.equal((await user.call('/api/auth/sign-in/email',{email,password})).status,200);
+    assert.equal((await user.call('/api/platform/operations')).status,428);
     assert.equal((await user.call('/api/platform/companies',body,headers)).status,428);
     assert.equal((await user.call(unauthRetryPath,{}, {'idempotency-key':randomUUID()})).status,428);
     const setupResponse=await user.call('/api/auth/two-factor/enable',{password,method:'totp'}); assert.equal(setupResponse.status,200);
@@ -85,6 +87,19 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
     assert.equal((await (await user.call(abandonedPath,{action:'status'})).json()).state,'cancelled');
     const first=await user.call('/api/platform/companies',body,headers); assert.equal(first.status,201);
     const created=await first.json(); createdTenants.push(created.tenantId);
+    const operationsResponse=await user.call('/api/platform/operations?limit=20');
+    assert.equal(operationsResponse.status,200);
+    const operations=await operationsResponse.json();
+    assert.ok(operations.summary.companies>=1);
+    assert.ok(operations.summary.jobs>=1);
+    assert.ok(operations.summary.queued>=1);
+    assert.ok(operations.jobs.some(job=>job.tenantId===created.tenantId && job.companyId===created.companyId
+      && job.state==='queued' && job.steps.length===4));
+    assert.equal((await user.call('/api/platform/operations?limit=0')).status,400);
+    assert.equal((await user.call('/api/platform/operations?limit=101')).status,400);
+    assert.equal((await user.call('/api/platform/operations?limit=oops')).status,400);
+    const operationsAudits=await admin.query('SELECT COUNT(*)::int AS count FROM public.platform_operations_audit WHERE actor_user_id=$1',[id]);
+    assert.ok(operationsAudits.rows[0].count>=1);
     assert.equal(created.status,'pending'); assert.match(created.companyId,/^[0-9a-f-]{36}$/);
     const createStatus=await (await user.call(`/api/platform/company-attempts/create/${createKey}`,{action:'cancel'})).json();
     assert.deepEqual(createStatus,{state:'completed',tenantId:created.tenantId,companyId:created.companyId});
@@ -97,6 +112,10 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
     assert.equal(detail.provisioning.state,'queued');
     assert.deepEqual(detail.provisioning.steps.map(step=>step.state),['waiting','waiting','waiting','waiting']);
     await admin.query("UPDATE public.platform_provision_job SET state='failed',last_error_code='REGISTRATION_INVALID' WHERE tenant_id=$1",[created.tenantId]);
+    const failedOps=await (await user.call('/api/platform/operations?limit=20')).json();
+    assert.ok(failedOps.summary.failed>=1);
+    assert.ok(failedOps.jobs.some(job=>job.tenantId===created.tenantId && job.state==='failed'
+      && job.lastErrorCode==='REGISTRATION_INVALID'));
     const retryPath=`${detailPath}/provision-retry`;
     const provisionKey=randomUUID(), provisionHeaders={'idempotency-key':provisionKey};
     assert.equal((await user.call(retryPath,{}, {origin:'https://evil.example',...provisionHeaders})).status,403);
@@ -360,6 +379,7 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
     child?.kill();
     const outstanding=await admin.query('SELECT tenant_id FROM public.platform_company_request WHERE actor_user_id=$1 AND tenant_id IS NOT NULL',[id]).catch(()=>({rows:[]}));
     createdTenants.push(...outstanding.rows.map(row=>row.tenant_id));
+    await admin.query('DELETE FROM public.platform_operations_audit WHERE actor_user_id=$1',[id]).catch(()=>{});
     await admin.query('DELETE FROM public.platform_company_write_audit WHERE actor_user_id=$1',[id]).catch(()=>{});
     await admin.query('DELETE FROM public.platform_company_detail_audit WHERE actor_user_id=$1',[id]).catch(()=>{});
     await admin.query('DELETE FROM public.platform_company_request WHERE actor_user_id=$1',[id]).catch(()=>{});
