@@ -6,6 +6,7 @@ import { revokePlatformSession } from '../auth/platform-sessions';
 import { companyDirectory, companyMetrics } from '../platform/company-directory';
 import { platformOperations } from '../platform/operations';
 import { readCommercialPlans,saveCommercialPlan } from '../platform/commercial-plans';
+import { readCommercialContracts,saveCommercialContract } from '../platform/commercial-contracts';
 import { createCompany } from '../platform/company-create';
 import { companyDetails, updateCompany, retryProvision } from '../platform/company-details';
 import { companyAttempt } from '../platform/company-attempt';
@@ -61,6 +62,14 @@ export function registerPlatformRoutes(app: INestApplication, authService: Retur
   adapter.post('/api/owner-links/:id/refuse', (req: Parameters<typeof refuseOwnerLink>[0], res: import('http').ServerResponse) => {
     if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }
     void refuseOwnerLink(req,res,authService,process.env.WEB_ORIGIN);
+  });
+  adapter.get('/api/platform/contracts', (req: import('http').IncomingMessage,res: import('http').ServerResponse) => {
+    if(!authService){res.writeHead(503).end();return;}
+    void readCommercialContracts(req,res,authService,controlPool);
+  });
+  adapter.post('/api/platform/contracts', (req: import('http').IncomingMessage,res: import('http').ServerResponse) => {
+    if(!authService||!process.env.WEB_ORIGIN){res.writeHead(503).end();req.resume();return;}
+    void saveCommercialContract(req,res,authService,controlPool,process.env.WEB_ORIGIN);
   });
   adapter.get('/api/platform/plans', (req: import('http').IncomingMessage,res: import('http').ServerResponse) => {
     if (!authService) {res.writeHead(503).end();return;}
