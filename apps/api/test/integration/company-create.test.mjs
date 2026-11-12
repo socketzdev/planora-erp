@@ -464,6 +464,7 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
     createdTenants.push(...outstanding.rows.map(row=>row.tenant_id));
     await admin.query('DELETE FROM public.platform_contract_audit WHERE actor_user_id=$1',[id]).catch(()=>{});
     await admin.query('DELETE FROM public.platform_contract_mutation WHERE actor_user_id=$1',[id]).catch(()=>{});
+    await admin.query('DELETE FROM public.platform_company_contract WHERE tenant_id=ANY($1::uuid[])',[createdTenants]).catch(()=>{});
     await admin.query('DELETE FROM public.platform_plan_audit WHERE actor_user_id=$1',[id]).catch(()=>{});
     await admin.query('DELETE FROM public.platform_plan_mutation WHERE actor_user_id=$1',[id]).catch(()=>{});
     await admin.query('DELETE FROM public.platform_plan WHERE id=ANY($1::uuid[])',[createdPlans]).catch(()=>{});
