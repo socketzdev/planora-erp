@@ -190,8 +190,21 @@ export function MesasPage({ company }: CompanyPageProps) {
       const result=await sendSessionItems(fetch, company, branchId, selectedFresh.id);
       if(activeContext.current!==context)return;
       setNotice(result.sent>0
-        ? `${result.sent} ${result.sent===1?'item confirmado':'itens confirmados'} na comanda. Imprima a via de produção; ainda não é possível verificar a impressão.`
+        ? `${result.sent} ${result.sent===1?'item confirmado':'itens confirmados'} na comanda. A impressão ainda precisa ser confirmada no dispositivo.`
         : 'Nenhum item novo confirmado. Confira a comanda antes de reimprimir.');
+      if(result.sent>0){
+        // Somente abrir a prévia com dados efetivamente confirmados pelo servidor.
+        // Não presumir impressão concluída nem reemitir itens por conta própria.
+        try{
+          const fresh=await getFoodSession(fetch,company,branchId,selectedFresh.id);
+          if(activeContext.current!==context)return;
+          setSessionLoad({context,tableId:selectedFresh.id,session:fresh.session});
+          if(fresh.session)setTicketOpen(true);
+        }catch{
+          if(activeContext.current===context)
+            setSessionError('Itens confirmados, mas não foi possível abrir a prévia. Use Imprimir comanda após atualizar.');
+        }
+      }
       refreshSilent();
     } catch (reason) { if (activeContext.current === context) setSessionError(reason instanceof FoodSessionError && reason.status === 401 ? 'Sua sessão expirou. Entre novamente.' : 'Não foi possível confirmar a comanda. Tente novamente.'); }
     finally { setSessionBusy(null); }

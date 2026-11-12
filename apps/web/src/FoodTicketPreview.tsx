@@ -52,7 +52,7 @@ export function FoodTicketPreview({companyName,tableName,tableArea,session,onClo
         <div className="fd-ticket-end">· · · · ·</div>
       </div>
       <div className="fd-ticket-actions">
-        <p>Imprimir abre o diálogo do sistema. O Planora ainda não consegue confirmar se o papel saiu da impressora.</p>
+        <p>Prévia de todos os itens confirmados, incluindo os anteriores. Reimprimir pode duplicar a preparação. A confirmação física deve ser feita pela equipe.</p>
         <button type="button" className="fd-secondary" onClick={onClose}>Voltar</button>
         <button type="button" className="fd-primary" disabled={!printable.length} onClick={()=>window.print()}>
           <Printer size={20}/> Imprimir comanda</button>
