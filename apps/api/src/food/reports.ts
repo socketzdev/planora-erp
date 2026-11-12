@@ -79,7 +79,7 @@ export async function listFoodOrders(req: CompanyRequest, res: ServerResponse, s
           id: row.id, state: 'closed', openedAt: row.openedAt, closedAt: row.openedAt, partySize: null,
           tableName: 'Balcão', area: 'Balcão', branchName: row.branchName, itemCents: Number(row.totalCents),
           serviceFeePercent: null, feeWaived: false, feeCents: 0, totalCents: Number(row.totalCents),
-          method: row.method,
+          method: row.method && methods.has(String(row.method)) ? String(row.method) : null,
         });
       }
       orders.sort((a,b) => Number(b.state !== 'closed')-Number(a.state !== 'closed')
