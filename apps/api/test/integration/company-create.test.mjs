@@ -79,18 +79,6 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
     assert.equal((await user.call(`/api/platform/company-attempts/create/${randomUUID()}`,{action:'cancel'},{'x-planora-actor':mismatchedActor})).status,403);
     assert.equal((await user.call('/api/platform/companies',body)).status,400);
     assert.equal((await user.call('/api/platform/companies',{...body,document:'11111111111'},headers)).status,400);
-    // DIAGNÓSTICO TEMPORÁRIO: remover após localizar o bloqueio do papel de controle.
-    {
-      const privileges=await control.query(`SELECT p.oid::regprocedure::text AS fn,p.prosecdef,
-        has_function_privilege(session_user,p.oid,'EXECUTE') AS can_exec,
-        to_regprocedure('public.platform_operations_snapshot(text,text,uuid,uuid,text,integer)')::text AS snapshot_oid
-        FROM pg_catalog.pg_proc p
-        JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace
-        WHERE p.prosecdef AND has_function_privilege(session_user,p.oid,'EXECUTE')
-          AND n.nspname NOT IN ('pg_catalog','information_schema')
-        ORDER BY p.proname`);
-      console.error('DIAGNOSTIC_CONTROL_FUNCTIONS',JSON.stringify(privileges.rows));
-    }
     const abandonedKey=randomUUID(), abandonedPath=`/api/platform/company-attempts/create/${abandonedKey}`;
     assert.equal((await user.call(abandonedPath,{action:'cancel'},{origin:'https://evil.example'})).status,403);
     assert.equal((await (await user.call(abandonedPath,{action:'status'})).json()).state,'unknown');

@@ -104,6 +104,8 @@ BEGIN
         to_regprocedure('public.platform_company_attempt(text,text,text)')::oid,
         to_regprocedure('public.platform_provision_retry(text,text,text)')::oid,
         to_regprocedure('public.platform_session_revoke(text,text,text)')::oid,
+        to_regprocedure('public.platform_owner_link_create(text,text,text)')::oid,
+        to_regprocedure('public.platform_owner_link_revoke(text,text,text)')::oid,
         to_regprocedure('public.platform_company_page(text,text,uuid,uuid,text,text,text,uuid,uuid,integer)')::oid,
         to_regprocedure('public.platform_company_total(text,text,uuid,uuid,text)')::oid,
         to_regprocedure('public.platform_operations_snapshot(text,text,uuid,uuid,text,integer)')::oid
@@ -119,6 +121,8 @@ BEGIN
         to_regprocedure('public.platform_company_attempt(text,text,text)')::oid,
         to_regprocedure('public.platform_provision_retry(text,text,text)')::oid,
         to_regprocedure('public.platform_session_revoke(text,text,text)')::oid,
+        to_regprocedure('public.platform_owner_link_create(text,text,text)')::oid,
+        to_regprocedure('public.platform_owner_link_revoke(text,text,text)')::oid,
         to_regprocedure('public.platform_company_page(text,text,uuid,uuid,text,text,text,uuid,uuid,integer)')::oid,
         to_regprocedure('public.platform_company_total(text,text,uuid,uuid,text)')::oid,
         to_regprocedure('public.platform_operations_snapshot(text,text,uuid,uuid,text,integer)')::oid
