@@ -388,6 +388,73 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     const savedSale = await owner.query('SELECT COUNT(*)::int AS count FROM public.food_pos_sale WHERE tenant_id=$1 AND id=$2', [tenantA, pos.sale.id]);
     assert.equal(savedSale.rows[0].count, 1);
 
+    // Segurança do perfil de garçom: um único login não pode passar por UI
+    // para manipular financeiro, dados de clientes, KDS, estoque ou caixa.
+    const staffUrl=`/api/tenant-contexts/${tenantA}/companies/${companyA}/branches/${branchA}/food/staff`;
+    const branchUrl=`/api/tenant-contexts/${tenantA}/companies/${companyA}/branches/${branchA}/food`;
+    const waiterEmail=`reader-${reader}@example.test`;
+    assert.equal((await (await call(`/api/tenant-contexts/${tenantA}/companies/${companyA}/food/workspace`,{cookie:readerCookie})).json()).role,'standard');
+    assert.equal((await call(staffUrl,{cookie:readerCookie})).status,403);
+    assert.equal((await call(staffUrl,{body:{email:waiterEmail,enabled:true},cookie:readerCookie})).status,403);
+    assert.equal((await call(staffUrl,{body:{email:waiterEmail,enabled:true},cookie:managerCookie,requestOrigin:'https://evil.example'})).status,403);
+    assert.equal((await call(staffUrl,{body:{email:waiterEmail,enabled:true,role:'superadmin'},cookie:managerCookie})).status,400);
+    assert.equal((await call(staffUrl,{body:{email:'absent@example.test',enabled:true},cookie:managerCookie})).status,404);
+    assert.equal((await call(staffUrl,{body:{email:waiterEmail,enabled:true},cookie:managerCookie})).status,200);
+    assert.deepEqual(await (await call(staffUrl,{body:{email:waiterEmail,enabled:true},cookie:managerCookie})).json(),{enabled:true,changed:false});
+    const staffList=await call(staffUrl,{cookie:managerCookie});
+    assert.equal(staffList.status,200);
+    assert.ok((await staffList.json()).waiters.some(waiter=>waiter.email===waiterEmail));
+    assert.equal((await call(staffUrl,{cookie:readerCookie})).status,403);
+    assert.equal((await (await call(`/api/tenant-contexts/${tenantA}/companies/${companyA}/food/workspace`,{cookie:readerCookie})).json()).role,'waiter');
+
+    const waiterTables=await (await call(`${branchUrl}/tables`,{cookie:readerCookie})).json();
+    assert.equal(waiterTables.canManage,false);assert.equal(waiterTables.canServe,true);
+    assert.equal((await call(`${branchUrl}/tables`,{
+      body:{name:'Mesa Invasão',area:'Salão',capacity:2},cookie:readerCookie,key:randomUUID()})).status,403);
+    assert.equal((await call(`${branchUrl}/products`,{
+      body:{name:'Extra',description:'',category:'Outros',priceCents:100},cookie:readerCookie,key:randomUUID()})).status,403);
+    assert.equal((await call(`${branchUrl}/staff`,{body:{email:waiterEmail,enabled:false},cookie:readerCookie})).status,403);
+    for(const resource of [
+      `/api/tenant-contexts/${tenantA}/companies/${companyA}/food/summary`,
+      `/api/tenant-contexts/${tenantA}/companies/${companyA}/food/finance`,
+      `/api/tenant-contexts/${tenantA}/companies/${companyA}/food/reports`,
+      `/api/tenant-contexts/${tenantA}/companies/${companyA}/food/orders`,
+      `${branchUrl}/stock`,`${branchUrl}/customers`,`${branchUrl}/pos/sales`,`${branchUrl}/kitchen`,
+    ])assert.equal((await call(resource,{cookie:readerCookie})).status,403,`garçom acessou: ${resource}`);
+    assert.equal((await call(`${branchUrl}/config`,{body:{serviceFeePercent:10},cookie:readerCookie,method:'PUT'})).status,403);
+
+    // Prova multiunidade: o garçom não pode atender mesa de outra filial,
+    // mesmo que conheça seus UUIDs.
+    const wrongBranch=`/api/tenant-contexts/${tenantA}/companies/${companyA}/branches/${branchB}/food/tables`;
+    assert.ok([403,404].includes((await call(wrongBranch,{cookie:readerCookie})).status));
+    const waiterTableId=randomUUID();
+    await owner.query('INSERT INTO public.food_table (tenant_id,company_id,branch_id,id,name,area,capacity,created_by,request_key) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+      [tenantA,companyA,branchA,waiterTableId,'Mesa Garçom','Salão',2,manager,randomUUID()]);
+    const waiterSession=`${branchUrl}/tables/${waiterTableId}/session`;
+    assert.equal((await call(waiterSession,{body:{partySize:2,notes:''},cookie:readerCookie,key:randomUUID()})).status,201);
+    const waiterAdded=await call(`${waiterSession}/items`,{
+      body:{productId:product2,quantity:1,notes:'sem gelo'},cookie:readerCookie,key:randomUUID()});
+    assert.equal(waiterAdded.status,201);
+    const waiterItem=(await waiterAdded.json()).item;
+    assert.equal((await call(`${waiterSession}/send`,{body:{},cookie:readerCookie})).status,200);
+    assert.equal((await call(`${waiterSession}/items/${waiterItem.id}/advance`,{
+      body:{action:'preparing'},cookie:readerCookie})).status,403);
+    assert.equal((await call(`${waiterSession}/items/${waiterItem.id}/advance`,{
+      body:{action:'cancelled'},cookie:readerCookie})).status,403);
+    // Sem KDS: entregar diretamente um item impresso/confirmado é possível.
+    assert.equal((await call(`${waiterSession}/items/${waiterItem.id}/advance`,{
+      body:{action:'delivered'},cookie:readerCookie})).status,200);
+    assert.equal((await call(`${waiterSession}/service-fee`,{body:{waived:true},cookie:readerCookie})).status,403);
+    assert.equal((await call(`${waiterSession}/close`,{body:{method:'cash'},cookie:readerCookie})).status,403);
+    assert.equal((await call(`${waiterSession}/request-bill`,{body:{},cookie:readerCookie})).status,200);
+    assert.equal((await call(`${waiterSession}/close`,{body:{method:'cash'},cookie:managerCookie})).status,200);
+    assert.equal((await call(staffUrl,{body:{email:waiterEmail,enabled:false},cookie:managerCookie})).status,200);
+    assert.equal((await (await call(`/api/tenant-contexts/${tenantA}/companies/${companyA}/food/workspace`,{cookie:readerCookie})).json()).role,'standard');
+    assert.equal((await call(`${branchUrl}/tables/${waiterTableId}/session`,{body:{partySize:2,notes:''},cookie:readerCookie,key:randomUUID()})).status,403);
+    const audit=await owner.query("SELECT action FROM public.food_staff_audit WHERE tenant_id=$1 AND company_id=$2 AND target_user_id=$3 ORDER BY created_at,id",[tenantA,companyA,reader]);
+    assert.deepEqual(audit.rows.map(row=>row.action),['assigned','removed']);
+
+
 
   } finally { await cleanup(); }
 });
