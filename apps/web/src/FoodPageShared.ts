@@ -5,7 +5,7 @@ import { type FoodSession, type FoodSessionItem } from './food-session-api.mjs';
 import { type FoodProduct } from './food-products-api.mjs';
 
 export type CompanyPageProps = { company: FoodCompany };
-export type TableResult = { context: string; tables: FoodTable[]; canManage: boolean };
+export type TableResult = { context: string; tables: FoodTable[]; canManage: boolean; canServe:boolean };
 export type MenuResult = { context: string; products: FoodProduct[]; canManage: boolean };
 export type SessionLoad = { context: string; tableId: string; session: FoodSession | null };
 export const categoryArt: Record<string, string> = { Pizzas: '/images/food/pizza-calabresa.webp', Lanches: '/images/food/hamburguer.webp', 'Porções': '/images/food/batatas.webp', Bebidas: '/images/food/refrigerante.webp', Sobremesas: '/images/food/pizza-margherita.webp', Outros: '/images/food/pizza-queijos.webp' };

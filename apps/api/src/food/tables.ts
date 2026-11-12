@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { createAuth } from '../auth/auth';
 import { prepareAuthBody } from '../auth/request-security';
 import { accessHandled, fail, respond, TenantAccessError, userFor, uuid, withContext } from '../auth/tenant-context';
-import { checkFoodResource, requireFoodManager } from './access';
+import { checkFoodResource, requireFoodManager,isFoodWaiter } from './access';
 
 type Service = NonNullable<ReturnType<typeof createAuth>>;
 type Request = IncomingMessage & { params: { tenantId: string; companyId: string; branchId: string } };
@@ -46,8 +46,10 @@ export async function listFoodTables(req: Request, res: ServerResponse, service:
         WHERE t.tenant_id=$1 AND t.company_id=$2 AND t.branch_id=$3 AND ($4::uuid IS NULL OR t.id>$4::uuid)
         ORDER BY t.id LIMIT $5`, [tenantId, companyId, branchId, cursor, pageSize + 1])).rows;
       const canManage = (await client.query('SELECT 1 FROM public.food_table_permission WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND user_id=$4 AND permission=$5', [tenantId, companyId, branchId, identity.userId, 'manage'])).rowCount === 1;
+      const waiter = await isFoodWaiter(client,tenantId,companyId);
+      const canServe = waiter ? (await client.query('SELECT 1 FROM public.food_staff_assignment WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND user_id=$4 AND role=$5', [tenantId,companyId,branchId,identity.userId,'waiter'])).rowCount===1 : canManage;
       const tables = rows.slice(0, pageSize);
-      return { tables, canManage, nextCursor: rows.length > pageSize ? tables[tables.length - 1].id : null };
+      return { tables, canManage:canManage && !waiter,canServe, nextCursor: rows.length > pageSize ? tables[tables.length - 1].id : null };
     });
     return data ? respond(res, 200, data) : respond(res, 404, { code: 'NOT_FOUND' });
   } catch (error) { return fail(res, error); }

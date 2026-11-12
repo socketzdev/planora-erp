@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { createAuth } from '../auth/auth';
 import { createFoodTable, listFoodTables, foodSummary } from '../food/tables';
+import { foodWorkspaceAccess } from '../food/workspace';
 import { createFoodProduct, updateFoodProduct, listFoodProducts } from '../food/products';
 import { foodFinance, foodReport, listFoodOrders } from '../food/reports';
 import { createFoodCustomer, listFoodCustomers, updateFoodCustomer } from '../food/customers';
@@ -13,6 +14,10 @@ import { getFoodSession, openFoodSession, addSessionItem, updateSessionItem, rem
 /** Registra os endpoints do Food sem alterar o contrato HTTP. */
 export function registerFoodRoutes(app: INestApplication, authService: ReturnType<typeof createAuth>): void {
   const adapter = app.getHttpAdapter().getInstance();
+  adapter.get('/api/tenant-contexts/:tenantId/companies/:companyId/food/workspace', (req: Parameters<typeof foodWorkspaceAccess>[0], res: import('http').ServerResponse) => {
+    if(!authService){res.writeHead(503).end();return;}
+    void foodWorkspaceAccess(req,res,authService);
+  });
   adapter.get('/api/tenant-contexts/:tenantId/companies/:companyId/food/summary', (req: Parameters<typeof foodSummary>[0], res: import('http').ServerResponse) => {
     if (!authService) { res.writeHead(503).end(); return; }
     void foodSummary(req, res, authService);

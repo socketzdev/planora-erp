@@ -35,20 +35,20 @@ export async function getFoodBranches(fetcher, company, signal) {
 
 export async function getFoodTables(fetcher, company, branchId, signal) {
   const tables = [], seenIds = new Set(), seenCursors = new Set();
-  let cursor = null, canManage;
+  let cursor = null, canManage, canServe;
   do {
     if (seenCursors.size >= 100 || seenCursors.has(cursor)) throw new FoodTablesError(503, 'INVALID_RESPONSE');
     seenCursors.add(cursor);
     const response = await fetcher(`${endpoint(company, branchId)}${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`, { credentials: 'include', cache: 'no-store', signal });
     const data = await responseJson(response);
-    if (!data || !Array.isArray(data.tables) || !data.tables.every(validTable) || typeof data.canManage !== 'boolean' || !(data.nextCursor === null || (typeof data.nextCursor === 'string' && data.nextCursor.length > 0)) || (canManage !== undefined && data.canManage !== canManage)) throw new FoodTablesError(503, 'INVALID_RESPONSE');
+    if (!data || !Array.isArray(data.tables) || !data.tables.every(validTable) || typeof data.canManage !== 'boolean' || typeof data.canServe !== 'boolean' || !(data.nextCursor === null || (typeof data.nextCursor === 'string' && data.nextCursor.length > 0)) || (canManage !== undefined && data.canManage !== canManage) || (canServe !== undefined && data.canServe !== canServe)) throw new FoodTablesError(503, 'INVALID_RESPONSE');
     for (const table of data.tables) {
       if (seenIds.has(table.id)) throw new FoodTablesError(503, 'INVALID_RESPONSE');
       seenIds.add(table.id); tables.push(table);
     }
-    canManage = data.canManage; cursor = data.nextCursor;
+    canManage = data.canManage; canServe = data.canServe; cursor = data.nextCursor;
   } while (cursor);
-  return { tables, canManage };
+  return { tables, canManage,canServe };
 }
 
 export async function createFoodTable(fetcher, company, branchId, table, key) {
