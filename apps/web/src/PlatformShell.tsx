@@ -138,7 +138,7 @@ export default function PlatformShell({ permissions, viewerId, draftStore, onAcc
   return <main className={`platform-layout${collapsed ? ' is-collapsed' : ''}`} data-theme={dark ? 'dark' : 'light'}>
     <aside id="platform-navigation" className={`platform-sidebar${mobileOpen ? ' is-open' : ''}`} aria-label="Navegação da plataforma">
       <div className="platform-sidebar-head"><a className="platform-brand" href="/app"><span className="platform-mark">✳</span><span className="platform-brand-copy">planora<small>SUPERADMIN</small></span></a><button className="platform-collapse" type="button" onClick={()=>setCollapsed(!collapsed)} aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'}><Icon name="menu"/></button></div>
-      <div className="platform-menu-label">ÁREAS DA PLATAFORMA</div>
+      <div className="platform-workspace-card"><span className="platform-workspace-symbol"><Icon name="shield"/></span><span><strong>Superadmin</strong><small>Controle da plataforma</small></span></div><div className="platform-menu-label">ÁREAS DA PLATAFORMA</div>
       <nav className="platform-nav" aria-label="Áreas da plataforma">{navigation.map((group,index)=>{
         const opened = openGroups.has(group.label);
         return <section className="platform-nav-group" key={group.label}>

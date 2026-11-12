@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { validateName, validatePassword, validateInvitePassword } from './validation.mjs';
 import { cleanVerificationCode, pasteVerificationCode } from './verification-code.mjs';
 import './style.css';
+import './styles/apple-foundation.css';
 import PlatformDashboard from './PlatformDashboard';
 import OwnerLink from './OwnerLink';
 const FoodCompanyAccess = React.lazy(() => import('./FoodDashboard').then(module => ({ default: module.FoodCompanyAccess })));
