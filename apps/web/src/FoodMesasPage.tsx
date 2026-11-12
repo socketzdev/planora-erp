@@ -15,8 +15,8 @@ import type { CompanyPageProps, TableResult, SessionLoad } from './FoodPageShare
 
 export function MesasPage({ company }: CompanyPageProps) {
   const [data, setData] = useState<TableResult | null>(null); const [branches, setBranches] = useState<FoodBranch[] | null>(null); const [branchId, setBranchId] = useState('');
-  const [loading, setLoading] = useState(true); const [revision, setRevision] = useState(0); const [formOpen, setFormOpen] = useState(false); const [saving, setSaving] = useState(false); const silentRef = useRef(false); const fetchingRef=useRef(false); const branchesCache=useRef<{key:string;updatedAt:number;items:FoodBranch[]}|null>(null);
-  const refreshSilent = (force=true) => { if(!force&&fetchingRef.current)return; silentRef.current = true; setRevision(value => value + 1); };
+  const [loading, setLoading] = useState(true); const [revision, setRevision] = useState(0); const [formOpen, setFormOpen] = useState(false); const [saving, setSaving] = useState(false); const silentRef = useRef(false); const fetchingRef=useRef(false); const nextPollAt=useRef(0); const blockedPoll=useRef(false); const branchesCache=useRef<{key:string;updatedAt:number;items:FoodBranch[]}|null>(null);
+  const refreshSilent = (force=true) => { if(!force&&(fetchingRef.current||blockedPoll.current||Date.now()<nextPollAt.current))return; if(force)blockedPoll.current=false; silentRef.current = true; setRevision(value => value + 1); };
   const [selected, setSelected] = useState<FoodTable | null>(null); const [tab, setTab] = useState('Todas'); const [view, setView] = useState('grade'); const [showDetail, setShowDetail] = useState(false);
   const [detailTab, setDetailTab] = useState<'pedido' | 'clientes' | 'detalhes'>('pedido');
   const [error, setError] = useState(''); const [notice, setNotice] = useState(''); const [name, setName] = useState(''); const [area, setArea] = useState(''); const [capacity, setCapacity] = useState('');
@@ -57,10 +57,12 @@ export function MesasPage({ company }: CompanyPageProps) {
       if (changed) { setData(null); setFormOpen(false); setSelected(null); setName(''); setArea(''); setCapacity(''); setNotice(''); request.current = null; setBranchId(selected); if (selected) return; }
       if (!selected) { setData(null); setError(''); if (!silent) setLoading(false); return; }
       const result = await getFoodTables(fetch, company, selected, controller.signal);
-      if (!controller.signal.aborted) { setData({ ...result, context: foodContextKey(company, selected) }); setError(''); if (!silent) setLoading(false); }
+      if (!controller.signal.aborted) { blockedPoll.current=false;nextPollAt.current=0;setData({ ...result, context: foodContextKey(company, selected) }); setError(''); if (!silent) setLoading(false); }
     }
     void load().catch(reason => {
       if (controller.signal.aborted) return;
+      if(reason instanceof FoodTablesError&&[401,403,404,428].includes(reason.status))blockedPoll.current=true;
+      else nextPollAt.current=Date.now()+12000;
       const message = reason instanceof FoodTablesError && reason.status === 401 ? 'Sua sessão expirou. Entre novamente para consultar as mesas.' : reason instanceof FoodTablesError && reason.status === 404 ? 'A empresa ou unidade não está disponível para sua conta.' : 'Não foi possível carregar as mesas. Tente novamente.';
       if (silent) { setError(message); return; }
       setData(null); setLoading(false); setError(message);
