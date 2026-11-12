@@ -4,7 +4,7 @@
   --p-ink:#18201a;
   --p-muted:#68736d;
   --p-soft:#8f9a90;
-  --p-bg:#fbfcfa;
+  --p-bg:#ffffff;
   --p-card:#fff;
   --p-fill:#fff;
   --p-subtle:#f2f7ef;
@@ -22,7 +22,7 @@
   --p-shadow:0 2px 6px rgba(26,55,24,.025),0 15px 40px rgba(38,75,31,.05);
   --p-shadow-pop:0 22px 70px rgba(30,54,30,.16);
   --focus-ring:rgba(119,191,101,.55);
-  background:#fbfcfa;
+  background:#ffffff;
   color:#18201a;
   letter-spacing:-.012em;
 }

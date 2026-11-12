@@ -15,7 +15,7 @@ Direção visual consolidada a partir das referências escolhidas:
 | Texto principal | `#182019` | Contraste de leitura |
 | Texto secundário | `#6B756D` | Rótulos e descrições |
 | Separadores | `#E8EEE5` | Bordas leves |
-| Fundo | `#FBFDFA` | Superfície quase branca |
+| Fundo | `#FFFFFF` | Branco puro da referência |
 | Cards | `#FFFFFF` | Painéis de dados opacos |
 
 Ações primárias usam **branco + borda verde + texto verde**, em vez de gradientes brilhantes. Estado de mesa livre usa verde suave, ocupada vermelho suave e aguardando conta âmbar suave; não transformar tudo em verde quando a cor carrega significado.
