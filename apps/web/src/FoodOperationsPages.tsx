@@ -26,16 +26,56 @@ export function SalesChart({ series }: { series: { date: string; revenueCents: n
   return <div className={`fd-bars${series.length > 14 ? ' is-dense' : ''}`} role="img" aria-label={`Faturamento diário dos últimos ${series.length} dias`}>{series.map((day, index) => <div className="fd-bar" key={day.date} title={`${dayLabel(day.date)}: ${money(day.revenueCents)}`}><span style={{ height: `${Math.max(2, Math.round((day.revenueCents / max) * 100))}%` }} className={day.revenueCents > 0 ? 'has-value' : ''}/><small className={step > 1 && index % step !== 0 && index !== series.length - 1 ? 'is-hidden' : ''}>{dayLabel(day.date)}</small></div>)}</div>;
 }
 
-function useInsights<T>(load: (signal: AbortSignal) => Promise<T>, deps: unknown[]) {
-  const [data, setData] = useState<T | null>(null); const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [revision, setRevision] = useState(0);
-  const active = useRef(0);
-  useEffect(() => {
-    const controller = new AbortController(); const ticket = ++active.current;
-    setLoading(true); setError('');
-    load(controller.signal).then(result => { if (ticket === active.current) { setData(result); setLoading(false); } }).catch(() => { if (ticket === active.current) { setData(null); setLoading(false); setError('Não foi possível carregar os dados.'); } });
-    return () => controller.abort();
-  }, [...deps, revision]);
-  return { data, loading, error, reload: () => setRevision(value => value + 1) };
+function useInsights<T>(load: (signal: AbortSignal) => Promise<T>, deps: unknown[], scope: string, refreshMs = 0) {
+  const [record, setRecord] = useState<{scope: string; data: T} | null>(null);
+  const [status, setStatus] = useState<{scope: string; loading: boolean; error: string}>({scope:'',loading:true,error:''});
+  const [revision,setRevision]=useState(0);
+  const active=useRef(0);
+  useEffect(()=>{
+    const controller=new AbortController();
+    const ticket=++active.current;
+    let pending=false; let nextAllowed=0;
+    const loadOnce=async()=>{
+      if(pending||controller.signal.aborted||Date.now()<nextAllowed)return;
+      pending=true;
+      setStatus(previous=>({scope,loading:previous.scope!==scope||previous.loading,error:''}));
+      try{
+        const result=await load(controller.signal);
+        if(!controller.signal.aborted&&ticket===active.current){
+          setRecord({scope,data:result});
+          setStatus({scope,loading:false,error:''});
+          nextAllowed=Date.now()+refreshMs;
+        }
+      }catch{
+        if(!controller.signal.aborted&&ticket===active.current){
+          setStatus({scope,loading:false,error:'Não foi possível atualizar os dados.'});
+          nextAllowed=Date.now()+Math.max(15000,refreshMs);
+        }
+      }finally{pending=false;}
+    };
+    void loadOnce();
+    if(!refreshMs)return ()=>controller.abort();
+    const timer=window.setInterval(()=>{
+      if(!document.hidden&&navigator.onLine)void loadOnce();
+    },refreshMs);
+    const resume=()=>{
+      if(!document.hidden&&navigator.onLine)void loadOnce();
+    };
+    document.addEventListener('visibilitychange',resume);
+    window.addEventListener('focus',resume);
+    window.addEventListener('online',resume);
+    return ()=>{
+      controller.abort();window.clearInterval(timer);
+      document.removeEventListener('visibilitychange',resume);
+      window.removeEventListener('focus',resume);
+      window.removeEventListener('online',resume);
+    };
+  },[...deps,revision]);
+  // Empresa ou período mudou: nunca renderizar resultados da consulta anterior.
+  const data=record?.scope===scope?record.data:null;
+  const loading=status.scope!==scope||status.loading;
+  const error=status.scope===scope?status.error:'';
+  return {data,loading,error,reload:()=>setRevision(value=>value+1)};
 }
 
 function ErrorLine({ message, onRetry }: { message: string; onRetry: () => void }) {
@@ -44,7 +84,7 @@ function ErrorLine({ message, onRetry }: { message: string; onRetry: () => void 
 
 export function OrdersPage({ company }: { company: FoodCompany }) {
   const [filter, setFilter] = useState<'all' | 'active' | 'closed'>('all');
-  const { data, loading, error, reload } = useInsights(signal => getFoodOrders(fetch, company, 100, signal), [company]);
+  const { data, loading, error, reload } = useInsights(signal => getFoodOrders(fetch, company, 100, signal), [company], `${company.tenantId}:${company.id}:orders`, 12000);
   const orders = (data ?? []).filter(order => filter === 'all' || (filter === 'active' ? order.state !== 'closed' : order.state === 'closed'));
   const active = (data ?? []).filter(order => order.state !== 'closed').length;
   return <><FoodHeading title="Pedidos" description={`Atendimentos de ${company.name}.`}/>
@@ -64,7 +104,7 @@ export function OrdersPage({ company }: { company: FoodCompany }) {
 
 export function FinancePage({ company }: { company: FoodCompany }) {
   const [days, setDays] = useState(30);
-  const { data, loading, error, reload } = useInsights(signal => getFoodFinance(fetch, company, days, signal), [company, days]);
+  const { data, loading, error, reload } = useInsights(signal => getFoodFinance(fetch, company, days, signal), [company, days], `${company.tenantId}:${company.id}:finance:${days}`, 30000);
   return <><FoodHeading title="Financeiro" description="Lançamentos manuais do caixa, sem conciliação com adquirentes."><PeriodPicker days={days} onChange={setDays} disabled={loading}/></FoodHeading>
     {loading && <section className="fd-panel fd-real-empty" role="status">Carregando recebimentos…</section>}
     {error && <ErrorLine message={error} onRetry={reload}/>}
@@ -84,7 +124,7 @@ export function FinancePage({ company }: { company: FoodCompany }) {
 
 export function ReportsPage({ company }: { company: FoodCompany }) {
   const [days, setDays] = useState(30);
-  const { data, loading, error, reload } = useInsights(signal => getFoodReports(fetch, company, days, signal), [company, days]);
+  const { data, loading, error, reload } = useInsights(signal => getFoodReports(fetch, company, days, signal), [company, days], `${company.tenantId}:${company.id}:reports:${days}`, 45000);
   return <><FoodHeading title="Relatórios" description="Vendas registradas no sistema, sem confirmação automática do banco ou adquirente."><PeriodPicker days={days} onChange={setDays} disabled={loading}/></FoodHeading>
     {loading && <section className="fd-panel fd-real-empty" role="status">Calculando relatórios…</section>}
     {error && <ErrorLine message={error} onRetry={reload}/>}
