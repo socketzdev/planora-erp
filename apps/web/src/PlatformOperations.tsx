@@ -1,0 +1,240 @@
+import {useEffect,useRef,useState} from 'react';
+import {Icon} from './PlatformNavigation';
+import {exportOperationsCsv,getPlatformOperations,PlatformOperationsError,type PlatformJob,type PlatformJobState,type PlatformOperationsSnapshot} from './platform-operations.mjs';
+import {prepareProvisionRetry,finishProvisionRetry} from './provision-retry.mjs';
+
+const labels:Record<PlatformJobState,string>={
+  queued:'Na fila',running:'Processando',retry_wait:'Nova tentativa agendada',
+  blocked:'Aguardando requisitos',failed:'Falhou',completed:'Concluído'
+};
+const notes:Record<string,string>={
+  OWNER_AND_PLAN_REQUIRED:'Aguardando responsável e plano comercial',
+  PLAN_REQUIRED:'Aguardando definição de plano comercial',
+  REGISTRATION_INVALID:'Verificação cadastral não concluída',
+  LEASE_EXPIRED:'A execução anterior expirou; será retomada',
+  LEASE_EXHAUSTED:'Tentativas esgotadas; precisa de revisão'
+};
+const stepLabels:Record<string,string>={validate:'Validação',owner:'Responsável',plan:'Plano',activate:'Ativação'};
+const number=(value:number)=>new Intl.NumberFormat('pt-BR').format(value);
+function time(value:string):string {
+  const parsed=new Date(value);
+  return Number.isNaN(parsed.getTime())?'Não informado':parsed.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+}
+type Filter='all'|'attention'|'running'|'completed';
+function filterJobs(jobs:PlatformJob[],filter:Filter,search:string):PlatformJob[]{
+  const q=search.trim().toLocaleLowerCase('pt-BR');
+  return jobs.filter(job=>{
+    const stateMatches=filter==='all'
+      ||filter==='attention'&&['failed','blocked','retry_wait'].includes(job.state)
+      ||filter==='running'&&['running','queued'].includes(job.state)
+      ||filter==='completed'&&job.state==='completed';
+    return stateMatches&&(!q||[job.companyName,job.state,job.lastErrorCode??'',job.blockedReason??'']
+      .some(value=>value.toLocaleLowerCase('pt-BR').includes(q)));
+  });
+}
+function summaryCards(summary:PlatformOperationsSnapshot['summary']){
+  return [
+    {label:'Empresas',value:summary.companies,detail:'Cadastradas na plataforma',icon:'building' as const},
+    {label:'Em preparação',value:summary.queued+summary.running+summary.retryWait,detail:'Na fila, em andamento ou reagendadas',icon:'activity' as const},
+    {label:'Requerem atenção',value:summary.failed+summary.blocked,detail:'Falhas e requisitos pendentes',icon:'shield' as const},
+    {label:'Preparações concluídas',value:summary.completed,detail:'Etapas concluídas na fila',icon:'grid' as const},
+  ];
+}
+
+export default function PlatformOperations({viewerId,onAccessChange,canViewDetails,canRetry}:{
+  viewerId:string;onAccessChange:()=>void;canViewDetails:boolean;canRetry:boolean;
+}){
+  const [snapshot,setSnapshot]=useState<PlatformOperationsSnapshot|null>(null);
+  const [busy,setBusy]=useState(false);
+  const [refreshing,setRefreshing]=useState(true);
+  const [auto,setAuto]=useState(true);
+  const [revision,setRevision]=useState(0);
+  const [error,setError]=useState('');
+  const [message,setMessage]=useState('');
+  const [filter,setFilter]=useState<Filter>('all');
+  const [search,setSearch]=useState('');
+  const [confirm,setConfirm]=useState<PlatformJob|null>(null);
+  const [retryFeedback,setRetryFeedback]=useState<{tenantId:string;kind:'completed'|'pending'}|null>(null);
+  const action=useRef<AbortController|null>(null);
+  const accessChange=useRef(onAccessChange);accessChange.current=onAccessChange;
+
+  useEffect(()=>{
+    const controller=new AbortController();
+    setRefreshing(true);setError('');
+    void (async()=>{
+      try {
+        const data=await getPlatformOperations(fetch,controller.signal,100);
+        if (!controller.signal.aborted) setSnapshot(data);
+      } catch(reason) {
+        if(controller.signal.aborted) return;
+        if(reason instanceof PlatformOperationsError&&[401,403,428].includes(reason.status)){
+          setSnapshot(null);accessChange.current();return;
+        }
+        setError('Não foi possível atualizar os dados da operação. Verifique a conexão e tente novamente.');
+      } finally {
+        if(!controller.signal.aborted)setRefreshing(false);
+      }
+    })();
+    return ()=>controller.abort();
+  },[viewerId,revision]);
+
+  useEffect(()=>{
+    if(!auto)return;
+    const refresh=()=>{if(document.visibilityState==='visible'&&!action.current)setRevision(value=>value+1);};
+    const timer=window.setInterval(refresh,45000);
+    window.addEventListener('focus',refresh);
+    return ()=>{window.clearInterval(timer);window.removeEventListener('focus',refresh);};
+  },[auto]);
+
+  useEffect(()=>()=>{action.current?.abort();action.current=null;},[viewerId]);
+
+  async function retry(job:PlatformJob,startNew=false){
+    if(action.current)return;
+    const controller=new AbortController();action.current=controller;
+    setBusy(true);setError('');setMessage('');setRetryFeedback(null);
+    try {
+      const key=`planora.company.provision.${job.tenantId}.${job.companyId}:actor:${encodeURIComponent(viewerId)}`;
+      const attempt=await prepareProvisionRetry(sessionStorage,localStorage,key,viewerId,navigator.locks,startNew);
+      if(controller.signal.aborted)return;
+      if(attempt.kind==='completed') {
+        setRetryFeedback({tenantId:job.tenantId,kind:'completed'});
+        setMessage('Uma tentativa anterior já foi confirmada. Confira a situação antes de pedir outra.');
+        return;
+      }
+      if(attempt.kind==='pending'){
+        setRetryFeedback({tenantId:job.tenantId,kind:'pending'});
+        setError('Existe uma solicitação pendente sem confirmação. Abra os detalhes da empresa para reconciliá-la.');
+        return;
+      }
+      if(attempt.kind!=='ready')throw new Error('Não foi possível preparar a tentativa.');
+      const response=await fetch(`/api/platform/companies/${encodeURIComponent(job.tenantId)}/${encodeURIComponent(job.companyId)}/provision-retry`,{
+        method:'POST',credentials:'include',cache:'no-store',
+        headers:{'content-type':'application/json','x-planora-actor':viewerId,'idempotency-key':attempt.key},
+        body:'{}',signal:controller.signal,
+      });
+      if(controller.signal.aborted)return;
+      if([401,403,428].includes(response.status)){accessChange.current();return;}
+      if(response.status===409){setError('Esta empresa não pode ser reenfileirada neste estado. Atualize e revise o cadastro.');return;}
+      const result:unknown=await response.json();
+      if(!response.ok||!result||typeof result!=='object'||!('result' in result)||result.result!=='accepted')
+        throw new Error('Reprocessamento indisponível.');
+      if(!await finishProvisionRetry(sessionStorage,localStorage,key,viewerId,navigator.locks,attempt.key,'accepted'))
+        throw new Error('Confirmação local indisponível.');
+      if(controller.signal.aborted)return;
+      setMessage('Tentativa aceita e registrada. O worker de provisionamento processará a fila quando estiver ativo.');
+      setConfirm(null);setRevision(value=>value+1);
+    } catch(cause){
+      if(!(cause instanceof DOMException&&cause.name==='AbortError'))setError('Não foi possível registrar a tentativa. Consulte a empresa antes de reenviar.');
+    } finally {
+      if(!controller.signal.aborted)setBusy(false);
+      if(action.current===controller)action.current=null;
+    }
+  }
+
+  function download(rows:PlatformJob[]){
+    const blob=new Blob([exportOperationsCsv(rows)],{type:'text/csv;charset=utf-8'});
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement('a');
+    link.href=url;link.download='planora-operacoes-export.csv';link.click();
+    window.setTimeout(()=>URL.revokeObjectURL(url),1500);
+  }
+
+  const visible=filterJobs(snapshot?.jobs??[],filter,search);
+  const summary=snapshot?.summary;
+  return <>
+    <header className="platform-intro platform-ops-heading">
+      <div><p className="platform-eyebrow">OPERAÇÕES DA PLATAFORMA</p><h1>Centro de operações</h1>
+        <p>Preparação das empresas em tempo quase real, alertas e controle das tentativas do sistema.</p></div>
+      <div className="platform-ops-heading-actions">
+        <label className="platform-ops-auto"><input type="checkbox" checked={auto} onChange={event=>setAuto(event.target.checked)}/>
+          Atualizar automaticamente</label>
+        <button type="button" className="company-secondary-button" onClick={()=>setRevision(value=>value+1)} disabled={refreshing}>
+          <Icon name="activity"/>{refreshing?'Atualizando…':'Atualizar'}
+        </button>
+      </div>
+    </header>
+    {message&&<div className="platform-ops-feedback" role="status">{message}</div>}
+    {error&&<div className="platform-ops-error" role="alert">{error} <button type="button" onClick={()=>setRevision(value=>value+1)}>Tentar novamente</button></div>}
+    {summary&&<section className="platform-ops-metrics" aria-label="Indicadores do provisionamento">
+      {summaryCards(summary).map((card,index)=><article key={card.label} className={`platform-ops-metric${index===2&&card.value>0?' is-attention':''}`}>
+        <div className="platform-ops-metric-top"><span>{card.label}</span><span className="platform-ops-metric-icon"><Icon name={card.icon}/></span></div>
+        <strong>{number(card.value)}</strong><small>{card.detail}</small>
+      </article>)}
+    </section>}
+    {snapshot&&<section className="platform-ops-strip" aria-label="Estados da automação">
+      <div><span className="platform-ops-dot is-running"/><strong>{number(summary?.running??0)}</strong><small>Executando</small></div>
+      <div><span className="platform-ops-dot is-queued"/><strong>{number(summary?.queued??0)}</strong><small>Na fila</small></div>
+      <div><span className="platform-ops-dot is-retry_wait"/><strong>{number(summary?.retryWait??0)}</strong><small>Reagendadas</small></div>
+      <div><span className="platform-ops-dot is-blocked"/><strong>{number(summary?.blocked??0)}</strong><small>Bloqueadas</small></div>
+      <div><span className="platform-ops-dot is-failed"/><strong>{number(summary?.failed??0)}</strong><small>Falhas</small></div>
+    </section>}
+    <section className="platform-ops-board">
+      <div className="platform-ops-board-head">
+        <div><span className="platform-eyebrow">WORKFLOW AUTOMATIZADO</span><h2>Fila de provisionamento</h2>
+          <p>Eventos reais do banco. As empresas com falha ou pendência aparecem primeiro.</p></div>
+        <div className="platform-ops-controls">
+          <label className="platform-ops-search"><Icon name="search"/><span className="sr-only">Buscar empresa, estado ou erro</span>
+            <input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Buscar empresas…" maxLength={100}/></label>
+          <button className="company-secondary-button" type="button" disabled={!visible.length}
+            onClick={()=>download(visible)}><Icon name="chart"/>Exportar CSV</button>
+        </div>
+      </div>
+      <div className="platform-ops-filters" role="group" aria-label="Filtrar a fila">
+        {([{key:'all',label:'Todas'},{key:'attention',label:'Atenção'},{key:'running',label:'Em andamento'},{key:'completed',label:'Concluídas'}] as const)
+          .map(item=><button key={item.key} type="button" className={filter===item.key?'is-active':''}
+            aria-pressed={filter===item.key} onClick={()=>setFilter(item.key)}>{item.label}</button>)}
+      </div>
+      {!snapshot&&!error?<div className="platform-ops-empty" role="status"><span className="platform-ops-loading" aria-hidden="true"/>Consultando eventos de provisionamento…</div>
+        :!visible.length?<div className="platform-ops-empty" role="status">
+          <span className="platform-ops-empty-icon"><Icon name={search||filter!=='all'?'search':'package'}/></span>
+          <strong>{snapshot?.jobs.length?'Nenhuma empresa neste filtro':'Nenhuma preparação registrada'}</strong>
+          <p>{snapshot?.jobs.length?'Experimente outra busca ou situação.':'As próximas empresas criadas aparecerão aqui quando entrarem na fila.'}</p>
+        </div>
+        :<div className="platform-ops-list">{visible.map(job=><article className="platform-ops-job" key={job.tenantId+':'+job.companyId}>
+          <div className="platform-ops-job-summary"><span className="platform-ops-avatar" aria-hidden="true">{Array.from(job.companyName)[0]?.toLocaleUpperCase('pt-BR')??'•'}</span>
+            <div className="platform-ops-job-title"><h3>{job.companyName}</h3>
+              <p>Atualizada {time(job.updatedAt)} · {job.attempts} {job.attempts===1?'tentativa':'tentativas'}</p></div>
+            <span className={`platform-ops-status is-${job.state}`}><span className="platform-ops-dot"/>{labels[job.state]}</span>
+          </div>
+          <ol className="platform-ops-progress" aria-label={`Etapas da preparação de ${job.companyName}`}>
+            {job.steps.map((step,index)=><li className={`is-${step.state}`} key={step.step} title={stepLabels[step.step]??step.step}>
+              <span aria-hidden="true">{step.state==='completed'?'✓':index+1}</span><small>{stepLabels[step.step]??step.step}</small></li>)}
+          </ol>
+          {(job.blockedReason||job.lastErrorCode)&&<p className={`platform-ops-explanation${job.state==='failed'?' is-critical':''}`}>
+            <Icon name={job.state==='failed'?'activity':'shield'}/>
+            {notes[job.blockedReason??'']??notes[job.lastErrorCode??'']??'Verifique os detalhes desta empresa antes de continuar.'}
+            {job.lastErrorCode&&<small>Código: {job.lastErrorCode}</small>}
+          </p>}
+          <div className="platform-ops-job-footer">
+            {job.state==='retry_wait'&&<small>Próxima tentativa prevista: {time(job.nextAttemptAt)}</small>}
+            {job.state==='blocked'&&<small>É necessário completar requisitos antes da ativação.</small>}
+            {job.state==='completed'&&<small>Preparação concluída. Confirme separadamente a ativação e o plano.</small>}
+            <div className="platform-ops-job-actions">
+              {canViewDetails&&<a href={`/app/empresas/${encodeURIComponent(job.tenantId)}/${encodeURIComponent(job.companyId)}`} className="company-secondary-button">Ver empresa <Icon name="arrow"/></a>}
+              {canRetry&&job.state==='failed'&&job.tenantStatus==='pending'&&<button type="button" className="company-primary-button"
+                onClick={()=>{setConfirm(job);setRetryFeedback(null);}} disabled={busy}>Reprocessar</button>}
+            </div>
+          </div>
+        </article>)}</div>}
+      {snapshot&&<footer className="platform-ops-board-footer">
+        <span>Mostrando {visible.length} de até {snapshot.jobs.length} preparações prioritárias. Total na fila: {number(snapshot.summary.jobs)}.</span>
+        <span>Servidor: {time(snapshot.serverTime)} · {auto?'Atualiza a cada 45 s':'Atualização pausada'}{refreshing?' · Sincronizando…':''}</span>
+      </footer>}
+    </section>
+    <p className="platform-caption platform-ops-caption">O provisionamento é processado por um worker quando configurado e ativo. Este painel acompanha a fila; não realiza cobrança, assinatura nem ativação comercial automática.</p>
+    {confirm&&<div className="platform-ops-confirm-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget&&!busy)setConfirm(null);}}>
+      <section className="platform-ops-confirm" role="dialog" aria-modal="true" aria-labelledby="platform-ops-confirm-title">
+        <span className="platform-ops-confirm-icon"><Icon name="activity"/></span>
+        <h2 id="platform-ops-confirm-title">Reprocessar {confirm.companyName}?</h2>
+        <p>Esta ação registra uma nova tentativa para a empresa com falha. Ela não ativa o cliente nem modifica o plano. Não continue sem revisar a origem do erro.</p>
+        {retryFeedback?.tenantId===confirm.tenantId&&retryFeedback.kind==='completed'&&<p className="platform-ops-feedback">Já existe uma solicitação confirmada. Se a empresa continua com falha, você pode solicitar outra tentativa explicitamente.</p>}
+        <div className="platform-ops-confirm-actions">
+          <button className="company-secondary-button" type="button" disabled={busy} onClick={()=>setConfirm(null)}>Cancelar</button>
+          <button className="company-primary-button" type="button" disabled={busy} onClick={()=>void retry(confirm,retryFeedback?.tenantId===confirm.tenantId&&retryFeedback.kind==='completed')}>
+            {busy?'Enviando…':retryFeedback?.kind==='completed'?'Nova tentativa':'Confirmar reprocessamento'}
+          </button>
+        </div>
+      </section>
+    </div>}
+  </>;
+}
