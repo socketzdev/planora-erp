@@ -1,0 +1,28 @@
+# Guia da documentação — Planora
+
+Este índice separa **o que o código já implementa**, **o trabalho pendente** e **documentos de referência ou históricos**. Não interprete especificações ou capturas de tela como funcionalidades homologadas.
+
+## Estado atual e decisões
+
+- [README principal](../README.md): instalação local, variáveis e operação de desenvolvimento.
+- [Estado](progress/STATE.md): histórico de entregas e resultados observados. Leia as entradas mais recentes primeiro; entradas antigas descrevem o estado daquele momento.
+- [Backlog](progress/BACKLOG.md): próximas tarefas.
+- [Riscos](progress/RISKS.md): riscos conhecidos, pendências de segurança e de produção.
+- [Arquitetura](architecture/overview.md) e [ADRs](architecture/adr/): organização real e decisões registradas.
+- [Design system](design/design-system.md): direção visual.
+- [Runbooks](runbooks/README.md): limites operacionais atuais.
+
+## Planejamento e referências (não são implementação comprovada)
+
+- [Especificação mestre](../PLANORA_MASTER_SPEC.md): visão de produto e requisitos desejados.
+- [Especificações de domínio e segurança](specs/): requisitos detalhados ainda parcialmente executados.
+- [Planos de implementação](plans/) e [planos de agentes](superpowers/plans/): referências de fases anteriores. Podem estar desatualizados.
+- [Evidências de testes](progress/TEST_EVIDENCE.md): execuções registradas na data de cada entrega, não substituem testes na versão corrente.
+
+## Arquivo histórico
+
+- [Verificações visuais antigas](archive/qa/): registros de QA visual preservados por rastreabilidade; caminhos de imagens temporárias citados neles podem não estar mais disponíveis.
+
+## Para agentes e contribuidores
+
+Leia [AGENTS.md](../AGENTS.md) e confira o código antes de alterar fluxos. Preserve **migrações aplicadas**, testes e requisitos de segurança. Faça mudanças de limpeza em branch isolada e execute build, lint, typecheck, testes unitários e de integração quando disponíveis. Nenhum teste foi executado apenas por criar este índice.

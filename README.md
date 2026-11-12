@@ -1,6 +1,15 @@
-# Planora — base do ERP e Superadmin
+# Planora — ERP SaaS em desenvolvimento
 
-Monorepo com React/Vite, API NestJS, PostgreSQL e Drizzle. O console interno oferece autenticação, verificação em duas etapas, diretório e cadastro inicial de empresas pendentes, indicação e aceite do responsável e um catálogo de ecossistemas, segmentos e módulos planejados. Há uma base inicial de leitura para tenants, empresas e unidades, uma fila inicial de preparação de empresas e cadastros iniciais de mesas e produtos Food. Convites vinculados a empresas, vinculação de planos, ativação automática, cobrança, fiscal e as demais operações de negócio ainda não estão implementados. Esta base não está pronta para produção.
+Monorepo com React/Vite, API NestJS/Express, PostgreSQL e migrações Drizzle/SQL. O console Superadmin oferece login, MFA TOTP, gestão inicial de empresas e responsáveis, sessões administrativas e catálogo de segmentos planejados. O Planora Food possui mesas, comandas, cozinha, produtos, clientes, estoque com ajustes manuais, registro manual de pagamentos, financeiro e relatórios básicos. A arquitetura usa escopos de empresa/unidade e políticas RLS no PostgreSQL.
+
+**Estado:** projeto em desenvolvimento, **não homologado para produção**. PDV de balcão, delivery, integração com gateway, emissão fiscal, impressão homologada, baixa automática de estoque, planos e assinaturas comerciais e procedimentos operacionais de produção ainda estão pendentes. O registro manual de Pix/cartão não realiza uma cobrança externa.
+
+## Documentação e estado do projeto
+
+- [Guia da documentação](docs/README.md) — por onde começar, o que está ativo e o que é histórico.
+- [Estado implementado](docs/progress/STATE.md) e [backlog](docs/progress/BACKLOG.md) — evidências e próximos trabalhos; entradas antigas são histórico.
+- [Arquitetura atual](docs/architecture/overview.md), [riscos](docs/progress/RISKS.md) e [runbooks](docs/runbooks/README.md).
+- [Especificação mestre](PLANORA_MASTER_SPEC.md) — visão e requisitos, **não** prova de funcionalidade entregue.
 
 ## Preparação local
 
