@@ -81,7 +81,7 @@ BEGIN
       'id',p.id,'code',p.code,'name',p.name,'description',p.description,
       'priceCents',p.price_cents,'currency',p.currency,'billingPeriod',p.billing_period,
       'state',p.state,'version',p.version,'createdAt',p.created_at,'updatedAt',p.updated_at
-    ) ORDER BY p.created_at DESC,p.id DESC) FROM public.platform_plan p),'[]'::jsonb),
+    ) ORDER BY p.updated_at DESC,p.id DESC) FROM (SELECT * FROM public.platform_plan ORDER BY updated_at DESC,id DESC LIMIT 250) p),'[]'::jsonb),
     'summary',jsonb_build_object('total',(SELECT count(*) FROM public.platform_plan),
       'published',(SELECT count(*) FROM public.platform_plan WHERE state='published'),
       'draft',(SELECT count(*) FROM public.platform_plan WHERE state='draft'),
