@@ -4,6 +4,7 @@ import { createControlPool } from '../platform/control-database';
 import { platformAccess, platformOverview, platformEcosystems, platformCompanyOptions, platformRoles, verifyPlatformMfa } from '../auth/platform-mfa';
 import { revokePlatformSession } from '../auth/platform-sessions';
 import { companyDirectory, companyMetrics } from '../platform/company-directory';
+import { platformOperations } from '../platform/operations';
 import { createCompany } from '../platform/company-create';
 import { companyDetails, updateCompany, retryProvision } from '../platform/company-details';
 import { companyAttempt } from '../platform/company-attempt';
@@ -59,6 +60,10 @@ export function registerPlatformRoutes(app: INestApplication, authService: Retur
   adapter.post('/api/owner-links/:id/refuse', (req: Parameters<typeof refuseOwnerLink>[0], res: import('http').ServerResponse) => {
     if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }
     void refuseOwnerLink(req,res,authService,process.env.WEB_ORIGIN);
+  });
+  adapter.get('/api/platform/operations', (req: import('http').IncomingMessage,res: import('http').ServerResponse) => {
+    if (!authService) {res.writeHead(503).end();return;}
+    void platformOperations(req,res,authService,controlPool);
   });
   adapter.get('/api/platform/company-metrics', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
     if (!authService) { res.writeHead(503).end(); return; }
