@@ -97,7 +97,7 @@ export default function PlatformContracts({viewerId,canManage,onAccessChange}:{
     if(!draft||saving||!canManage)return;
     const trial=draft.status==='trial'?Number(trialDays):null;
     const payload:ContractDraft={...draft,trialDays:trial};
-    if(draft.status==='trial'&&(!Number.isInteger(trial)||trial<1||trial>90)){
+    if(draft.status==='trial'&&(trial===null||!Number.isInteger(trial)||trial<1||trial>90)){
       setFormError('O período de teste deve ser de 1 a 90 dias.');return;
     }
     if(!draft.tenantId||!draft.companyId||!draft.planId){setFormError('Selecione uma empresa e um plano publicado.');return;}

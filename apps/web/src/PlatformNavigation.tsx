@@ -26,7 +26,7 @@ export function Icon({ name }: {name: IconName}) { return <svg aria-hidden="true
 export const navigation: {label: string; icon: IconName; items: {label: string; icon: IconName; href?: string}[]}[] = [
   {label:'Visão geral',icon:'grid',items:[{label:'Dashboard',icon:'grid',href:'/app'}]},
   {label:'Clientes',icon:'users',items:[{label:'Empresas',icon:'building',href:'/app/empresas'}, {label:'Proprietários e usuários',icon:'users'}, {label:'Convites',icon:'users'}]},
-  {label:'Comercial',icon:'briefcase',items:[{label:'Produtos e módulos',icon:'layers',href:'/app/ecossistemas'}, {label:'Planos',icon:'package',href:'/app/planos'}, {label:'Assinaturas',icon:'briefcase'}, {label:'CRM',icon:'users'}]},
+  {label:'Comercial',icon:'briefcase',items:[{label:'Produtos e módulos',icon:'layers',href:'/app/ecossistemas'}, {label:'Planos',icon:'package',href:'/app/planos'}, {label:'Assinaturas',icon:'briefcase',href:'/app/assinaturas'}, {label:'CRM',icon:'users'}]},
   {label:'Financeiro',icon:'wallet',items:[{label:'Receita e cobranças',icon:'wallet'}, {label:'Transações',icon:'chart'}, {label:'Inadimplência',icon:'activity'}]},
   {label:'Atendimento',icon:'users',items:[{label:'Suporte',icon:'users'}, {label:'Comunicados',icon:'activity'}]},
   {label:'Operações',icon:'activity',items:[{label:'Centro de operações',icon:'activity',href:'/app/operacoes'}, {label:'Automações',icon:'activity'}, {label:'Logs e auditoria',icon:'chart'}]},
