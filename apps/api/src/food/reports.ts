@@ -48,7 +48,7 @@ export async function listFoodOrders(req: CompanyRequest, res: ServerResponse, s
             WHERE i.tenant_id=s.tenant_id AND i.company_id=s.company_id AND i.branch_id=s.branch_id AND i.session_id=s.id AND i.state<>'cancelled'),0) AS "itemCents",
           COALESCE((SELECT c.service_fee_percent FROM public.food_branch_config c
             WHERE c.tenant_id=s.tenant_id AND c.company_id=s.company_id AND c.branch_id=s.branch_id),0)::int AS "serviceFeePercent",
-          p.method, p.amount_cents AS "paymentCents"
+          p.method, p.amount_cents AS "paymentCents", p.fee_cents AS "paidFeeCents"
         FROM public.food_table_session s
         JOIN public.food_table t ON t.tenant_id=s.tenant_id AND t.company_id=s.company_id AND t.branch_id=s.branch_id AND t.id=s.table_id
         JOIN public.branch b ON b.tenant_id=s.tenant_id AND b.company_id=s.company_id AND b.id=s.branch_id
@@ -57,12 +57,13 @@ export async function listFoodOrders(req: CompanyRequest, res: ServerResponse, s
         ORDER BY (s.state <> 'closed') DESC, s.opened_at DESC LIMIT $3`, [scope.tenantId, scope.companyId, limit])).rows;
       const orders = rows.map(row => {
         const itemCents = Number(row.itemCents), percent = Number(row.serviceFeePercent), waived = row.feeWaived === true;
-        const feeCents = feeFor(itemCents, percent, waived);
         const closed = row.state === 'closed';
+        // Para contas encerradas, a taxa REAL paga tem prioridade sobre a configuração atual da unidade.
+        const feeCents = closed && row.paidFeeCents !== null ? Number(row.paidFeeCents) : feeFor(itemCents, percent, waived);
         return {
           id: row.id, state: row.state, openedAt: row.openedAt, closedAt: row.closedAt, partySize: row.partySize,
           tableName: row.tableName, area: row.area, branchName: row.branchName,
-          itemCents, serviceFeePercent: percent, feeWaived: waived, feeCents,
+          itemCents, serviceFeePercent: closed ? null : percent, feeWaived: waived, feeCents,
           totalCents: closed && row.paymentCents !== null ? Number(row.paymentCents) : itemCents + feeCents,
           method: row.method && methods.has(String(row.method)) ? String(row.method) : null,
         };

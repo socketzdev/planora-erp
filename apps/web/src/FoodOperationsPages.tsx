@@ -11,7 +11,9 @@ const stateLabel: Record<FoodOrder['state'], string> = { open: 'Em andamento', a
 const shortDate = (iso: string) => new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' }).format(new Date(iso));
 const fullDate = (iso: string) => new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
 const dayLabel = (date: string) => new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' }).format(new Date(`${date}T12:00:00`));
-const feeText = (order: FoodOrder) => order.feeWaived ? 'Taxa removida' : order.serviceFeePercent === 0 ? 'Sem taxa de serviço' : `Taxa de ${order.serviceFeePercent}%`;
+const feeText = (order: FoodOrder) => order.feeWaived ? 'Taxa removida'
+  : order.state === 'closed' ? (order.feeCents > 0 ? 'Taxa registrada no pagamento' : 'Sem taxa de serviço')
+  : order.serviceFeePercent === 0 ? 'Sem taxa de serviço' : `Taxa de ${order.serviceFeePercent}%`;
 
 export function PeriodPicker({ days, onChange, disabled }: { days: number; onChange: (days: number) => void; disabled?: boolean }) {
   return <div className="fd-segmented" role="group" aria-label="Período">{[[7, '7 dias'], [30, '30 dias'], [90, '90 dias']].map(([value, label]) => <button key={value} type="button" className={days === value ? 'is-active' : ''} aria-pressed={days === value} disabled={disabled} onClick={() => onChange(value as number)}>{label}</button>)}</div>;

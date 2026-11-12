@@ -168,6 +168,7 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     assert.equal(orders.orders.length, 1);
     assert.equal(orders.orders[0].state, 'closed'); assert.equal(orders.orders[0].tableName, 'Mesa 01'); assert.equal(orders.orders[0].branchName, 'Salão');
     assert.equal(orders.orders[0].method, 'cash'); assert.equal(orders.orders[0].itemCents, 9390); assert.equal(orders.orders[0].feeCents, 939); assert.equal(orders.orders[0].totalCents, 10329);
+    assert.equal(orders.orders[0].serviceFeePercent, null); // percentual antigo não é recuperável; não mostrar a configuração atual como histórica.
     assert.equal((await call(`${companyUrl}/orders?limit=0`, { cookie: managerCookie })).status, 400);
     assert.equal((await call(`${companyUrl}/orders?limit=abc`, { cookie: managerCookie })).status, 400);
     // Financeiro: pagamentos e totais por forma, sem valores estimados.
@@ -183,6 +184,14 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     assert.deepEqual(report.methods, [{ method: 'cash', amountCents: 10329, orders: 1 }]);
     assert.ok(report.topProducts.length >= 2); assert.ok(report.topProducts.every(item => item.quantity >= 1 && item.revenueCents > 0));
     assert.equal((await call(`${companyUrl}/reports?days=366`, { cookie: managerCookie })).status, 400);
+
+    // Uma alteração posterior da configuração não pode reescrever o valor da taxa já recebida.
+    assert.equal((await call(configUrl, { method: 'PUT', body: { serviceFeePercent: 0 }, cookie: managerCookie })).status, 200);
+    const archived = await (await call(`${companyUrl}/orders?limit=10`, { cookie: managerCookie })).json();
+    assert.equal(archived.orders[0].feeCents, 939);
+    assert.equal(archived.orders[0].totalCents, 10329);
+    assert.equal(archived.orders[0].serviceFeePercent, null);
+
     // Regressão: mais de 500 recebimentos não podem truncar faturamento nem meios de pagamento.
     // Sessões já fechadas são inseridas apenas no banco de teste isolado, sem simular cobranças.
     await owner.query(`WITH extra_sessions AS (

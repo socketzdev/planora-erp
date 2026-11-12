@@ -18,7 +18,7 @@ const validOrder = order => order && typeof order.id === 'string' && ['open', 'a
   && typeof order.openedAt === 'string' && (order.closedAt === null || typeof order.closedAt === 'string')
   && typeof order.tableName === 'string' && typeof order.branchName === 'string'
   && money(order.itemCents) && money(order.feeCents) && money(order.totalCents)
-  && Number.isInteger(order.serviceFeePercent) && typeof order.feeWaived === 'boolean'
+  && (order.state === 'closed' ? order.serviceFeePercent === null : Number.isInteger(order.serviceFeePercent)) && typeof order.feeWaived === 'boolean'
   && (order.method === null || methods.has(order.method));
 
 export async function getFoodOrders(fetcher, company, limit = 50, signal) {
