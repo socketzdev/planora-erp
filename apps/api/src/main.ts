@@ -45,6 +45,20 @@ async function bootstrap(): Promise<void> {
   const authService = createAuth(process.env.DATABASE_URL);
   const controlPool = createControlPool(process.env.DATABASE_URL, process.env.PLATFORM_CONTROL_DATABASE_URL);
   const adapter = app.getHttpAdapter().getInstance();
+  // Defesa em profundidade em toda a API, inclusive respostas de autenticação.
+  // CSP apenas impede embed: não bloqueia callbacks OAuth que possam servir HTML.
+  adapter.use('/api', (_req: import('http').IncomingMessage, res: import('http').ServerResponse, next: () => void) => {
+    res.setHeader('cache-control','no-store');
+    res.setHeader('x-content-type-options','nosniff');
+    res.setHeader('x-frame-options','DENY');
+    res.setHeader('referrer-policy','no-referrer');
+    res.setHeader('cross-origin-resource-policy','same-origin');
+    res.setHeader('content-security-policy',"frame-ancestors 'none'; base-uri 'none'");
+    res.setHeader('permissions-policy','camera=(), microphone=(), geolocation=(), payment=()');
+    if (process.env.NODE_ENV === 'production' && process.env.BETTER_AUTH_URL?.startsWith('https://'))
+      res.setHeader('strict-transport-security','max-age=31536000; includeSubDomains');
+    next();
+  });
   const handler = authService ? toNodeHandler(authService.auth) : null;
   adapter.get('/api/tenant-contexts', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
     if (!authService) { res.writeHead(503).end(); return; }
