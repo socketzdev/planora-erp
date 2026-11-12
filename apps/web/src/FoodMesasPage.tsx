@@ -2,30 +2,13 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowsLeftRight, CreditCard, Desk as Table, DotsThree, MagnifyingGlass, Plus, Printer, SquaresFour, ListBullets, UsersThree, X, CheckCircle, Clock } from '@phosphor-icons/react';
 import { FoodHeading, FoodSearch, money } from './FoodDashboardUI';
 import { FoodTablesError, createFoodTable, getFoodTables, getFoodBranches, type FoodBranch, type FoodTable } from './food-tables-api.mjs';
-import { FoodSessionError, getFoodSession, openFoodSession, addSessionItem, setSessionFeeWaiver, updateSessionItem, removeSessionItem, sendSessionItems, advanceSessionItem, type FoodSession, type FoodSessionItem } from './food-session-api.mjs';
+import { FoodSessionError, getFoodSession, openFoodSession, addSessionItem, setSessionFeeWaiver, updateSessionItem, removeSessionItem, sendSessionItems, advanceSessionItem, type FoodSession } from './food-session-api.mjs';
 import { PayPanel, TransferPanel, SplitPanel, DonePanel } from './FoodServiceActions';
 import { getFoodProducts, type FoodProduct } from './food-products-api.mjs';
 import { currentFoodData, foodBranchSelection, foodContextKey, foodRequestPayload } from './food-context.mjs';
-import { categoryArt, menuCategories, tableStateLabel, itemStateLabel, byFirst, activeItemsSafe, elapsedMinutes, clockTime, eventLine } from './FoodPageShared';
+import { menuCategories, tableStateLabel, byFirst, activeItemsSafe, elapsedMinutes, clockTime, eventLine } from './FoodPageShared';
+import { FoodTableCard, ItemLine, retotalFees } from './FoodTableElements';
 import type { CompanyPageProps, TableResult, SessionLoad } from './FoodPageShared';
-
-function ItemLine({ item, canManage, busy, onQuantity, onNotes, onRemove, onDelivered, onCancel }: { item: FoodSessionItem; canManage: boolean; busy: string | null; onQuantity: (id: string, quantity: number) => void; onNotes: (id: string, notes: string) => void; onRemove: (id: string) => void; onDelivered: (id: string) => void; onCancel: (id: string) => void }) {
-  const editable = item.state === 'draft' && canManage && busy === null;
-  return <li className={`fd-order-item is-${item.state}`}><img className="fd-item-art" src={categoryArt[item.category ?? 'Outros'] ?? categoryArt.Outros} alt="" loading="lazy"/><div className="fd-order-item-main"><div className="fd-order-item-title"><strong>{item.name}</strong><span className={`fd-item-badge is-${item.state}`}>{itemStateLabel[item.state]}</span></div><small>{money(item.unitPriceCents)} cada</small>{editable && <label className="fd-item-notes"><span className="fd-sr">Observação do item</span><input defaultValue={item.notes} maxLength={200} placeholder="Observação (ex.: sem cebola)" onBlur={event => { const value = event.target.value.trim(); if (value !== item.notes) onNotes(item.id, value); }}/></label>}{!editable && item.notes && <small className="fd-item-notes-static">Obs.: {item.notes}</small>}</div>
-    <div className="fd-order-item-side"><div className="fd-qty">{editable ? <><button type="button" aria-label="Diminuir quantidade" disabled={item.quantity <= 1} onClick={() => onQuantity(item.id, item.quantity - 1)}>−</button><strong>{item.quantity}</strong><button type="button" aria-label="Aumentar quantidade" disabled={item.quantity >= 99} onClick={() => onQuantity(item.id, item.quantity + 1)}>+</button></> : <strong>{item.quantity}×</strong>}</div>
-      <b>{money(item.unitPriceCents * item.quantity)}</b>
-      {editable && <button type="button" className="fd-icon-action" aria-label="Remover item" onClick={() => onRemove(item.id)}><X size={16}/></button>}
-      {canManage && busy === null && item.state === 'ready' && <button type="button" className="fd-secondary fd-mini" onClick={() => onDelivered(item.id)}>Entregue</button>}
-      {canManage && busy === null && (item.state === 'draft' || item.state === 'sent' || item.state === 'preparing') && <button type="button" className="fd-icon-action is-danger" aria-label="Cancelar item" onClick={() => onCancel(item.id)}><X size={16}/></button>}
-    </div></li>;
-}
-
-// Retotalização da comanda no cliente: meio centavo para cima (mesma regra da migração 0053).
-function retotalFees(session: FoodSession, itemDelta: number) {
-  const itemCents = session.itemCents + itemDelta;
-  const feeCents = session.feeWaived ? 0 : Math.floor((itemCents * session.serviceFeePercent + 50) / 100);
-  return { itemCents, feeCents, totalCents: itemCents + feeCents };
-}
 
 export function MesasPage({ company }: CompanyPageProps) {
   const [data, setData] = useState<TableResult | null>(null); const [branches, setBranches] = useState<FoodBranch[] | null>(null); const [branchId, setBranchId] = useState('');
@@ -263,9 +246,8 @@ export function MesasPage({ company }: CompanyPageProps) {
       {areasWithAll.length > 1 && <div className="fd-tabs-row"><div className="fd-tabs">{areasWithAll.map(item => <button key={item} className={tab === item ? 'is-active' : ''} aria-pressed={tab === item} type="button" onClick={() => { setTab(item); setSelected(null); }}>{item}</button>)}</div><div className="fd-view-toggle"><button type="button" aria-label="Ver em grade" aria-pressed={view === 'grade'} className={view === 'grade' ? 'is-active' : ''} onClick={() => setView('grade')}><SquaresFour size={19}/></button><button type="button" aria-label="Ver em lista" aria-pressed={view === 'lista'} className={view === 'lista' ? 'is-active' : ''} onClick={() => setView('lista')}><ListBullets size={19}/></button></div></div>}
       <div className="fd-tables-layout"><div className={`fd-table-grid ${view === 'lista' ? 'is-list' : ''}`}>{visible.map(table => {
         const live = currentData?.tables.find(entry => entry.id === table.id) ?? table;
-        const liveState = live.status;
-        const liveSession = live.session;
-        return <button key={table.id} type="button" aria-pressed={selected?.id === table.id} className={`fd-dining-table is-${liveState}${selected?.id === table.id ? ' is-selected' : ''}`} onClick={event => { setSelected(live); trigger.current = event.currentTarget; setShowDetail(true); }}>{liveState === 'free' ? <Table size={26}/> : <UsersThree size={26} weight="fill"/>}<strong>{live.name}</strong><small className="fd-dt-area">{live.area}</small><small className="fd-dt-state">{tableStateLabel[liveState]}</small>{liveSession && <small className="fd-dt-elapsed"><Clock size={11}/> {elapsedMinutes(liveSession.openedAt, now)} min</small>}{liveSession ? <small className="fd-dt-meta">{liveSession.items} {liveSession.items === 1 ? 'item' : 'itens'} · {money(liveSession.totalCents)}</small> : <small className="fd-dt-meta">{live.capacity ? `Até ${live.capacity} pessoas` : 'Capacidade não informada'}</small>}</button>;
+        return <FoodTableCard key={table.id} table={live} selected={selected?.id === table.id} now={now}
+          onSelect={element => { setSelected(live); trigger.current = element; setShowDetail(true); }}/>;
       })}</div>
       {!tables.length && <section className="fd-panel fd-real-empty"><span className="fd-metric-icon"><Table size={22}/></span><h2>Nenhuma mesa cadastrada</h2><p>{currentData.canManage ? 'Cadastre as mesas para organizar os ambientes da sua empresa.' : 'O cadastro de mesas depende da permissão de gerenciamento.'}</p></section>}
       {showDetail && <button type="button" className="fd-modal-backdrop" aria-label="Fechar detalhes" onClick={() => setShowDetail(false)}/>}
