@@ -176,6 +176,27 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     assert.deepEqual(finance.methods, [{ method: 'cash', amountCents: 10329, orders: 1 }]);
     assert.equal(finance.payments.length, 1); assert.equal(finance.payments[0].tableName, 'Mesa 01'); assert.equal(finance.payments[0].receivedBy, 'Garçom Teste');
     assert.equal((await call(`${companyUrl}/finance?days=0`, { cookie: managerCookie })).status, 400);
+    // Regressão: mais de 500 recebimentos não podem truncar faturamento nem meios de pagamento.
+    // Sessões já fechadas são inseridas apenas no banco de teste isolado, sem simular cobranças.
+    await owner.query(`WITH extra_sessions AS (
+      INSERT INTO public.food_table_session (tenant_id,company_id,branch_id,table_id,opened_by,state,closed_at,request_key)
+      SELECT $1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::text,'closed',clock_timestamp(),gen_random_uuid()
+      FROM generate_series(1,501)
+      RETURNING id
+    )
+    INSERT INTO public.food_payment (tenant_id,company_id,branch_id,session_id,method,amount_cents,fee_cents,received_by)
+    SELECT $1::uuid,$2::uuid,$3::uuid,id,'pix',200,20,$5::text FROM extra_sessions`,
+    [tenantA, companyA, branchA, tableId, manager]);
+    const fullFinance = await (await call(`${companyUrl}/finance?days=7`, { cookie: managerCookie })).json();
+    assert.equal(fullFinance.payments.length, 500);
+    assert.deepEqual(fullFinance.totals, {
+      revenueCents: 110529, feeCents: 10959, orders: 502, ticketCents: Math.round(110529 / 502),
+    });
+    assert.deepEqual(fullFinance.methods, [
+      { method: 'pix', amountCents: 100200, orders: 501 },
+      { method: 'cash', amountCents: 10329, orders: 1 },
+    ]);
+
     // Relatórios: série diária preenche todos os dias, com totais e itens vendidos.
     const report = await (await call(`${companyUrl}/reports?days=7`, { cookie: managerCookie })).json();
     assert.equal(report.series.length, 7); assert.equal(report.series.at(-1).revenueCents, 10329); assert.equal(report.series.at(-1).orders, 1);
