@@ -65,11 +65,11 @@ export function OrdersPage({ company }: { company: FoodCompany }) {
 export function FinancePage({ company }: { company: FoodCompany }) {
   const [days, setDays] = useState(30);
   const { data, loading, error, reload } = useInsights(signal => getFoodFinance(fetch, company, days, signal), [company, days]);
-  return <><FoodHeading title="Financeiro" description="Pagamentos registrados no caixa."><PeriodPicker days={days} onChange={setDays} disabled={loading}/></FoodHeading>
+  return <><FoodHeading title="Financeiro" description="Lançamentos manuais do caixa, sem conciliação com adquirentes."><PeriodPicker days={days} onChange={setDays} disabled={loading}/></FoodHeading>
     {loading && <section className="fd-panel fd-real-empty" role="status">Carregando recebimentos…</section>}
     {error && <ErrorLine message={error} onRetry={reload}/>}
     {data && <>
-      <div className="fd-metric-grid"><FoodMetric icon={<Bank/>} label="Recebido" value={money(data.totals.revenueCents)} detail={<small className="fd-metric-detail">últimos {days} dias</small>}/><FoodMetric icon={<Receipt/>} label="Pedidos pagos" value={String(data.totals.orders)}/><FoodMetric icon={<ChartLineUp/>} label="Ticket médio" value={money(data.totals.ticketCents)}/><FoodMetric icon={<ChartBar/>} label="Taxa de serviço" value={money(data.totals.feeCents)}/></div>
+      <div className="fd-metric-grid"><FoodMetric icon={<Bank/>} label="Lançado no caixa" value={money(data.totals.revenueCents)} detail={<small className="fd-metric-detail">últimos {days} dias</small>}/><FoodMetric icon={<Receipt/>} label="Atendimentos fechados" value={String(data.totals.orders)}/><FoodMetric icon={<ChartLineUp/>} label="Ticket médio" value={money(data.totals.ticketCents)}/><FoodMetric icon={<ChartBar/>} label="Taxa de serviço" value={money(data.totals.feeCents)}/></div>
       <div className="fd-overview-charts">
         <section className="fd-panel"><div className="fd-panel-heading"><h2><span className="fd-panel-icon"><ChartBar size={18}/></span>Por forma de pagamento</h2></div>
           {data.methods.length === 0 ? <p className="fd-inline-empty">Nenhum pagamento no período.</p> : <ul className="fd-inset-list">{data.methods.map(item => <li className="fd-inset-row" key={item.method}><div className="fd-inset-main"><strong>{methodLabel[item.method] ?? item.method}</strong><small>{item.orders} {item.orders === 1 ? 'pedido' : 'pedidos'}</small></div><div className="fd-inset-side"><b>{money(item.amountCents)}</b></div></li>)}</ul>}
@@ -85,12 +85,12 @@ export function FinancePage({ company }: { company: FoodCompany }) {
 export function ReportsPage({ company }: { company: FoodCompany }) {
   const [days, setDays] = useState(30);
   const { data, loading, error, reload } = useInsights(signal => getFoodReports(fetch, company, days, signal), [company, days]);
-  return <><FoodHeading title="Relatórios" description="Vendas reais por período."><PeriodPicker days={days} onChange={setDays} disabled={loading}/></FoodHeading>
+  return <><FoodHeading title="Relatórios" description="Vendas registradas no sistema, sem confirmação automática do banco ou adquirente."><PeriodPicker days={days} onChange={setDays} disabled={loading}/></FoodHeading>
     {loading && <section className="fd-panel fd-real-empty" role="status">Calculando relatórios…</section>}
     {error && <ErrorLine message={error} onRetry={reload}/>}
     {data && <>
-      <div className="fd-metric-grid"><FoodMetric icon={<ChartLineUp/>} label="Faturamento" value={money(data.totals.revenueCents)} detail={<small className="fd-metric-detail">últimos {days} dias</small>}/><FoodMetric icon={<ShoppingCart/>} label="Pedidos" value={String(data.totals.orders)}/><FoodMetric icon={<ChartBar/>} label="Ticket médio" value={money(data.totals.ticketCents)}/></div>
-      <section className="fd-panel fd-chart-panel"><div className="fd-panel-heading"><h2><span className="fd-panel-icon"><ChartBar size={18}/></span>Faturamento por dia</h2></div>{data.totals.orders === 0 ? <p className="fd-inline-empty">Nenhuma venda registrada no período.</p> : <SalesChart series={data.series}/>}</section>
+      <div className="fd-metric-grid"><FoodMetric icon={<ChartLineUp/>} label="Total registrado" value={money(data.totals.revenueCents)} detail={<small className="fd-metric-detail">últimos {days} dias</small>}/><FoodMetric icon={<ShoppingCart/>} label="Pedidos" value={String(data.totals.orders)}/><FoodMetric icon={<ChartBar/>} label="Ticket médio" value={money(data.totals.ticketCents)}/></div>
+      <section className="fd-panel fd-chart-panel"><div className="fd-panel-heading"><h2><span className="fd-panel-icon"><ChartBar size={18}/></span>Vendas registradas por dia</h2></div>{data.totals.orders === 0 ? <p className="fd-inline-empty">Nenhuma venda registrada no período.</p> : <SalesChart series={data.series}/>}</section>
       <div className="fd-overview-bottom">
         <section className="fd-panel"><div className="fd-panel-heading"><h2><span className="fd-panel-icon"><ChartBar size={18}/></span>Produtos mais vendidos</h2></div>{data.topProducts.length === 0 ? <p className="fd-inline-empty">Nenhum item vendido no período.</p> : <ul className="fd-inset-list">{data.topProducts.map(product => <li className="fd-inset-row" key={product.name}><div className="fd-inset-main"><strong>{product.name}</strong><small>{product.quantity} {product.quantity === 1 ? 'unidade' : 'unidades'}</small></div><div className="fd-inset-side"><b>{money(product.revenueCents)}</b></div></li>)}</ul>}</section>
         <section className="fd-panel"><div className="fd-panel-heading"><h2><span className="fd-panel-icon"><Bank size={18}/></span>Formas de pagamento</h2></div>{data.methods.length === 0 ? <p className="fd-inline-empty">Nenhum pagamento no período.</p> : <ul className="fd-inset-list">{data.methods.map(item => <li className="fd-inset-row" key={item.method}><div className="fd-inset-main"><strong>{methodLabel[item.method] ?? item.method}</strong><small>{item.orders} {item.orders === 1 ? 'pedido' : 'pedidos'}</small></div><div className="fd-inset-side"><b>{money(item.amountCents)}</b></div></li>)}</ul>}</section>
@@ -107,7 +107,7 @@ export function RecentOrders({ orders, loading }: { orders: FoodOrder[]; loading
 
 export function PaymentsByMethod({ methods }: { methods: { method: string; amountCents: number; orders: number }[] }) {
   const total = methods.reduce((sum, item) => sum + item.amountCents, 0);
-  if (total === 0) return <p className="fd-inline-empty">Nenhum pagamento recebido ainda.</p>;
+  if (total === 0) return <p className="fd-inline-empty">Nenhum pagamento lançado ainda.</p>;
   return <ul className="fd-inset-list">{methods.map(item => <li className="fd-inset-row" key={item.method}><div className="fd-inset-main"><strong>{methodLabel[item.method] ?? item.method}</strong><small>{Math.round((item.amountCents / total) * 100)}% do total</small></div><div className="fd-inset-side"><b>{money(item.amountCents)}</b></div></li>)}</ul>;
 }
 

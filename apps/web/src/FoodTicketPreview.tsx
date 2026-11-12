@@ -1,37 +1,43 @@
 import {useEffect,useRef} from 'react';
 import {Printer,X} from '@phosphor-icons/react';
 import type {FoodSession} from './food-session-api.mjs';
+import {selectTicketItems} from './food-ticket-batch.mjs';
 
-export function FoodTicketPreview({companyName,tableName,tableArea,session,onClose}:{
-  companyName:string;tableName:string;tableArea:string;session:FoodSession;onClose:()=>void;
+export function FoodTicketPreview({companyName,tableName,tableArea,session,itemIds,onClose}:{
+  companyName:string;tableName:string;tableArea:string;session:FoodSession;itemIds:string[]|null;onClose:()=>void;
 }){
   const closeButton=useRef<HTMLButtonElement>(null);
-  const printable=session.items.filter(item=>!['draft','cancelled'].includes(item.state));
+  const latestOnClose=useRef(onClose);latestOnClose.current=onClose;
+  const printable=selectTicketItems(session.items,itemIds);
   useEffect(()=>{
     const previous=document.activeElement instanceof HTMLElement?document.activeElement:null;
     closeButton.current?.focus();
     const keydown=(event:KeyboardEvent)=>{
-      if(event.key==='Escape'){event.preventDefault();event.stopPropagation();onClose();}
+      if(event.key==='Escape'){event.preventDefault();event.stopPropagation();latestOnClose.current();}
       if(event.key==='Tab'){
-        const buttons=Array.from(document.querySelectorAll<HTMLElement>('.fd-ticket-actions button:not(:disabled)'));
+        // Incluir também o botão de fechar no ciclo; não prender o teclado
+        // somente dentro do rodapé da comanda.
+        const root=closeButton.current?.closest('.fd-ticket-dialog');
+        const buttons=Array.from(root?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')??[])
+          .filter(button=>button.getClientRects().length>0);
         if(!buttons.length)return;
         if(event.shiftKey&&document.activeElement===buttons[0]){event.preventDefault();buttons[buttons.length-1].focus();}
-        if(!event.shiftKey&&document.activeElement===buttons[buttons.length-1]){event.preventDefault();buttons[0].focus();}
+        else if(!event.shiftKey&&document.activeElement===buttons[buttons.length-1]){event.preventDefault();buttons[0].focus();}
       }
     };
     document.addEventListener('keydown',keydown);
     return ()=>{document.removeEventListener('keydown',keydown);previous?.focus();};
-  },[onClose]);
+  },[]);
   return <div className="fd-ticket-overlay" role="presentation">
     <section className="fd-ticket-dialog" role="dialog" aria-modal="true" aria-labelledby="fd-ticket-title">
       <div className="fd-ticket-preview-heading">
         <div><strong id="fd-ticket-title">Comanda para impressão</strong>
-          <p>Confira os itens e selecione sua impressora térmica de 80 mm no sistema.</p></div>
+          <p>{itemIds?'Somente os novos itens confirmados neste lote.':'Reimpressão completa, inclusive itens já enviados.'} Selecione a impressora térmica de 80 mm.</p></div>
         <button ref={closeButton} aria-label="Fechar prévia" type="button" onClick={onClose}><X size={20}/></button>
       </div>
       <div className="fd-ticket-slip" id="fd-print-slip">
         <div className="fd-ticket-brand">PLANORA FOOD</div>
-        <div className="fd-ticket-caption">COMANDA · CONFERÊNCIA DE PRODUÇÃO</div>
+        <div className="fd-ticket-caption">{itemIds?'NOVA VIA DE PRODUÇÃO':'REIMPRESSÃO COMPLETA'} · CONFERÊNCIA</div>
         <div className="fd-ticket-separator"/>
         <p className="fd-ticket-establishment">{companyName}</p>
         <div className="fd-ticket-table"><strong>{tableName}</strong><span>{tableArea}</span></div>
@@ -41,18 +47,18 @@ export function FoodTicketPreview({companyName,tableName,tableArea,session,onClo
           <div><dt>Responsável</dt><dd>{session.openedBy||'Atendimento da unidade'}</dd></div>
         </dl>
         <div className="fd-ticket-separator"/>
-        <h3>Itens registrados</h3>
+        <h3>{itemIds?'Novos itens confirmados':'Todos os itens registrados'}</h3>
         <ul className="fd-ticket-items">{printable.map(item=><li key={item.id}>
           <b>{item.quantity}×</b><div><strong>{item.name}</strong>
             {item.notes&&<span>OBS: {item.notes}</span>}</div>
         </li>)}</ul>
         {!printable.length&&<p>Nenhum item confirmado para esta comanda.</p>}
         <div className="fd-ticket-separator"/>
-        <p className="fd-ticket-footnote">Reimpressão da comanda completa. Confira duplicidades antes de preparar.</p>
+        <p className="fd-ticket-footnote">{itemIds?'Via dos novos itens deste lote. Confira a impressão antes de preparar.':'Reimpressão completa. Confira duplicidades antes de preparar.'}</p>
         <div className="fd-ticket-end">· · · · ·</div>
       </div>
       <div className="fd-ticket-actions">
-        <p>Imprimir abre o diálogo do sistema. O Planora ainda não consegue confirmar se o papel saiu da impressora.</p>
+        <p>{itemIds?'Esta via inclui somente os itens identificados neste envio.':'A reimpressão inclui os itens antigos e pode causar preparação duplicada.'} A confirmação física do papel deve ser feita pela equipe.</p>
         <button type="button" className="fd-secondary" onClick={onClose}>Voltar</button>
         <button type="button" className="fd-primary" disabled={!printable.length} onClick={()=>window.print()}>
           <Printer size={20}/> Imprimir comanda</button>

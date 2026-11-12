@@ -437,6 +437,71 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     assert.equal(waiterAdded.status,201);
     const waiterItem=(await waiterAdded.json()).item;
     assert.equal((await call(`${waiterSession}/send`,{body:{},cookie:readerCookie})).status,200);
+    // Stress de histórico: 215 eventos persistidos não podem criar resposta ilimitada
+    // quando dezenas de celulares consultam as mesas repetidamente.
+    const sessionKey=(await (await call(waiterSession,{cookie:readerCookie})).json()).session.id;
+    await owner.query(`INSERT INTO public.food_session_event
+      (tenant_id,company_id,branch_id,session_id,actor,event,details,at)
+      SELECT $1,$2,$3,$4,$5,'item_updated','{}'::jsonb,
+        clock_timestamp() + g * interval '1 millisecond'
+      FROM generate_series(1,215) AS g`,
+      [tenantA,companyA,branchA,sessionKey,reader]);
+    const limitedHistory=(await (await call(waiterSession,{cookie:readerCookie})).json()).session;
+    assert.equal(limitedHistory.eventsTruncated,true);
+    assert.equal(limitedHistory.events.length,200);
+    assert.ok(new Date(limitedHistory.events[0].at)<=new Date(limitedHistory.events.at(-1).at));
+
+    // A API não é barreira única: PostgreSQL nega diretamente KDS/cancelamentos
+    // ao mesmo papel runtime, mesmo quando a função SECURITY DEFINER é invocada
+    // fora do endpoint Express.
+    // Simular resquício de permissão gerencial concedida antes da escala de garçom.
+    // O papel atual de garçom deve prevalecer para qualquer função de caixa.
+    await owner.query(`INSERT INTO public.food_table_permission
+      (tenant_id,company_id,branch_id,user_id,permission)
+      VALUES ($1,$2,$3,$4,'manage')`,[tenantA,companyA,branchA,reader]);
+    const rawClient=await runtime.connect();
+    try{
+      await rawClient.query('BEGIN');
+      await rawClient.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",
+        [tenantA,reader]);
+      for(const action of ['preparing','ready','cancelled']){
+        const attempt=await rawClient.query(
+          'SELECT public.food_advance_item($1,$2,$3,$4,$5,$6,$7) AS result',
+          [tenantA,companyA,branchA,waiterTableId,(await (await call(waiterSession,{cookie:readerCookie})).json()).session.id,waiterItem.id,action]);
+        assert.equal(attempt.rows[0].result,'forbidden',`SQL permitiu ação ${action} para garçom`);
+      }
+      const sId=limitedHistory.id;
+      const deniedMoneyQueries=[
+        ['food_lock_service_manage','SELECT public.food_lock_service_manage($1,$2,$3) AS allowed',
+          [tenantA,companyA,branchA]],
+      ];
+      const functionPermission=await rawClient.query(
+        "SELECT has_function_privilege(current_user,'public.food_financial_manager_only(uuid,uuid,uuid)','EXECUTE') AS allowed");
+      assert.equal(functionPermission.rows[0].allowed,false,'helper interno vazou EXECUTE ao runtime');
+      // Manager-only helpers must stay false even when legacy manage permission exists.
+      for(const [label,query,args] of deniedMoneyQueries) {
+        const result=await rawClient.query(query,args);
+        assert.equal(result.rows[0].allowed,false,`SQL concedeu privilégio: ${label}`);
+      }
+      for(const [label,query,args] of [
+        ['close','SELECT public.food_close_session($1,$2,$3,$4,$5,$6) AS result',
+          [tenantA,companyA,branchA,waiterTableId,sId,'cash']],
+        ['waiver','SELECT public.food_set_session_fee_waiver($1,$2,$3,$4,$5,$6) AS result',
+          [tenantA,companyA,branchA,waiterTableId,sId,true]],
+        ['fee','SELECT public.food_set_service_fee($1,$2,$3,$4) AS result',
+          [tenantA,companyA,branchA,10]],
+        ['pos','SELECT public.food_pos_checkout($1,$2,$3,$4,$5,$6) AS result',
+          [tenantA,companyA,branchA,JSON.stringify([{productId:product2,quantity:1}]),'cash',randomUUID()]],
+      ]){
+        const result=await rawClient.query(query,args);
+        assert.equal(result.rows[0].result.error,'forbidden',`SQL liberou finanças: ${label}`);
+      }
+      await rawClient.query('ROLLBACK');
+    }finally{rawClient.release();}
+    // Remover permissão histórica para continuar verificando a revogação normal.
+    await owner.query(`DELETE FROM public.food_table_permission
+      WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND user_id=$4 AND permission='manage'`,
+      [tenantA,companyA,branchA,reader]);
     assert.equal((await call(`${waiterSession}/items/${waiterItem.id}/advance`,{
       body:{action:'preparing'},cookie:readerCookie})).status,403);
     assert.equal((await call(`${waiterSession}/items/${waiterItem.id}/advance`,{

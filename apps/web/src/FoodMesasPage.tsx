@@ -9,13 +9,14 @@ import { currentFoodData, foodBranchSelection, foodContextKey, foodRequestPayloa
 import { menuCategories, tableStateLabel, byFirst, activeItemsSafe, elapsedMinutes, clockTime, eventLine } from './FoodPageShared';
 import { FoodTableCard, ItemLine, retotalFees } from './FoodTableElements';
 import {FoodTicketPreview} from './FoodTicketPreview';
+import {buildTicketBatch} from './food-ticket-batch.mjs';
 import { FoodSessionCustomerPanel } from './FoodSessionCustomerPanel';
 import type { CompanyPageProps, TableResult, SessionLoad } from './FoodPageShared';
 
 export function MesasPage({ company }: CompanyPageProps) {
   const [data, setData] = useState<TableResult | null>(null); const [branches, setBranches] = useState<FoodBranch[] | null>(null); const [branchId, setBranchId] = useState('');
-  const [loading, setLoading] = useState(true); const [revision, setRevision] = useState(0); const [formOpen, setFormOpen] = useState(false); const [saving, setSaving] = useState(false); const silentRef = useRef(false);
-  const refreshSilent = () => { silentRef.current = true; setRevision(value => value + 1); };
+  const [loading, setLoading] = useState(true); const [revision, setRevision] = useState(0); const [formOpen, setFormOpen] = useState(false); const [saving, setSaving] = useState(false); const silentRef = useRef(false); const fetchingRef=useRef(false); const nextPollAt=useRef(0); const blockedPoll=useRef(false); const branchesCache=useRef<{key:string;updatedAt:number;items:FoodBranch[]}|null>(null);
+  const refreshSilent = (force=true) => { if(!force&&(fetchingRef.current||blockedPoll.current||Date.now()<nextPollAt.current))return; if(force)blockedPoll.current=false; silentRef.current = true; setRevision(value => value + 1); };
   const [selected, setSelected] = useState<FoodTable | null>(null); const [tab, setTab] = useState('Todas'); const [view, setView] = useState('grade'); const [showDetail, setShowDetail] = useState(false);
   const [detailTab, setDetailTab] = useState<'pedido' | 'clientes' | 'detalhes'>('pedido');
   const [error, setError] = useState(''); const [notice, setNotice] = useState(''); const [name, setName] = useState(''); const [area, setArea] = useState(''); const [capacity, setCapacity] = useState('');
@@ -23,6 +24,7 @@ export function MesasPage({ company }: CompanyPageProps) {
   const [sessionLoad, setSessionLoad] = useState<SessionLoad | null>(null); const [sessionError, setSessionError] = useState(''); const [sessionBusy, setSessionBusy] = useState<string | null>(null);
   const [catalogOpen, setCatalogOpen] = useState(false); const [catalogQuery, setCatalogQuery] = useState(''); const [catalogCategory, setCatalogCategory] = useState('Todos'); const [catalog, setCatalog] = useState<{ context: string; products: FoodProduct[] } | null>(null); const [catalogLoading, setCatalogLoading] = useState(false); const [catalogError, setCatalogError] = useState('');
   const [ticketOpen,setTicketOpen]=useState(false);
+  const [ticketIds,setTicketIds]=useState<string[]|null>(null);
   const [mobileSearch, setMobileSearch] = useState(false); const [mobileQuery, setMobileQuery] = useState(''); const [orderFilter, setOrderFilter] = useState<'Todos' | string>('Todos'); const [flow, setFlow] = useState<null | 'pay' | 'transfer' | 'split' | 'done'>(null); const [doneMsg, setDoneMsg] = useState('');
   const request = useRef<{ payload: string; key: string } | null>(null); const sessionRequest = useRef<{ payload: string; key: string } | null>(null);
   const detail = useRef<HTMLElement>(null); const closeDetail = useRef<HTMLButtonElement>(null); const trigger = useRef<HTMLButtonElement>(null);
@@ -31,34 +33,41 @@ export function MesasPage({ company }: CompanyPageProps) {
   const currentData = currentFoodData(data, context, loading);
   const session = sessionLoad?.context === context && sessionLoad.tableId === selected?.id ? sessionLoad.session : null;
   useEffect(() => {
-    const timer = window.setInterval(() => { if (!document.hidden) refreshSilent(); }, 3500);
-    const onFocus=()=>{if(!document.hidden)refreshSilent();};
+    const timer = window.setInterval(() => { if (!document.hidden && navigator.onLine) refreshSilent(false); }, 3500);
+    const onFocus=()=>{if(!document.hidden&&navigator.onLine)refreshSilent(false);};
     window.addEventListener('focus',onFocus);
     document.addEventListener('visibilitychange',onFocus);
     return ()=>{window.clearInterval(timer);window.removeEventListener('focus',onFocus);document.removeEventListener('visibilitychange',onFocus);};
   }, []);
   useEffect(() => {
     const controller = new AbortController();
+    fetchingRef.current=true;
     const silent = silentRef.current;
     silentRef.current = false;
     if (!silent) setLoading(true);
     async function load() {
-      const units = await getFoodBranches(fetch, company, controller.signal);
-      if (controller.signal.aborted) return;
+      const key=`${company.tenantId}:${company.id}`;
+      const cached=branchesCache.current;
+      const reuse=Boolean(silent&&cached&&cached.key===key&&Date.now()-cached.updatedAt<60000);
+      const units=reuse&&cached ? cached.items : await getFoodBranches(fetch, company, controller.signal);
+      if(controller.signal.aborted)return;
+      if(!reuse)branchesCache.current={key,updatedAt:Date.now(),items:units};
       setBranches(units);
       const { selected, changed } = foodBranchSelection(branchId, units);
       if (changed) { setData(null); setFormOpen(false); setSelected(null); setName(''); setArea(''); setCapacity(''); setNotice(''); request.current = null; setBranchId(selected); if (selected) return; }
       if (!selected) { setData(null); setError(''); if (!silent) setLoading(false); return; }
       const result = await getFoodTables(fetch, company, selected, controller.signal);
-      if (!controller.signal.aborted) { setData({ ...result, context: foodContextKey(company, selected) }); setError(''); if (!silent) setLoading(false); }
+      if (!controller.signal.aborted) { blockedPoll.current=false;nextPollAt.current=0;setData({ ...result, context: foodContextKey(company, selected) }); setError(''); if (!silent) setLoading(false); }
     }
     void load().catch(reason => {
       if (controller.signal.aborted) return;
+      if(reason instanceof FoodTablesError&&[401,403,404,428].includes(reason.status))blockedPoll.current=true;
+      else nextPollAt.current=Date.now()+12000;
       const message = reason instanceof FoodTablesError && reason.status === 401 ? 'Sua sessão expirou. Entre novamente para consultar as mesas.' : reason instanceof FoodTablesError && reason.status === 404 ? 'A empresa ou unidade não está disponível para sua conta.' : 'Não foi possível carregar as mesas. Tente novamente.';
       if (silent) { setError(message); return; }
       setData(null); setLoading(false); setError(message);
-    });
-    return () => controller.abort();
+    }).finally(()=>{if(!controller.signal.aborted)fetchingRef.current=false;});
+    return () => {controller.abort();fetchingRef.current=false;};
   }, [company, branchId, revision]);
   useEffect(() => {
     if (!selected) { setSessionLoad(null); setSessionError(''); return; }
@@ -180,13 +189,32 @@ export function MesasPage({ company }: CompanyPageProps) {
   };
   const confirmComanda = async () => {
     if (sessionBusy !== null || !session || !selectedFresh || !currentData?.canServe) return;
+    const pendingBeforeSend=session.items.filter(item=>item.state==='draft').map(item=>item.id);
     setSessionBusy('send'); setSessionError('');
     try {
       const result=await sendSessionItems(fetch, company, branchId, selectedFresh.id);
       if(activeContext.current!==context)return;
       setNotice(result.sent>0
-        ? `${result.sent} ${result.sent===1?'item confirmado':'itens confirmados'} na comanda. Imprima a via de produção; ainda não é possível verificar a impressão.`
+        ? `${result.sent} ${result.sent===1?'item confirmado':'itens confirmados'} na comanda. A impressão ainda precisa ser confirmada no dispositivo.`
         : 'Nenhum item novo confirmado. Confira a comanda antes de reimprimir.');
+      if(result.sent>0){
+        // Somente abrir a prévia com dados efetivamente confirmados pelo servidor.
+        // Não presumir impressão concluída nem reemitir itens por conta própria.
+        try{
+          const fresh=await getFoodSession(fetch,company,branchId,selectedFresh.id);
+          if(activeContext.current!==context)return;
+          setSessionLoad({context,tableId:selectedFresh.id,session:fresh.session});
+          if(fresh.session){
+            const batch=buildTicketBatch(pendingBeforeSend,fresh.session.items,result.sent);
+            setTicketIds(batch);
+            if(!batch)setNotice('Itens confirmados junto com alterações simultâneas. Confira a comanda completa antes de reimprimir: pode haver duplicidade.');
+            setTicketOpen(true);
+          }
+        }catch{
+          if(activeContext.current===context)
+            setSessionError('Itens confirmados, mas não foi possível abrir a prévia. Use Imprimir comanda após atualizar.');
+        }
+      }
       refreshSilent();
     } catch (reason) { if (activeContext.current === context) setSessionError(reason instanceof FoodSessionError && reason.status === 401 ? 'Sua sessão expirou. Entre novamente.' : 'Não foi possível confirmar a comanda. Tente novamente.'); }
     finally { setSessionBusy(null); }
@@ -239,7 +267,7 @@ export function MesasPage({ company }: CompanyPageProps) {
   }
   const now = Date.now();
   const activeItems = session?.items.filter(item => item.state !== 'cancelled') ?? [];
-  const printableItems=activeItems.filter(item=>item.state!=='draft');
+  const printableItems=activeItems.filter(item=>item.state!=='draft'&&item.state!=='cancelled');
   const filteredItems = orderFilter === 'Todos' ? activeItems : activeItems.filter(item => (item.category ?? 'Outros') === orderFilter);
   const draftCount = session?.items.filter(item => item.state === 'draft').length ?? 0;
   const catalogVisible = catalog && catalog.context === context ? catalog.products.filter(product => (catalogCategory === 'Todos' || product.category === catalogCategory) && `${product.name} ${product.description}`.toLocaleLowerCase('pt-BR').includes(catalogQuery.toLocaleLowerCase('pt-BR'))) : [];
@@ -266,7 +294,7 @@ export function MesasPage({ company }: CompanyPageProps) {
       {showDetail && <button type="button" className="fd-modal-backdrop" aria-label="Fechar detalhes" onClick={() => setShowDetail(false)}/>}
       {showDetail && <aside ref={detail} role="dialog" aria-modal="true" aria-labelledby="fd-table-detail-title" className="fd-panel fd-table-detail is-open"><div className="fd-handles" aria-hidden="true"><span/></div>
         {selectedFresh ? <>
-          {flow === 'pay' && session && <PayPanel company={company} branchId={branchId} tableId={selectedFresh.id} tableName={selectedFresh.name} totalCents={session.totalCents} onBack={() => setFlow(null)} onDone={() => { setFlow('done'); setDoneMsg(`Pagamento de ${money(session.totalCents)} registrado. A mesa foi liberada.`); refreshSilent(); }}/>}
+          {flow === 'pay' && session && <PayPanel company={company} branchId={branchId} tableId={selectedFresh.id} tableName={selectedFresh.name} totalCents={session.totalCents} onBack={() => setFlow(null)} onDone={() => { setFlow('done'); setDoneMsg(`Pagamento manual de ${money(session.totalCents)} lançado no caixa. A mesa foi liberada.`); refreshSilent(); }}/>}
           {flow === 'transfer' && <TransferPanel company={company} branchId={branchId} tableId={selectedFresh.id} tableName={selectedFresh.name} tables={currentData?.tables ?? []} onBack={() => setFlow(null)} onDone={name => { setFlow('done'); setDoneMsg(`Atendimento transferido para ${name}.`); refreshSilent(); }}/>}
           {flow === 'split' && session && <SplitPanel totalCents={session.totalCents} tableName={selectedFresh.name} onBack={() => setFlow(null)}/>}
           {flow === 'done' && <DonePanel title="Tudo certo" message={doneMsg} onClose={() => { setFlow(null); setShowDetail(false); }}/>}
@@ -287,7 +315,7 @@ export function MesasPage({ company }: CompanyPageProps) {
               {currentData.canServe && session.state === 'open' && draftCount > 0 && <button type="button" className="fd-pay-btn fd-send-btn" disabled={sessionBusy !== null} onClick={() => void confirmComanda()}><CheckCircle size={20}/> {sessionBusy === 'send' ? 'Confirmando…' : `Confirmar comanda (${draftCount})`}</button>}
               {currentData.canServe && session.state === 'open' && !catalogOpen && <button type="button" className="fd-add-items" onClick={() => { setCatalogOpen(true); setCatalogError(''); }}><Plus size={20}/> Adicionar itens</button>}
               {currentData.canServe && catalogOpen && <div className="fd-catalog"><div className="fd-catalog-head"><FoodSearch value={catalogQuery} onChange={setCatalogQuery} placeholder="Buscar produto no cardápio..."/><button type="button" className="fd-icon-action" aria-label="Fechar catálogo" onClick={() => setCatalogOpen(false)}><X size={17}/></button></div><div className="fd-tabs fd-catalog-cats">{['Todos', ...menuCategories].map(item => <button type="button" key={item} className={catalogCategory === item ? 'is-active' : ''} aria-pressed={catalogCategory === item} onClick={() => setCatalogCategory(item)}>{item}</button>)}</div>{catalogLoading && <p className="fd-inline-empty">Carregando cardápio…</p>}{catalogError && <p className="fd-inline-error" role="alert">{catalogError} <button type="button" className="link-button" onClick={() => void loadCatalog()}>Tentar novamente</button></p>}{!catalogLoading && !catalogError && <ul className="fd-catalog-list">{catalogVisible.map(product => <li key={product.id}><button type="button" disabled={sessionBusy !== null} onClick={() => void addItem(product)}><span className="fd-catalog-name">{product.name}</span><small>{product.category}</small><b>{money(product.priceCents)}</b></button></li>)}{catalogVisible.length === 0 && <li className="fd-inline-empty">Nenhum produto encontrado.</li>}</ul>}</div>}
-              {currentData.canServe && <div className="fd-action-row"><button type="button" className="fd-action-btn" disabled={!printableItems.length} onClick={() => setTicketOpen(true)}><Printer size={22}/><span>Imprimir comanda</span></button><button type="button" className="fd-action-btn" onClick={() => setFlow('transfer')}><ArrowsLeftRight size={22}/><span>Transferir mesa</span></button><button type="button" className="fd-action-btn" onClick={() => setFlow('split')}><UsersThree size={22}/><span>Dividir conta</span></button></div>}
+              {currentData.canServe && <div className="fd-action-row"><button type="button" className="fd-action-btn" disabled={!printableItems.length} onClick={() => {setTicketIds(null);setTicketOpen(true);}}><Printer size={22}/><span>Reimprimir comanda</span></button><button type="button" className="fd-action-btn" onClick={() => setFlow('transfer')}><ArrowsLeftRight size={22}/><span>Transferir mesa</span></button><button type="button" className="fd-action-btn" onClick={() => setFlow('split')}><UsersThree size={22}/><span>Dividir conta</span></button></div>}
               {currentData.canManage && <button type="button" className="fd-pay-btn" disabled={activeItems.length === 0 || sessionBusy !== null} onClick={() => setFlow('pay')}><CreditCard size={22}/> Finalizar pagamento</button>}
               {session.state === 'awaiting_bill' && <p className="fd-bill-wait"><Clock size={16}/> Conta solicitada · aguarde o caixa.</p>}
               <p className="fd-demo-note">A taxa de serviço é a que a unidade configurou (0 quando nenhuma); nada é presumido. O pagamento é lançado pelo operador autorizado; nenhuma cobrança externa é disparada.</p>
@@ -297,7 +325,7 @@ export function MesasPage({ company }: CompanyPageProps) {
                   ? { ...previous, session: { ...previous.session, customerId, customerName } } : previous);
                 refreshSilent();
               }}/>}</div>}
-            {detailTab === 'detalhes' && <div className="fd-tab-panel" role="tabpanel"><dl className="fd-detail-status"><div><span>Ambiente</span><strong>{selectedFresh.area}</strong></div><div><span>Capacidade</span><strong>{selectedFresh.capacity ? `${selectedFresh.capacity} pessoas` : 'Não informada'}</strong></div><div><span>Aberta às</span><strong>{clockTime(session.openedAt)}</strong></div><div><span>Tempo de ocupação</span><strong>{elapsedMinutes(session.openedAt, now)} min</strong></div></dl><h3 className="fd-history-title">Histórico</h3><ol className="fd-history-list">{session.events.map((event, index) => <li key={`${event.at}-${index}`}><time>{clockTime(event.at)}</time><span>{eventLine(event)}</span><small>{event.actor}</small></li>)}</ol></div>}
+            {detailTab === 'detalhes' && <div className="fd-tab-panel" role="tabpanel"><dl className="fd-detail-status"><div><span>Ambiente</span><strong>{selectedFresh.area}</strong></div><div><span>Capacidade</span><strong>{selectedFresh.capacity ? `${selectedFresh.capacity} pessoas` : 'Não informada'}</strong></div><div><span>Aberta às</span><strong>{clockTime(session.openedAt)}</strong></div><div><span>Tempo de ocupação</span><strong>{elapsedMinutes(session.openedAt, now)} min</strong></div></dl><h3 className="fd-history-title">Histórico</h3><ol className="fd-history-list">{session.events.map((event, index) => <li key={`${event.at}-${index}`}><time>{clockTime(event.at)}</time><span>{eventLine(event)}</span><small>{event.actor}</small></li>)}</ol>{session.eventsTruncated&&<p className="fd-inline-empty">Mostrando os 200 eventos mais recentes. Os anteriores permanecem no banco.</p>}</div>}
           </>}
           {(selectedFresh.status === 'cleaning' || selectedFresh.status === 'blocked') && <p className="fd-inline-empty">{selectedFresh.status === 'cleaning' ? 'Mesa em limpeza. Nenhum atendimento pode ser iniciado agora.' : 'Mesa bloqueada pelo restaurante. Nenhum atendimento pode ser aberto.'}</p>}
           </>}
@@ -305,7 +333,7 @@ export function MesasPage({ company }: CompanyPageProps) {
       </div>
       <p className="fd-real-summary"><strong>{tables.length} {tables.length === 1 ? 'mesa cadastrada' : 'mesas cadastradas'}</strong><span>{tables.filter(t => t.status === 'occupied').length} ocupadas · {tables.filter(t => t.status === 'awaiting_bill').length} aguardando conta</span></p>
     </>}
-    {ticketOpen&&session&&selectedFresh&&<FoodTicketPreview companyName={company.name} tableName={selectedFresh.name}
+    {ticketOpen&&session&&selectedFresh&&<FoodTicketPreview itemIds={ticketIds} companyName={company.name} tableName={selectedFresh.name}
       tableArea={selectedFresh.area} session={session} onClose={()=>setTicketOpen(false)}/>}
   </>;
 }

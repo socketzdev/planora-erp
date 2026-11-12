@@ -145,7 +145,7 @@ export function FoodPosPage({ company }: { company: FoodCompany }) {
             <p className="fd-demo-note">Registro manual: selecione uma forma de pagamento já recebida. Não há cobrança automática, Pix gerado ou emissão fiscal.</p>
           </form>
           {lastSale && <div className="fd-pos-receipt" role="status">
-            <strong>Venda confirmada · {money(lastSale.amountCents)}</strong>
+            <strong>Venda registrada no caixa · {money(lastSale.amountCents)}</strong>
             <small>{labelMethod(lastSale.method)} · #{lastSale.id.slice(0,8).toUpperCase()}</small>
             <button type="button" className="fd-secondary" onClick={()=>window.print()}><Printer size={16}/> Imprimir página</button>
           </div>}
