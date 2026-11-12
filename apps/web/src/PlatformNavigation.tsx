@@ -22,8 +22,8 @@ const iconPaths: Record<IconName, ReactNode> = {
   logout:<><path d="M10 4H5v16h5M14 8l4 4-4 4M8 12h10"/></>,
   person:<><circle cx="12" cy="8.2" r="3.4"/><path d="M5.8 19.6c1.2-2.8 3.5-4.2 6.2-4.2s5 1.4 6.2 4.2"/></>,
 };
-function Icon({ name }: {name: IconName}) { return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>; }
-const navigation: {label: string; icon: IconName; items: {label: string; icon: IconName; href?: string}[]}[] = [
+export function Icon({ name }: {name: IconName}) { return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>; }
+export const navigation: {label: string; icon: IconName; items: {label: string; icon: IconName; href?: string}[]}[] = [
   {label:'Visão geral',icon:'grid',items:[{label:'Dashboard',icon:'grid',href:'/app'}]},
   {label:'Clientes',icon:'users',items:[{label:'Empresas',icon:'building',href:'/app/empresas'}, {label:'Proprietários e usuários',icon:'users'}, {label:'Convites',icon:'users'}]},
   {label:'Comercial',icon:'briefcase',items:[{label:'Produtos e módulos',icon:'layers',href:'/app/ecossistemas'}, {label:'Planos',icon:'package'}, {label:'Assinaturas',icon:'briefcase'}, {label:'CRM',icon:'users'}]},
