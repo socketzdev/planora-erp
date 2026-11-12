@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { getFoodFinance, getFoodOrders, getFoodReports } from '../src/food-insights-api.mjs';
 
 const company = { tenantId: 'tenant-a', id: 'company-a' };
-const order = { id: 'order-1', state: 'closed', openedAt: '2026-11-08T18:00:00.000Z', closedAt: '2026-11-08T19:00:00.000Z', partySize: 2, tableName: 'Mesa 01', area: 'Salão', branchName: 'Unidade', itemCents: 9390, serviceFeePercent: 10, feeWaived: false, feeCents: 939, totalCents: 10329, method: 'cash' };
+const order = { id: 'order-1', state: 'closed', openedAt: '2026-11-08T18:00:00.000Z', closedAt: '2026-11-08T19:00:00.000Z', partySize: 2, tableName: 'Mesa 01', area: 'Salão', branchName: 'Unidade', itemCents: 9390, serviceFeePercent: null, feeWaived: false, feeCents: 939, totalCents: 10329, method: 'cash' };
 
 test('pedidos usam o limite explícito e recusam estado desconhecido', async () => {
   let url;
