@@ -241,10 +241,10 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     const adjustmentKey = randomUUID(), adjustment = { delta: 5.25, reason: 'compra', note: 'nota 12' };
     const added = await call(adjustUrl, { method: 'POST', body: adjustment, cookie: managerCookie, key: adjustmentKey });
     assert.equal(added.status, 200); assert.equal((await added.json()).item.quantity, 7.75);
-    const replay = await call(adjustUrl, { method: 'POST', body: adjustment, cookie: managerCookie, key: adjustmentKey });
-    assert.equal(replay.status, 200); assert.equal((await replay.json()).item.quantity, 7.75);
-    const conflict = await call(adjustUrl, { method: 'POST', body: { delta: 1, reason: 'compra' }, cookie: managerCookie, key: adjustmentKey });
-    assert.equal(conflict.status, 409); assert.equal((await conflict.json()).code, 'IDEMPOTENCY_CONFLICT');
+    const adjustmentReplay = await call(adjustUrl, { method: 'POST', body: adjustment, cookie: managerCookie, key: adjustmentKey });
+    assert.equal(adjustmentReplay.status, 200); assert.equal((await adjustmentReplay.json()).item.quantity, 7.75);
+    const adjustmentConflict = await call(adjustUrl, { method: 'POST', body: { delta: 1, reason: 'compra' }, cookie: managerCookie, key: adjustmentKey });
+    assert.equal(adjustmentConflict.status, 409); assert.equal((await adjustmentConflict.json()).code, 'IDEMPOTENCY_CONFLICT');
     const reduced = await call(adjustUrl, { method: 'POST', body: { delta: -2.25, reason: 'consumo' }, cookie: managerCookie, key: randomUUID() });
     assert.equal(reduced.status, 200); assert.equal((await reduced.json()).item.quantity, 5.5);
     assert.equal((await call(adjustUrl, { method: 'POST', body: { delta: -99, reason: 'perda' }, cookie: managerCookie, key: randomUUID() })).status, 409);
