@@ -1,0 +1,205 @@
+/* ==========================================================================
+   Cadastro de empresas
+   ========================================================================== */
+
+.company-primary-link, .company-primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--p-accent);
+  color: var(--p-accent-contrast);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, transform 0.12s var(--p-ease-out), opacity 0.16s ease;
+}
+.company-primary-link:hover, .company-primary-button:not(:disabled):hover { background: var(--p-accent-hover); }
+.company-primary-link:active, .company-primary-button:not(:disabled):active { transform: scale(0.97); }
+.company-primary-button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.company-secondary-button {
+  min-height: 42px;
+  padding: 0 20px;
+  border: 1px solid var(--p-line-strong);
+  border-radius: 999px;
+  background: var(--p-card);
+  color: var(--p-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.16s ease, transform 0.12s var(--p-ease-out);
+}
+.company-secondary-button:not(:disabled):hover { background: var(--p-subtle); }
+.company-secondary-button:not(:disabled):active { transform: scale(0.97); }
+.company-secondary-button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.company-create-layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 18px; align-items: start; }
+.company-steps, .company-create-form, .company-create-success { background: var(--p-card); border: 1px solid var(--p-line); border-radius: 18px; }
+.company-steps { padding: 20px 16px; }
+.company-steps > p { font-size: 11px; letter-spacing: 0.06em; color: var(--p-soft); font-weight: 600; margin: 0 0 16px; text-transform: uppercase; }
+.company-steps ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.company-steps li { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 12px; color: var(--p-muted); }
+.company-steps li.is-current { background: var(--p-accent-soft); color: var(--p-ink); }
+.company-steps li > span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--p-line-strong);
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 600;
+}
+.company-steps li.is-current > span { background: var(--p-accent); border-color: transparent; color: var(--p-accent-contrast); }
+.company-steps li.is-done > span { background: var(--p-success); border-color: transparent; color: #ffffff; }
+.company-steps li strong, .company-steps li small { display: block; }
+.company-steps li strong { font-size: 12px; font-weight: 600; }
+.company-steps li small { font-size: 11px; margin-top: 3px; color: var(--p-soft); }
+.company-steps-note { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--p-line); color: var(--p-muted); font-size: 12px; line-height: 1.5; }
+
+.company-create-form { padding: 26px; min-width: 0; }
+.company-create-form header { margin-bottom: 24px; }
+.company-create-form header h2 { font-size: 20px; letter-spacing: -0.02em; font-weight: 600; margin: 0; }
+.company-create-form header > p:last-child { font-size: 13px; line-height: 1.5; color: var(--p-muted); margin: 6px 0 0; }
+
+.company-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; }
+.company-form-field { display: flex; flex-direction: column; gap: 7px; min-width: 0; font-size: 13px; font-weight: 500; }
+.company-form-field i { font-style: normal; color: var(--p-accent-ink); }
+.company-form-field input, .company-form-field select {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--p-line-strong);
+  border-radius: 12px;
+  background: var(--p-fill);
+  color: var(--p-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.company-form-field input:focus-visible, .company-form-field select:focus-visible {
+  border-color: var(--p-accent);
+  box-shadow: 0 0 0 4px var(--p-accent-soft);
+}
+.company-form-field input[aria-invalid="true"] { border-color: var(--p-danger); }
+.company-form-field small { font-size: 12px; line-height: 1.45; color: var(--p-danger); font-weight: 400; }
+
+.company-form-notice {
+  background: var(--p-subtle);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-top: 20px;
+  color: var(--p-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.company-form-notice strong { color: var(--p-ink); }
+.company-form-notice p { margin: 4px 0 0; }
+.company-form-notice button { border: 0; background: none; color: var(--p-accent-ink); font: inherit; cursor: pointer; }
+.company-form-notice button:hover { text-decoration: underline; }
+
+.company-review { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 25px; margin: 0; }
+.company-review > div { padding: 12px 0; border-bottom: 1px solid var(--p-line); }
+.company-review dt { font-size: 11px; color: var(--p-soft); margin-bottom: 4px; }
+.company-review dd { font-size: 13px; font-weight: 500; margin: 0; overflow-wrap: anywhere; }
+
+.company-form-error { color: var(--p-danger); font-size: 13px; line-height: 1.5; margin: 20px 0 0; }
+.company-create-actions { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--p-line); }
+
+.company-create-success { max-width: 620px; margin: 25px auto; padding: 38px; }
+.company-create-success-icon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: var(--p-accent-soft);
+  color: var(--p-accent-ink);
+  font-size: 22px;
+  margin-bottom: 22px;
+}
+.company-create-success h1 { font-size: 28px; letter-spacing: -0.025em; font-weight: 600; margin: 0; }
+.company-create-success > p:not(.platform-eyebrow) { font-size: 14px; line-height: 1.6; color: var(--p-muted); margin: 12px 0 24px; }
+
+.company-optional { margin-top: 20px; border: 1px solid var(--p-line); border-radius: 16px; }
+.company-optional summary { padding: 13px 14px; cursor: pointer; color: var(--p-ink); font-size: 13px; font-weight: 500; }
+.company-optional summary span { font-size: 11px; font-weight: 400; color: var(--p-soft); margin-left: 5px; }
+.company-optional > .company-fields { padding: 4px 14px 16px; }
+
+/* ==========================================================================
+   Detalhes da empresa e preparação do ambiente
+   ========================================================================== */
+
+.company-details-panel { padding: 24px; background: var(--p-card); border: 1px solid var(--p-line); border-radius: 18px; }
+.company-details-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.company-details-heading h2 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
+.company-details-heading p { margin: 6px 0 0; color: var(--p-muted); font-size: 13px; }
+.company-details-list { margin-top: 16px; }
+
+.company-provision-panel { margin-top: 16px; }
+.company-provision-steps {
+  list-style: none;
+  padding: 0;
+  margin: 20px 0 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.company-provision-steps li {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  column-gap: 9px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid var(--p-line);
+  border-radius: 14px;
+}
+.company-provision-steps li > span {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--p-subtle);
+  color: var(--p-muted);
+  font-size: 12px;
+}
+.company-provision-steps li > span.is-complete { background: var(--p-success-soft); color: var(--p-success); }
+.company-provision-steps strong { font-size: 12px; line-height: 1.4; font-weight: 600; }
+.company-provision-steps small { color: var(--p-muted); font-size: 11px; margin-top: 3px; }
+.company-provision-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+/* ==========================================================================
+   Página de segurança
+   ========================================================================== */
+
+.platform-security-refresh {
+  border: 1px solid var(--p-line-strong);
+  border-radius: 999px;
+  background: var(--p-card);
+  color: var(--p-ink);
+  font: inherit;
+  font-size: 13px;
+  min-height: 38px;
+  padding: 0 18px;
+  cursor: pointer;
+  transition: background-color 0.16s ease, transform 0.12s var(--p-ease-out);
+}
+.platform-security-refresh:hover { background: var(--p-subtle); }
+.platform-security-refresh:active { transform: scale(0.97); }
+.platform-security-refresh:disabled { opacity: 0.55; cursor: wait; }
+

@@ -1,0 +1,477 @@
+/* ==========================================================================
+   CARDÁPIO (MENU PRODUCTS)
+   ========================================================================= */
+.fd-product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.fd-product-card {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  border: .5px solid var(--apple-separator);
+  border-radius: var(--radius-l);
+  background: var(--apple-surface);
+  box-shadow: var(--shadow-card);
+  transition: transform .14s ease, box-shadow .14s ease;
+}
+
+.fd-product-card:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-float);
+}
+
+.fd-product-image.is-large {
+  width: 100%;
+  height: 120px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--apple-fill-tertiary);
+  margin-bottom: 8px;
+}
+
+.fd-product-card strong {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--apple-label);
+}
+
+.fd-product-card span {
+  font-size: 12px;
+  color: var(--apple-secondary);
+  margin-top: 2px;
+}
+
+.fd-product-card > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 10px;
+}
+
+.fd-product-card > div b {
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--apple-label);
+}
+
+.fd-product-card > div small {
+  color: var(--apple-secondary);
+  font-size: 11px;
+}
+
+/* Formulário de Produto e Mesa */
+.fd-real-form {
+  padding: 18px 20px;
+  border: .5px solid var(--apple-separator);
+  border-radius: var(--radius-l);
+  background: var(--apple-surface);
+  box-shadow: var(--shadow-card);
+  margin: 16px 0;
+}
+
+.fd-real-form h2 {
+  margin: 0 0 14px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.fd-real-form > div:not(.fd-real-form-actions) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.fd-real-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--apple-label);
+}
+
+.fd-real-form label span {
+  font-weight: 400;
+  color: var(--apple-secondary);
+}
+
+.fd-real-form input,
+.fd-real-form select {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 12px;
+  border: .5px solid var(--apple-separator);
+  border-radius: 9px;
+  background: var(--apple-fill-tertiary);
+  color: var(--apple-label);
+  font-size: 13.5px;
+  outline: 0;
+  transition: border-color .14s ease, box-shadow .14s ease, background .14s ease;
+}
+
+.fd-real-form input:focus,
+.fd-real-form select:focus {
+  background: var(--apple-surface);
+  border-color: rgba(0, 122, 255, 0.4);
+  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.15);
+}
+
+.fd-real-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* ==========================================================================
+   COZINHA (KITCHEN SPLIT VIEW)
+   ========================================================================== */
+.fd-kitchen-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.fd-kitchen-col {
+  padding: 16px;
+  border: .5px solid var(--apple-separator);
+  border-radius: var(--radius-l);
+  background: var(--apple-bg-secondary);
+  box-shadow: var(--shadow-card);
+}
+
+.fd-kitchen-col h2 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 650;
+  margin: 0 0 12px;
+}
+
+.fd-kitchen-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  background: var(--apple-fill);
+  color: var(--apple-label);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.fd-kitchen-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.fd-kitchen-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: .5px solid var(--apple-separator);
+  border-radius: var(--radius-m);
+  background: var(--apple-surface);
+  box-shadow: var(--shadow-subtle);
+}
+
+.fd-kitchen-item strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--apple-label);
+}
+
+.fd-kitchen-item small {
+  display: block;
+  color: var(--apple-secondary);
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+/* ==========================================================================
+   FLOW ACTIONS (PayPanel, TransferPanel, SplitPanel, DonePanel)
+   ========================================================================== */
+.fd-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fd-flow-back {
+  border: 0;
+  background: var(--apple-fill);
+  border-radius: var(--radius-s);
+  padding: 8px 12px;
+  align-self: flex-start;
+  color: var(--apple-label);
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  transition: background .14s ease;
+}
+
+.fd-flow-back:hover {
+  background: var(--apple-fill-strong);
+}
+
+.fd-flow-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--apple-label);
+}
+
+.fd-flow-desc {
+  margin: 0;
+  padding: 0;
+  text-align: left;
+  color: var(--apple-secondary);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.fd-pay-total {
+  text-align: center;
+  padding: 10px 0 12px;
+}
+
+.fd-pay-total small {
+  display: block;
+  color: var(--apple-secondary);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 500;
+}
+
+.fd-pay-total strong {
+  font-family: var(--fd-font-display);
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--apple-label);
+}
+
+.fd-method-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.fd-method-grid button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  border: .5px solid var(--apple-separator);
+  border-radius: var(--radius-m);
+  background: var(--apple-surface);
+  padding: 12px 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--apple-label);
+  transition: all .14s ease;
+}
+
+.fd-method-grid button:hover {
+  background: var(--apple-bg-tertiary);
+}
+
+.fd-method-grid button.is-selected {
+  border-color: var(--apple-green);
+  background: var(--apple-green-subtle);
+  color: #1a6b2b;
+  box-shadow: 0 0 0 1.5px var(--apple-green) inset;
+}
+
+.fd-confirm {
+  background: #fffcf4;
+  border: .5px solid rgba(255, 149, 0, 0.3);
+  border-radius: var(--radius-l);
+  padding: 14px;
+}
+
+.fd-confirm p {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--apple-label);
+}
+
+.fd-flow-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.fd-transfer-list {
+  display: grid;
+  gap: 8px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.fd-transfer-list button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  border: .5px solid var(--apple-separator);
+  border-radius: var(--radius-m);
+  background: var(--apple-surface);
+  padding: 12px 14px;
+  transition: all .14s ease;
+}
+
+.fd-transfer-list button.is-selected {
+  border-color: var(--apple-green);
+  background: var(--apple-green-subtle);
+  box-shadow: 0 0 0 1.5px var(--apple-green) inset;
+}
+
+.fd-split-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 16px 0 8px;
+}
+
+.fd-split-stepper button {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--apple-fill);
+  color: var(--apple-label);
+  display: grid;
+  place-items: center;
+  transition: transform .14s ease, background .14s ease;
+}
+
+.fd-split-stepper button:active {
+  transform: scale(0.92);
+  background: var(--apple-fill-strong);
+}
+
+.fd-split-stepper strong {
+  font-size: 28px;
+  font-weight: 700;
+  min-width: 40px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.fd-done {
+  align-items: center;
+  text-align: center;
+  padding: 24px 10px;
+}
+
+.fd-done-icon {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: var(--apple-green-subtle);
+  color: var(--apple-green);
+  display: grid;
+  place-items: center;
+  margin-bottom: 6px;
+}
+
+.fd-done h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.fd-done p {
+  color: var(--apple-secondary);
+  font-size: 14px;
+  margin: 4px 0 18px;
+  max-width: 340px;
+}
+
+/* ==========================================================================
+   FEEDBACK & EMPTY STATES (Apple Standard)
+   ========================================================================== */
+.fd-real-empty {
+  min-height: 200px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  text-align: center;
+  color: var(--apple-secondary);
+  font-size: 13.5px;
+}
+
+.fd-real-empty h2 {
+  margin: 0;
+  font-size: 16px;
+  color: var(--apple-label);
+}
+
+.fd-real-empty p {
+  margin: 0;
+  max-width: 380px;
+  line-height: 1.45;
+}
+
+.fd-real-feedback {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--radius-m);
+  background: var(--apple-green-subtle);
+  color: #1a6b2b;
+  font-size: 13px;
+}
+
+.fd-real-feedback.is-error {
+  background: var(--apple-red-subtle);
+  color: var(--apple-red);
+}
+
+.fd-inline-error {
+  color: var(--apple-red);
+  background: var(--apple-red-subtle);
+  border-radius: var(--radius-m);
+  padding: 10px 14px;
+  font-size: 13px;
+  margin: 0;
+}
+
+.fd-demo-note {
+  margin: 10px 0 0;
+  color: var(--apple-secondary);
+  font-size: 11.5px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.fd-footer-note {
+  margin: 20px 0 0;
+  color: var(--apple-tertiary);
+  font-size: 11px;
+}
+

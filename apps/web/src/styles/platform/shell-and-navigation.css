@@ -1,0 +1,253 @@
+/* ==========================================================================
+   Planora — console da plataforma
+   Direção visual: Apple Design (03/11/2026). Materiais translúcidos ficam
+   restritos ao chrome (sidebar, topbar, busca). Superfícies de conteúdo são
+   sólidas. Movimento curto, com feedback no toque e reversível.
+   ========================================================================== */
+
+.platform-layout {
+  --p-ink: #1d1d1f;
+  --p-muted: #6e6e73;
+  --p-soft: #86868b;
+  --p-bg: #f5f5f7;
+  --p-card: #ffffff;
+  --p-subtle: rgba(17, 17, 19, 0.05);
+  --p-fill: #ffffff;
+  --p-line: rgba(0, 0, 0, 0.1);
+  --p-line-strong: #d2d2d7;
+  --p-accent: #34c759;
+  --p-accent-hover: #2fb854;
+  --p-accent-ink: #1d7a35;
+  --p-accent-soft: rgba(52, 199, 89, 0.16);
+  --p-accent-contrast: #062b10;
+  --p-success: #167445;
+  --p-success-soft: rgba(22, 116, 69, 0.12);
+  --p-danger: #b42318;
+  --p-warning: #8a5700;
+  --focus-ring: rgba(52, 199, 89, 0.5);
+  --p-material: rgba(255, 255, 255, 0.72);
+  --p-material-strong: rgba(255, 255, 255, 0.9);
+  --p-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 30px rgba(0, 0, 0, 0.05);
+  --p-shadow-pop: 0 24px 80px rgba(0, 0, 0, 0.3);
+  --p-ease-out: cubic-bezier(0.25, 1, 0.5, 1);
+
+  display: flex;
+  min-height: 100vh;
+  background: var(--p-bg);
+  color: var(--p-ink);
+  font-family: var(--font-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.platform-layout[data-theme="dark"] {
+  --p-ink: #f5f5f7;
+  --p-muted: #a1a1a6;
+  --p-soft: #8e8e93;
+  --p-bg: #000000;
+  --p-card: #1c1c1e;
+  --p-subtle: rgba(255, 255, 255, 0.08);
+  --p-fill: #2c2c2e;
+  --p-line: rgba(255, 255, 255, 0.14);
+  --p-line-strong: #48484a;
+  --p-accent: #30d158;
+  --p-accent-hover: #3ddb64;
+  --p-accent-ink: #30d158;
+  --p-accent-soft: rgba(48, 209, 88, 0.24);
+  --p-accent-contrast: #03180a;
+  --p-success: #30d158;
+  --p-success-soft: rgba(48, 209, 88, 0.18);
+  --p-danger: #ff453a;
+  --p-warning: #ff9f0a;
+  --focus-ring: rgba(48, 209, 88, 0.55);
+  --p-material: rgba(28, 28, 30, 0.72);
+  --p-material-strong: rgba(28, 28, 30, 0.9);
+  --p-shadow: 0 1px 2px rgba(0, 0, 0, 0.6), 0 10px 30px rgba(0, 0, 0, 0.4);
+  --p-shadow-pop: 0 24px 80px rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+
+/* A rolagem da página acompanha o tema quando o console está em modo escuro. */
+:root:has(.platform-layout[data-theme="dark"]) { background: #000000; color-scheme: dark; }
+
+.platform-layout * { box-sizing: border-box; }
+.platform-layout svg { width: 18px; height: 18px; }
+
+/* ==========================================================================
+   Sidebar — material translúcido, grupos por tarefa
+   ========================================================================== */
+
+.platform-sidebar {
+  width: 250px;
+  flex: 0 0 250px;
+  background: var(--p-material);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  border-right: 1px solid var(--p-line);
+  padding: 20px 14px 18px;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  transition: width 0.22s var(--p-ease-out), flex-basis 0.22s var(--p-ease-out), background-color 0.3s ease;
+}
+
+.platform-sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.platform-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  padding: 0 6px;
+  color: var(--p-ink);
+}
+.platform-brand-copy { display: flex; flex-direction: column; line-height: 1; }
+.platform-brand small {
+  font-size: 8px;
+  letter-spacing: 0.14em;
+  font-weight: 600;
+  color: var(--p-soft);
+  margin-top: 5px;
+}
+.platform-mark {
+  display: grid;
+  place-items: center;
+  background: var(--p-ink);
+  color: var(--p-card);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 19px;
+  flex: none;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.platform-collapse, .platform-icon-button, .platform-mobile-menu {
+  border: 0;
+  background: transparent;
+  color: var(--p-muted);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s var(--p-ease-out);
+}
+.platform-collapse:hover, .platform-icon-button:hover, .platform-mobile-menu:hover {
+  background: var(--p-subtle);
+  color: var(--p-ink);
+}
+.platform-collapse:active, .platform-icon-button:active, .platform-mobile-menu:active { transform: scale(0.92); }
+
+.platform-menu-label {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+  color: var(--p-soft);
+  margin: 28px 10px 10px;
+}
+
+.platform-nav { display: grid; gap: 2px; }
+.platform-nav-group { min-width: 0; }
+
+.platform-group-toggle {
+  width: 100%;
+  min-height: 40px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--p-ink);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background-color 0.16s ease, transform 0.12s var(--p-ease-out);
+}
+.platform-group-toggle:hover { background: var(--p-subtle); }
+.platform-group-toggle:active { transform: scale(0.98); }
+.platform-group-toggle svg { color: var(--p-soft); width: 16px; height: 16px; }
+.platform-group-toggle i {
+  font-style: normal;
+  margin-left: auto;
+  color: var(--p-soft);
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.platform-group-items { display: grid; gap: 2px; padding: 1px 0 6px 12px; }
+
+.platform-nav-current, .platform-nav-link, .platform-nav-disabled {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  text-decoration: none;
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s var(--p-ease-out);
+}
+.platform-nav-current { background: var(--p-accent-soft); font-weight: 600; color: var(--p-ink); }
+.platform-nav-current svg { color: var(--p-accent-ink); }
+.platform-nav-link { color: var(--p-muted); }
+.platform-nav-link:hover { background: var(--p-subtle); color: var(--p-ink); }
+.platform-nav-link:active, .platform-nav-current:active { transform: scale(0.98); }
+.platform-nav-disabled { color: var(--p-soft); }
+.platform-nav-disabled svg { flex: none; }
+.platform-nav small { font-size: 10px; margin-left: auto; white-space: nowrap; }
+
+.platform-group-items .platform-nav-current,
+.platform-group-items .platform-nav-link,
+.platform-group-items .platform-nav-disabled { min-height: 34px; font-size: 13px; gap: 9px; }
+.platform-group-items .platform-nav-disabled { opacity: 0.72; }
+.platform-group-items svg { width: 15px; height: 15px; }
+.platform-group-items .platform-nav-disabled small { font-size: 10px; }
+
+.platform-side-bottom {
+  border-top: 1px solid var(--p-line);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 6px 0;
+  margin-top: auto;
+}
+.platform-side-icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--p-subtle);
+  color: var(--p-muted);
+  flex: none;
+}
+.platform-side-bottom strong, .platform-side-bottom small { display: block; }
+.platform-side-bottom strong { font-size: 12px; font-weight: 600; }
+.platform-side-bottom small { font-size: 11px; color: var(--p-soft); margin-top: 2px; }
+
+/* Sidebar recolhida: apenas ícones, mesma hierarquia. */
+.is-collapsed .platform-sidebar { width: 76px; flex-basis: 76px; align-items: center; padding-inline: 10px; }
+.is-collapsed .platform-sidebar-head { flex-direction: column; }
+.is-collapsed .platform-brand { padding: 0; }
+.is-collapsed .platform-brand-copy,
+.is-collapsed .platform-menu-label,
+.is-collapsed .platform-nav span,
+.is-collapsed .platform-nav small,
+.is-collapsed .platform-side-bottom div { display: none; }
+.is-collapsed .platform-nav { margin-top: 20px; }
+.is-collapsed .platform-group-toggle { width: 44px; justify-content: center; padding: 0; }
+.is-collapsed .platform-group-toggle span, .is-collapsed .platform-group-toggle i { display: none; }
+.is-collapsed .platform-group-items { padding-left: 0; }
+.is-collapsed .platform-nav span.platform-nav-disabled { display: flex; }
+.is-collapsed .platform-group-items .platform-nav-current,
+.is-collapsed .platform-group-items .platform-nav-link,
+.is-collapsed .platform-group-items .platform-nav-disabled { width: 44px; justify-content: center; }
+.is-collapsed .platform-side-bottom { padding: 14px 0 0; }
+
