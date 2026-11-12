@@ -138,7 +138,7 @@ BEGIN
     IF NOT FOUND OR existing.payload_hash<>payload_hash THEN
       RETURN jsonb_build_object('error','IDEMPOTENCY_CONFLICT');
     END IF;
-    RETURN COALESCE(existing.result,jsonb_build_object('error','UNAVAILABLE'));
+    RETURN CASE WHEN existing.result IS NOT NULL THEN jsonb_set(existing.result,'{replayed}','true'::jsonb) ELSE jsonb_build_object('error','UNAVAILABLE') END;
   END IF;
   IF payload->>'id' IS NULL THEN
     IF (payload->>'expectedVersion')::integer<>0 THEN
