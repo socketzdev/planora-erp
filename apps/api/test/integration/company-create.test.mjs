@@ -44,7 +44,7 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
   const runtime = new pg.Client({connectionString:urls[0]}); const admin = new pg.Client({connectionString:urls[1]}); const control = new pg.Client({connectionString:urls[2]});
   await runtime.connect(); await admin.connect(); await control.connect();
   const id=randomUUID(), keyId=randomUUID(), limitedRole=`create_${randomUUID()}`, secret=randomBytes(32), email=`criacao-${id}@example.test`, password='Teste-seguro-35917';
-  const companyName=`Teste criação ${id}`; const document=cnpj(); const createdTenants=[];
+  const companyName=`Teste criação ${id}`; const document=cnpj(); const createdTenants=[], createdPlans=[];
   const env={...process.env, PORT:'19887', DATABASE_URL:urls[0], PLATFORM_CONTROL_DATABASE_URL:urls[2], PLATFORM_WRITE_KEY_ID:keyId,
     PLATFORM_WRITE_SECRET:secret.toString('base64url'), BETTER_AUTH_URL:'http://127.0.0.1:19887', WEB_ORIGIN:'http://127.0.0.1:5173',
     BETTER_AUTH_SECRET:'test-only-secret-at-least-thirty-two-characters', PLATFORM_MFA_SECRET:'different-test-only-platform-secret-at-least-32-bytes'};
@@ -62,10 +62,12 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
     for (let i=0;i<80;i++) { if (child.exitCode!==null) throw new Error('API não iniciou'); try { await user.call('/health'); break; } catch { await delay(100); } }
     const createKey=randomUUID(); const headers={'idempotency-key':createKey};
     const unauthRetryPath=`/api/platform/companies/${randomUUID()}/${randomUUID()}/provision-retry`;
+    assert.equal((await user.call('/api/platform/plans')).status,401);
     assert.equal((await user.call('/api/platform/operations')).status,401);
     assert.equal((await user.call('/api/platform/companies',body,headers)).status,401);
     assert.equal((await user.call(unauthRetryPath,{}, {'idempotency-key':randomUUID()})).status,401);
     assert.equal((await user.call('/api/auth/sign-in/email',{email,password})).status,200);
+    assert.equal((await user.call('/api/platform/plans')).status,428);
     assert.equal((await user.call('/api/platform/operations')).status,428);
     assert.equal((await user.call('/api/platform/companies',body,headers)).status,428);
     assert.equal((await user.call(unauthRetryPath,{}, {'idempotency-key':randomUUID()})).status,428);
@@ -73,6 +75,39 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
     const setup=await setupResponse.json();
     assert.equal((await user.call('/api/auth/two-factor/verify-totp',{code:totp(setup.totpURI)})).status,200);
     assert.equal((await user.call('/api/platform/verify-mfa',{code:totp(setup.totpURI)})).status,200);
+    // Catálogo comercial versionado, protegido por MFA e papel administrativo isolado.
+    const planCode='food-'+randomUUID().replace(/-/g,'').slice(0,12);
+    const planInput={id:null,code:planCode,name:'Food Essencial',description:'Plano comercial de teste',
+      priceCents:9900,billingPeriod:'monthly',state:'draft',expectedVersion:0};
+    const planKey=randomUUID(),planHeaders={'idempotency-key':planKey};
+    assert.equal((await user.call('/api/platform/plans',planInput,{...planHeaders,origin:'https://evil.example'})).status,403);
+    assert.equal((await user.call('/api/platform/plans',planInput,{'idempotency-key':randomUUID(),'x-planora-actor':randomUUID()})).status,403);
+    assert.equal((await user.call('/api/platform/plans',planInput)).status,400);
+    assert.equal((await user.call('/api/platform/plans',{...planInput,priceCents:12.75},planHeaders)).status,400);
+    assert.equal((await user.call('/api/platform/plans',{...planInput,code:'bad<script>'},planHeaders)).status,400);
+    await assert.rejects(control.query('SELECT id FROM public.platform_plan'),error=>error.code==='42501');
+    const planCreate=await user.call('/api/platform/plans',planInput,planHeaders);
+    assert.equal(planCreate.status,201);
+    const planBody=await planCreate.json();
+    assert.equal(planBody.replayed,false);assert.equal(planBody.plan.version,1);
+    assert.equal(planBody.plan.state,'draft');createdPlans.push(planBody.plan.id);
+    const planReplay=await user.call('/api/platform/plans',planInput,planHeaders);
+    assert.equal(planReplay.status,200);
+    assert.equal((await planReplay.json()).replayed,true);
+    const duplicateKey=await user.call('/api/platform/plans',{...planInput,priceCents:500},planHeaders);
+    assert.equal(duplicateKey.status,409);assert.equal((await duplicateKey.json()).code,'IDEMPOTENCY_CONFLICT');
+    const outdated={...planInput,id:planBody.plan.id,expectedVersion:1,priceCents:12990,state:'published'};
+    const savedPlan=await user.call('/api/platform/plans',outdated,{'idempotency-key':randomUUID()});
+    assert.equal(savedPlan.status,200);
+    const updatedPlan=await savedPlan.json();
+    assert.equal(updatedPlan.plan.version,2);assert.equal(updatedPlan.plan.state,'published');
+    assert.equal((await user.call('/api/platform/plans',outdated,{'idempotency-key':randomUUID()})).status,409);
+    const planIndex=await user.call('/api/platform/plans');
+    assert.equal(planIndex.status,200);
+    const planSnapshot=await planIndex.json();
+    assert.ok(planSnapshot.summary.published>=1);
+    assert.ok(planSnapshot.plans.some(plan=>plan.id===planBody.plan.id&&plan.priceCents===12990));
+    assert.ok(planSnapshot.events.some(event=>event.planId===planBody.plan.id&&event.action==='updated'));
     assert.equal((await user.call('/api/platform/companies',body,{...headers,origin:'https://evil.example'})).status,403);
     const mismatchedActor=randomUUID();
     assert.equal((await user.call('/api/platform/companies',body,{...headers,'x-planora-actor':mismatchedActor})).status,403);
@@ -374,12 +409,17 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
     await admin.query('INSERT INTO public.platform_administrator_role (user_id,role_id) VALUES ($1,$2)',[id,'commercial_admin']);
     assert.equal((await user.call('/api/platform/verify-mfa',{code:totp(setup.totpURI)})).status,200);
     assert.equal((await user.call('/api/platform/companies')).status,200);
+    assert.equal((await user.call('/api/platform/plans')).status,200);
+    assert.equal((await user.call('/api/platform/plans',planInput,{'idempotency-key':randomUUID()})).status,403);
     assert.equal((await user.call(detailPath)).status,403);
     assert.equal((await user.call(`/api/platform/company-attempts/create/${randomUUID()}`,{action:'status'})).status,403);
   } finally {
     child?.kill();
     const outstanding=await admin.query('SELECT tenant_id FROM public.platform_company_request WHERE actor_user_id=$1 AND tenant_id IS NOT NULL',[id]).catch(()=>({rows:[]}));
     createdTenants.push(...outstanding.rows.map(row=>row.tenant_id));
+    await admin.query('DELETE FROM public.platform_plan_audit WHERE actor_user_id=$1',[id]).catch(()=>{});
+    await admin.query('DELETE FROM public.platform_plan_mutation WHERE actor_user_id=$1',[id]).catch(()=>{});
+    await admin.query('DELETE FROM public.platform_plan WHERE id=ANY($1::uuid[])',[createdPlans]).catch(()=>{});
     await admin.query('DELETE FROM public.platform_operations_audit WHERE actor_user_id=$1',[id]).catch(()=>{});
     await admin.query('DELETE FROM public.platform_company_write_audit WHERE actor_user_id=$1',[id]).catch(()=>{});
     await admin.query('DELETE FROM public.platform_company_detail_audit WHERE actor_user_id=$1',[id]).catch(()=>{});
