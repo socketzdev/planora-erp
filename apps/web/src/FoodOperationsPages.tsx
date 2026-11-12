@@ -3,6 +3,7 @@ import { Bank, ChartBar, ChartLineUp, Receipt, ShoppingCart } from '@phosphor-ic
 import { FoodHeading, FoodMetric, money } from './FoodDashboardUI';
 import type { FoodCompany } from './food-company-access.mjs';
 import { getFoodFinance, getFoodOrders, getFoodReports, type FoodOrder } from './food-insights-api.mjs';
+import {readScopedInsights} from './food-insights-scope.mjs';
 
 export const methodLabel: Record<string, string> = {
   cash: 'Dinheiro', pix: 'Pix', card_credit: 'Crédito', card_debit: 'Débito', meal_voucher: 'Vale-refeição',
@@ -72,7 +73,7 @@ function useInsights<T>(load: (signal: AbortSignal) => Promise<T>, deps: unknown
     };
   },[...deps,revision]);
   // Empresa ou período mudou: nunca renderizar resultados da consulta anterior.
-  const data=record?.scope===scope?record.data:null;
+  const data=readScopedInsights(record,scope);
   const loading=status.scope!==scope||status.loading;
   const error=status.scope===scope?status.error:'';
   return {data,loading,error,reload:()=>setRevision(value=>value+1)};
