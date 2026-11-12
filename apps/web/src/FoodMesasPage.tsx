@@ -14,8 +14,8 @@ import type { CompanyPageProps, TableResult, SessionLoad } from './FoodPageShare
 
 export function MesasPage({ company }: CompanyPageProps) {
   const [data, setData] = useState<TableResult | null>(null); const [branches, setBranches] = useState<FoodBranch[] | null>(null); const [branchId, setBranchId] = useState('');
-  const [loading, setLoading] = useState(true); const [revision, setRevision] = useState(0); const [formOpen, setFormOpen] = useState(false); const [saving, setSaving] = useState(false); const silentRef = useRef(false);
-  const refreshSilent = () => { silentRef.current = true; setRevision(value => value + 1); };
+  const [loading, setLoading] = useState(true); const [revision, setRevision] = useState(0); const [formOpen, setFormOpen] = useState(false); const [saving, setSaving] = useState(false); const silentRef = useRef(false); const fetchingRef=useRef(false); const branchesCache=useRef<{key:string;updatedAt:number;items:FoodBranch[]}|null>(null);
+  const refreshSilent = (force=true) => { if(!force&&fetchingRef.current)return; silentRef.current = true; setRevision(value => value + 1); };
   const [selected, setSelected] = useState<FoodTable | null>(null); const [tab, setTab] = useState('Todas'); const [view, setView] = useState('grade'); const [showDetail, setShowDetail] = useState(false);
   const [detailTab, setDetailTab] = useState<'pedido' | 'clientes' | 'detalhes'>('pedido');
   const [error, setError] = useState(''); const [notice, setNotice] = useState(''); const [name, setName] = useState(''); const [area, setArea] = useState(''); const [capacity, setCapacity] = useState('');
@@ -31,20 +31,25 @@ export function MesasPage({ company }: CompanyPageProps) {
   const currentData = currentFoodData(data, context, loading);
   const session = sessionLoad?.context === context && sessionLoad.tableId === selected?.id ? sessionLoad.session : null;
   useEffect(() => {
-    const timer = window.setInterval(() => { if (!document.hidden) refreshSilent(); }, 3500);
-    const onFocus=()=>{if(!document.hidden)refreshSilent();};
+    const timer = window.setInterval(() => { if (!document.hidden && navigator.onLine) refreshSilent(false); }, 3500);
+    const onFocus=()=>{if(!document.hidden&&navigator.onLine)refreshSilent(false);};
     window.addEventListener('focus',onFocus);
     document.addEventListener('visibilitychange',onFocus);
     return ()=>{window.clearInterval(timer);window.removeEventListener('focus',onFocus);document.removeEventListener('visibilitychange',onFocus);};
   }, []);
   useEffect(() => {
     const controller = new AbortController();
+    fetchingRef.current=true;
     const silent = silentRef.current;
     silentRef.current = false;
     if (!silent) setLoading(true);
     async function load() {
-      const units = await getFoodBranches(fetch, company, controller.signal);
-      if (controller.signal.aborted) return;
+      const key=`${company.tenantId}:${company.id}`;
+      const cached=branchesCache.current;
+      const reuse=Boolean(silent&&cached&&cached.key===key&&Date.now()-cached.updatedAt<60000);
+      const units=reuse&&cached ? cached.items : await getFoodBranches(fetch, company, controller.signal);
+      if(controller.signal.aborted)return;
+      if(!reuse)branchesCache.current={key,updatedAt:Date.now(),items:units};
       setBranches(units);
       const { selected, changed } = foodBranchSelection(branchId, units);
       if (changed) { setData(null); setFormOpen(false); setSelected(null); setName(''); setArea(''); setCapacity(''); setNotice(''); request.current = null; setBranchId(selected); if (selected) return; }
@@ -57,8 +62,8 @@ export function MesasPage({ company }: CompanyPageProps) {
       const message = reason instanceof FoodTablesError && reason.status === 401 ? 'Sua sessão expirou. Entre novamente para consultar as mesas.' : reason instanceof FoodTablesError && reason.status === 404 ? 'A empresa ou unidade não está disponível para sua conta.' : 'Não foi possível carregar as mesas. Tente novamente.';
       if (silent) { setError(message); return; }
       setData(null); setLoading(false); setError(message);
-    });
-    return () => controller.abort();
+    }).finally(()=>{if(!controller.signal.aborted)fetchingRef.current=false;});
+    return () => {controller.abort();fetchingRef.current=false;};
   }, [company, branchId, revision]);
   useEffect(() => {
     if (!selected) { setSessionLoad(null); setSessionError(''); return; }
@@ -239,7 +244,7 @@ export function MesasPage({ company }: CompanyPageProps) {
   }
   const now = Date.now();
   const activeItems = session?.items.filter(item => item.state !== 'cancelled') ?? [];
-  const printableItems=activeItems.filter(item=>item.state!=='draft');
+  const printableItems=activeItems.filter(item=>item.state!=='draft'&&item.state!=='cancelled');
   const filteredItems = orderFilter === 'Todos' ? activeItems : activeItems.filter(item => (item.category ?? 'Outros') === orderFilter);
   const draftCount = session?.items.filter(item => item.state === 'draft').length ?? 0;
   const catalogVisible = catalog && catalog.context === context ? catalog.products.filter(product => (catalogCategory === 'Todos' || product.category === catalogCategory) && `${product.name} ${product.description}`.toLocaleLowerCase('pt-BR').includes(catalogQuery.toLocaleLowerCase('pt-BR'))) : [];

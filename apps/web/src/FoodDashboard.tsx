@@ -95,8 +95,8 @@ export function FoodWorkspace({ company, onChangeCompany }: { company: FoodCompa
           <button type="button" className="is-active" aria-current="page" onClick={()=>navigate('tables')}>
             <Table size={22}/><span>Mesas</span>
           </button>
-          <button type="button" aria-controls="fd-sidebar" aria-expanded={sidebar} onClick={()=>setSidebar(true)}>
-            <List size={22}/><span>Conta</span>
+          <button type="button" aria-label="Abrir menu da conta" aria-controls="fd-sidebar" aria-expanded={sidebar} onClick={()=>setSidebar(true)}>
+            <List size={22}/><span>Menu</span>
           </button>
         </> : <>
         {([

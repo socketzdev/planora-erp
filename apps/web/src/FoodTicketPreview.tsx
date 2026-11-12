@@ -26,12 +26,12 @@ export function FoodTicketPreview({companyName,tableName,tableArea,session,onClo
     <section className="fd-ticket-dialog" role="dialog" aria-modal="true" aria-labelledby="fd-ticket-title">
       <div className="fd-ticket-preview-heading">
         <div><strong id="fd-ticket-title">Comanda para impressão</strong>
-          <p>Confira os itens e selecione sua impressora térmica de 80 mm no sistema.</p></div>
+          <p>Esta é a comanda completa, inclusive itens já impressos. Selecione a impressora térmica de 80 mm.</p></div>
         <button ref={closeButton} aria-label="Fechar prévia" type="button" onClick={onClose}><X size={20}/></button>
       </div>
       <div className="fd-ticket-slip" id="fd-print-slip">
         <div className="fd-ticket-brand">PLANORA FOOD</div>
-        <div className="fd-ticket-caption">COMANDA · CONFERÊNCIA DE PRODUÇÃO</div>
+        <div className="fd-ticket-caption">COMANDA COMPLETA · CONFERÊNCIA DE PRODUÇÃO</div>
         <div className="fd-ticket-separator"/>
         <p className="fd-ticket-establishment">{companyName}</p>
         <div className="fd-ticket-table"><strong>{tableName}</strong><span>{tableArea}</span></div>

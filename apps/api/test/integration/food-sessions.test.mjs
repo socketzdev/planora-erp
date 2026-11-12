@@ -437,6 +437,22 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     assert.equal(waiterAdded.status,201);
     const waiterItem=(await waiterAdded.json()).item;
     assert.equal((await call(`${waiterSession}/send`,{body:{},cookie:readerCookie})).status,200);
+    // A API não é barreira única: PostgreSQL nega diretamente KDS/cancelamentos
+    // ao mesmo papel runtime, mesmo quando a função SECURITY DEFINER é invocada
+    // fora do endpoint Express.
+    const rawClient=await runtime.connect();
+    try{
+      await rawClient.query('BEGIN');
+      await rawClient.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",
+        [tenantA,reader]);
+      for(const action of ['preparing','ready','cancelled']){
+        const attempt=await rawClient.query(
+          'SELECT public.food_advance_item($1,$2,$3,$4,$5,$6,$7) AS result',
+          [tenantA,companyA,branchA,waiterTableId,(await (await call(waiterSession,{cookie:readerCookie})).json()).session.id,waiterItem.id,action]);
+        assert.equal(attempt.rows[0].result,'forbidden',`SQL permitiu ação ${action} para garçom`);
+      }
+      await rawClient.query('ROLLBACK');
+    }finally{rawClient.release();}
     assert.equal((await call(`${waiterSession}/items/${waiterItem.id}/advance`,{
       body:{action:'preparing'},cookie:readerCookie})).status,403);
     assert.equal((await call(`${waiterSession}/items/${waiterItem.id}/advance`,{
