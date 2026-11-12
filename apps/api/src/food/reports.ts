@@ -99,15 +99,29 @@ export async function foodFinance(req: CompanyRequest, res: ServerResponse, serv
         id: String(row.id), createdAt: row.createdAt, method: String(row.method), amountCents: Number(row.amountCents),
         feeCents: Number(row.feeCents), tableName: String(row.tableName), branchName: String(row.branchName), receivedBy: String(row.receivedBy),
       }));
-      const totals = { revenueCents: 0, feeCents: 0, orders: payments.length, ticketCents: 0 };
-      const byMethod = new Map<string, { method: string; amountCents: number; orders: number }>();
-      for (const payment of payments) {
-        totals.revenueCents += payment.amountCents; totals.feeCents += payment.feeCents;
-        const entry = byMethod.get(payment.method) ?? { method: payment.method, amountCents: 0, orders: 0 };
-        entry.amountCents += payment.amountCents; entry.orders += 1; byMethod.set(payment.method, entry);
-      }
-      totals.ticketCents = payments.length ? Math.round(totals.revenueCents / payments.length) : 0;
-      return { days, payments, totals, methods: [...byMethod.values()].sort((a, b) => b.amountCents - a.amountCents) };
+      // A listagem é limitada aos últimos 500 registros para o UI; os totais e métodos
+      // sempre consultam TODO o intervalo, nunca o recorte paginado.
+      const aggregation = (await client.query<{
+        method: string | null; revenueCents: string; feeCents: string; orders: string; isTotal: number;
+      }>(`SELECT p.method, COALESCE(SUM(p.amount_cents), 0)::bigint AS "revenueCents",
+          COALESCE(SUM(p.fee_cents), 0)::bigint AS "feeCents",
+          COUNT(*)::bigint AS orders, GROUPING(p.method)::int AS "isTotal"
+        FROM public.food_payment p
+        WHERE p.tenant_id=$1 AND p.company_id=$2
+          AND (p.created_at AT TIME ZONE $3)::date >= (clock_timestamp() AT TIME ZONE $3)::date - ($4::int - 1)
+        GROUP BY ROLLUP(p.method)`, [scope.tenantId, scope.companyId, zone, days])).rows;
+      const grandTotal = aggregation.find(row => row.isTotal === 1);
+      const revenueCents = Number(grandTotal?.revenueCents ?? 0);
+      const orders = Number(grandTotal?.orders ?? 0);
+      const totals = {
+        revenueCents, feeCents: Number(grandTotal?.feeCents ?? 0),
+        orders, ticketCents: orders ? Math.round(revenueCents / orders) : 0,
+      };
+      const methods = aggregation
+        .filter(row => row.isTotal === 0 && row.method !== null)
+        .map(row => ({ method: String(row.method), amountCents: Number(row.revenueCents), orders: Number(row.orders) }))
+        .sort((a, b) => b.amountCents - a.amountCents);
+      return { days, payments, totals, methods };
     });
     return data ? respond(res, 200, data) : respond(res, 404, { code: 'NOT_FOUND' });
   } catch (error) { return fail(res, error); }
