@@ -437,6 +437,20 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     assert.equal(waiterAdded.status,201);
     const waiterItem=(await waiterAdded.json()).item;
     assert.equal((await call(`${waiterSession}/send`,{body:{},cookie:readerCookie})).status,200);
+    // Stress de histórico: 215 eventos persistidos não podem criar resposta ilimitada
+    // quando dezenas de celulares consultam as mesas repetidamente.
+    const sessionKey=(await (await call(waiterSession,{cookie:readerCookie})).json()).session.id;
+    await owner.query(`INSERT INTO public.food_session_event
+      (tenant_id,company_id,branch_id,session_id,actor,event,details,at)
+      SELECT $1,$2,$3,$4,$5,'item_updated','{}'::jsonb,
+        clock_timestamp() + g * interval '1 millisecond'
+      FROM generate_series(1,215) AS g`,
+      [tenantA,companyA,branchA,sessionKey,reader]);
+    const limitedHistory=(await (await call(waiterSession,{cookie:readerCookie})).json()).session;
+    assert.equal(limitedHistory.eventsTruncated,true);
+    assert.equal(limitedHistory.events.length,200);
+    assert.ok(new Date(limitedHistory.events[0].at)<=new Date(limitedHistory.events.at(-1).at));
+
     // A API não é barreira única: PostgreSQL nega diretamente KDS/cancelamentos
     // ao mesmo papel runtime, mesmo quando a função SECURITY DEFINER é invocada
     // fora do endpoint Express.

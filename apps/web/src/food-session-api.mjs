@@ -34,7 +34,8 @@ export const validSession = session => session && typeof session === 'object'
   && (session.customerName === undefined || session.customerName === null || typeof session.customerName === 'string')
   && Array.isArray(session.items) && session.items.every(validItem)
   && validMoney(session.totalCents) && Number.isSafeInteger(session.itemCount) && session.itemCount >= 0 && Number.isSafeInteger(session.quantity) && session.quantity >= 0
-  && Array.isArray(session.events) && session.events.every(validEvent);
+  && Array.isArray(session.events) && session.events.length <= 200 && session.events.every(validEvent)
+  && (session.eventsTruncated === undefined || typeof session.eventsTruncated === 'boolean');
 
 async function responseJson(response) {
   let data;
