@@ -99,6 +99,9 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     assert.equal((await call(`${endpoint()}/session/items/${target.id}/advance`, { method: 'POST', body: { action: 'delivered' }, cookie: managerCookie })).status, 200);
     const deliveredAgain = await call(`${endpoint()}/session/items/${target.id}/advance`, { method: 'POST', body: { action: 'delivered' }, cookie: managerCookie });
     assert.equal(deliveredAgain.status, 409);
+    // Taxa vigente no instante da primeira conta; alterações posteriores não a modificam.
+    const earlyConfigUrl = `/api/tenant-contexts/${tenantA}/companies/${companyA}/branches/${branchA}/food/config`;
+    assert.equal((await call(earlyConfigUrl, { method: 'PUT', body: { serviceFeePercent: 10 }, cookie: managerCookie })).status, 200);
     // Solicitar a conta: fica aguardando caixa e bloqueia novos itens.
     const bill = await call(`${endpoint()}/session/request-bill`, { method: 'POST', body: {}, cookie: managerCookie });
     const billBody = await bill.json();
@@ -108,7 +111,7 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     const tables = await (await call(`/api/tenant-contexts/${tenantA}/companies/${companyA}/branches/${branchA}/food/tables`, { cookie: managerCookie })).json();
     const listed = tables.tables.find(item => item.id === tableId);
     assert.equal(listed.status, 'awaiting_bill');
-    assert.equal(listed.session.totalCents, 6990 + 2 * 1200);
+    assert.equal(listed.session.totalCents, 10329);
     // Leitor enxerga a sessão (tem escopo) mas não muta nada.
     assert.equal((await call(`${endpoint()}/session`, { cookie: readerCookie })).status, 200);
     // Após solicitar a conta, enviar para a cozinha é recusado.
@@ -150,6 +153,14 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     assert.ok((await (await call(`${endpoint()}/session`, { cookie: managerCookie })).json()).session.events.some(event => event.event === 'fee_restored'));
     const billFee = await (await call(`${endpoint()}/session/request-bill`, { method: 'POST', body: {}, cookie: managerCookie })).json();
     assert.equal(billFee.feeCents, 939); assert.equal(billFee.totalCents, 10329);
+    // Regressão: alterar a taxa geral para 0 depois da conta não altera o valor apresentado.
+    assert.equal((await call(configUrl, { method: 'PUT', body: { serviceFeePercent: 0 }, cookie: managerCookie })).status, 200);
+    const frozenBill = await (await call(`${endpoint()}/session/request-bill`, { method: 'POST', body: {}, cookie: managerCookie })).json();
+    assert.equal(frozenBill.totalCents, 10329); assert.equal(frozenBill.serviceFeePercent, 10);
+    const frozenSession = (await (await call(`${endpoint()}/session`, { cookie: readerCookie })).json()).session;
+    assert.equal(frozenSession.serviceFeePercent, 10); assert.equal(frozenSession.feeCents, 939);
+    const frozenTables = await (await call(`/api/tenant-contexts/${tenantA}/companies/${companyA}/branches/${branchA}/food/tables`, { cookie: managerCookie })).json();
+    assert.equal(frozenTables.tables.find(item => item.id === tableId).session.totalCents, 10329);
     const paid = await call(`${endpoint()}/session/close`, { method: 'POST', body: { method: 'cash' }, cookie: managerCookie });
     assert.equal(paid.status, 200);
     const paidBody = await paid.json();

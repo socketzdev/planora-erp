@@ -18,7 +18,7 @@ export async function getFoodSession(req: TableRequest, res: ServerResponse, ser
       if (!table) return null;
       const sessionResult = await client.query(`SELECT s.id, s.state, s.opened_at AS "openedAt", s.party_size AS "partySize", s.notes, s.fee_waived AS "feeWaived", u.name AS "openedBy",
           COALESCE((SELECT SUM(i.unit_price_cents * i.quantity) FROM public.food_session_item i WHERE i.tenant_id=s.tenant_id AND i.company_id=s.company_id AND i.branch_id=s.branch_id AND i.session_id=s.id AND i.state<>'cancelled'), 0) AS "itemCents",
-          COALESCE((SELECT c.service_fee_percent FROM public.food_branch_config c WHERE c.tenant_id=s.tenant_id AND c.company_id=s.company_id AND c.branch_id=s.branch_id), 0)::int AS "serviceFeePercent",
+          COALESCE(s.bill_fee_percent, (SELECT c.service_fee_percent FROM public.food_branch_config c WHERE c.tenant_id=s.tenant_id AND c.company_id=s.company_id AND c.branch_id=s.branch_id), 0)::int AS "serviceFeePercent",
           COALESCE((SELECT COUNT(*) FROM public.food_session_item i WHERE i.tenant_id=s.tenant_id AND i.company_id=s.company_id AND i.branch_id=s.branch_id AND i.session_id=s.id AND i.state<>'cancelled'), 0) AS "itemCount",
           COALESCE((SELECT SUM(i.quantity) FROM public.food_session_item i WHERE i.tenant_id=s.tenant_id AND i.company_id=s.company_id AND i.branch_id=s.branch_id AND i.session_id=s.id AND i.state<>'cancelled'), 0) AS "quantity"
         FROM public.food_table_session s JOIN public."user" u ON u.id = s.opened_by
