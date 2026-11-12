@@ -2,11 +2,11 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowsLeftRight, CreditCard, Desk as Table, DotsThree, MagnifyingGlass, Plus, Printer, SquaresFour, ListBullets, UsersThree, X, CheckCircle, Clock } from '@phosphor-icons/react';
 import { FoodHeading, FoodSearch, money } from './FoodDashboardUI';
 import { FoodTablesError, createFoodTable, getFoodTables, getFoodBranches, type FoodBranch, type FoodTable } from './food-tables-api.mjs';
-import { FoodSessionError, getFoodSession, openFoodSession, addSessionItem, setSessionFeeWaiver, updateSessionItem, removeSessionItem, sendSessionItems, advanceSessionItem, type FoodSession, type FoodSessionItem } from './food-session-api.mjs';
+import { FoodSessionError, getFoodSession, openFoodSession, addSessionItem, setSessionFeeWaiver, updateSessionItem, removeSessionItem, sendSessionItems, advanceSessionItem, type FoodSession } from './food-session-api.mjs';
 import { PayPanel, TransferPanel, SplitPanel, DonePanel } from './FoodServiceActions';
 import { getFoodProducts, type FoodProduct } from './food-products-api.mjs';
 import { currentFoodData, foodBranchSelection, foodContextKey, foodRequestPayload } from './food-context.mjs';
-import { categoryArt, menuCategories, tableStateLabel, byFirst, activeItemsSafe, elapsedMinutes, clockTime, eventLine } from './FoodPageShared';
+import { menuCategories, tableStateLabel, byFirst, activeItemsSafe, elapsedMinutes, clockTime, eventLine } from './FoodPageShared';
 import { FoodTableCard, ItemLine, retotalFees } from './FoodTableElements';
 import type { CompanyPageProps, TableResult, SessionLoad } from './FoodPageShared';
 
