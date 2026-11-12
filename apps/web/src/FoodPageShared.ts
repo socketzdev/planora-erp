@@ -33,5 +33,7 @@ export const eventText: Record<string, (details: Record<string, unknown>) => str
   bill_requested: () => 'Conta solicitada',
   fee_waived: details => `Taxa de serviço removida${typeof details.feeCents === 'number' ? ` (${money(details.feeCents)})` : ''}`,
   fee_restored: () => 'Taxa de serviço restaurada',
+  customer_linked: () => 'Cliente associado ao atendimento',
+  customer_unlinked: () => 'Cliente removido do atendimento',
 };
 export const eventLine = (event: FoodSession['events'][number]) => (eventText[event.event] ?? (() => 'Movimentação registrada'))(event.details ?? {});

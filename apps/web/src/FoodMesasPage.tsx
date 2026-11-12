@@ -8,6 +8,7 @@ import { getFoodProducts, type FoodProduct } from './food-products-api.mjs';
 import { currentFoodData, foodBranchSelection, foodContextKey, foodRequestPayload } from './food-context.mjs';
 import { menuCategories, tableStateLabel, byFirst, activeItemsSafe, elapsedMinutes, clockTime, eventLine } from './FoodPageShared';
 import { FoodTableCard, ItemLine, retotalFees } from './FoodTableElements';
+import { FoodSessionCustomerPanel } from './FoodSessionCustomerPanel';
 import type { CompanyPageProps, TableResult, SessionLoad } from './FoodPageShared';
 
 export function MesasPage({ company }: CompanyPageProps) {
@@ -104,7 +105,7 @@ export function MesasPage({ company }: CompanyPageProps) {
     try {
       const result = await openFoodSession(fetch, company, branchId, selectedFresh.id, input, sessionRequest.current.key);
       if (activeContext.current !== context) return;
-      setSessionLoad({ context, tableId: selectedFresh.id, session: { id: result.session.id, state: result.session.state as FoodSession['state'], openedAt: result.session.openedAt, partySize: result.session.partySize, notes: result.session.notes, openedBy: '', items: [], itemCents: 0, feeCents: 0, serviceFeePercent: 0, feeWaived: false, totalCents: 0, itemCount: 0, quantity: 0, events: [] } });
+      setSessionLoad({ context, tableId: selectedFresh.id, session: { id: result.session.id, state: result.session.state as FoodSession['state'], openedAt: result.session.openedAt, partySize: result.session.partySize, notes: result.session.notes, openedBy: '', customerId: null, customerName: null, items: [], itemCents: 0, feeCents: 0, serviceFeePercent: 0, feeWaived: false, totalCents: 0, itemCount: 0, quantity: 0, events: [] } });
       setNotice(result.replayed ? 'Atendimento já confirmado para esta tentativa.' : `Atendimento iniciado em ${selectedFresh.name}.`);
       sessionRequest.current = null;
       setPartySize(''); setOpeningNotes('');
@@ -279,7 +280,11 @@ export function MesasPage({ company }: CompanyPageProps) {
               {session.state === 'awaiting_bill' && <p className="fd-bill-wait"><Clock size={16}/> Conta solicitada · aguarde o caixa.</p>}
               <p className="fd-demo-note">A taxa de serviço é a que a unidade configurou (0 quando nenhuma); nada é presumido. O pagamento é lançado pelo operador autorizado; nenhuma cobrança externa é disparada.</p>
             </div>}
-            {detailTab === 'clientes' && <div className="fd-tab-panel" role="tabpanel"><dl className="fd-detail-status fd-detail-status-stack"><div><span>Pessoas na mesa</span><strong>{session.partySize ?? 'Não informado'}</strong></div><div><span>Responsável</span><strong>{session.openedBy}</strong></div><div><span>Cliente cadastrado</span><strong>Não vinculado a este atendimento</strong></div><div><span>Observações do atendimento</span><strong>{session.notes || 'Nenhuma'}</strong></div></dl></div>}
+            {detailTab === 'clientes' && <div className="fd-tab-panel" role="tabpanel"><dl className="fd-detail-status fd-detail-status-stack"><div><span>Pessoas na mesa</span><strong>{session.partySize ?? 'Não informado'}</strong></div><div><span>Responsável</span><strong>{session.openedBy}</strong></div><div><span>Cliente cadastrado</span><strong>{session.customerName ?? 'Não vinculado a este atendimento'}</strong></div><div><span>Observações do atendimento</span><strong>{session.notes || 'Nenhuma'}</strong></div></dl>{currentData.canManage && <FoodSessionCustomerPanel key={session.id} company={company} branchId={branchId} tableId={selectedFresh.id} sessionId={session.id} customerId={session.customerId} onLinked={(customerId,customerName) => {
+                setSessionLoad(previous => previous?.context === context && previous.session?.id === session.id
+                  ? { ...previous, session: { ...previous.session, customerId, customerName } } : previous);
+                refreshSilent();
+              }}/>}</div>}
             {detailTab === 'detalhes' && <div className="fd-tab-panel" role="tabpanel"><dl className="fd-detail-status"><div><span>Ambiente</span><strong>{selectedFresh.area}</strong></div><div><span>Capacidade</span><strong>{selectedFresh.capacity ? `${selectedFresh.capacity} pessoas` : 'Não informada'}</strong></div><div><span>Aberta às</span><strong>{clockTime(session.openedAt)}</strong></div><div><span>Tempo de ocupação</span><strong>{elapsedMinutes(session.openedAt, now)} min</strong></div></dl><h3 className="fd-history-title">Histórico</h3><ol className="fd-history-list">{session.events.map((event, index) => <li key={`${event.at}-${index}`}><time>{clockTime(event.at)}</time><span>{eventLine(event)}</span><small>{event.actor}</small></li>)}</ol></div>}
           </>}
           {(selectedFresh.status === 'cleaning' || selectedFresh.status === 'blocked') && <p className="fd-inline-empty">{selectedFresh.status === 'cleaning' ? 'Mesa em limpeza. Nenhum atendimento pode ser iniciado agora.' : 'Mesa bloqueada pelo restaurante. Nenhum atendimento pode ser aberto.'}</p>}
