@@ -470,6 +470,13 @@
       "when": 1797600000000,
       "tag": "0066_food_waiter_action_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1797700000000,
+      "tag": "0067_food_waiter_financial_guard",
+      "breakpoints": true
     }
   ]
 }
