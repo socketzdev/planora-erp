@@ -102,11 +102,11 @@ GRANT EXECUTE ON FUNCTION public.platform_plan_snapshot(text,text,uuid,uuid,text
 CREATE FUNCTION public.platform_plan_save(p_assertion text,p_signature text,p_payload text)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE
-  assertion jsonb; payload jsonb; actor text; request_key uuid; payload_hash text;
+  assertion jsonb; payload jsonb; actor text; v_key uuid; payload_hash text;
   existing public.platform_plan_mutation%ROWTYPE;
   record public.platform_plan%ROWTYPE;
   target uuid; previous_version integer;
-  result jsonb;
+  v_result jsonb;
 BEGIN
   assertion:=public.verify_platform_company_request(p_assertion,p_signature,p_payload,
     'commercial.plan.save','platform.commercial.manage');
@@ -128,13 +128,13 @@ BEGIN
      payload->>'state' NOT IN ('draft','published','archived') THEN
     RETURN jsonb_build_object('error','INVALID_PLAN');
   END IF;
-  actor:=assertion->>'actor';request_key:=(assertion->>'key')::uuid;
+  actor:=assertion->>'actor';v_key:=(assertion->>'key')::uuid;
   payload_hash:=encode(sha256(convert_to(p_payload,'UTF8')),'hex');
   INSERT INTO public.platform_plan_mutation(actor_user_id,request_key,payload_hash)
-    VALUES(actor,request_key,payload_hash) ON CONFLICT DO NOTHING;
+    VALUES(actor,v_key,payload_hash) ON CONFLICT DO NOTHING;
   IF NOT FOUND THEN
     SELECT * INTO existing FROM public.platform_plan_mutation
-      WHERE actor_user_id=actor AND request_key=request_key FOR UPDATE;
+      WHERE actor_user_id=actor AND request_key=v_key FOR UPDATE;
     IF NOT FOUND OR existing.payload_hash<>payload_hash THEN
       RETURN jsonb_build_object('error','IDEMPOTENCY_CONFLICT');
     END IF;
@@ -142,14 +142,14 @@ BEGIN
   END IF;
   IF payload->>'id' IS NULL THEN
     IF (payload->>'expectedVersion')::integer<>0 THEN
-      result:=jsonb_build_object('error','VERSION_CONFLICT');
+      v_result:=jsonb_build_object('error','VERSION_CONFLICT');
     ELSE
       INSERT INTO public.platform_plan(code,name,description,price_cents,billing_period,state)
         VALUES(payload->>'code',btrim(payload->>'name'),payload->>'description',
           (payload->>'priceCents')::bigint,payload->>'billingPeriod',payload->>'state')
         ON CONFLICT(code) DO NOTHING RETURNING * INTO record;
       IF NOT FOUND THEN
-        result:=jsonb_build_object('error','PLAN_CONFLICT');
+        v_result:=jsonb_build_object('error','PLAN_CONFLICT');
       ELSE
         INSERT INTO public.platform_plan_audit(plan_id,actor_user_id,action,new_version)
           VALUES(record.id,actor,'created',record.version);
@@ -159,9 +159,9 @@ BEGIN
     target:=(payload->>'id')::uuid;
     SELECT * INTO record FROM public.platform_plan WHERE id=target FOR UPDATE;
     IF NOT FOUND THEN
-      result:=jsonb_build_object('error','NOT_FOUND');
+      v_result:=jsonb_build_object('error','NOT_FOUND');
     ELSIF record.version<>(payload->>'expectedVersion')::integer THEN
-      result:=jsonb_build_object('error','VERSION_CONFLICT');
+      v_result:=jsonb_build_object('error','VERSION_CONFLICT');
     ELSE
       previous_version:=record.version;
       UPDATE public.platform_plan SET code=payload->>'code',
@@ -173,16 +173,16 @@ BEGIN
         VALUES(record.id,actor,'updated',previous_version,record.version);
     END IF;
   END IF;
-  IF result IS NULL THEN
-    result:=jsonb_build_object('plan',jsonb_build_object('id',record.id,'code',record.code,
+  IF v_result IS NULL THEN
+    v_result:=jsonb_build_object('plan',jsonb_build_object('id',record.id,'code',record.code,
       'name',record.name,'description',record.description,'priceCents',record.price_cents,
       'currency',record.currency,'billingPeriod',record.billing_period,'state',record.state,
       'version',record.version,'createdAt',record.created_at,'updatedAt',record.updated_at),
       'replayed',false);
   END IF;
-  UPDATE public.platform_plan_mutation SET result=result
-    WHERE actor_user_id=actor AND request_key=request_key;
-  RETURN result;
+  UPDATE public.platform_plan_mutation SET result=v_result
+    WHERE actor_user_id=actor AND request_key=v_key;
+  RETURN v_result;
 END;
 $$;
 --> statement-breakpoint
