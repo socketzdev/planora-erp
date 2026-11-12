@@ -513,3 +513,17 @@ describe('getKitchen', () => {
     await assert.rejects(getKitchen(fetcher, company, branch), error => error.code === 'INVALID_RESPONSE');
   });
 });
+
+test('vínculo de cliente com comanda envia identidade e permite desvincular', async () => {
+  const { linkFoodSessionCustomer } = await import('../src/food-session-api.mjs');
+  const company={tenantId:'tenant-a',id:'company-a'};
+  let url,options;
+  const fetcher=async (u,o)=>{url=u;options=o;return {ok:true,status:200,json:async()=>({customerId:'client-a',customerName:'Maria',changed:true})};};
+  const linked=await linkFoodSessionCustomer(fetcher,company,'branch-a','table-a','client-a');
+  assert.deepEqual(linked,{customerId:'client-a',customerName:'Maria',changed:true});
+  assert.equal(url,'/api/tenant-contexts/tenant-a/companies/company-a/branches/branch-a/food/tables/table-a/session/customer');
+  assert.deepEqual(JSON.parse(options.body),{customerId:'client-a'});
+  await assert.rejects(linkFoodSessionCustomer(fetcher,company,'branch-a','table-a',123),e=>e.code==='INVALID_CUSTOMER');
+  const unlinked=await linkFoodSessionCustomer(async()=>({ok:true,status:200,json:async()=>({customerId:null,customerName:null,changed:true})}),company,'branch-a','table-a',null);
+  assert.equal(unlinked.customerId,null);
+});

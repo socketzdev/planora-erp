@@ -258,6 +258,34 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     const patchedCustomer = await call(customerPatch, { method: 'PATCH', body: customerEdit, cookie: managerCookie });
     assert.equal(patchedCustomer.status, 200); assert.deepEqual((await patchedCustomer.json()).customer, { id: customerBody.customer.id, ...customerEdit });
     assert.equal((await call(`${customerUrl}/${randomUUID()}`, { method: 'PATCH', body: customerEdit, cookie: managerCookie })).status, 404);
+
+    // Clientes agora podem ser vinculados a uma comanda aberta, com auditabilidade.
+    const linkedTableId=randomUUID();
+    await owner.query('INSERT INTO public.food_table (tenant_id,company_id,branch_id,id,name,area,capacity,created_by,request_key) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+      [tenantA,companyA,branchA,linkedTableId,'Mesa Cliente','Salão',2,manager,randomUUID()]);
+    const linkedSessionUrl=`/api/tenant-contexts/${tenantA}/companies/${companyA}/branches/${branchA}/food/tables/${linkedTableId}/session`;
+    const linkedOpen=await call(linkedSessionUrl,{method:'POST',body:{partySize:2,notes:''},cookie:managerCookie,key:randomUUID()});
+    assert.equal(linkedOpen.status,201);
+    const customerLinkUrl=`${linkedSessionUrl}/customer`;
+    assert.equal((await call(customerLinkUrl,{method:'POST',body:{customerId:customerBody.customer.id},cookie:readerCookie})).status,403);
+    assert.equal((await call(customerLinkUrl,{method:'POST',body:{customerId:'invalid'},cookie:managerCookie})).status,400);
+    const unknownCustomer=await call(customerLinkUrl,{method:'POST',body:{customerId:randomUUID()},cookie:managerCookie});
+    assert.equal(unknownCustomer.status,404);assert.equal((await unknownCustomer.json()).code,'CUSTOMER_NOT_FOUND');
+    const attached=await call(customerLinkUrl,{method:'POST',body:{customerId:customerBody.customer.id},cookie:managerCookie});
+    assert.equal(attached.status,200);
+    assert.deepEqual(await attached.json(),{customerId:customerBody.customer.id,customerName:'Maria Souza',changed:true});
+    const attachedSession=(await (await call(linkedSessionUrl,{cookie:readerCookie})).json()).session;
+    assert.equal(attachedSession.customerId,customerBody.customer.id);
+    assert.equal(attachedSession.customerName,'Maria Souza');
+    assert.ok(attachedSession.events.some(event=>event.event==='customer_linked'));
+    const sameLink=await (await call(customerLinkUrl,{method:'POST',body:{customerId:customerBody.customer.id},cookie:managerCookie})).json();
+    assert.equal(sameLink.changed,false);
+    const detached=await (await call(customerLinkUrl,{method:'POST',body:{customerId:null},cookie:managerCookie})).json();
+    assert.deepEqual(detached,{customerId:null,customerName:null,changed:true});
+    const unlinkedSession=(await (await call(linkedSessionUrl,{cookie:readerCookie})).json()).session;
+    assert.equal(unlinkedSession.customerId,null);
+    assert.ok(unlinkedSession.events.some(event=>event.event==='customer_unlinked'));
+
     // Estoque: saldo inicial, ajustes com motivo e recusa de saída maior que o saldo.
     const stockUrl = `/api/tenant-contexts/${tenantA}/companies/${companyA}/branches/${branchA}/food/stock`;
     assert.equal((await call(stockUrl)).status, 401);

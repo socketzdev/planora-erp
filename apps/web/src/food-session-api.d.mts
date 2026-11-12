@@ -3,7 +3,7 @@ export type FoodSessionState = 'open' | 'awaiting_bill';
 export type FoodItemState = 'draft' | 'sent' | 'preparing' | 'ready' | 'delivered' | 'cancelled';
 export type FoodSessionItem = { id: string; productId: string; name: string; unitPriceCents: number; quantity: number; notes: string; state: FoodItemState; category?: string; addedAt?: string };
 export type FoodSessionEvent = { at: string; actor: string; event: string; details: Record<string, unknown> };
-export type FoodSession = { id: string; state: FoodSessionState; openedAt: string; partySize: number | null; notes: string; openedBy: string; items: FoodSessionItem[]; itemCents: number; feeCents: number; serviceFeePercent: number; feeWaived: boolean; totalCents: number; itemCount: number; quantity: number; events: FoodSessionEvent[] };
+export type FoodSession = { id: string; state: FoodSessionState; openedAt: string; partySize: number | null; notes: string; openedBy: string; customerId: string | null; customerName: string | null; items: FoodSessionItem[]; itemCents: number; feeCents: number; serviceFeePercent: number; feeWaived: boolean; totalCents: number; itemCount: number; quantity: number; events: FoodSessionEvent[] };
 export type FoodSessionSummary = { id: string; state: FoodSessionState; openedAt: string; partySize: number | null; items: number; totalCents: number };
 export type FoodKitchenItem = { id: string; name: string; quantity: number; notes: string; state: 'sent' | 'preparing' | 'ready'; sentAt: string | null; tableId: string; tableName: string; tableArea: string; sessionId: string };
 export function validItem(item: unknown): boolean;

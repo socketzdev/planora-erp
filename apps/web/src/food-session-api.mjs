@@ -30,6 +30,8 @@ export const validSession = session => session && typeof session === 'object'
   && (session.partySize === null || (Number.isInteger(session.partySize) && session.partySize >= 1 && session.partySize <= 30))
   && validNotes(session.notes)
   && typeof session.openedBy === 'string' && session.openedBy.length > 0
+  && (session.customerId === undefined || session.customerId === null || typeof session.customerId === 'string')
+  && (session.customerName === undefined || session.customerName === null || typeof session.customerName === 'string')
   && Array.isArray(session.items) && session.items.every(validItem)
   && validMoney(session.totalCents) && Number.isSafeInteger(session.itemCount) && session.itemCount >= 0 && Number.isSafeInteger(session.quantity) && session.quantity >= 0
   && Array.isArray(session.events) && session.events.every(validEvent);
@@ -132,4 +134,19 @@ export async function setSessionFeeWaiver(fetcher, company, branchId, tableId, w
   const data = await responseJson(response);
   if (!data || typeof data.feeWaived !== 'boolean') throw new FoodSessionError(503, 'INVALID_RESPONSE');
   return { feeWaived: data.feeWaived, changed: data.changed === true };
+}
+
+export async function linkFoodSessionCustomer(fetcher,company,branchId,tableId,customerId) {
+  if (!(customerId === null || (typeof customerId === 'string' && customerId.length>0)))
+    throw new FoodSessionError(400,'INVALID_CUSTOMER');
+  const response=await fetcher(`${sessionEndpoint(company,branchId,tableId)}/customer`,{
+    method:'POST',credentials:'include',cache:'no-store',headers:{'content-type':'application/json'},
+    body:JSON.stringify({customerId}),
+  });
+  const data=await responseJson(response);
+  if (!data || typeof data.changed!=='boolean'
+    || !(data.customerId===null || (typeof data.customerId==='string'&&data.customerId.length>0))
+    || !(data.customerName===null || typeof data.customerName==='string'))
+    throw new FoodSessionError(503,'INVALID_RESPONSE');
+  return { customerId:data.customerId,customerName:data.customerName,changed:data.changed };
 }
