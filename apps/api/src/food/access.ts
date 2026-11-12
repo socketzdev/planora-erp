@@ -16,7 +16,7 @@ const resources: Record<FoodResource, { tables: string[]; permission: string; ta
   customer: { tables: ['food_customer'], permission: 'food_table_permission', tablesWithInsert: ['food_customer'], expectRecords: 2 },
   stock: { tables: ['food_stock_item', 'food_stock_movement'], permission: 'food_table_permission', tablesWithInsert: ['food_stock_item'], expectRecords: 3 },
   // Vendas de balcão são gravadas somente por função SECURITY DEFINER; runtime apenas SELECT.
-  pos: { tables: ['food_pos_sale', 'food_pos_item', 'food_product'], permission: 'food_table_permission', tablesWithInsert: [], expectRecords: 4 },
+  pos: { tables: ['food_pos_sale', 'food_pos_item', 'food_product'], permission: 'food_table_permission', tablesWithInsert: ['food_product'], expectRecords: 4 },
 };
 
 export async function checkFoodResource(client: PoolClient, tenantId: string, companyId: string, branchId: string | null, resource: FoodResource): Promise<boolean> {

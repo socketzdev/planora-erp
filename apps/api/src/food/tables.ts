@@ -122,7 +122,11 @@ export async function foodSummary(req: CompanyRequest, res: ServerResponse, serv
           COALESCE(SUM(p.amount_cents),0)::bigint AS "todayRevenueCents",
           COUNT(*)::int AS "todayOrders",
           COALESCE(ROUND(AVG(p.amount_cents)),0)::bigint AS "todayTicketCents"
-        FROM public.food_payment p
+        FROM (
+          SELECT tenant_id,company_id,amount_cents,created_at FROM public.food_payment
+          UNION ALL
+          SELECT tenant_id,company_id,amount_cents,created_at FROM public.food_pos_sale
+        ) p
         WHERE p.tenant_id=$1 AND p.company_id=$2
           AND (p.created_at AT TIME ZONE $3)::date = (clock_timestamp() AT TIME ZONE $3)::date`, [tenantId, companyId, zone ?? 'America/Sao_Paulo']);
       const paid = payments.rows[0];
