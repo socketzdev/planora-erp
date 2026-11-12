@@ -16,16 +16,16 @@ test('consulta todas as páginas da unidade e mantém a permissão consistente',
   const requests = [];
   const fetcher = async (url, options) => {
     requests.push([url, options.credentials]);
-    return { ok: true, json: async () => url.endsWith('cursor=table-1') ? { tables: [second], canManage: true, nextCursor: null } : { tables: [first], canManage: true, nextCursor: 'table-1' } };
+    return { ok: true, json: async () => url.endsWith('cursor=table-1') ? { tables: [second], canManage: true,canServe:true, nextCursor: null } : { tables: [first], canManage: true,canServe:true, nextCursor: 'table-1' } };
   };
   const result = await getFoodTables(fetcher, company, branch, new AbortController().signal);
-  assert.deepEqual(result, { tables: [first, second], canManage: true });
+  assert.deepEqual(result, { tables: [first, second], canManage: true,canServe:true });
   assert.deepEqual(requests, [['/api/tenant-contexts/tenant-a/companies/company-a/branches/branch-a/food/tables', 'include'], ['/api/tenant-contexts/tenant-a/companies/company-a/branches/branch-a/food/tables?cursor=table-1', 'include']]);
 });
 
 test('rejeita paginação inconsistente, cíclica ou com mesas repetidas', async () => {
   let count = 0;
-  const fetcher = async () => ({ ok: true, json: async () => ({ tables: [first], canManage: ++count === 1, nextCursor: 'table-1' }) });
+  const fetcher = async () => ({ ok: true, json: async () => ({ tables: [first], canManage: ++count === 1,canServe:true, nextCursor: 'table-1' }) });
   await assert.rejects(getFoodTables(fetcher, company, branch, new AbortController().signal));
 });
 
@@ -42,4 +42,16 @@ test('envia os dados e a chave de repetição no cadastro real', async () => {
 test('falhas de autorização e conflito não são apresentadas como cadastro concluído', async () => {
   const fetcher = async () => ({ ok: false, status: 409, json: async () => ({ code: 'TABLE_CONFLICT' }) });
   await assert.rejects(createFoodTable(fetcher, company, branch, first, 'request-key'), error => error.status === 409 && error.code === 'TABLE_CONFLICT');
+});
+
+test('garçom tem serviço sem permissão de cadastro e mudança de papel invalida paginação',async()=>{
+  const waiter=async()=>({ok:true,json:async()=>({tables:[first],canManage:false,canServe:true,nextCursor:null})});
+  const info=await getFoodTables(waiter,company,branch,new AbortController().signal);
+  assert.equal(info.canManage,false);assert.equal(info.canServe,true);
+  let page=0;
+  const inconsistent=async()=>({ok:true,json:async()=>++page===1
+    ? {tables:[first],canManage:false,canServe:true,nextCursor:'table-1'}
+    : {tables:[second],canManage:false,canServe:false,nextCursor:null}});
+  await assert.rejects(getFoodTables(inconsistent,company,branch,new AbortController().signal),
+    error=>error.code==='INVALID_RESPONSE');
 });
