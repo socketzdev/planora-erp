@@ -32,13 +32,37 @@ const navigation: NavItem[] = [
 export function FoodWorkspace({ company, onChangeCompany }: { company: FoodCompany; onChangeCompany?: () => void }) {
   const [section, setSection] = useState<FoodSection>('overview');
   const [mode,setMode]=useState<'loading'|'standard'|'waiter'|'error'>('loading');
+  const [roleRevision,setRoleRevision]=useState(0);
+  const roleCheckAt=useRef(0);
   useEffect(()=>{
     const controller=new AbortController();
     setMode('loading');
     getFoodWorkspaceRole(fetch,company,controller.signal)
       .then(role=>{if(!controller.signal.aborted)setMode(role);})
-      .catch(reason=>{if(!controller.signal.aborted)setMode(reason instanceof FoodWorkspaceRoleError&&reason.status===401?'error':'error');});
+      .catch(()=>{if(!controller.signal.aborted)setMode('error');});
     return ()=>controller.abort();
+  },[company.tenantId,company.id,roleRevision]);
+  useEffect(()=>{
+    // Papel de garçom pode ser alterado ou revogado enquanto o app está aberto.
+    // Em cada revalidação, esconder ações administrativas até a resposta autenticada.
+    roleCheckAt.current=Date.now();
+    const recheck=()=>{
+      if(document.visibilityState!=='visible'||!navigator.onLine)return;
+      if(Date.now()-roleCheckAt.current<30000)return;
+      roleCheckAt.current=Date.now();
+      setSidebar(false);
+      setRoleRevision(value=>value+1);
+    };
+    const timer=window.setInterval(recheck,10000);
+    window.addEventListener('focus',recheck);
+    window.addEventListener('online',recheck);
+    document.addEventListener('visibilitychange',recheck);
+    return ()=>{
+      window.clearInterval(timer);
+      window.removeEventListener('focus',recheck);
+      window.removeEventListener('online',recheck);
+      document.removeEventListener('visibilitychange',recheck);
+    };
   },[company.tenantId,company.id]);
   const waiterMode=mode==='waiter';
   const activeSection=waiterMode?'tables':section;
@@ -83,7 +107,8 @@ export function FoodWorkspace({ company, onChangeCompany }: { company: FoodCompa
   </section></main>;
   if(mode==='error')return <main className="fd-access"><section className="fd-access-card" role="alert">
     <FoodWordmark/><h1>Não foi possível confirmar seu acesso</h1><p>Atualize a página ou entre novamente. Nenhum painel será liberado sem essa verificação.</p>
-    <a className="fd-primary" href="/login">Ir para login</a>
+    <div className="fd-access-actions"><button className="fd-primary" type="button" onClick={()=>{roleCheckAt.current=Date.now();setRoleRevision(value=>value+1);}}>Verificar novamente</button>
+      <a className="fd-secondary" href="/login">Ir para login</a></div>
   </section></main>;
   return <div className={`fd-app${waiterMode?' fd-waiter-mode':''}`}>
     {sidebar && <button className="fd-mobile-backdrop" aria-label="Fechar menu" type="button" onClick={() => setSidebar(false)}/>}
