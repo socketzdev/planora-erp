@@ -35,9 +35,22 @@ export function validateStockInput(input) {
 }
 
 export async function getFoodStock(fetcher, company, branchId, signal) {
-  const data = await json(await fetcher(endpoint(company, branchId), { credentials: 'include', cache: 'no-store', signal }));
-  if (!data || !Array.isArray(data.items) || !data.items.every(validItem) || typeof data.canManage !== 'boolean' || data.items.length > 100) throw new FoodStockError(503, 'INVALID_RESPONSE');
-  return data;
+  const items = [], seenIds = new Set(), seenCursors = new Set(); let cursor = null, canManage;
+  do {
+    if (seenCursors.size >= 100 || seenCursors.has(cursor)) throw new FoodStockError(503, 'INVALID_RESPONSE');
+    seenCursors.add(cursor);
+    const data = await json(await fetcher(`${endpoint(company, branchId)}${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`, { credentials: 'include', cache: 'no-store', signal }));
+    if (!data || !Array.isArray(data.items) || data.items.length > 100 || !data.items.every(validItem)
+      || typeof data.canManage !== 'boolean' || !(data.nextCursor === null || (typeof data.nextCursor === 'string' && data.nextCursor.length > 0))
+      || (canManage !== undefined && canManage !== data.canManage)) throw new FoodStockError(503, 'INVALID_RESPONSE');
+    for (const item of data.items) {
+      if (seenIds.has(item.id)) throw new FoodStockError(503, 'INVALID_RESPONSE');
+      seenIds.add(item.id); items.push(item);
+    }
+    canManage = data.canManage; cursor = data.nextCursor;
+  } while (cursor);
+  items.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { numeric: true }));
+  return { items, canManage };
 }
 
 export async function createFoodStockItem(fetcher, company, branchId, input, key) {

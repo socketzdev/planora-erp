@@ -43,15 +43,21 @@ export async function listFoodCustomers(req: Request, res: ServerResponse, servi
     if (!identity) return respond(res, 401, { code: 'UNAUTHENTICATED' });
     const scope = ids(req);
     if (!scope) return respond(res, 404, { code: 'NOT_FOUND' });
-    const search = new URL(req.url ?? '/', 'http://localhost').searchParams.get('query') ?? '';
+    const params = new URL(req.url ?? '/', 'http://localhost').searchParams;
+    const search = params.get('query') ?? '';
+    const cursor = params.get('cursor');
     if (search.length > 60 || /[\u0000-\u001f\u007f]/.test(search)) return respond(res, 400, { code: 'INVALID_QUERY' });
+    if (cursor !== null && !uuid.test(cursor)) return respond(res, 400, { code: 'INVALID_CURSOR' });
     const data = await withContext(service.pool, identity, scope.tenantId, async client => {
       if (!await checkFoodResource(client, scope.tenantId, scope.companyId, scope.branchId, 'customer')) return null;
       const rows = (await client.query<Customer>(`SELECT id,name,phone,notes FROM public.food_customer
-        WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND ($4='' OR name ILIKE '%'||$4||'%' OR phone LIKE '%'||$4||'%')
-        ORDER BY name,created_at LIMIT $5`, [scope.tenantId, scope.companyId, scope.branchId, search.trim(), pageSize])).rows;
+        WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3
+          AND ($4='' OR name ILIKE '%'||$4||'%' OR phone LIKE '%'||$4||'%')
+          AND ($5::uuid IS NULL OR id>$5::uuid)
+        ORDER BY id LIMIT $6`, [scope.tenantId, scope.companyId, scope.branchId, search.trim(), cursor, pageSize + 1])).rows;
       const canManage = (await client.query('SELECT 1 FROM public.food_table_permission WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND user_id=$4 AND permission=$5', [scope.tenantId, scope.companyId, scope.branchId, identity.userId, 'manage'])).rowCount === 1;
-      return { customers: rows, canManage };
+      const customers = rows.slice(0, pageSize);
+      return { customers, canManage, nextCursor: rows.length > pageSize ? customers[customers.length - 1].id : null };
     });
     return data ? respond(res, 200, data) : respond(res, 404, { code: 'NOT_FOUND' });
   } catch (error) { return fail(res, error); }

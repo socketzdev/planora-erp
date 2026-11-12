@@ -274,5 +274,27 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     assert.equal(earlier.status, 200); assert.equal((await earlier.json()).item.quantity, 7.75);
     const movements = await owner.query('SELECT delta::text AS delta, reason FROM public.food_stock_movement WHERE tenant_id=$1 AND branch_id=$2 ORDER BY created_at', [tenantA, branchA]);
     assert.deepEqual(movements.rows, [{ delta: '5.250', reason: 'compra' }, { delta: '-2.250', reason: 'consumo' }]);
+    // Paginação real: o limite de 100 registros não pode ocultar clientes nem estoque.
+    await owner.query(`INSERT INTO public.food_customer (tenant_id,company_id,branch_id,name,phone,notes,created_by,request_key)
+      SELECT $1::uuid,$2::uuid,$3::uuid,'Cliente paginado '||g,'','',$4::text,gen_random_uuid()
+      FROM generate_series(1,101) g`, [tenantA, companyA, branchA, manager]);
+    const firstCustomers = await (await call(customerUrl, { cookie: managerCookie })).json();
+    assert.equal(firstCustomers.customers.length, 100);
+    assert.ok(firstCustomers.nextCursor);
+    const moreCustomers = await (await call(`${customerUrl}?cursor=${firstCustomers.nextCursor}`, { cookie: managerCookie })).json();
+    assert.equal(moreCustomers.customers.length, 2);
+    assert.equal(moreCustomers.nextCursor, null);
+    assert.equal((await call(`${customerUrl}?cursor=invalid`, { cookie: managerCookie })).status, 400);
+    await owner.query(`INSERT INTO public.food_stock_item (tenant_id,company_id,branch_id,name,unit,quantity,min_quantity,created_by,request_key)
+      SELECT $1::uuid,$2::uuid,$3::uuid,'Ingrediente paginado '||g,'kg',1,0,$4::text,gen_random_uuid()
+      FROM generate_series(1,101) g`, [tenantA, companyA, branchA, manager]);
+    const firstStock = await (await call(stockUrl, { cookie: managerCookie })).json();
+    assert.equal(firstStock.items.length, 100);
+    assert.ok(firstStock.nextCursor);
+    const moreStock = await (await call(`${stockUrl}?cursor=${firstStock.nextCursor}`, { cookie: managerCookie })).json();
+    assert.equal(moreStock.items.length, 2);
+    assert.equal(moreStock.nextCursor, null);
+    assert.equal((await call(`${stockUrl}?cursor=invalid`, { cookie: managerCookie })).status, 400);
+
   } finally { await cleanup(); }
 });

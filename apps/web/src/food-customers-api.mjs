@@ -23,9 +23,22 @@ export function validateCustomerInput(input) {
 }
 
 export async function getFoodCustomers(fetcher, company, branchId, signal) {
-  const data = await json(await fetcher(endpoint(company, branchId), { credentials: 'include', cache: 'no-store', signal }));
-  if (!data || !Array.isArray(data.customers) || !data.customers.every(valid) || typeof data.canManage !== 'boolean' || data.customers.length > 100) throw new FoodCustomersError(503, 'INVALID_RESPONSE');
-  return data;
+  const customers = [], seenIds = new Set(), seenCursors = new Set(); let cursor = null, canManage;
+  do {
+    if (seenCursors.size >= 100 || seenCursors.has(cursor)) throw new FoodCustomersError(503, 'INVALID_RESPONSE');
+    seenCursors.add(cursor);
+    const data = await json(await fetcher(`${endpoint(company, branchId)}${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`, { credentials: 'include', cache: 'no-store', signal }));
+    if (!data || !Array.isArray(data.customers) || data.customers.length > 100 || !data.customers.every(valid)
+      || typeof data.canManage !== 'boolean' || !(data.nextCursor === null || (typeof data.nextCursor === 'string' && data.nextCursor.length > 0))
+      || (canManage !== undefined && canManage !== data.canManage)) throw new FoodCustomersError(503, 'INVALID_RESPONSE');
+    for (const customer of data.customers) {
+      if (seenIds.has(customer.id)) throw new FoodCustomersError(503, 'INVALID_RESPONSE');
+      seenIds.add(customer.id); customers.push(customer);
+    }
+    canManage = data.canManage; cursor = data.nextCursor;
+  } while (cursor);
+  customers.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { numeric: true }));
+  return { customers, canManage };
 }
 
 export async function createFoodCustomer(fetcher, company, branchId, input, key) {
