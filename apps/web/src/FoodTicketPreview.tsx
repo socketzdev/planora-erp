@@ -11,7 +11,7 @@ export function FoodTicketPreview({companyName,tableName,tableArea,session,onClo
     const previous=document.activeElement instanceof HTMLElement?document.activeElement:null;
     closeButton.current?.focus();
     const keydown=(event:KeyboardEvent)=>{
-      if(event.key==='Escape'){event.preventDefault();onClose();}
+      if(event.key==='Escape'){event.preventDefault();event.stopPropagation();onClose();}
       if(event.key==='Tab'){
         const buttons=Array.from(document.querySelectorAll<HTMLElement>('.fd-ticket-actions button:not(:disabled)'));
         if(!buttons.length)return;
