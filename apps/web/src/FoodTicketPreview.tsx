@@ -1,13 +1,14 @@
 import {useEffect,useRef} from 'react';
 import {Printer,X} from '@phosphor-icons/react';
 import type {FoodSession} from './food-session-api.mjs';
+import {selectTicketItems} from './food-ticket-batch.mjs';
 
-export function FoodTicketPreview({companyName,tableName,tableArea,session,onClose}:{
-  companyName:string;tableName:string;tableArea:string;session:FoodSession;onClose:()=>void;
+export function FoodTicketPreview({companyName,tableName,tableArea,session,itemIds,onClose}:{
+  companyName:string;tableName:string;tableArea:string;session:FoodSession;itemIds:string[]|null;onClose:()=>void;
 }){
   const closeButton=useRef<HTMLButtonElement>(null);
   const latestOnClose=useRef(onClose);latestOnClose.current=onClose;
-  const printable=session.items.filter(item=>!['draft','cancelled'].includes(item.state));
+  const printable=selectTicketItems(session.items,itemIds);
   useEffect(()=>{
     const previous=document.activeElement instanceof HTMLElement?document.activeElement:null;
     closeButton.current?.focus();
@@ -31,12 +32,12 @@ export function FoodTicketPreview({companyName,tableName,tableArea,session,onClo
     <section className="fd-ticket-dialog" role="dialog" aria-modal="true" aria-labelledby="fd-ticket-title">
       <div className="fd-ticket-preview-heading">
         <div><strong id="fd-ticket-title">Comanda para impressão</strong>
-          <p>Esta é a comanda completa, inclusive itens já impressos. Selecione a impressora térmica de 80 mm.</p></div>
+          <p>{itemIds?'Somente os novos itens confirmados neste lote.':'Reimpressão completa, inclusive itens já enviados.'} Selecione a impressora térmica de 80 mm.</p></div>
         <button ref={closeButton} aria-label="Fechar prévia" type="button" onClick={onClose}><X size={20}/></button>
       </div>
       <div className="fd-ticket-slip" id="fd-print-slip">
         <div className="fd-ticket-brand">PLANORA FOOD</div>
-        <div className="fd-ticket-caption">COMANDA COMPLETA · CONFERÊNCIA DE PRODUÇÃO</div>
+        <div className="fd-ticket-caption">{itemIds?'NOVA VIA DE PRODUÇÃO':'REIMPRESSÃO COMPLETA'} · CONFERÊNCIA</div>
         <div className="fd-ticket-separator"/>
         <p className="fd-ticket-establishment">{companyName}</p>
         <div className="fd-ticket-table"><strong>{tableName}</strong><span>{tableArea}</span></div>
@@ -46,18 +47,18 @@ export function FoodTicketPreview({companyName,tableName,tableArea,session,onClo
           <div><dt>Responsável</dt><dd>{session.openedBy||'Atendimento da unidade'}</dd></div>
         </dl>
         <div className="fd-ticket-separator"/>
-        <h3>Itens registrados</h3>
+        <h3>{itemIds?'Novos itens confirmados':'Todos os itens registrados'}</h3>
         <ul className="fd-ticket-items">{printable.map(item=><li key={item.id}>
           <b>{item.quantity}×</b><div><strong>{item.name}</strong>
             {item.notes&&<span>OBS: {item.notes}</span>}</div>
         </li>)}</ul>
         {!printable.length&&<p>Nenhum item confirmado para esta comanda.</p>}
         <div className="fd-ticket-separator"/>
-        <p className="fd-ticket-footnote">Reimpressão da comanda completa. Confira duplicidades antes de preparar.</p>
+        <p className="fd-ticket-footnote">{itemIds?'Via dos novos itens deste lote. Confira a impressão antes de preparar.':'Reimpressão completa. Confira duplicidades antes de preparar.'}</p>
         <div className="fd-ticket-end">· · · · ·</div>
       </div>
       <div className="fd-ticket-actions">
-        <p>Prévia de todos os itens confirmados, incluindo os anteriores. Reimprimir pode duplicar a preparação. A confirmação física deve ser feita pela equipe.</p>
+        <p>{itemIds?'Esta via inclui somente os itens identificados neste envio.':'A reimpressão inclui os itens antigos e pode causar preparação duplicada.'} A confirmação física do papel deve ser feita pela equipe.</p>
         <button type="button" className="fd-secondary" onClick={onClose}>Voltar</button>
         <button type="button" className="fd-primary" disabled={!printable.length} onClick={()=>window.print()}>
           <Printer size={20}/> Imprimir comanda</button>

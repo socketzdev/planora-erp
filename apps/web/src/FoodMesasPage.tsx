@@ -9,6 +9,7 @@ import { currentFoodData, foodBranchSelection, foodContextKey, foodRequestPayloa
 import { menuCategories, tableStateLabel, byFirst, activeItemsSafe, elapsedMinutes, clockTime, eventLine } from './FoodPageShared';
 import { FoodTableCard, ItemLine, retotalFees } from './FoodTableElements';
 import {FoodTicketPreview} from './FoodTicketPreview';
+import {buildTicketBatch} from './food-ticket-batch.mjs';
 import { FoodSessionCustomerPanel } from './FoodSessionCustomerPanel';
 import type { CompanyPageProps, TableResult, SessionLoad } from './FoodPageShared';
 
@@ -23,6 +24,7 @@ export function MesasPage({ company }: CompanyPageProps) {
   const [sessionLoad, setSessionLoad] = useState<SessionLoad | null>(null); const [sessionError, setSessionError] = useState(''); const [sessionBusy, setSessionBusy] = useState<string | null>(null);
   const [catalogOpen, setCatalogOpen] = useState(false); const [catalogQuery, setCatalogQuery] = useState(''); const [catalogCategory, setCatalogCategory] = useState('Todos'); const [catalog, setCatalog] = useState<{ context: string; products: FoodProduct[] } | null>(null); const [catalogLoading, setCatalogLoading] = useState(false); const [catalogError, setCatalogError] = useState('');
   const [ticketOpen,setTicketOpen]=useState(false);
+  const [ticketIds,setTicketIds]=useState<string[]|null>(null);
   const [mobileSearch, setMobileSearch] = useState(false); const [mobileQuery, setMobileQuery] = useState(''); const [orderFilter, setOrderFilter] = useState<'Todos' | string>('Todos'); const [flow, setFlow] = useState<null | 'pay' | 'transfer' | 'split' | 'done'>(null); const [doneMsg, setDoneMsg] = useState('');
   const request = useRef<{ payload: string; key: string } | null>(null); const sessionRequest = useRef<{ payload: string; key: string } | null>(null);
   const detail = useRef<HTMLElement>(null); const closeDetail = useRef<HTMLButtonElement>(null); const trigger = useRef<HTMLButtonElement>(null);
@@ -185,6 +187,7 @@ export function MesasPage({ company }: CompanyPageProps) {
   };
   const confirmComanda = async () => {
     if (sessionBusy !== null || !session || !selectedFresh || !currentData?.canServe) return;
+    const pendingBeforeSend=session.items.filter(item=>item.state==='draft').map(item=>item.id);
     setSessionBusy('send'); setSessionError('');
     try {
       const result=await sendSessionItems(fetch, company, branchId, selectedFresh.id);
@@ -199,7 +202,12 @@ export function MesasPage({ company }: CompanyPageProps) {
           const fresh=await getFoodSession(fetch,company,branchId,selectedFresh.id);
           if(activeContext.current!==context)return;
           setSessionLoad({context,tableId:selectedFresh.id,session:fresh.session});
-          if(fresh.session)setTicketOpen(true);
+          if(fresh.session){
+            const batch=buildTicketBatch(pendingBeforeSend,fresh.session.items,result.sent);
+            setTicketIds(batch);
+            if(!batch)setNotice('Itens confirmados junto com alterações simultâneas. Confira a comanda completa antes de reimprimir: pode haver duplicidade.');
+            setTicketOpen(true);
+          }
         }catch{
           if(activeContext.current===context)
             setSessionError('Itens confirmados, mas não foi possível abrir a prévia. Use Imprimir comanda após atualizar.');
@@ -305,7 +313,7 @@ export function MesasPage({ company }: CompanyPageProps) {
               {currentData.canServe && session.state === 'open' && draftCount > 0 && <button type="button" className="fd-pay-btn fd-send-btn" disabled={sessionBusy !== null} onClick={() => void confirmComanda()}><CheckCircle size={20}/> {sessionBusy === 'send' ? 'Confirmando…' : `Confirmar comanda (${draftCount})`}</button>}
               {currentData.canServe && session.state === 'open' && !catalogOpen && <button type="button" className="fd-add-items" onClick={() => { setCatalogOpen(true); setCatalogError(''); }}><Plus size={20}/> Adicionar itens</button>}
               {currentData.canServe && catalogOpen && <div className="fd-catalog"><div className="fd-catalog-head"><FoodSearch value={catalogQuery} onChange={setCatalogQuery} placeholder="Buscar produto no cardápio..."/><button type="button" className="fd-icon-action" aria-label="Fechar catálogo" onClick={() => setCatalogOpen(false)}><X size={17}/></button></div><div className="fd-tabs fd-catalog-cats">{['Todos', ...menuCategories].map(item => <button type="button" key={item} className={catalogCategory === item ? 'is-active' : ''} aria-pressed={catalogCategory === item} onClick={() => setCatalogCategory(item)}>{item}</button>)}</div>{catalogLoading && <p className="fd-inline-empty">Carregando cardápio…</p>}{catalogError && <p className="fd-inline-error" role="alert">{catalogError} <button type="button" className="link-button" onClick={() => void loadCatalog()}>Tentar novamente</button></p>}{!catalogLoading && !catalogError && <ul className="fd-catalog-list">{catalogVisible.map(product => <li key={product.id}><button type="button" disabled={sessionBusy !== null} onClick={() => void addItem(product)}><span className="fd-catalog-name">{product.name}</span><small>{product.category}</small><b>{money(product.priceCents)}</b></button></li>)}{catalogVisible.length === 0 && <li className="fd-inline-empty">Nenhum produto encontrado.</li>}</ul>}</div>}
-              {currentData.canServe && <div className="fd-action-row"><button type="button" className="fd-action-btn" disabled={!printableItems.length} onClick={() => setTicketOpen(true)}><Printer size={22}/><span>Imprimir comanda</span></button><button type="button" className="fd-action-btn" onClick={() => setFlow('transfer')}><ArrowsLeftRight size={22}/><span>Transferir mesa</span></button><button type="button" className="fd-action-btn" onClick={() => setFlow('split')}><UsersThree size={22}/><span>Dividir conta</span></button></div>}
+              {currentData.canServe && <div className="fd-action-row"><button type="button" className="fd-action-btn" disabled={!printableItems.length} onClick={() => {setTicketIds(null);setTicketOpen(true);}}><Printer size={22}/><span>Reimprimir comanda</span></button><button type="button" className="fd-action-btn" onClick={() => setFlow('transfer')}><ArrowsLeftRight size={22}/><span>Transferir mesa</span></button><button type="button" className="fd-action-btn" onClick={() => setFlow('split')}><UsersThree size={22}/><span>Dividir conta</span></button></div>}
               {currentData.canManage && <button type="button" className="fd-pay-btn" disabled={activeItems.length === 0 || sessionBusy !== null} onClick={() => setFlow('pay')}><CreditCard size={22}/> Finalizar pagamento</button>}
               {session.state === 'awaiting_bill' && <p className="fd-bill-wait"><Clock size={16}/> Conta solicitada · aguarde o caixa.</p>}
               <p className="fd-demo-note">A taxa de serviço é a que a unidade configurou (0 quando nenhuma); nada é presumido. O pagamento é lançado pelo operador autorizado; nenhuma cobrança externa é disparada.</p>
@@ -323,7 +331,7 @@ export function MesasPage({ company }: CompanyPageProps) {
       </div>
       <p className="fd-real-summary"><strong>{tables.length} {tables.length === 1 ? 'mesa cadastrada' : 'mesas cadastradas'}</strong><span>{tables.filter(t => t.status === 'occupied').length} ocupadas · {tables.filter(t => t.status === 'awaiting_bill').length} aguardando conta</span></p>
     </>}
-    {ticketOpen&&session&&selectedFresh&&<FoodTicketPreview companyName={company.name} tableName={selectedFresh.name}
+    {ticketOpen&&session&&selectedFresh&&<FoodTicketPreview itemIds={ticketIds} companyName={company.name} tableName={selectedFresh.name}
       tableArea={selectedFresh.area} session={session} onClose={()=>setTicketOpen(false)}/>}
   </>;
 }
