@@ -20,8 +20,8 @@ test('clientes validam nome e telefone e enviam idempotência no cadastro', asyn
 });
 
 test('clientes recusam resposta divergente e limite de lista', async () => {
-  await assert.rejects(getFoodCustomers(async () => ({ ok: true, json: async () => ({ customers: [{ ...customer, phone: '123' }], canManage: true }) }), company, branch), error => error.code === 'INVALID_RESPONSE');
-  await assert.rejects(getFoodCustomers(async () => ({ ok: true, json: async () => ({ customers: Array.from({ length: 101 }, () => customer), canManage: true }) }), company, branch), error => error.code === 'INVALID_RESPONSE');
+  await assert.rejects(getFoodCustomers(async () => ({ ok: true, json: async () => ({ customers: [{ ...customer, phone: '123' }], canManage: true, nextCursor: null }) }), company, branch), error => error.code === 'INVALID_RESPONSE');
+  await assert.rejects(getFoodCustomers(async () => ({ ok: true, json: async () => ({ customers: Array.from({ length: 101 }, () => customer), canManage: true, nextCursor: null }) }), company, branch), error => error.code === 'INVALID_RESPONSE');
   await assert.rejects(updateFoodCustomer(async () => ({ ok: false, status: 409, json: async () => ({ code: 'IDEMPOTENCY_CONFLICT' }) }), company, branch, 'customer-1', customer), error => error.status === 409 && error.code === 'IDEMPOTENCY_CONFLICT');
 });
 
@@ -48,5 +48,35 @@ test('estoque lê itens e envia ajuste assinado', async () => {
   assert.equal(request.options.headers['idempotency-key'], 'key-2');
   assert.deepEqual(JSON.parse(request.options.body), { delta: -1.5, reason: 'consumo', note: 'pedido 12' });
   await assert.rejects(adjustFoodStock(fetcher, company, branch, 'item-1', 0, 'compra'), error => error.code === 'INVALID_ADJUSTMENT');
-  await assert.rejects(getFoodStock(async () => ({ ok: true, json: async () => ({ items: [{ ...item, quantity: '2,5' }], canManage: true }) }), company, branch), error => error.code === 'INVALID_RESPONSE');
+  await assert.rejects(getFoodStock(async () => ({ ok: true, json: async () => ({ items: [{ ...item, quantity: '2,5' }], canManage: true, nextCursor: null }) }), company, branch), error => error.code === 'INVALID_RESPONSE');
+});
+
+
+test('clientes e estoque carregam páginas adicionais, sem duplicar registros', async () => {
+  const customer2 = { ...customer, id: 'customer-2', name: 'Ana Silva' };
+  const item1 = { id: 'item-1', name: 'Muçarela', unit: 'kg', quantity: 2.5, minQuantity: 0.5 };
+  const item2 = { ...item1, id: 'item-2', name: 'Batatas' };
+  const customerUrls = [], stockUrls = [];
+  const customers = await getFoodCustomers(async url => {
+    customerUrls.push(url);
+    return { ok: true, json: async () => customerUrls.length === 1
+      ? { customers: [customer], canManage: true, nextCursor: customer.id }
+      : { customers: [customer2], canManage: true, nextCursor: null } };
+  }, company, branch);
+  assert.deepEqual(customers.customers.map(value => value.name), ['Ana Silva', 'Maria Souza']);
+  assert.equal(customerUrls[1], '/api/tenant-contexts/tenant-a/companies/company-a/branches/branch-a/food/customers?cursor=customer-1');
+  const stock = await getFoodStock(async url => {
+    stockUrls.push(url);
+    return { ok: true, json: async () => stockUrls.length === 1
+      ? { items: [item1], canManage: true, nextCursor: item1.id }
+      : { items: [item2], canManage: true, nextCursor: null } };
+  }, company, branch);
+  assert.deepEqual(stock.items.map(value => value.name), ['Batatas', 'Muçarela']);
+  assert.equal(stockUrls[1], '/api/tenant-contexts/tenant-a/companies/company-a/branches/branch-a/food/stock?cursor=item-1');
+  await assert.rejects(getFoodCustomers(async () => ({
+    ok: true, json: async () => ({ customers: [customer], canManage: true, nextCursor: customer.id }),
+  }), company, branch), error => error.code === 'INVALID_RESPONSE');
+  await assert.rejects(getFoodStock(async () => ({
+    ok: true, json: async () => ({ items: [item1], canManage: true, nextCursor: item1.id }),
+  }), company, branch), error => error.code === 'INVALID_RESPONSE');
 });

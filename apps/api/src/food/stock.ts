@@ -58,12 +58,16 @@ export async function listFoodStock(req: Request, res: ServerResponse, service: 
     if (!identity) return respond(res, 401, { code: 'UNAUTHENTICATED' });
     const scope = ids(req);
     if (!scope) return respond(res, 404, { code: 'NOT_FOUND' });
+    const cursor = new URL(req.url ?? '/', 'http://localhost').searchParams.get('cursor');
+    if (cursor !== null && !uuid.test(cursor)) return respond(res, 400, { code: 'INVALID_CURSOR' });
     const data = await withContext(service.pool, identity, scope.tenantId, async client => {
       if (!await checkFoodResource(client, scope.tenantId, scope.companyId, scope.branchId, 'stock')) return null;
       const rows = (await client.query<Record<string, unknown>>(`SELECT id,name,unit,quantity,min_quantity AS "minQuantity" FROM public.food_stock_item
-        WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 ORDER BY name,created_at LIMIT $4`, [scope.tenantId, scope.companyId, scope.branchId, pageSize])).rows;
+        WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND ($4::uuid IS NULL OR id>$4::uuid)
+        ORDER BY id LIMIT $5`, [scope.tenantId, scope.companyId, scope.branchId, cursor, pageSize + 1])).rows;
       const canManage = (await client.query('SELECT 1 FROM public.food_table_permission WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND user_id=$4 AND permission=$5', [scope.tenantId, scope.companyId, scope.branchId, identity.userId, 'manage'])).rowCount === 1;
-      return { items: rows.map(item), canManage };
+      const items = rows.slice(0, pageSize).map(item);
+      return { items, canManage, nextCursor: rows.length > pageSize ? items[items.length - 1].id : null };
     });
     return data ? respond(res, 200, data) : respond(res, 404, { code: 'NOT_FOUND' });
   } catch (error) { return fail(res, error); }
