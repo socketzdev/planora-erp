@@ -24,19 +24,21 @@ const resources: Record<FoodResource, { tables: string[]; permission: string; ta
 // navegador. Um vínculo de garçom tem precedência sobre permissões gerenciais
 // acidentalmente acumuladas para evitar ampliação silenciosa de privilégio.
 export async function isFoodWaiter(client:PoolClient,tenantId:string,companyId:string):Promise<boolean>{
+  // A atribuição é RLS/read-only para o papel runtime; revogação concurrente
+  // permanece protegida pela verificação com locks em food_session_lock.
   const result=await client.query<{waiter:boolean}>(`SELECT EXISTS(
     SELECT 1 FROM public.food_staff_assignment WHERE tenant_id=$1 AND company_id=$2
       AND user_id=NULLIF(current_setting('planora.user_id',true),'') AND role='waiter'
-      FOR SHARE NOWAIT) AS waiter`,[tenantId,companyId]);
+     ) AS waiter`,[tenantId,companyId]);
   return result.rows[0]?.waiter===true;
 }
 
 export async function requireFoodManager(client:PoolClient,tenantId:string,companyId:string,branchId:string):Promise<void>{
   if(await isFoodWaiter(client,tenantId,companyId))throw new TenantAccessError(403,'FORBIDDEN');
-  const result=await client.query<{allowed:boolean}>(`SELECT EXISTS(
-    SELECT 1 FROM public.food_table_permission WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3
-      AND user_id=NULLIF(current_setting('planora.user_id',true),'') AND permission='manage'
-      FOR SHARE NOWAIT) AS allowed`,[tenantId,companyId,branchId]);
+  // A função SECURITY DEFINER valida/segura os vínculos com lock; o runtime
+  // não tem privilégios SQL UPDATE necessários para SELECT ... FOR SHARE.
+  const result=await client.query<{allowed:boolean}>('SELECT public.food_lock_table_manage($1,$2,$3) AS allowed',
+    [tenantId,companyId,branchId]);
   if(result.rows[0]?.allowed!==true)throw new TenantAccessError(403,'FORBIDDEN');
 }
 
@@ -61,7 +63,7 @@ export async function checkFoodResource(client: PoolClient, tenantId: string, co
     const assigned=await client.query<{allowed:boolean}>(`SELECT EXISTS(
       SELECT 1 FROM public.food_staff_assignment WHERE tenant_id=$1 AND company_id=$2
         AND branch_id=$3 AND user_id=NULLIF(current_setting('planora.user_id',true),'')
-        AND role='waiter' FOR SHARE NOWAIT) AS allowed`,[tenantId,companyId,branchId]);
+        AND role='waiter') AS allowed`,[tenantId,companyId,branchId]);
     if(assigned.rows[0]?.allowed!==true)throw new TenantAccessError(403,'FORBIDDEN');
   }
   if (branchId === null) {
