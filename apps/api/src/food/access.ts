@@ -1,6 +1,6 @@
 import type { PoolClient } from 'pg';
 
-type FoodResource = 'table' | 'product' | 'session' | 'company' | 'report' | 'customer' | 'stock';
+type FoodResource = 'table' | 'product' | 'session' | 'company' | 'report' | 'customer' | 'stock' | 'pos';
 
 // Names come exclusively from the closed union below, never from the request.
 const resources: Record<FoodResource, { tables: string[]; permission: string; tablesWithInsert: string[]; expectRecords: number }> = {
@@ -9,12 +9,14 @@ const resources: Record<FoodResource, { tables: string[]; permission: string; ta
   // As tabelas de atendimento são escritas somente pelas funções; o runtime não tem INSERT.
   session: { tables: ['food_table_session', 'food_session_item', 'food_session_event'], permission: 'food_table_permission', tablesWithInsert: [], expectRecords: 4 },
   // Agregados da empresa: mesas e pagamentos, sem restrição a uma unidade.
-  company: { tables: ['food_table', 'food_payment'], permission: 'food_table_permission', tablesWithInsert: ['food_table'], expectRecords: 3 },
+  company: { tables: ['food_table', 'food_payment', 'food_pos_sale'], permission: 'food_table_permission', tablesWithInsert: ['food_table'], expectRecords: 4 },
   // Pedidos, financeiro e relatórios leem o histórico inteiro, somente leitura.
-  report: { tables: ['food_table', 'food_table_session', 'food_session_item', 'food_session_event', 'food_payment', 'food_branch_config'], permission: 'food_table_permission', tablesWithInsert: ['food_table'], expectRecords: 7 },
+  report: { tables: ['food_table', 'food_table_session', 'food_session_item', 'food_session_event', 'food_payment', 'food_branch_config', 'food_pos_sale', 'food_pos_item'], permission: 'food_table_permission', tablesWithInsert: ['food_table'], expectRecords: 9 },
   // Clientes e estoque são operados por quem gerencia o atendimento na unidade.
   customer: { tables: ['food_customer'], permission: 'food_table_permission', tablesWithInsert: ['food_customer'], expectRecords: 2 },
   stock: { tables: ['food_stock_item', 'food_stock_movement'], permission: 'food_table_permission', tablesWithInsert: ['food_stock_item'], expectRecords: 3 },
+  // Vendas de balcão são gravadas somente por função SECURITY DEFINER; runtime apenas SELECT.
+  pos: { tables: ['food_pos_sale', 'food_pos_item', 'food_product'], permission: 'food_table_permission', tablesWithInsert: [], expectRecords: 4 },
 };
 
 export async function checkFoodResource(client: PoolClient, tenantId: string, companyId: string, branchId: string | null, resource: FoodResource): Promise<boolean> {
