@@ -62,11 +62,13 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
     for (let i=0;i<80;i++) { if (child.exitCode!==null) throw new Error('API não iniciou'); try { await user.call('/health'); break; } catch { await delay(100); } }
     const createKey=randomUUID(); const headers={'idempotency-key':createKey};
     const unauthRetryPath=`/api/platform/companies/${randomUUID()}/${randomUUID()}/provision-retry`;
+    assert.equal((await user.call('/api/platform/contracts')).status,401);
     assert.equal((await user.call('/api/platform/plans')).status,401);
     assert.equal((await user.call('/api/platform/operations')).status,401);
     assert.equal((await user.call('/api/platform/companies',body,headers)).status,401);
     assert.equal((await user.call(unauthRetryPath,{}, {'idempotency-key':randomUUID()})).status,401);
     assert.equal((await user.call('/api/auth/sign-in/email',{email,password})).status,200);
+    assert.equal((await user.call('/api/platform/contracts')).status,428);
     assert.equal((await user.call('/api/platform/plans')).status,428);
     assert.equal((await user.call('/api/platform/operations')).status,428);
     assert.equal((await user.call('/api/platform/companies',body,headers)).status,428);
@@ -122,6 +124,47 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
     assert.equal((await (await user.call(abandonedPath,{action:'status'})).json()).state,'cancelled');
     const first=await user.call('/api/platform/companies',body,headers); assert.equal(first.status,201);
     const created=await first.json(); createdTenants.push(created.tenantId);
+    // Contratos: não dependem do meio de pagamento e não ativam automaticamente a empresa.
+    const contractInput={tenantId:created.tenantId,companyId:created.companyId,planId:planBody.plan.id,
+      status:'trial',trialDays:14,expectedVersion:0};
+    const contractKey=randomUUID(),contractHeader={'idempotency-key':contractKey};
+    assert.equal((await user.call('/api/platform/contracts?limit=0')).status,400);
+    assert.equal((await user.call('/api/platform/contracts',contractInput,{...contractHeader,origin:'https://evil.example'})).status,403);
+    assert.equal((await user.call('/api/platform/contracts',contractInput,{'idempotency-key':randomUUID(),'x-planora-actor':randomUUID()})).status,403);
+    assert.equal((await user.call('/api/platform/contracts',contractInput)).status,400);
+    assert.equal((await user.call('/api/platform/contracts',{...contractInput,trialDays:91},contractHeader)).status,400);
+    await assert.rejects(control.query('SELECT * FROM public.platform_company_contract'),error=>error.code==='42501');
+    const assigned=await user.call('/api/platform/contracts',contractInput,contractHeader);
+    assert.equal(assigned.status,201);
+    const assignedBody=await assigned.json();
+    assert.equal(assignedBody.replayed,false);
+    assert.equal(assignedBody.contract.priceCents,12990);
+    assert.equal(assignedBody.contract.version,1);
+    assert.ok(new Date(assignedBody.contract.trialEndsAt).getTime()>Date.now());
+    const sameContract=await user.call('/api/platform/contracts',contractInput,contractHeader);
+    assert.equal(sameContract.status,200);assert.equal((await sameContract.json()).replayed,true);
+    const conflictContract=await user.call('/api/platform/contracts',{...contractInput,status:'manual',trialDays:null},contractHeader);
+    assert.equal(conflictContract.status,409);assert.equal((await conflictContract.json()).code,'IDEMPOTENCY_CONFLICT');
+    const commercialIndex=await (await user.call('/api/platform/contracts?limit=100')).json();
+    assert.ok(commercialIndex.summary.trial>=1);
+    assert.ok(commercialIndex.contracts.some(item=>item.tenantId===created.tenantId&&item.priceCents===12990));
+    assert.ok(commercialIndex.events.some(item=>item.tenantId===created.tenantId&&item.action==='assigned'));
+    const stillPending=(await admin.query('SELECT status FROM public.tenant WHERE id=$1',[created.tenantId])).rows[0];
+    assert.equal(stillPending.status,'pending'); // Sem ativação ou cobrança automática.
+    // Expiração é interpretada pela consulta e não exige um cron perigoso para mudar permissões.
+    await admin.query("UPDATE public.platform_company_contract SET trial_ends_at=clock_timestamp()-interval '1 minute' WHERE tenant_id=$1 AND company_id=$2",
+      [created.tenantId,created.companyId]);
+    const expiredContract=(await (await user.call('/api/platform/contracts')).json()).contracts
+      .find(item=>item.tenantId===created.tenantId);
+    assert.equal(expiredContract.effectiveStatus,'expired');
+    const manualContract={...contractInput,status:'manual',trialDays:null,expectedVersion:1};
+    const manualResponse=await user.call('/api/platform/contracts',manualContract,{'idempotency-key':randomUUID()});
+    assert.equal(manualResponse.status,200);
+    const manualSaved=await manualResponse.json();
+    assert.equal(manualSaved.contract.status,'manual');
+    assert.equal(manualSaved.contract.version,2);
+    assert.equal(manualSaved.contract.trialEndsAt,null);
+    assert.equal((await user.call('/api/platform/contracts',manualContract,{'idempotency-key':randomUUID()})).status,409);
     const operationsResponse=await user.call('/api/platform/operations?limit=20');
     assert.equal(operationsResponse.status,200);
     const operationsSnapshot=await operationsResponse.json();
@@ -410,6 +453,8 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
     assert.equal((await user.call('/api/platform/verify-mfa',{code:totp(setup.totpURI)})).status,200);
     assert.equal((await user.call('/api/platform/companies')).status,200);
     assert.equal((await user.call('/api/platform/plans')).status,200);
+    assert.equal((await user.call('/api/platform/contracts')).status,200);
+    assert.equal((await user.call('/api/platform/contracts',manualContract,{'idempotency-key':randomUUID()})).status,403);
     assert.equal((await user.call('/api/platform/plans',planInput,{'idempotency-key':randomUUID()})).status,403);
     assert.equal((await user.call(detailPath)).status,403);
     assert.equal((await user.call(`/api/platform/company-attempts/create/${randomUUID()}`,{action:'status'})).status,403);
@@ -417,6 +462,8 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
     child?.kill();
     const outstanding=await admin.query('SELECT tenant_id FROM public.platform_company_request WHERE actor_user_id=$1 AND tenant_id IS NOT NULL',[id]).catch(()=>({rows:[]}));
     createdTenants.push(...outstanding.rows.map(row=>row.tenant_id));
+    await admin.query('DELETE FROM public.platform_contract_audit WHERE actor_user_id=$1',[id]).catch(()=>{});
+    await admin.query('DELETE FROM public.platform_contract_mutation WHERE actor_user_id=$1',[id]).catch(()=>{});
     await admin.query('DELETE FROM public.platform_plan_audit WHERE actor_user_id=$1',[id]).catch(()=>{});
     await admin.query('DELETE FROM public.platform_plan_mutation WHERE actor_user_id=$1',[id]).catch(()=>{});
     await admin.query('DELETE FROM public.platform_plan WHERE id=ANY($1::uuid[])',[createdPlans]).catch(()=>{});
