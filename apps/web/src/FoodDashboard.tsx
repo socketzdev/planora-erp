@@ -8,7 +8,7 @@ import { FoodPosPage } from './FoodPosPage';
 import { FoodAccessError, getFoodCompanies, type FoodCompany } from './food-company-access.mjs';
 import { FoodWordmark } from './FoodWordmark';
 import {FoodStaffPage} from './FoodStaffPage';
-import {getFoodWorkspaceRole} from './food-workspace-role.mjs';
+import {authorizedWorkspaceMode,getFoodWorkspaceRole} from './food-workspace-role.mjs';
 import './food-dashboard.css';
 
 export type FoodSection = 'overview' | 'tables' | 'orders' | 'pos' | 'menu' | 'kitchen' | 'delivery' | 'customers' | 'staff' | 'stock' | 'finance' | 'reports' | 'settings';
@@ -67,7 +67,7 @@ export function FoodWorkspace({ company, onChangeCompany }: { company: FoodCompa
     };
   },[company.tenantId,company.id]);
   // Nunca exibir acesso de uma empresa diferente, mesmo enquanto uma requisição está pendente.
-  const activeMode=validatedScope===roleScope?mode:'loading';
+  const activeMode=authorizedWorkspaceMode(mode,validatedScope,roleScope);
   const waiterMode=activeMode==='waiter';
   const activeSection=waiterMode?'tables':section;
   const visibleNavigation=waiterMode?navigation.filter(item=>item.key==='tables'):navigation;

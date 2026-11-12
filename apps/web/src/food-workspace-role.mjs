@@ -10,3 +10,9 @@ export async function getFoodWorkspaceRole(fetcher,company,signal){
   if(!data||!['waiter','standard'].includes(data.role))throw new FoodWorkspaceRoleError(503,'INVALID_RESPONSE');
   return data.role;
 }
+
+/** Nunca reutiliza o papel de uma empresa quando o operador troca de tenant/empresa. */
+export function authorizedWorkspaceMode(mode,validatedScope,currentScope){
+  if(typeof validatedScope!=='string'||!validatedScope||validatedScope!==currentScope)return 'loading';
+  return ['waiter','standard','loading','error'].includes(mode)?mode:'error';
+}
