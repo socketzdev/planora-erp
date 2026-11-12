@@ -47,9 +47,10 @@ export async function createFoodStockItem(fetcher, company, branchId, input, key
   return data;
 }
 
-export async function adjustFoodStock(fetcher, company, branchId, id, delta, reason, note = '') {
+export async function adjustFoodStock(fetcher, company, branchId, id, delta, reason, note = '', key) {
   if (typeof id !== 'string' || !id || typeof delta !== 'number' || !Number.isFinite(delta) || delta === 0 || !reasons.has(reason)) throw new FoodStockError(400, 'INVALID_ADJUSTMENT');
-  const response = await fetcher(`${endpoint(company, branchId)}/${encodeURIComponent(id)}/adjust`, { method: 'POST', credentials: 'include', cache: 'no-store', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ delta, reason, note }) });
+  if (typeof key !== 'string' || !key) throw new FoodStockError(400, 'INVALID_IDEMPOTENCY_KEY');
+  const response = await fetcher(`${endpoint(company, branchId)}/${encodeURIComponent(id)}/adjust`, { method: 'POST', credentials: 'include', cache: 'no-store', headers: { 'content-type': 'application/json', 'idempotency-key': key }, body: JSON.stringify({ delta, reason, note }) });
   const data = await json(response);
   if (!data || !validItem(data.item) || data.item.id !== id) throw new FoodStockError(503, 'INVALID_RESPONSE');
   return data.item;
