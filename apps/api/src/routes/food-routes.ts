@@ -6,6 +6,7 @@ import { foodFinance, foodReport, listFoodOrders } from '../food/reports';
 import { createFoodCustomer, listFoodCustomers, updateFoodCustomer } from '../food/customers';
 import { adjustFoodStock, createFoodStockItem, listFoodStock } from '../food/stock';
 import { getFoodConfig, setFoodConfig } from '../food/config';
+import { createPosSale, listPosSales } from '../food/pos';
 import { getFoodSession, openFoodSession, addSessionItem, updateSessionItem, removeSessionItem, sendSessionItems, advanceSessionItem, requestSessionBill, setSessionFeeWaiver, closeFoodSession, transferFoodSession, listKitchen } from '../food/sessions';
 
 /** Registra os endpoints do Food sem alterar o contrato HTTP. */
@@ -50,6 +51,14 @@ export function registerFoodRoutes(app: INestApplication, authService: ReturnTyp
   adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/stock/:itemId/adjust', (req: Parameters<typeof adjustFoodStock>[0], res: import('http').ServerResponse) => {
     if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }
     void adjustFoodStock(req, res, authService, process.env.WEB_ORIGIN);
+  });
+  adapter.get('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/pos/sales', (req: Parameters<typeof listPosSales>[0], res: import('http').ServerResponse) => {
+    if (!authService) { res.writeHead(503).end(); return; }
+    void listPosSales(req,res,authService);
+  });
+  adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/pos/sales', (req: Parameters<typeof createPosSale>[0], res: import('http').ServerResponse) => {
+    if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }
+    void createPosSale(req,res,authService,process.env.WEB_ORIGIN);
   });
   adapter.get('/api/tenant-contexts/:tenantId/companies/:companyId/food/orders', (req: Parameters<typeof listFoodOrders>[0], res: import('http').ServerResponse) => {
     if (!authService) { res.writeHead(503).end(); req.resume(); return; }

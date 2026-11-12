@@ -68,7 +68,23 @@ export async function listFoodOrders(req: CompanyRequest, res: ServerResponse, s
           method: row.method && methods.has(String(row.method)) ? String(row.method) : null,
         };
       });
-      return { orders };
+      const counterRows = (await client.query<Record<string, unknown>>(`SELECT pos.id, pos.created_at AS "openedAt",
+          pos.amount_cents AS "totalCents", pos.method, b.name AS "branchName"
+        FROM public.food_pos_sale pos
+        JOIN public.branch b ON b.tenant_id=pos.tenant_id AND b.company_id=pos.company_id AND b.id=pos.branch_id
+        WHERE pos.tenant_id=$1 AND pos.company_id=$2 ORDER BY pos.created_at DESC LIMIT $3`,
+        [scope.tenantId,scope.companyId,limit])).rows;
+      for (const row of counterRows) {
+        orders.push({
+          id: row.id, state: 'closed', openedAt: row.openedAt, closedAt: row.openedAt, partySize: null,
+          tableName: 'Balcão', area: 'Balcão', branchName: row.branchName, itemCents: Number(row.totalCents),
+          serviceFeePercent: null, feeWaived: false, feeCents: 0, totalCents: Number(row.totalCents),
+          method: row.method && methods.has(String(row.method)) ? String(row.method) : null,
+        });
+      }
+      orders.sort((a,b) => Number(b.state !== 'closed')-Number(a.state !== 'closed')
+        || new Date(b.openedAt as string).getTime()-new Date(a.openedAt as string).getTime());
+      return { orders: orders.slice(0,limit) };
     });
     return data ? respond(res, 200, data) : respond(res, 404, { code: 'NOT_FOUND' });
   } catch (error) { return fail(res, error); }
@@ -87,10 +103,16 @@ export async function foodFinance(req: CompanyRequest, res: ServerResponse, serv
       if (!await checkFoodResource(client, scope.tenantId, scope.companyId, null, 'report')) return null;
       const zone = await timezone(client, scope.tenantId, scope.companyId);
       const rows = (await client.query<Record<string, unknown>>(`SELECT p.id, p.created_at AS "createdAt", p.method, p.amount_cents::bigint AS "amountCents",
-          p.fee_cents::bigint AS "feeCents", t.name AS "tableName", b.name AS "branchName", u.name AS "receivedBy"
-        FROM public.food_payment p
-        JOIN public.food_table_session s ON s.tenant_id=p.tenant_id AND s.company_id=p.company_id AND s.branch_id=p.branch_id AND s.id=p.session_id
-        JOIN public.food_table t ON t.tenant_id=s.tenant_id AND t.company_id=s.company_id AND t.branch_id=s.branch_id AND t.id=s.table_id
+          p.fee_cents::bigint AS "feeCents", COALESCE(t.name,'Balcão') AS "tableName", b.name AS "branchName", u.name AS "receivedBy"
+        FROM (
+          SELECT p.tenant_id,p.company_id,p.branch_id,p.id,p.created_at,p.method,p.amount_cents,p.fee_cents,p.received_by,s.table_id
+          FROM public.food_payment p
+          JOIN public.food_table_session s ON s.tenant_id=p.tenant_id AND s.company_id=p.company_id AND s.branch_id=p.branch_id AND s.id=p.session_id
+          UNION ALL
+          SELECT pos.tenant_id,pos.company_id,pos.branch_id,pos.id,pos.created_at,pos.method,pos.amount_cents,0::bigint AS fee_cents,
+            pos.created_by AS received_by,NULL::uuid AS table_id FROM public.food_pos_sale pos
+        ) p
+        LEFT JOIN public.food_table t ON t.tenant_id=p.tenant_id AND t.company_id=p.company_id AND t.branch_id=p.branch_id AND t.id=p.table_id
         JOIN public.branch b ON b.tenant_id=p.tenant_id AND b.company_id=p.company_id AND b.id=p.branch_id
         JOIN public."user" u ON u.id=p.received_by
         WHERE p.tenant_id=$1 AND p.company_id=$2
@@ -107,7 +129,11 @@ export async function foodFinance(req: CompanyRequest, res: ServerResponse, serv
       }>(`SELECT p.method, COALESCE(SUM(p.amount_cents), 0)::bigint AS "revenueCents",
           COALESCE(SUM(p.fee_cents), 0)::bigint AS "feeCents",
           COUNT(*)::bigint AS orders, GROUPING(p.method)::int AS "isTotal"
-        FROM public.food_payment p
+        FROM (
+          SELECT tenant_id,company_id,created_at,method,amount_cents,fee_cents FROM public.food_payment
+          UNION ALL
+          SELECT tenant_id,company_id,created_at,method,amount_cents,0::bigint AS fee_cents FROM public.food_pos_sale
+        ) p
         WHERE p.tenant_id=$1 AND p.company_id=$2
           AND (p.created_at AT TIME ZONE $3)::date >= (clock_timestamp() AT TIME ZONE $3)::date - ($4::int - 1)
         GROUP BY ROLLUP(p.method)`, [scope.tenantId, scope.companyId, zone, days])).rows;
@@ -142,18 +168,34 @@ export async function foodReport(req: CompanyRequest, res: ServerResponse, servi
       const zone = await timezone(client, scope.tenantId, scope.companyId);
       const series = (await client.query(`SELECT to_char(d::date,'YYYY-MM-DD') AS date, COALESCE(SUM(p.amount_cents),0)::bigint AS "revenueCents", COUNT(p.id)::int AS orders
         FROM generate_series((clock_timestamp() AT TIME ZONE $3)::date - ($4::int - 1), (clock_timestamp() AT TIME ZONE $3)::date, interval '1 day') d
-        LEFT JOIN public.food_payment p ON p.tenant_id=$1 AND p.company_id=$2 AND (p.created_at AT TIME ZONE $3)::date = d::date
+        LEFT JOIN (
+          SELECT tenant_id,company_id,created_at,amount_cents,id FROM public.food_payment
+          UNION ALL
+          SELECT tenant_id,company_id,created_at,amount_cents,id FROM public.food_pos_sale
+        ) p ON p.tenant_id=$1 AND p.company_id=$2 AND (p.created_at AT TIME ZONE $3)::date = d::date
         GROUP BY d ORDER BY d`, [scope.tenantId, scope.companyId, zone, days])).rows as { date: string; revenueCents: string; orders: number }[];
       const byMethod = (await client.query(`SELECT p.method, SUM(p.amount_cents)::bigint AS "amountCents", COUNT(*)::int AS orders
-        FROM public.food_payment p WHERE p.tenant_id=$1 AND p.company_id=$2
+        FROM (
+          SELECT tenant_id,company_id,created_at,method,amount_cents FROM public.food_payment
+          UNION ALL
+          SELECT tenant_id,company_id,created_at,method,amount_cents FROM public.food_pos_sale
+        ) p WHERE p.tenant_id=$1 AND p.company_id=$2
           AND (p.created_at AT TIME ZONE $3)::date >= (clock_timestamp() AT TIME ZONE $3)::date - ($4::int - 1)
         GROUP BY p.method ORDER BY "amountCents" DESC`, [scope.tenantId, scope.companyId, zone, days])).rows as { method: string; amountCents: string; orders: number }[];
-      const top = (await client.query(`SELECT i.name, SUM(i.quantity)::int AS quantity, SUM(i.unit_price_cents*i.quantity)::bigint AS "revenueCents"
-        FROM public.food_session_item i
-        JOIN public.food_table_session s ON s.tenant_id=i.tenant_id AND s.company_id=i.company_id AND s.branch_id=i.branch_id AND s.id=i.session_id
-        WHERE i.tenant_id=$1 AND i.company_id=$2 AND i.state<>'cancelled' AND s.closed_at IS NOT NULL
-          AND (s.closed_at AT TIME ZONE $3)::date >= (clock_timestamp() AT TIME ZONE $3)::date - ($4::int - 1)
-        GROUP BY i.name ORDER BY quantity DESC, i.name LIMIT 8`, [scope.tenantId, scope.companyId, zone, days])).rows as { name: string; quantity: number; revenueCents: string }[];
+      const top = (await client.query(`SELECT i.name,SUM(i.quantity)::int AS quantity,SUM(i.unit_price_cents*i.quantity)::bigint AS "revenueCents"
+        FROM (
+          SELECT si.tenant_id,si.company_id,si.product_id,si.name,si.quantity,si.unit_price_cents,s.closed_at AS sold_at
+          FROM public.food_session_item si
+          JOIN public.food_table_session s ON s.tenant_id=si.tenant_id AND s.company_id=si.company_id AND s.branch_id=si.branch_id AND s.id=si.session_id
+          WHERE si.state<>'cancelled' AND s.closed_at IS NOT NULL
+          UNION ALL
+          SELECT pi.tenant_id,pi.company_id,pi.product_id,pi.name,pi.quantity,pi.unit_price_cents,s.created_at AS sold_at
+          FROM public.food_pos_item pi
+          JOIN public.food_pos_sale s ON s.tenant_id=pi.tenant_id AND s.company_id=pi.company_id AND s.branch_id=pi.branch_id AND s.id=pi.sale_id
+        ) i
+        WHERE i.tenant_id=$1 AND i.company_id=$2
+          AND (i.sold_at AT TIME ZONE $3)::date >= (clock_timestamp() AT TIME ZONE $3)::date - ($4::int - 1)
+        GROUP BY i.product_id,i.name ORDER BY quantity DESC,i.name LIMIT 8`, [scope.tenantId, scope.companyId, zone, days])).rows as { name: string; quantity: number; revenueCents: string }[];
       const totals = series.reduce((acc, day) => ({ revenueCents: acc.revenueCents + Number(day.revenueCents), orders: acc.orders + day.orders }), { revenueCents: 0, orders: 0 });
       return {
         days,

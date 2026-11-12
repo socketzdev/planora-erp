@@ -316,5 +316,50 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     assert.equal(moreStock.nextCursor, null);
     assert.equal((await call(`${stockUrl}?cursor=invalid`, { cookie: managerCookie })).status, 400);
 
+    // PDV: venda de balcão com total calculado no banco, reenvio seguro e reflexo no financeiro.
+    const posUrl = `/api/tenant-contexts/${tenantA}/companies/${companyA}/branches/${branchA}/food/pos/sales`;
+    assert.equal((await call(posUrl)).status, 401);
+    assert.equal((await call(posUrl, { method: 'POST', body: { method: 'pix', items: [{ productId: product1, quantity: 1 }] }, cookie: readerCookie, key: randomUUID() })).status, 403);
+    assert.equal((await call(posUrl, { method: 'POST', body: { method: 'pix', items: [{ productId: product1, quantity: 1 }] }, cookie: managerCookie })).status, 400);
+    assert.equal((await call(posUrl, { method: 'POST', body: { method: 'pix', items: [{ productId: product1, quantity: 0 }] }, cookie: managerCookie, key: randomUUID() })).status, 400);
+    assert.equal((await call(posUrl, { method: 'POST', body: { method: 'pix', items: [{ productId: product1, quantity: 1 }] }, cookie: managerCookie, key: randomUUID(), requestOrigin: 'https://evil.example' })).status, 403);
+    const unknownPosProduct = await call(posUrl, { method: 'POST', body: { method: 'pix', items: [{ productId: randomUUID(), quantity: 1 }] }, cookie: managerCookie, key: randomUUID() });
+    assert.equal(unknownPosProduct.status, 404); assert.equal((await unknownPosProduct.json()).code, 'PRODUCT_NOT_FOUND');
+    const posKey = randomUUID();
+    const cart = { method: 'card_debit', items: [{ productId: product1, quantity: 2 }, { productId: product2, quantity: 1 }] };
+    const beforePosFinance = await (await call(`${companyUrl}/finance?days=7`, { cookie: managerCookie })).json();
+    const posResponse = await call(posUrl, { method: 'POST', body: cart, cookie: managerCookie, key: posKey });
+    assert.equal(posResponse.status, 201);
+    const pos = await posResponse.json();
+    assert.equal(pos.replayed, false); assert.equal(pos.sale.method, 'card_debit');
+    assert.equal(pos.sale.amountCents, 2 * 7490 + 1200);
+    assert.equal(pos.sale.items.length, 2);
+    assert.equal(pos.sale.items[0].name, 'Pizza Calabresa Especial');
+    const posReplay = await call(posUrl, { method: 'POST', body: cart, cookie: managerCookie, key: posKey });
+    assert.equal(posReplay.status, 200);
+    const posReplayBody = await posReplay.json();
+    assert.equal(posReplayBody.replayed, true); assert.equal(posReplayBody.sale.id, pos.sale.id);
+    const posConflict = await call(posUrl, { method: 'POST', body: { ...cart, method: 'cash' }, cookie: managerCookie, key: posKey });
+    assert.equal(posConflict.status, 409); assert.equal((await posConflict.json()).code, 'IDEMPOTENCY_CONFLICT');
+    const listPos = await (await call(`${posUrl}?limit=10`, { cookie: managerCookie })).json();
+    assert.equal(listPos.sales.length, 1); assert.equal(listPos.sales[0].amountCents, 16180);
+    assert.equal((await call(`${posUrl}?limit=0`, { cookie: managerCookie })).status, 400);
+    const afterPosFinance = await (await call(`${companyUrl}/finance?days=7`, { cookie: managerCookie })).json();
+    assert.equal(afterPosFinance.totals.revenueCents, beforePosFinance.totals.revenueCents + 16180);
+    assert.equal(afterPosFinance.totals.orders, beforePosFinance.totals.orders + 1);
+    assert.equal(afterPosFinance.totals.feeCents, beforePosFinance.totals.feeCents);
+    assert.ok(afterPosFinance.methods.some(item => item.method === 'card_debit' && item.amountCents === 16180 && item.orders === 1));
+    const afterPosReport = await (await call(`${companyUrl}/reports?days=7`, { cookie: managerCookie })).json();
+    assert.ok(afterPosReport.methods.some(item => item.method === 'card_debit' && item.amountCents === 16180));
+    assert.ok(afterPosReport.topProducts.some(item => item.name === 'Pizza Calabresa Especial' && item.quantity === 2));
+    const posOverview = await (await call(`${companyUrl}/summary`, { cookie: managerCookie })).json();
+    assert.equal(posOverview.todayRevenueCents, afterPosFinance.totals.revenueCents);
+    assert.equal(posOverview.todayOrders, afterPosFinance.totals.orders);
+    const recentOrders = await (await call(`${companyUrl}/orders?limit=200`, { cookie: managerCookie })).json();
+    assert.ok(recentOrders.orders.some(item => item.id === pos.sale.id && item.tableName === 'Balcão' && item.totalCents === 16180));
+    const savedSale = await owner.query('SELECT COUNT(*)::int AS count FROM public.food_pos_sale WHERE tenant_id=$1 AND id=$2', [tenantA, pos.sale.id]);
+    assert.equal(savedSale.rows[0].count, 1);
+
+
   } finally { await cleanup(); }
 });
