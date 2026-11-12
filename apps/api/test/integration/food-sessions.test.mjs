@@ -176,6 +176,13 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     assert.deepEqual(finance.methods, [{ method: 'cash', amountCents: 10329, orders: 1 }]);
     assert.equal(finance.payments.length, 1); assert.equal(finance.payments[0].tableName, 'Mesa 01'); assert.equal(finance.payments[0].receivedBy, 'Garçom Teste');
     assert.equal((await call(`${companyUrl}/finance?days=0`, { cookie: managerCookie })).status, 400);
+    // Relatórios: série diária preenche todos os dias, com totais e itens vendidos.
+    const report = await (await call(`${companyUrl}/reports?days=7`, { cookie: managerCookie })).json();
+    assert.equal(report.series.length, 7); assert.equal(report.series.at(-1).revenueCents, 10329); assert.equal(report.series.at(-1).orders, 1);
+    assert.deepEqual(report.totals, { revenueCents: 10329, orders: 1, ticketCents: 10329 });
+    assert.deepEqual(report.methods, [{ method: 'cash', amountCents: 10329, orders: 1 }]);
+    assert.ok(report.topProducts.length >= 2); assert.ok(report.topProducts.every(item => item.quantity >= 1 && item.revenueCents > 0));
+    assert.equal((await call(`${companyUrl}/reports?days=366`, { cookie: managerCookie })).status, 400);
     // Regressão: mais de 500 recebimentos não podem truncar faturamento nem meios de pagamento.
     // Sessões já fechadas são inseridas apenas no banco de teste isolado, sem simular cobranças.
     await owner.query(`WITH extra_sessions AS (
@@ -197,13 +204,6 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
       { method: 'cash', amountCents: 10329, orders: 1 },
     ]);
 
-    // Relatórios: série diária preenche todos os dias, com totais e itens vendidos.
-    const report = await (await call(`${companyUrl}/reports?days=7`, { cookie: managerCookie })).json();
-    assert.equal(report.series.length, 7); assert.equal(report.series.at(-1).revenueCents, 10329); assert.equal(report.series.at(-1).orders, 1);
-    assert.deepEqual(report.totals, { revenueCents: 10329, orders: 1, ticketCents: 10329 });
-    assert.deepEqual(report.methods, [{ method: 'cash', amountCents: 10329, orders: 1 }]);
-    assert.ok(report.topProducts.length >= 2); assert.ok(report.topProducts.every(item => item.quantity >= 1 && item.revenueCents > 0));
-    assert.equal((await call(`${companyUrl}/reports?days=366`, { cookie: managerCookie })).status, 400);
     // Edição de produto: só gestão, com validação e conflito de nome.
     const patchUrl = `/api/tenant-contexts/${tenantA}/companies/${companyA}/branches/${branchA}/food/products/${product1}`;
     const edit = { name: 'Pizza Calabresa Especial', description: 'Grande · 8 fatias', category: 'Pizzas', priceCents: 7490 };
