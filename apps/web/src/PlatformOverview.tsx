@@ -2,9 +2,9 @@ type Ecosystem = { id: string; name: string; description: string; segments: {nam
 
 const indicators = [
   { label: 'Empresas cadastradas', detail: 'Base de clientes' },
-  { label: 'Receita recorrente', detail: 'MRR da plataforma' },
-  { label: 'Assinaturas ativas', detail: 'Planos contratados' },
-  { label: 'Em avaliação', detail: 'Empresas em teste' },
+  { label: 'Preparações em curso', detail: 'Fila, processamento e reagendamento' },
+  { label: 'Precisam de atenção', detail: 'Falhas ou requisitos pendentes' },
+  { label: 'Preparações concluídas', detail: 'Jobs finalizados' },
 ];
 
 function Arrow() {
@@ -28,6 +28,8 @@ export default function PlatformOverview({catalog, catalogAllowed, catalogError,
   companyCreateAllowed: boolean;
 }) {
   const [companyData, setCompanyData] = useState<{page: CompanyPage; total: string} | null>(null);
+  const [operations, setOperations] = useState<PlatformOperationsSnapshot | null>(null);
+  const [operationsError, setOperationsError] = useState(false);
   const [companyError, setCompanyError] = useState(false);
   const [companyLoading, setCompanyLoading] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -57,6 +59,31 @@ export default function PlatformOverview({catalog, catalogAllowed, catalogError,
     })();
     return () => controller.abort();
   }, [companiesAllowed, revision]);
+  useEffect(()=>{
+    if(!companiesAllowed){setOperations(null);setOperationsError(false);return;}
+    const controller=new AbortController();
+    const refresh=async()=>{
+      if(document.visibilityState!=='visible')return;
+      try{
+        const data=await getPlatformOperations(fetch,controller.signal,50);
+        if(!controller.signal.aborted){setOperations(data);setOperationsError(false);}
+      }catch(cause){
+        if(controller.signal.aborted)return;
+        if(cause instanceof PlatformOperationsError&&[401,403,428].includes(cause.status)){accessChange.current();return;}
+        setOperationsError(true);
+      }
+    };
+    void refresh();
+    const timer=window.setInterval(()=>void refresh(),45000);
+    return ()=>{controller.abort();window.clearInterval(timer);};
+  },[companiesAllowed,revision]);
+  const liveValues=[
+    companyData ? Number(companyData.total) : null,
+    operations ? operations.summary.queued+operations.summary.running+operations.summary.retryWait : null,
+    operations ? operations.summary.failed+operations.summary.blocked : null,
+    operations ? operations.summary.completed : null,
+  ];
+  const attentionJobs=(operations?.jobs??[]).filter(job=>job.state==='failed'||job.state==='blocked').slice(0,4);
   return <>
     <header className="overview-header">
       <div><p className="overview-kicker">ÁREA DA PLATAFORMA</p><h1>Dashboard</h1><p>Visão geral da sua plataforma.</p></div>
@@ -66,7 +93,8 @@ export default function PlatformOverview({catalog, catalogAllowed, catalogError,
     <section className="overview-indicators" aria-label="Indicadores principais">
       {indicators.map((item, index)=><article className="overview-indicator" key={item.label}>
         <div className="overview-indicator-top"><span>{item.label}</span><span className="overview-indicator-dot" aria-hidden="true"/></div>
-        <strong>{index === 0 && companyData ? new Intl.NumberFormat('pt-BR').format(BigInt(companyData.total)) : '—'}</strong><p>{item.detail}</p><small>{index !== 0 ? 'Dados ainda não disponíveis' : !companiesAllowed ? 'Seu perfil não tem acesso' : companyLoading ? 'Carregando dados…' : companyError ? 'Dados indisponíveis' : 'Total de empresas cadastradas'}</small>
+        <strong>{liveValues[index]===null ? '—' : new Intl.NumberFormat('pt-BR').format(liveValues[index]??0)}</strong><p>{item.detail}</p>
+        <small>{!companiesAllowed?'Seu perfil não tem acesso':index===0?(companyLoading?'Carregando dados…':companyError?'Dados indisponíveis':'Atualizado pelo diretório'):operationsError?'Atualização temporariamente indisponível':operations?'Dados reais do provisionamento':'Carregando operações…'}</small>
       </article>)}
     </section>
 
@@ -90,12 +118,20 @@ export default function PlatformOverview({catalog, catalogAllowed, catalogError,
 
       <section className="overview-panel overview-attention" aria-labelledby="overview-attention-title">
         <div className="overview-panel-heading"><div><span className="overview-section-label">ACOMPANHAMENTO</span><h2 id="overview-attention-title">Central de atenção</h2><p>O que precisa da sua equipe.</p></div></div>
-        <div className="overview-small-empty"><div className="overview-empty-icon"><EmptyIcon type="attention"/></div><div><strong>Alertas ainda não conectados</strong><p>Eventos e falhas serão apresentados quando o monitoramento estiver disponível.</p></div></div>
-        {securityAllowed && <a className="overview-text-link" href="/app/seguranca">Consultar segurança <Arrow/></a>}
+        {!companiesAllowed ? <div className="overview-small-empty"><div className="overview-empty-icon"><EmptyIcon type="attention"/></div><div><strong>Acesso restrito</strong><p>Seu perfil não possui acesso aos eventos operacionais.</p></div></div>
+          : operationsError&&!operations ? <div className="overview-small-empty" role="alert"><div className="overview-empty-icon"><EmptyIcon type="attention"/></div><div><strong>Monitoramento indisponível</strong><p>Não foi possível consultar a fila.</p><button type="button" onClick={()=>setRevision(value=>value+1)}>Recarregar</button></div></div>
+          : !operations ? <div className="overview-inline-empty" role="status">Consultando preparação das empresas…</div>
+          : attentionJobs.length ? <div className="overview-ops-attention">{attentionJobs.map(job=><a key={job.tenantId+job.companyId} href="/app/operacoes" className="overview-ops-attention-row">
+              <span className={`overview-ops-alert is-${job.state}`} aria-hidden="true">!</span>
+              <span><strong>{job.companyName}</strong><small>{job.state==='failed'?'Falha na preparação':'Aguardando requisitos'}</small></span><Arrow/></a>)}</div>
+          : <div className="overview-small-empty"><div className="overview-empty-icon"><EmptyIcon type="attention"/></div><div><strong>Nenhuma falha ou bloqueio na amostra</strong><p>As situações que exigem acompanhamento aparecem automaticamente aqui.</p></div></div>}
+        {companiesAllowed&&<a className="overview-text-link" href="/app/operacoes">Abrir centro de operações <Arrow/></a>}
+        {securityAllowed&&<a className="overview-text-link" href="/app/seguranca">Consultar segurança <Arrow/></a>}
       </section>
     </div>
   </>;
 }
 import { useEffect, useRef, useState } from 'react';
 import { companyDate, tenantStatus, type CompanyPage } from './platform-company-data';
+import {getPlatformOperations,PlatformOperationsError,type PlatformOperationsSnapshot} from './platform-operations.mjs';
 
