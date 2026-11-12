@@ -29,6 +29,6 @@ export const navigation: {label: string; icon: IconName; items: {label: string; 
   {label:'Comercial',icon:'briefcase',items:[{label:'Produtos e módulos',icon:'layers',href:'/app/ecossistemas'}, {label:'Planos',icon:'package'}, {label:'Assinaturas',icon:'briefcase'}, {label:'CRM',icon:'users'}]},
   {label:'Financeiro',icon:'wallet',items:[{label:'Receita e cobranças',icon:'wallet'}, {label:'Transações',icon:'chart'}, {label:'Inadimplência',icon:'activity'}]},
   {label:'Atendimento',icon:'users',items:[{label:'Suporte',icon:'users'}, {label:'Comunicados',icon:'activity'}]},
-  {label:'Operações',icon:'activity',items:[{label:'Monitoramento',icon:'monitor'}, {label:'Provisionamento',icon:'package'}, {label:'Automações',icon:'activity'}, {label:'Logs e auditoria',icon:'chart'}]},
+  {label:'Operações',icon:'activity',items:[{label:'Centro de operações',icon:'activity',href:'/app/operacoes'}, {label:'Automações',icon:'activity'}, {label:'Logs e auditoria',icon:'chart'}]},
   {label:'Administração',icon:'settings',items:[{label:'Equipe interna',icon:'users'}, {label:'Segurança',icon:'shield',href:'/app/seguranca'}, {label:'Minhas sessões',icon:'monitor',href:'/app/sessoes'}, {label:'Integrações',icon:'layers'}, {label:'Configurações',icon:'settings'}]},
 ];

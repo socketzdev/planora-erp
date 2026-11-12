@@ -1,0 +1,24 @@
+/* Off-canvas Apple-style navigation on phones; real links remain usable. */
+.platform-mobile-scrim{display:none}
+@media(max-width:700px){
+  .platform-layout .platform-sidebar,.platform-layout.is-collapsed .platform-sidebar{
+    position:fixed;top:0;left:0;height:100dvh;max-height:100dvh;
+    width:min(324px,86vw);flex-basis:auto;z-index:70;
+    border-right:1px solid var(--p-line);border-bottom:0;
+    border-radius:0 25px 25px 0;
+    background:var(--p-material-strong);
+    box-shadow:18px 0 65px rgba(15,37,17,.19);
+    -webkit-backdrop-filter:saturate(125%) blur(15px);
+    backdrop-filter:saturate(125%) blur(15px);
+    overflow-y:auto;
+  }
+  .platform-layout .platform-sidebar.is-open{display:flex}
+  .platform-mobile-scrim{
+    position:fixed;inset:0;display:block;z-index:65;
+    border:0;background:rgba(13,33,16,.38);
+    -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
+  }
+  .platform-layout .platform-topbar{position:sticky;top:0;z-index:20}
+  .platform-layout .platform-content{min-width:0}
+  .platform-layout .platform-main{min-width:0}
+}
