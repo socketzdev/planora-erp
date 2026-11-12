@@ -36,7 +36,7 @@ export function FoodWorkspace({ company, onChangeCompany }: { company: FoodCompa
   const roleCheckAt=useRef(0);
   useEffect(()=>{
     const controller=new AbortController();
-    setMode('loading');
+    if (roleRevision===0) setMode('loading');
     getFoodWorkspaceRole(fetch,company,controller.signal)
       .then(role=>{if(!controller.signal.aborted)setMode(role);})
       .catch(()=>{if(!controller.signal.aborted)setMode('error');});
