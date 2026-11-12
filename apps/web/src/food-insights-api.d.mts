@@ -2,7 +2,7 @@ export class FoodInsightsError extends Error { constructor(status: number, code?
 export type FoodOrderState = 'open' | 'awaiting_bill' | 'closed';
 export type FoodOrder = {
   id: string; state: FoodOrderState; openedAt: string; closedAt: string | null; partySize: number | null;
-  tableName: string; area: string; branchName: string; itemCents: number; serviceFeePercent: number;
+  tableName: string; area: string; branchName: string; itemCents: number; serviceFeePercent: number | null;
   feeWaived: boolean; feeCents: number; totalCents: number; method: string | null;
 };
 export type FoodPayment = { id: string; createdAt: string; method: string; amountCents: number; feeCents: number; tableName: string; branchName: string; receivedBy: string };
