@@ -273,10 +273,10 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     assert.equal(unknownCustomer.status,404);assert.equal((await unknownCustomer.json()).code,'CUSTOMER_NOT_FOUND');
     const attached=await call(customerLinkUrl,{method:'POST',body:{customerId:customerBody.customer.id},cookie:managerCookie});
     assert.equal(attached.status,200);
-    assert.deepEqual(await attached.json(),{customerId:customerBody.customer.id,customerName:'Maria Souza',changed:true});
+    assert.deepEqual(await attached.json(),{customerId:customerBody.customer.id,customerName:'Maria Souza Lima',changed:true});
     const attachedSession=(await (await call(linkedSessionUrl,{cookie:readerCookie})).json()).session;
     assert.equal(attachedSession.customerId,customerBody.customer.id);
-    assert.equal(attachedSession.customerName,'Maria Souza');
+    assert.equal(attachedSession.customerName,'Maria Souza Lima');
     assert.ok(attachedSession.events.some(event=>event.event==='customer_linked'));
     const sameLink=await (await call(customerLinkUrl,{method:'POST',body:{customerId:customerBody.customer.id},cookie:managerCookie})).json();
     assert.equal(sameLink.changed,false);
