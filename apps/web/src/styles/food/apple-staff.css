@@ -1,0 +1,33 @@
+/* Gestão de equipe integrada ao visual branco e verde Planora */
+.fd-staff-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px;padding:24px;margin-bottom:17px}
+.fd-staff-intro{display:flex;align-items:center;gap:16px;flex:1 1 360px}
+.fd-staff-big-icon{display:grid;place-items:center;flex:none;width:52px;height:52px;border-radius:17px;color:#43863d;background:#e9f7e3}
+.fd-staff-intro strong{font-size:16px;font-weight:740}
+.fd-staff-intro p{font-size:12px;color:#718074;margin:6px 0 0;line-height:1.5;max-width:650px}
+.fd-staff-branch{display:grid;gap:7px;color:#697868;font-size:12px;font-weight:650;min-width:min(100%,230px)}
+.fd-staff-branch select{border:1px solid #dfe9dd;background:#fff;border-radius:13px;padding:12px;color:#28372a;font:inherit;font-size:13px;min-height:45px}
+.fd-staff-grid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:start;gap:17px}
+.fd-staff-form-card,.fd-staff-list-card{padding:24px}
+.fd-staff-section-title{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.fd-staff-section-title h2{font-size:17px;font-weight:740;margin:0;letter-spacing:-.035em}
+.fd-staff-section-title p{color:#7a877b;font-size:12px;line-height:1.45;margin:5px 0 0}
+.fd-staff-form{display:grid;gap:17px}
+.fd-staff-form label{display:grid;gap:7px;color:#435348;font-size:12px;font-weight:660}
+.fd-staff-form input{width:100%;min-height:46px;border-radius:13px;border:1px solid #dce6db;background:#fff;color:#233a24;font:inherit;font-size:13px;padding:11px 13px;outline:0}
+.fd-staff-form input:focus-visible,.fd-staff-branch select:focus-visible{outline:3px solid rgba(119,191,101,.2);border-color:#77bf65}
+.fd-staff-form button{min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:9px}
+.fd-staff-hint{display:flex;align-items:flex-start;gap:8px;color:#7b877a;font-size:11px;line-height:1.6;margin:18px 0 0}
+.fd-staff-hint svg{flex:none;color:#56984a}
+.fd-staff-list{display:grid;gap:0;list-style:none;margin:0;padding:0}
+.fd-staff-list>li{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid #e8eee6}
+.fd-staff-list>li:last-child{border-bottom:0}
+.fd-staff-avatar{display:grid;place-items:center;background:#edf7e8;color:#377d36;border-radius:13px;width:41px;height:41px;font-weight:740;flex:none}
+.fd-staff-list>li>div:not(.fd-staff-confirm){flex:1;min-width:0}
+.fd-staff-list strong{display:block;font-size:13px;font-weight:710;overflow-wrap:anywhere}
+.fd-staff-list small{display:block;color:#7a8779;font-size:11px;margin-top:5px;overflow-wrap:anywhere}
+.fd-staff-remove{display:grid;place-items:center;border:1px solid #efdbd6;background:#fff6f3;color:#ae594e;border-radius:11px;min-width:38px;min-height:38px;padding:8px;cursor:pointer;font-size:11px}
+.fd-staff-confirm{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.fd-staff-confirm button{min-height:38px}
+.fd-staff-footnote{font-size:11px;color:#8a958a;line-height:1.55;margin-top:17px}
+@media(max-width:900px){.fd-staff-grid{grid-template-columns:1fr}}
+@media(max-width:600px){.fd-staff-header{padding:18px;border-radius:19px}.fd-staff-form-card,.fd-staff-list-card{padding:18px;border-radius:19px}.fd-staff-big-icon{width:44px;height:44px;border-radius:14px}.fd-staff-branch{width:100%;max-width:none}.fd-staff-list>li{flex-wrap:wrap}.fd-staff-confirm{flex-basis:100%;justify-content:flex-end}.fd-staff-remove{min-width:44px;min-height:44px}}
