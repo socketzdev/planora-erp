@@ -89,11 +89,11 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
     const created=await first.json(); createdTenants.push(created.tenantId);
     const operationsResponse=await user.call('/api/platform/operations?limit=20');
     assert.equal(operationsResponse.status,200);
-    const operations=await operationsResponse.json();
-    assert.ok(operations.summary.companies>=1);
-    assert.ok(operations.summary.jobs>=1);
-    assert.ok(operations.summary.queued>=1);
-    assert.ok(operations.jobs.some(job=>job.tenantId===created.tenantId && job.companyId===created.companyId
+    const operationsSnapshot=await operationsResponse.json();
+    assert.ok(operationsSnapshot.summary.companies>=1);
+    assert.ok(operationsSnapshot.summary.jobs>=1);
+    assert.ok(operationsSnapshot.summary.queued>=1);
+    assert.ok(operationsSnapshot.jobs.some(job=>job.tenantId===created.tenantId && job.companyId===created.companyId
       && job.state==='queued' && job.steps.length===4));
     assert.equal((await user.call('/api/platform/operations?limit=0')).status,400);
     assert.equal((await user.call('/api/platform/operations?limit=101')).status,400);
