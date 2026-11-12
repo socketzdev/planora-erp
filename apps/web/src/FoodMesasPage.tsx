@@ -8,6 +8,7 @@ import { getFoodProducts, type FoodProduct } from './food-products-api.mjs';
 import { currentFoodData, foodBranchSelection, foodContextKey, foodRequestPayload } from './food-context.mjs';
 import { menuCategories, tableStateLabel, byFirst, activeItemsSafe, elapsedMinutes, clockTime, eventLine } from './FoodPageShared';
 import { FoodTableCard, ItemLine, retotalFees } from './FoodTableElements';
+import {FoodTicketPreview} from './FoodTicketPreview';
 import { FoodSessionCustomerPanel } from './FoodSessionCustomerPanel';
 import type { CompanyPageProps, TableResult, SessionLoad } from './FoodPageShared';
 
@@ -21,6 +22,7 @@ export function MesasPage({ company }: CompanyPageProps) {
   const [partySize, setPartySize] = useState(''); const [openingNotes, setOpeningNotes] = useState('');
   const [sessionLoad, setSessionLoad] = useState<SessionLoad | null>(null); const [sessionError, setSessionError] = useState(''); const [sessionBusy, setSessionBusy] = useState<string | null>(null);
   const [catalogOpen, setCatalogOpen] = useState(false); const [catalogQuery, setCatalogQuery] = useState(''); const [catalogCategory, setCatalogCategory] = useState('Todos'); const [catalog, setCatalog] = useState<{ context: string; products: FoodProduct[] } | null>(null); const [catalogLoading, setCatalogLoading] = useState(false); const [catalogError, setCatalogError] = useState('');
+  const [ticketOpen,setTicketOpen]=useState(false);
   const [mobileSearch, setMobileSearch] = useState(false); const [mobileQuery, setMobileQuery] = useState(''); const [orderFilter, setOrderFilter] = useState<'Todos' | string>('Todos'); const [flow, setFlow] = useState<null | 'pay' | 'transfer' | 'split' | 'done'>(null); const [doneMsg, setDoneMsg] = useState('');
   const request = useRef<{ payload: string; key: string } | null>(null); const sessionRequest = useRef<{ payload: string; key: string } | null>(null);
   const detail = useRef<HTMLElement>(null); const closeDetail = useRef<HTMLButtonElement>(null); const trigger = useRef<HTMLButtonElement>(null);
@@ -29,8 +31,11 @@ export function MesasPage({ company }: CompanyPageProps) {
   const currentData = currentFoodData(data, context, loading);
   const session = sessionLoad?.context === context && sessionLoad.tableId === selected?.id ? sessionLoad.session : null;
   useEffect(() => {
-    const timer = window.setInterval(() => { if (!document.hidden) refreshSilent(); }, 5000);
-    return () => window.clearInterval(timer);
+    const timer = window.setInterval(() => { if (!document.hidden) refreshSilent(); }, 3500);
+    const onFocus=()=>{if(!document.hidden)refreshSilent();};
+    window.addEventListener('focus',onFocus);
+    document.addEventListener('visibilitychange',onFocus);
+    return ()=>{window.clearInterval(timer);window.removeEventListener('focus',onFocus);document.removeEventListener('visibilitychange',onFocus);};
   }, []);
   useEffect(() => {
     const controller = new AbortController();
@@ -95,7 +100,7 @@ export function MesasPage({ company }: CompanyPageProps) {
   const selectedFresh = selected && currentData ? currentData.tables.find(table => table.id === selected.id) ?? selected : selected;
   const openSession = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (sessionBusy !== null || !selectedFresh || !branchId || !currentData?.canManage) return;
+    if (sessionBusy !== null || !selectedFresh || !branchId || !currentData?.canServe) return;
     const size = partySize.trim() ? Number(partySize) : null;
     if (size !== null && (!Number.isInteger(size) || size < 1 || size > 30)) { setSessionError('Informe um número de pessoas entre 1 e 30.'); return; }
     const input = { partySize: size, notes: openingNotes.trim() };
@@ -120,7 +125,7 @@ export function MesasPage({ company }: CompanyPageProps) {
     } finally { setSessionBusy(null); }
   };
   const addItem = async (product: FoodProduct) => {
-    if (sessionBusy !== null || !session || !selectedFresh || !branchId || !currentData?.canManage) return;
+    if (sessionBusy !== null || !session || !selectedFresh || !branchId || !currentData?.canServe) return;
     setSessionBusy(`add:${product.id}`); setSessionError('');
     const key = crypto.randomUUID();
     try {
@@ -135,7 +140,7 @@ export function MesasPage({ company }: CompanyPageProps) {
     } finally { setSessionBusy(null); }
   };
   const updateItem = async (itemId: string, patch: { quantity?: number; notes?: string }) => {
-    if (sessionBusy !== null || !session || !selectedFresh || !currentData?.canManage) return;
+    if (sessionBusy !== null || !session || !selectedFresh || !currentData?.canServe) return;
     const item = session.items.find(entry => entry.id === itemId);
     if (!item) return;
     setSessionBusy(`update:${itemId}`); setSessionError('');
@@ -150,7 +155,7 @@ export function MesasPage({ company }: CompanyPageProps) {
     } catch (reason) { if (activeContext.current !== context) return; setSessionError(reason instanceof FoodSessionError && reason.status === 401 ? 'Sua sessão expirou. Entre novamente.' : 'Não foi possível concluir a alteração. Atualizando…'); refreshSilent(); } finally { setSessionBusy(null); }
   };
   const removeItem = async (itemId: string) => {
-    if (sessionBusy !== null || !session || !selectedFresh || !currentData?.canManage) return;
+    if (sessionBusy !== null || !session || !selectedFresh || !currentData?.canServe) return;
     const item = session.items.find(entry => entry.id === itemId);
     if (!item) return;
     setSessionBusy(`remove:${itemId}`); setSessionError('');
@@ -166,18 +171,24 @@ export function MesasPage({ company }: CompanyPageProps) {
     } catch { if (activeContext.current !== context) return; setSessionError('Não foi possível remover o item. Atualizando…'); refreshSilent(); } finally { setSessionBusy(null); }
   };
   const advanceItem = async (itemId: string, action: 'delivered' | 'cancelled') => {
-    if (sessionBusy !== null || !session || !selectedFresh || !currentData?.canManage) return;
+    if (sessionBusy !== null || !session || !selectedFresh || !currentData?.canServe) return;
     setSessionBusy(`${action}:${itemId}`); setSessionError('');
     try {
       await advanceSessionItem(fetch, company, branchId, selectedFresh.id, itemId, action);
       refreshSilent();
     } catch { if (activeContext.current !== context) return; setSessionError('Não foi possível atualizar o item. Atualizando…'); refreshSilent(); } finally { setSessionBusy(null); }
   };
-  const sendToKitchen = async () => {
-    if (sessionBusy !== null || !session || !selectedFresh || !currentData?.canManage) return;
+  const confirmComanda = async () => {
+    if (sessionBusy !== null || !session || !selectedFresh || !currentData?.canServe) return;
     setSessionBusy('send'); setSessionError('');
-    try { await sendSessionItems(fetch, company, branchId, selectedFresh.id); refreshSilent(); }
-    catch (reason) { if (activeContext.current === context) setSessionError(reason instanceof FoodSessionError && reason.status === 401 ? 'Sua sessão expirou. Entre novamente.' : 'Não foi possível enviar à cozinha. Tente novamente.'); }
+    try {
+      const result=await sendSessionItems(fetch, company, branchId, selectedFresh.id);
+      if(activeContext.current!==context)return;
+      setNotice(result.sent>0
+        ? `${result.sent} ${result.sent===1?'item confirmado':'itens confirmados'} na comanda. Imprima a via de produção; ainda não é possível verificar a impressão.`
+        : 'Nenhum item novo confirmado. Confira a comanda antes de reimprimir.');
+      refreshSilent();
+    } catch (reason) { if (activeContext.current === context) setSessionError(reason instanceof FoodSessionError && reason.status === 401 ? 'Sua sessão expirou. Entre novamente.' : 'Não foi possível confirmar a comanda. Tente novamente.'); }
     finally { setSessionBusy(null); }
   };
   const toggleFee = async () => {
@@ -228,6 +239,7 @@ export function MesasPage({ company }: CompanyPageProps) {
   }
   const now = Date.now();
   const activeItems = session?.items.filter(item => item.state !== 'cancelled') ?? [];
+  const printableItems=activeItems.filter(item=>item.state!=='draft');
   const filteredItems = orderFilter === 'Todos' ? activeItems : activeItems.filter(item => (item.category ?? 'Outros') === orderFilter);
   const draftCount = session?.items.filter(item => item.state === 'draft').length ?? 0;
   const catalogVisible = catalog && catalog.context === context ? catalog.products.filter(product => (catalogCategory === 'Todos' || product.category === catalogCategory) && `${product.name} ${product.description}`.toLocaleLowerCase('pt-BR').includes(catalogQuery.toLocaleLowerCase('pt-BR'))) : [];
@@ -259,23 +271,23 @@ export function MesasPage({ company }: CompanyPageProps) {
           {flow === 'split' && session && <SplitPanel totalCents={session.totalCents} tableName={selectedFresh.name} onBack={() => setFlow(null)}/>}
           {flow === 'done' && <DonePanel title="Tudo certo" message={doneMsg} onClose={() => { setFlow(null); setShowDetail(false); }}/>}
           {flow === null && <><div className="fd-detail-header"><span className={`fd-table-detail-icon is-${selectedFresh.status}`}><UsersThree size={26}/></span><div><h2 id="fd-table-detail-title">{selectedFresh.name}</h2><p><span className="fd-occupied-pill"><Clock size={13}/> {`${tableStateLabel[selectedFresh.status]}${selectedFresh.session ? ` · há ${elapsedMinutes(selectedFresh.session.openedAt, now)} min` : ''}`}</span></p></div><div className="fd-detail-actions"><button type="button" className="fd-icon-btn" aria-label="Mais opções do atendimento" onClick={() => setDetailTab(detailTab === 'detalhes' ? 'pedido' : 'detalhes')}><DotsThree size={23}/></button><button ref={closeDetail} type="button" className="fd-icon-btn" aria-label="Fechar detalhes" onClick={() => setShowDetail(false)}><X size={22}/></button></div></div>
-          {selectedFresh.status === 'free' && currentData.canManage && <form className="fd-panel fd-real-form fd-open-form" onSubmit={event => void openSession(event)}><h2>Iniciar atendimento</h2><div><label>Pessoas na mesa <span>(opcional)</span><input type="number" min="1" max="30" step="1" inputMode="numeric" value={partySize} onChange={event => setPartySize(event.target.value)} disabled={sessionBusy !== null} placeholder="Ex.: 4"/></label><label>Observações <span>(opcional)</span><input value={openingNotes} onChange={event => setOpeningNotes(event.target.value)} maxLength={300} disabled={sessionBusy !== null} placeholder="Ex.: aniversário, cadeirão, preferência por mesa perto da janela"/></label></div><div className="fd-real-form-actions"><button className="fd-primary" type="submit" disabled={sessionBusy !== null}>{sessionBusy === 'open' ? 'Abrindo…' : 'Iniciar atendimento'}</button></div>{sessionError && <p className="fd-inline-error" role="alert">{sessionError}</p>}<p className="fd-demo-note">O garçom autenticado será vinculado ao atendimento e a comanda será aberta.</p></form>}
-          {selectedFresh.status === 'free' && !currentData.canManage && <p className="fd-inline-empty">Seu perfil não tem permissão para abrir mesas.</p>}
+          {selectedFresh.status === 'free' && currentData.canServe && <form className="fd-panel fd-real-form fd-open-form" onSubmit={event => void openSession(event)}><h2>Iniciar atendimento</h2><div><label>Pessoas na mesa <span>(opcional)</span><input type="number" min="1" max="30" step="1" inputMode="numeric" value={partySize} onChange={event => setPartySize(event.target.value)} disabled={sessionBusy !== null} placeholder="Ex.: 4"/></label><label>Observações <span>(opcional)</span><input value={openingNotes} onChange={event => setOpeningNotes(event.target.value)} maxLength={300} disabled={sessionBusy !== null} placeholder="Ex.: aniversário, cadeirão, preferência por mesa perto da janela"/></label></div><div className="fd-real-form-actions"><button className="fd-primary" type="submit" disabled={sessionBusy !== null}>{sessionBusy === 'open' ? 'Abrindo…' : 'Iniciar atendimento'}</button></div>{sessionError && <p className="fd-inline-error" role="alert">{sessionError}</p>}<p className="fd-demo-note">O garçom autenticado será vinculado ao atendimento e a comanda será aberta.</p></form>}
+          {selectedFresh.status === 'free' && !currentData.canServe && <p className="fd-inline-empty">Seu perfil não tem permissão para abrir mesas.</p>}
           {(selectedFresh.status === 'occupied' || selectedFresh.status === 'awaiting_bill') && sessionError && !session && <div className="fd-real-feedback is-error" role="alert">{sessionError}<button type="button" className="fd-secondary" onClick={() => setRevision(value => value + 1)}>Tentar novamente</button></div>}
           {(selectedFresh.status === 'occupied' || selectedFresh.status === 'awaiting_bill') && session && <>
-            <div className="fd-detail-tabs" role="tablist" aria-label="Seções do atendimento">{([['pedido', 'Pedido'], ['clientes', 'Clientes'], ['detalhes', 'Detalhes']] as const).map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={detailTab === key} className={detailTab === key ? 'is-active' : ''} onClick={() => setDetailTab(key)}>{label}</button>)}</div>
+            <div className="fd-detail-tabs" role="tablist" aria-label="Seções do atendimento">{(currentData.canManage ? ([['pedido', 'Pedido'], ['clientes', 'Clientes'], ['detalhes', 'Detalhes']] as const) : ([['pedido', 'Pedido'], ['detalhes', 'Detalhes']] as const)).map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={detailTab === key} className={detailTab === key ? 'is-active' : ''} onClick={() => setDetailTab(key)}>{label}</button>)}</div>
             {sessionError && <p className="fd-inline-error" role="alert">{sessionError}</p>}
             {detailTab === 'pedido' && <div className="fd-tab-panel" role="tabpanel">
               <h3 className="fd-order-title">Pedido atual ({activeItems.length} {activeItems.length === 1 ? 'item' : 'itens'})</h3>
               {categoriesInItems.length > 0 && <div className="fd-mobile-cats" role="tablist" aria-label="Filtrar itens por categoria">{['Todos', ...categoriesInItems].map(item => <button key={item} type="button" role="tab" aria-selected={orderFilter === item} aria-pressed={orderFilter === item} className={orderFilter === item ? 'is-active' : ''} onClick={() => setOrderFilter(item)}>{item}</button>)}</div>}
-              {activeItems.length === 0 && <p className="fd-inline-empty">Nenhum item na comanda. {currentData.canManage ? 'Toque em Adicionar itens para começar.' : 'Aguarde os itens do pedido.'}</p>}
+              {activeItems.length === 0 && <p className="fd-inline-empty">Nenhum item na comanda. {currentData.canServe ? 'Toque em Adicionar itens para começar.' : 'Aguarde os itens do pedido.'}</p>}
               {activeItems.length > 0 && filteredItems.length === 0 && <p className="fd-inline-empty">Nenhum item em {orderFilter}.</p>}
-              {filteredItems.length > 0 && <ul className="fd-order-list">{filteredItems.map(item => <ItemLine key={item.id} item={item} canManage={currentData.canManage} busy={sessionBusy} onQuantity={(id, quantity) => void updateItem(id, { quantity })} onNotes={(id, notes) => void updateItem(id, { notes })} onRemove={id => void removeItem(id)} onDelivered={id => void advanceItem(id, 'delivered')} onCancel={id => void advanceItem(id, 'cancelled')}/>)}</ul>}
+              {filteredItems.length > 0 && <ul className="fd-order-list">{filteredItems.map(item => <ItemLine key={item.id} item={item} canManage={currentData.canServe} canCancelSent={currentData.canManage} busy={sessionBusy} onQuantity={(id, quantity) => void updateItem(id, { quantity })} onNotes={(id, notes) => void updateItem(id, { notes })} onRemove={id => void removeItem(id)} onDelivered={id => void advanceItem(id, 'delivered')} onCancel={id => void advanceItem(id, 'cancelled')}/>)}</ul>}
               <div className="fd-order-totals"><div><span>Subtotal</span><strong>{money(session.itemCents)}</strong></div>{session.serviceFeePercent > 0 && <div className={session.feeWaived ? 'is-waived' : undefined}><span>Taxa de serviço ({session.serviceFeePercent}%){currentData.canManage && <button type="button" className="fd-fee-toggle" disabled={sessionBusy !== null} onClick={() => void toggleFee()}>{sessionBusy === 'fee' ? 'Salvando…' : session.feeWaived ? 'Incluir' : 'Remover'}</button>}</span><strong>{session.feeWaived ? 'Removida' : money(session.feeCents)}</strong></div>}<div className="is-total"><span>Total</span><strong>{money(session.totalCents)}</strong></div></div>
-              {currentData.canManage && session.state === 'open' && draftCount > 0 && <button type="button" className="fd-pay-btn fd-send-btn" disabled={sessionBusy !== null} onClick={() => void sendToKitchen()}><CheckCircle size={20}/> {sessionBusy === 'send' ? 'Enviando…' : `Enviar para cozinha (${draftCount})`}</button>}
-              {currentData.canManage && session.state === 'open' && !catalogOpen && <button type="button" className="fd-add-items" onClick={() => { setCatalogOpen(true); setCatalogError(''); }}><Plus size={20}/> Adicionar itens</button>}
-              {currentData.canManage && catalogOpen && <div className="fd-catalog"><div className="fd-catalog-head"><FoodSearch value={catalogQuery} onChange={setCatalogQuery} placeholder="Buscar produto no cardápio..."/><button type="button" className="fd-icon-action" aria-label="Fechar catálogo" onClick={() => setCatalogOpen(false)}><X size={17}/></button></div><div className="fd-tabs fd-catalog-cats">{['Todos', ...menuCategories].map(item => <button type="button" key={item} className={catalogCategory === item ? 'is-active' : ''} aria-pressed={catalogCategory === item} onClick={() => setCatalogCategory(item)}>{item}</button>)}</div>{catalogLoading && <p className="fd-inline-empty">Carregando cardápio…</p>}{catalogError && <p className="fd-inline-error" role="alert">{catalogError} <button type="button" className="link-button" onClick={() => void loadCatalog()}>Tentar novamente</button></p>}{!catalogLoading && !catalogError && <ul className="fd-catalog-list">{catalogVisible.map(product => <li key={product.id}><button type="button" disabled={sessionBusy !== null} onClick={() => void addItem(product)}><span className="fd-catalog-name">{product.name}</span><small>{product.category}</small><b>{money(product.priceCents)}</b></button></li>)}{catalogVisible.length === 0 && <li className="fd-inline-empty">Nenhum produto encontrado.</li>}</ul>}</div>}
-              {currentData.canManage && <div className="fd-action-row"><button type="button" className="fd-action-btn" onClick={() => window.print()}><Printer size={22}/><span>Imprimir comanda</span></button><button type="button" className="fd-action-btn" onClick={() => setFlow('transfer')}><ArrowsLeftRight size={22}/><span>Transferir mesa</span></button><button type="button" className="fd-action-btn" onClick={() => setFlow('split')}><UsersThree size={22}/><span>Dividir conta</span></button></div>}
+              {currentData.canServe && session.state === 'open' && draftCount > 0 && <button type="button" className="fd-pay-btn fd-send-btn" disabled={sessionBusy !== null} onClick={() => void confirmComanda()}><CheckCircle size={20}/> {sessionBusy === 'send' ? 'Confirmando…' : `Confirmar comanda (${draftCount})`}</button>}
+              {currentData.canServe && session.state === 'open' && !catalogOpen && <button type="button" className="fd-add-items" onClick={() => { setCatalogOpen(true); setCatalogError(''); }}><Plus size={20}/> Adicionar itens</button>}
+              {currentData.canServe && catalogOpen && <div className="fd-catalog"><div className="fd-catalog-head"><FoodSearch value={catalogQuery} onChange={setCatalogQuery} placeholder="Buscar produto no cardápio..."/><button type="button" className="fd-icon-action" aria-label="Fechar catálogo" onClick={() => setCatalogOpen(false)}><X size={17}/></button></div><div className="fd-tabs fd-catalog-cats">{['Todos', ...menuCategories].map(item => <button type="button" key={item} className={catalogCategory === item ? 'is-active' : ''} aria-pressed={catalogCategory === item} onClick={() => setCatalogCategory(item)}>{item}</button>)}</div>{catalogLoading && <p className="fd-inline-empty">Carregando cardápio…</p>}{catalogError && <p className="fd-inline-error" role="alert">{catalogError} <button type="button" className="link-button" onClick={() => void loadCatalog()}>Tentar novamente</button></p>}{!catalogLoading && !catalogError && <ul className="fd-catalog-list">{catalogVisible.map(product => <li key={product.id}><button type="button" disabled={sessionBusy !== null} onClick={() => void addItem(product)}><span className="fd-catalog-name">{product.name}</span><small>{product.category}</small><b>{money(product.priceCents)}</b></button></li>)}{catalogVisible.length === 0 && <li className="fd-inline-empty">Nenhum produto encontrado.</li>}</ul>}</div>}
+              {currentData.canServe && <div className="fd-action-row"><button type="button" className="fd-action-btn" disabled={!printableItems.length} onClick={() => setTicketOpen(true)}><Printer size={22}/><span>Imprimir comanda</span></button><button type="button" className="fd-action-btn" onClick={() => setFlow('transfer')}><ArrowsLeftRight size={22}/><span>Transferir mesa</span></button><button type="button" className="fd-action-btn" onClick={() => setFlow('split')}><UsersThree size={22}/><span>Dividir conta</span></button></div>}
               {currentData.canManage && <button type="button" className="fd-pay-btn" disabled={activeItems.length === 0 || sessionBusy !== null} onClick={() => setFlow('pay')}><CreditCard size={22}/> Finalizar pagamento</button>}
               {session.state === 'awaiting_bill' && <p className="fd-bill-wait"><Clock size={16}/> Conta solicitada · aguarde o caixa.</p>}
               <p className="fd-demo-note">A taxa de serviço é a que a unidade configurou (0 quando nenhuma); nada é presumido. O pagamento é lançado pelo operador autorizado; nenhuma cobrança externa é disparada.</p>
@@ -293,5 +305,7 @@ export function MesasPage({ company }: CompanyPageProps) {
       </div>
       <p className="fd-real-summary"><strong>{tables.length} {tables.length === 1 ? 'mesa cadastrada' : 'mesas cadastradas'}</strong><span>{tables.filter(t => t.status === 'occupied').length} ocupadas · {tables.filter(t => t.status === 'awaiting_bill').length} aguardando conta</span></p>
     </>}
+    {ticketOpen&&session&&selectedFresh&&<FoodTicketPreview companyName={company.name} tableName={selectedFresh.name}
+      tableArea={selectedFresh.area} session={session} onClose={()=>setTicketOpen(false)}/>}
   </>;
 }

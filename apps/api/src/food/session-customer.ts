@@ -1,6 +1,6 @@
 import type { ServerResponse } from 'node:http';
 import { accessHandled, fail, respond, TenantAccessError, userFor, uuid, withContext } from '../auth/tenant-context';
-import { checkFoodResource } from './access';
+import { checkFoodResource, requireFoodManager } from './access';
 import type { Service, TableRequest } from './session-shared';
 import { ids,readJson,onlyKeys,sqlError } from './session-shared';
 
@@ -20,6 +20,7 @@ export async function linkSessionCustomer(req: TableRequest,res: ServerResponse,
     const customerId=typeof body.customerId==='string' ? body.customerId.toLowerCase() : null;
     const result=await withContext(service.pool,identity,scope.tenantId,async client=>{
       if (!await checkFoodResource(client,scope.tenantId,scope.companyId,scope.branchId,'session')) return null;
+      await requireFoodManager(client,scope.tenantId,scope.companyId,scope.branchId);
       const current=(await client.query<{id:string}>(`SELECT id FROM public.food_table_session
         WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND table_id=$4 AND state<>'closed'`,
         [scope.tenantId,scope.companyId,scope.branchId,tableId])).rows[0];

@@ -1,4 +1,5 @@
 import type { PoolClient } from 'pg';
+import { TenantAccessError } from '../auth/tenant-context';
 
 type FoodResource = 'table' | 'product' | 'session' | 'company' | 'report' | 'customer' | 'stock' | 'pos';
 
@@ -19,6 +20,28 @@ const resources: Record<FoodResource, { tables: string[]; permission: string; ta
   pos: { tables: ['food_pos_sale', 'food_pos_item', 'food_product'], permission: 'food_table_permission', tablesWithInsert: ['food_product'], expectRecords: 4 },
 };
 
+// O modo garçom é uma atribuição EXPLÍCITA no banco, não um valor vindo do
+// navegador. Um vínculo de garçom tem precedência sobre permissões gerenciais
+// acidentalmente acumuladas para evitar ampliação silenciosa de privilégio.
+export async function isFoodWaiter(client:PoolClient,tenantId:string,companyId:string):Promise<boolean>{
+  // A atribuição é RLS/read-only para o papel runtime; revogação concurrente
+  // permanece protegida pela verificação com locks em food_session_lock.
+  const result=await client.query<{waiter:boolean}>(`SELECT EXISTS(
+    SELECT 1 FROM public.food_staff_assignment WHERE tenant_id=$1 AND company_id=$2
+      AND user_id=NULLIF(current_setting('planora.user_id',true),'') AND role='waiter'
+     ) AS waiter`,[tenantId,companyId]);
+  return result.rows[0]?.waiter===true;
+}
+
+export async function requireFoodManager(client:PoolClient,tenantId:string,companyId:string,branchId:string):Promise<void>{
+  if(await isFoodWaiter(client,tenantId,companyId))throw new TenantAccessError(403,'FORBIDDEN');
+  // A função SECURITY DEFINER valida/segura os vínculos com lock; o runtime
+  // não tem privilégios SQL UPDATE necessários para SELECT ... FOR SHARE.
+  const result=await client.query<{allowed:boolean}>('SELECT public.food_lock_table_manage($1,$2,$3) AS allowed',
+    [tenantId,companyId,branchId]);
+  if(result.rows[0]?.allowed!==true)throw new TenantAccessError(403,'FORBIDDEN');
+}
+
 export async function checkFoodResource(client: PoolClient, tenantId: string, companyId: string, branchId: string | null, resource: FoodResource): Promise<boolean> {
   const config = resources[resource];
   const locked = [...config.tables, config.permission];
@@ -29,10 +52,29 @@ export async function checkFoodResource(client: PoolClient, tenantId: string, co
       AND NOT has_table_privilege(current_user,c.oid,'UPDATE, DELETE, TRUNCATE')
       AND (c.relname=ANY($2::text[]) OR NOT has_table_privilege(current_user,c.oid,'INSERT'))`, [[...config.tables, config.permission], config.tablesWithInsert, config.expectRecords]);
   if (!security.rows[0]?.safe) throw new Error('Configuração Food insegura.');
+  // Os atendentes não podem consultar agregados de faturamento, CRM, estoque ou PDV.
+  // A autorização ocorre na API; esconder seções no frontend não seria suficiente.
+  const waiter=await isFoodWaiter(client,tenantId,companyId);
+  if (waiter && ['company','report','customer','stock','pos'].includes(resource))
+    throw new TenantAccessError(403,'FORBIDDEN');
+  if (waiter && branchId!==null) {
+    // Uma conta de garçom pode atender APENAS a unidade onde foi escalada,
+    // mesmo quando a conta tem escopo de membro em outras filiais.
+    const assigned=await client.query<{allowed:boolean}>(`SELECT EXISTS(
+      SELECT 1 FROM public.food_staff_assignment WHERE tenant_id=$1 AND company_id=$2
+        AND branch_id=$3 AND user_id=NULLIF(current_setting('planora.user_id',true),'')
+        AND role='waiter') AS allowed`,[tenantId,companyId,branchId]);
+    if(assigned.rows[0]?.allowed!==true)throw new TenantAccessError(403,'FORBIDDEN');
+  }
   if (branchId === null) {
     const enabled = await client.query<{ enabled: boolean }>('SELECT public.food_company_enabled($1,$2) AS enabled', [tenantId, companyId]);
     return enabled.rows[0]?.enabled === true;
   }
-  const result = await client.query<{ allowed: boolean }>('SELECT public.food_company_enabled($1,$2) AND EXISTS (SELECT 1 FROM public.branch WHERE tenant_id=$1 AND company_id=$2 AND id=$3) AS allowed', [tenantId, companyId, branchId]);
+  const result = await client.query<{ allowed: boolean }>(`SELECT public.food_company_enabled($1,$2) AND EXISTS (
+    SELECT 1 FROM public.branch b JOIN public.membership_branch_scope scope
+      ON scope.tenant_id=b.tenant_id AND scope.company_id=b.company_id AND scope.branch_id=b.id
+    WHERE b.tenant_id=$1 AND b.company_id=$2 AND b.id=$3
+      AND scope.user_id=NULLIF(current_setting('planora.user_id',true),'')
+  ) AS allowed`, [tenantId, companyId, branchId]);
   return result.rows[0]?.allowed === true;
 }

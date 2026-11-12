@@ -1,6 +1,6 @@
 import type { ServerResponse } from 'node:http';
 import { accessHandled, fail, respond, userFor, uuid, withContext } from '../auth/tenant-context';
-import { checkFoodResource } from './access';
+import { checkFoodResource, isFoodWaiter } from './access';
 import type { Service, TableRequest, ItemRequest } from './session-shared';
 import { notesPattern, ids, readJson, onlyKeys, mapWrite, sqlError } from './session-shared';
 
@@ -79,6 +79,10 @@ async function itemMutation(req: ItemRequest, res: ServerResponse, service: Serv
         return { status: String(written.rows[0]?.result ?? 'invalid') };
       }
       if (!onlyKeys(body, ['action']) || typeof body.action !== 'string' || !['preparing', 'ready', 'delivered', 'cancelled'].includes(body.action)) return { error: 'invalid' };
+      // Garçom registra pedidos e entregas; não controla estados antigos do KDS
+      // e não cancela uma comanda já encaminhada à impressora.
+      if(await isFoodWaiter(client,scope.tenantId,scope.companyId) &&
+         (body.action==='preparing'||body.action==='ready'||body.action==='cancelled')) return { error:'forbidden' };
       const written = await client.query('SELECT public.food_advance_item($1,$2,$3,$4,$5,$6,$7) AS result', [scope.tenantId, scope.companyId, scope.branchId, tableId, sessionRow.id, itemId, body.action]);
       return { status: String(written.rows[0]?.result ?? 'invalid') };
     });

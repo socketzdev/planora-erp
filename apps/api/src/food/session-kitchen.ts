@@ -1,6 +1,6 @@
 import type { ServerResponse } from 'node:http';
 import { accessHandled, fail, respond, userFor, withContext } from '../auth/tenant-context';
-import { checkFoodResource } from './access';
+import { checkFoodResource, requireFoodManager } from './access';
 import type { Service, SessionRequest } from './session-shared';
 import { ids } from './session-shared';
 
@@ -13,6 +13,7 @@ export async function listKitchen(req: SessionRequest, res: ServerResponse, serv
     if (!scope) return respond(res, 404, { code: 'NOT_FOUND' });
     const data = await withContext(service.pool, identity, scope.tenantId, async client => {
       if (!await checkFoodResource(client, scope.tenantId, scope.companyId, scope.branchId, 'session')) return null;
+      await requireFoodManager(client,scope.tenantId,scope.companyId,scope.branchId);
       const items = (await client.query(`SELECT i.id, i.name, i.quantity, i.notes, i.state, i.sent_at AS "sentAt",
           t.id AS "tableId", t.name AS "tableName", t.area AS "tableArea", s.id AS "sessionId"
         FROM public.food_session_item i
