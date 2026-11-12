@@ -472,11 +472,12 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
       }
       const sId=limitedHistory.id;
       const deniedMoneyQueries=[
-        ['food_financial_manager_only', 'SELECT public.food_financial_manager_only($1,$2,$3) AS allowed',
-          [tenantA,companyA,branchA]],
         ['food_lock_service_manage','SELECT public.food_lock_service_manage($1,$2,$3) AS allowed',
           [tenantA,companyA,branchA]],
       ];
+      const functionPermission=await rawClient.query(
+        "SELECT has_function_privilege(current_user,'public.food_financial_manager_only(uuid,uuid,uuid)','EXECUTE') AS allowed");
+      assert.equal(functionPermission.rows[0].allowed,false,'helper interno vazou EXECUTE ao runtime');
       // Manager-only helpers must stay false even when legacy manage permission exists.
       for(const [label,query,args] of deniedMoneyQueries) {
         const result=await rawClient.query(query,args);
