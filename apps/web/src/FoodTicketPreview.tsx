@@ -6,22 +6,27 @@ export function FoodTicketPreview({companyName,tableName,tableArea,session,onClo
   companyName:string;tableName:string;tableArea:string;session:FoodSession;onClose:()=>void;
 }){
   const closeButton=useRef<HTMLButtonElement>(null);
+  const latestOnClose=useRef(onClose);latestOnClose.current=onClose;
   const printable=session.items.filter(item=>!['draft','cancelled'].includes(item.state));
   useEffect(()=>{
     const previous=document.activeElement instanceof HTMLElement?document.activeElement:null;
     closeButton.current?.focus();
     const keydown=(event:KeyboardEvent)=>{
-      if(event.key==='Escape'){event.preventDefault();event.stopPropagation();onClose();}
+      if(event.key==='Escape'){event.preventDefault();event.stopPropagation();latestOnClose.current();}
       if(event.key==='Tab'){
-        const buttons=Array.from(document.querySelectorAll<HTMLElement>('.fd-ticket-actions button:not(:disabled)'));
+        // Incluir também o botão de fechar no ciclo; não prender o teclado
+        // somente dentro do rodapé da comanda.
+        const root=closeButton.current?.closest('.fd-ticket-dialog');
+        const buttons=Array.from(root?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')??[])
+          .filter(button=>button.getClientRects().length>0);
         if(!buttons.length)return;
         if(event.shiftKey&&document.activeElement===buttons[0]){event.preventDefault();buttons[buttons.length-1].focus();}
-        if(!event.shiftKey&&document.activeElement===buttons[buttons.length-1]){event.preventDefault();buttons[0].focus();}
+        else if(!event.shiftKey&&document.activeElement===buttons[buttons.length-1]){event.preventDefault();buttons[0].focus();}
       }
     };
     document.addEventListener('keydown',keydown);
     return ()=>{document.removeEventListener('keydown',keydown);previous?.focus();};
-  },[onClose]);
+  },[]);
   return <div className="fd-ticket-overlay" role="presentation">
     <section className="fd-ticket-dialog" role="dialog" aria-modal="true" aria-labelledby="fd-ticket-title">
       <div className="fd-ticket-preview-heading">
