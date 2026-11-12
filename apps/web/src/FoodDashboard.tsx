@@ -8,7 +8,7 @@ import { FoodPosPage } from './FoodPosPage';
 import { FoodAccessError, getFoodCompanies, type FoodCompany } from './food-company-access.mjs';
 import { FoodWordmark } from './FoodWordmark';
 import {FoodStaffPage} from './FoodStaffPage';
-import {FoodWorkspaceRoleError,getFoodWorkspaceRole} from './food-workspace-role.mjs';
+import {getFoodWorkspaceRole} from './food-workspace-role.mjs';
 import './food-dashboard.css';
 
 export type FoodSection = 'overview' | 'tables' | 'orders' | 'pos' | 'menu' | 'kitchen' | 'delivery' | 'customers' | 'staff' | 'stock' | 'finance' | 'reports' | 'settings';
