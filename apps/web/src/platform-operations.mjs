@@ -7,6 +7,10 @@ const steps=new Set(['validate','owner','plan','activate']);
 const stepStates=new Set(['waiting','completed','failed']);
 const validNumber=value=>Number.isSafeInteger(value)&&value>=0;
 const validTime=value=>typeof value==='string'&&!Number.isNaN(Date.parse(value));
+const validEvent=value=>value&&typeof value==='object'
+  && typeof value.id==='string'&&typeof value.tenantId==='string'&&typeof value.companyId==='string'
+  && typeof value.companyName==='string'&&['queued','claimed','retry_scheduled','blocked','failed','retry_requested'].includes(value.event)
+  && validTime(value.occurredAt);
 const validJob=value=>value&&typeof value==='object'
   && typeof value.tenantId==='string'&&typeof value.companyId==='string'&&typeof value.companyName==='string'
   && value.companyName.length>0&&typeof value.tenantStatus==='string'&&states.has(value.state)
@@ -17,7 +21,8 @@ const validJob=value=>value&&typeof value==='object'
   && value.steps.every(s=>s&&steps.has(s.step)&&stepStates.has(s.state));
 export function validOperations(value){
   if(!value||typeof value!=='object'||!validTime(value.serverTime)||!value.summary||typeof value.summary!=='object'
-    ||!Array.isArray(value.jobs)||value.jobs.length>100||!value.jobs.every(validJob))return false;
+    ||!Array.isArray(value.jobs)||value.jobs.length>100||!value.jobs.every(validJob)
+    ||!Array.isArray(value.events)||value.events.length>30||!value.events.every(validEvent))return false;
   return ['companies','activeCompanies','pendingCompanies','jobs','queued','running','retryWait','blocked','failed','completed']
     .every(key=>validNumber(value.summary[key])) &&
     value.summary.queued+value.summary.running+value.summary.retryWait+value.summary.blocked

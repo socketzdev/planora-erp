@@ -15,6 +15,11 @@ const notes:Record<string,string>={
   LEASE_EXHAUSTED:'Tentativas esgotadas; precisa de revisão'
 };
 const stepLabels:Record<string,string>={validate:'Validação',owner:'Responsável',plan:'Plano',activate:'Ativação'};
+const eventLabels:Record<string,string>={
+  queued:'Empresa enviada à fila',claimed:'Worker iniciou a preparação',
+  retry_scheduled:'Nova execução agendada',blocked:'Etapas pendentes detectadas',
+  failed:'Falha registrada',retry_requested:'Operador solicitou nova tentativa',
+};
 const number=(value:number)=>new Intl.NumberFormat('pt-BR').format(value);
 function time(value:string):string {
   const parsed=new Date(value);
@@ -221,6 +226,16 @@ export default function PlatformOperations({viewerId,onAccessChange,canViewDetai
         <span>Servidor: {time(snapshot.serverTime)} · {auto?'Atualiza a cada 45 s':'Atualização pausada'}{refreshing?' · Sincronizando…':''}</span>
       </footer>}
     </section>
+    {snapshot&&<section className="platform-ops-board platform-ops-timeline" id="eventos" aria-label="Eventos recentes da preparação">
+      <div className="platform-ops-board-head"><div><span className="platform-eyebrow">TRILHA DE EVENTOS</span><h2>Atividade recente</h2>
+        <p>Até 30 eventos persistidos no banco, apresentados do mais recente ao mais antigo.</p></div></div>
+      {snapshot.events.length?<ol className="platform-ops-events">{snapshot.events.map(event=><li key={event.id}>
+        <span className={`platform-ops-event-symbol is-${event.event}`}><Icon name={event.event==='failed'?'activity':'package'}/></span>
+        <div><strong>{eventLabels[event.event]??event.event}</strong>
+          <small>{event.companyName} · {time(event.occurredAt)}</small></div>
+        {canViewDetails&&<a href={`/app/empresas/${encodeURIComponent(event.tenantId)}/${encodeURIComponent(event.companyId)}`}>Ver empresa <Icon name="arrow"/></a>}
+      </li>)}</ol>:<div className="platform-ops-empty">Nenhum evento disponível.</div>}
+    </section>}
     <p className="platform-caption platform-ops-caption">O provisionamento é processado por um worker quando configurado e ativo. Este painel acompanha a fila; não realiza cobrança, assinatura nem ativação comercial automática.</p>
     {confirm&&<div className="platform-ops-confirm-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget&&!busy)setConfirm(null);}}>
       <section className="platform-ops-confirm" role="dialog" aria-modal="true" aria-labelledby="platform-ops-confirm-title">

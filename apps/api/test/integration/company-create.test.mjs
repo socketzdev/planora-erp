@@ -95,6 +95,7 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
     assert.ok(operationsSnapshot.summary.queued>=1);
     assert.ok(operationsSnapshot.jobs.some(job=>job.tenantId===created.tenantId && job.companyId===created.companyId
       && job.state==='queued' && job.steps.length===4));
+    assert.ok(operationsSnapshot.events.some(event=>event.tenantId===created.tenantId && event.event==='queued'));
     assert.equal((await user.call('/api/platform/operations?limit=0')).status,400);
     assert.equal((await user.call('/api/platform/operations?limit=101')).status,400);
     assert.equal((await user.call('/api/platform/operations?limit=oops')).status,400);

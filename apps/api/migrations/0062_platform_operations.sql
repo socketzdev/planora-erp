@@ -27,6 +27,7 @@ DECLARE
   failed bigint;
   completed bigint;
   listings jsonb;
+  history jsonb;
 BEGIN
   PERFORM public.check_platform_permission(p_actor,p_session,p_grant,p_mfa,p_roles,'platform.companies.read');
   IF p_limit IS NULL OR p_limit NOT BETWEEN 1 AND 100 THEN
@@ -57,11 +58,20 @@ BEGIN
       ORDER BY priority,j.updated_at DESC,c.name
       LIMIT p_limit
     ) q;
+  SELECT COALESCE(jsonb_agg(to_jsonb(entry) ORDER BY entry."occurredAt" DESC,entry.id DESC),'[]'::jsonb)
+    INTO history FROM (
+      SELECT e.id,e.event,e.occurred_at AS "occurredAt",c.name AS "companyName",
+        j.tenant_id AS "tenantId",j.company_id AS "companyId"
+      FROM public.platform_provision_event e
+      JOIN public.platform_provision_job j ON j.id=e.job_id
+      JOIN public.company c ON c.tenant_id=j.tenant_id AND c.id=j.company_id
+      ORDER BY e.occurred_at DESC,e.id DESC LIMIT 30
+    ) entry;
   INSERT INTO public.platform_operations_audit(actor_user_id,session_id) VALUES(p_actor,p_session);
   result:=jsonb_build_object('serverTime',clock_timestamp(),'summary',jsonb_build_object(
     'companies',companies_total,'activeCompanies',tenants_active,'pendingCompanies',tenants_pending,
     'jobs',jobs_total,'queued',queued,'running',running,'retryWait',retry_wait,'blocked',blocked,
-    'failed',failed,'completed',completed),'jobs',listings);
+    'failed',failed,'completed',completed),'jobs',listings,'events',history);
   RETURN result;
 END;
 $$;
