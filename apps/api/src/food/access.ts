@@ -52,8 +52,18 @@ export async function checkFoodResource(client: PoolClient, tenantId: string, co
   if (!security.rows[0]?.safe) throw new Error('Configuração Food insegura.');
   // Os atendentes não podem consultar agregados de faturamento, CRM, estoque ou PDV.
   // A autorização ocorre na API; esconder seções no frontend não seria suficiente.
-  if (['company','report','customer','stock','pos'].includes(resource) &&
-      await isFoodWaiter(client,tenantId,companyId)) throw new TenantAccessError(403,'FORBIDDEN');
+  const waiter=await isFoodWaiter(client,tenantId,companyId);
+  if (waiter && ['company','report','customer','stock','pos'].includes(resource))
+    throw new TenantAccessError(403,'FORBIDDEN');
+  if (waiter && branchId!==null) {
+    // Uma conta de garçom pode atender APENAS a unidade onde foi escalada,
+    // mesmo quando a conta tem escopo de membro em outras filiais.
+    const assigned=await client.query<{allowed:boolean}>(`SELECT EXISTS(
+      SELECT 1 FROM public.food_staff_assignment WHERE tenant_id=$1 AND company_id=$2
+        AND branch_id=$3 AND user_id=NULLIF(current_setting('planora.user_id',true),'')
+        AND role='waiter' FOR SHARE NOWAIT) AS allowed`,[tenantId,companyId,branchId]);
+    if(assigned.rows[0]?.allowed!==true)throw new TenantAccessError(403,'FORBIDDEN');
+  }
   if (branchId === null) {
     const enabled = await client.query<{ enabled: boolean }>('SELECT public.food_company_enabled($1,$2) AS enabled', [tenantId, companyId]);
     return enabled.rows[0]?.enabled === true;
