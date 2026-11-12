@@ -1,0 +1,166 @@
+/* Apple-inspired Food / salão. Complemento móvel: legibilidade antes de efeitos. */
+@media screen and (max-width:700px){
+  .fd-waiter-mode .fd-topbar{
+    background:rgba(255,255,255,.97);
+    border-bottom:1px solid #e4eee0;
+    -webkit-backdrop-filter:blur(9px) saturate(118%);
+    backdrop-filter:blur(9px) saturate(118%);
+  }
+  .fd-waiter-mode .fd-mobile-title-row h1{
+    font-size:clamp(27px,7.5vw,33px);
+    letter-spacing:-.052em;
+  }
+  .fd-waiter-mode .fd-mobile-sub{
+    color:#647462;font-size:12px;font-weight:520;
+  }
+  .fd-waiter-mode .fd-mobile-areas{
+    background:#eef5eb;
+    border:1px solid #e5eee0;
+    border-radius:15px;
+    min-height:44px;
+  }
+  .fd-waiter-mode .fd-mobile-areas button{
+    min-height:37px;
+    padding:8px 13px;
+    font-size:12px;
+    border-radius:12px;
+  }
+  .fd-waiter-mode .fd-mobile-areas button.is-active{
+    box-shadow:0 2px 8px rgba(23,65,24,.09);
+  }
+  .fd-waiter-mode .fd-dining-table{
+    min-width:0;
+    padding:14px 10px;
+    border-radius:20px;
+    gap:6px;
+    transition:transform .13s ease,box-shadow .13s ease;
+  }
+  .fd-waiter-mode .fd-dining-table strong{
+    font-size:clamp(15px,4.7vw,20px);
+    letter-spacing:-.045em;
+    overflow-wrap:anywhere;
+  }
+  .fd-waiter-mode .fd-dining-table .fd-dt-area,
+  .fd-waiter-mode .fd-dining-table .fd-dt-meta{
+    display:block;
+    font-size:10.5px;
+    line-height:1.35;
+    text-align:center;
+    overflow-wrap:anywhere;
+  }
+  .fd-waiter-mode .fd-dining-table .fd-dt-state{
+    font-size:10.5px;
+    padding:4px 8px;
+  }
+  .fd-waiter-mode .fd-table-detail{
+    width:100%;
+    max-height:min(92dvh,100%);
+    border-radius:28px 28px 0 0;
+    background:#fff;
+    padding:10px 16px calc(24px + env(safe-area-inset-bottom));
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+  }
+  .fd-waiter-mode .fd-detail-header{
+    position:sticky;
+    top:-10px;
+    z-index:3;
+    background:#fff;
+    padding:10px 0 12px;
+    border-bottom:1px solid #f0f4ee;
+    margin-bottom:8px;
+  }
+  .fd-waiter-mode .fd-detail-header h2{
+    font-size:clamp(20px,5.9vw,26px);
+  }
+  .fd-waiter-mode .fd-icon-btn{
+    min-width:42px;min-height:42px;
+    background:#f3f8f0;
+  }
+  .fd-waiter-mode .fd-order-list{
+    background:#fff;
+    box-shadow:none;
+  }
+  .fd-waiter-mode .fd-action-row{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:8px;
+  }
+  .fd-waiter-mode .fd-action-btn{
+    min-width:0;
+    padding:9px 4px;
+    border-radius:15px;
+    min-height:76px;
+  }
+  .fd-waiter-mode .fd-action-btn span{
+    font-size:11px;
+    text-align:center;
+    overflow-wrap:anywhere;
+  }
+  .fd-waiter-mode .fd-add-items,
+  .fd-waiter-mode .fd-send-btn{
+    min-height:50px;border-radius:16px;
+    font-weight:720;
+  }
+  .fd-ticket-overlay{
+    align-items:end;
+    padding:0;
+    background:rgba(18,35,20,.39);
+  }
+  .fd-ticket-dialog{
+    width:100%;
+    max-width:none;
+    max-height:95dvh;
+    border-radius:28px 28px 0 0;
+    box-shadow:0 -15px 65px rgba(10,32,13,.21);
+    padding:20px 17px calc(14px + env(safe-area-inset-bottom));
+    overscroll-behavior:contain;
+  }
+  .fd-ticket-preview-heading{
+    position:sticky;top:0;z-index:2;
+    background:#fff;padding:5px 0 14px;
+    border-bottom:1px solid #e9f0e6;
+    margin-bottom:13px;
+  }
+  .fd-ticket-preview-heading strong{
+    font-size:17px;letter-spacing:-.035em;
+  }
+  .fd-ticket-actions{
+    position:sticky;bottom:0;background:#fff;
+    border-top:1px solid #e9f0e6;
+    padding:14px 2px 6px;
+    margin-top:14px;
+  }
+  .fd-ticket-actions button{min-height:48px;border-radius:14px}
+  .fd-waiter-mode .fd-bottom-nav{
+    border-top:1px solid #dfe9da;
+    box-shadow:0 -7px 28px rgba(27,55,21,.045);
+  }
+  .fd-waiter-mode .fd-bottom-nav button{
+    border-radius:16px;
+    font-size:11.5px;
+  }
+}
+@media screen and (max-width:360px){
+  .fd-waiter-mode .fd-content{
+    padding-inline:11px;
+  }
+  .fd-waiter-mode .fd-table-grid{
+    gap:8px;
+  }
+  .fd-waiter-mode .fd-table-detail{
+    padding-inline:12px;
+  }
+  .fd-waiter-mode .fd-action-row{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .fd-waiter-mode .fd-action-row .fd-action-btn:last-child{
+    grid-column:1/-1;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .fd-waiter-mode .fd-table-detail,
+  .fd-waiter-mode .fd-dining-table,
+  .fd-ticket-overlay,
+  .fd-ticket-dialog{animation:none!important;transition:none!important}
+}
