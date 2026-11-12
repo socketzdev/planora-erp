@@ -6,6 +6,7 @@ import { foodFinance, foodReport, listFoodOrders } from '../food/reports';
 import { createFoodCustomer, listFoodCustomers, updateFoodCustomer } from '../food/customers';
 import { adjustFoodStock, createFoodStockItem, listFoodStock } from '../food/stock';
 import { getFoodConfig, setFoodConfig } from '../food/config';
+import { linkSessionCustomer } from '../food/session-customer';
 import { createPosSale, listPosSales } from '../food/pos';
 import { getFoodSession, openFoodSession, addSessionItem, updateSessionItem, removeSessionItem, sendSessionItems, advanceSessionItem, requestSessionBill, setSessionFeeWaiver, closeFoodSession, transferFoodSession, listKitchen } from '../food/sessions';
 
@@ -83,6 +84,10 @@ export function registerFoodRoutes(app: INestApplication, authService: ReturnTyp
   adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/tables/:tableId/session', (req: Parameters<typeof openFoodSession>[0], res: import('http').ServerResponse) => {
     if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }
     void openFoodSession(req, res, authService, process.env.WEB_ORIGIN);
+  });
+  adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/tables/:tableId/session/customer', (req: Parameters<typeof linkSessionCustomer>[0], res: import('http').ServerResponse) => {
+    if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }
+    void linkSessionCustomer(req,res,authService,process.env.WEB_ORIGIN);
   });
   adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/tables/:tableId/session/items', (req: Parameters<typeof addSessionItem>[0], res: import('http').ServerResponse) => {
     if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }

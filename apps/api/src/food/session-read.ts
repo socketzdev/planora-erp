@@ -17,13 +17,15 @@ export async function getFoodSession(req: TableRequest, res: ServerResponse, ser
       const table = (await client.query('SELECT 1 FROM public.food_table WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND id=$4', [scope.tenantId, scope.companyId, scope.branchId, tableId])).rowCount;
       if (!table) return null;
       const sessionResult = await client.query(`SELECT s.id, s.state, s.opened_at AS "openedAt", s.party_size AS "partySize", s.notes, s.fee_waived AS "feeWaived", u.name AS "openedBy",
+          s.customer_id AS "customerId", (SELECT c.name FROM public.food_customer c
+            WHERE c.tenant_id=s.tenant_id AND c.company_id=s.company_id AND c.branch_id=s.branch_id AND c.id=s.customer_id) AS "customerName",
           COALESCE((SELECT SUM(i.unit_price_cents * i.quantity) FROM public.food_session_item i WHERE i.tenant_id=s.tenant_id AND i.company_id=s.company_id AND i.branch_id=s.branch_id AND i.session_id=s.id AND i.state<>'cancelled'), 0) AS "itemCents",
           COALESCE(s.bill_fee_percent, (SELECT c.service_fee_percent FROM public.food_branch_config c WHERE c.tenant_id=s.tenant_id AND c.company_id=s.company_id AND c.branch_id=s.branch_id), 0)::int AS "serviceFeePercent",
           COALESCE((SELECT COUNT(*) FROM public.food_session_item i WHERE i.tenant_id=s.tenant_id AND i.company_id=s.company_id AND i.branch_id=s.branch_id AND i.session_id=s.id AND i.state<>'cancelled'), 0) AS "itemCount",
           COALESCE((SELECT SUM(i.quantity) FROM public.food_session_item i WHERE i.tenant_id=s.tenant_id AND i.company_id=s.company_id AND i.branch_id=s.branch_id AND i.session_id=s.id AND i.state<>'cancelled'), 0) AS "quantity"
         FROM public.food_table_session s JOIN public."user" u ON u.id = s.opened_by
         WHERE s.tenant_id=$1 AND s.company_id=$2 AND s.branch_id=$3 AND s.table_id=$4 AND s.state <> 'closed'`, [scope.tenantId, scope.companyId, scope.branchId, tableId]);
-      const session = sessionResult.rows[0] as undefined | { id: string; state: string; openedAt: Date; partySize: number | null; notes: string; feeWaived: boolean; openedBy: string; itemCents: string | number; serviceFeePercent: string | number; itemCount: string | number; quantity: string | number };
+      const session = sessionResult.rows[0] as undefined | { id: string; state: string; openedAt: Date; partySize: number | null; notes: string; feeWaived: boolean; openedBy: string; customerId: string | null; customerName: string | null; itemCents: string | number; serviceFeePercent: string | number; itemCount: string | number; quantity: string | number };
       if (!session) return { tableId, session: null };
       // Meio centavo para cima; mesma regra das migrações 0053/0054 (não alterar em só um lado).
       const itemCents = Number(session.itemCents);
