@@ -840,6 +840,7 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     const newAutoSession=await call(autoTableUrl,{body:{partySize:1,notes:''},cookie:managerCookie,key:randomUUID()});
     assert.equal(newAutoSession.status,201);
     const autoSession=(await newAutoSession.json()).session.id;
+    assert.ok(typeof autoSession==='string'&&autoSession.length>0);
     const newAutoLine=await call(autoTableUrl+'/items',{body:{productId:product1,quantity:1,notes:''},
       cookie:managerCookie,key:randomUUID()});
     assert.equal(newAutoLine.status,201);
