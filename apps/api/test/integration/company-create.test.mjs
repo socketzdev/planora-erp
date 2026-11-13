@@ -236,7 +236,7 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
     assert.deepEqual(activationResults.map(r=>r.replayed).sort(),[false,true]);
     assert.ok(activationResults.every(r=>r.status==='active'&&r.auditRecorded===true));
     assert.equal((await admin.query('SELECT status FROM public.tenant WHERE id=$1',[activationTenant])).rows[0].status,'active');
-    const steps=(await admin.query(`SELECT state FROM public.platform_provision_step s
+    const steps=(await admin.query(`SELECT s.state AS state FROM public.platform_provision_step s
       JOIN public.platform_provision_job j ON j.id=s.job_id
       WHERE j.tenant_id=$1 AND j.company_id=$2 ORDER BY s.position`,
       [activationTenant,activationCompany])).rows;
