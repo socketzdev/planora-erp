@@ -1,3 +1,4 @@
+import {tokenUsageLabel} from './ai-token-usage.mjs';
 import {useEffect,useRef,useState} from 'react';
 import {Sparkle,PaperPlaneTilt,ShieldCheck,Lock,Trash,Robot,Lightning,Buildings,ChartBar} from '@phosphor-icons/react';
 import {askPlatformAI,PlatformAIError,type PlatformAIMessage,type PlatformAIReply} from './platform-ai-api.mjs';
@@ -130,7 +131,7 @@ export default function PlatformAIPage({onAccessChange}:{onAccessChange:()=>void
           <h2>Gestão continua humana.</h2>
           <p>MFA, papel Superadmin e cotas duráveis são aplicados antes de chamar o Gemini. A resposta não altera o banco.</p>
           {reply&&<div className="pai-context-foot"><span>Modelo <strong>{reply.model}</strong></span>
-            <span>Cota restante <strong>{reply.remainingToday}</strong></span>
+            <span>Cota restante <strong>{reply.remainingToday}</strong></span><span>Consumo <strong>{tokenUsageLabel(reply.tokenUsage)}</strong></span>
             <span>Modo <strong>Somente leitura</strong></span>
             <div className="pai-evidence" aria-label="Evidências verificadas">
               <strong>Habilidades consultadas</strong>

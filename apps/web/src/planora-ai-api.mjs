@@ -1,3 +1,4 @@
+import {validAITokenUsage} from './ai-token-usage.mjs';
 export class PlanoraAIError extends Error {
   constructor(status,code='AI_UNAVAILABLE'){super(code);this.status=status;this.code=code;}
 }
@@ -22,7 +23,8 @@ export function validAIReply(data){
     &&validAIPlan(data.plan,data.role)&&data.sources.length===data.plan.capabilities.length
     &&data.sources.every((x,i)=>x===data.plan.capabilities[i].label)
     &&Array.isArray(data.evidence)&&data.evidence.length===data.plan.capabilities.length
-    &&data.evidence.every(x=>typeof x==='string'&&x.length<=200);
+    &&data.evidence.every(x=>typeof x==='string'&&x.length<=200)
+    &&validAITokenUsage(data.tokenUsage);
 }
 export async function askPlanoraAI(fetcher,company,branchId,message,history=[],signal){
   if(typeof message!=='string'||!message.trim()||message.length>2400

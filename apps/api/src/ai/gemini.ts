@@ -12,7 +12,7 @@ type GeminiResponse={
 };
 export type GeminiTokenUsage={promptTokens:number|null;responseTokens:number|null;totalTokens:number|null};
 const safeTokenCount=(value:unknown):number|null=>
-  Number.isSafeInteger(value)&&typeof value==='number'&&value>=0&&value<=10000000?value:null;
+  typeof value==='number'&&Number.isSafeInteger(value)&&value>=0&&value<=10000000?value:null;
 export function parseGeminiUsage(value:GeminiResponse['usageMetadata']):GeminiTokenUsage{
   const promptTokens=safeTokenCount(value?.promptTokenCount);
   const responseTokens=safeTokenCount(value?.candidatesTokenCount);
