@@ -1,0 +1,76 @@
+/* Planora AI · interface de comando, branco puro, acento verde leve. */
+.pai{display:grid;gap:22px;color:#203423;width:100%;max-width:1410px;margin-inline:auto;min-width:0}
+.pai button,.pai textarea,.pai select{font:inherit}
+.pai button{cursor:pointer}
+.pai button:disabled{opacity:.55;cursor:not-allowed}
+.pai-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.pai-hero{padding:30px clamp(20px,4vw,43px);border-radius:29px;border:1px solid #dcead7;background:radial-gradient(ellipse at 91% 0%,#d4edce 0%,transparent 44%),linear-gradient(130deg,#ffffff 32%,#f4fff0);box-shadow:0 12px 45px rgba(38,80,32,.05)}
+.pai-hero-head{display:flex;align-items:center;gap:20px}
+.pai-symbol{width:68px;height:68px;border-radius:22px;background:#dff4d6;color:#397d40;display:grid;place-items:center;flex:none;border:1px solid #cce9c3;box-shadow:0 6px 22px rgba(63,130,52,.1)}
+.pai-eyebrow{display:inline-block;font-size:10px;letter-spacing:.18em;font-weight:800;color:#48884b;margin-bottom:5px}
+.pai-hero h1{font-size:clamp(25px,3vw,39px);font-weight:760;letter-spacing:-.047em;margin:0;line-height:1.15}
+.pai-hero p{max-width:580px;color:#647669;font-size:14px;line-height:1.6;margin:9px 0 0}
+.pai-hero-badges{display:flex;flex-wrap:wrap;gap:10px;margin-top:23px}
+.pai-hero-badges span{display:inline-flex;align-items:center;gap:7px;border:1px solid #dbeadc;background:#ffffffd9;border-radius:999px;color:#4b6950;padding:7px 11px;font-size:11px;font-weight:650}
+.pai-hero-badges svg{color:#5e9b55}
+.pai-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+.pai-chat{border:1px solid #e1e9e0;border-radius:25px;background:#fff;box-shadow:0 12px 40px rgba(32,64,27,.045);min-width:0;overflow:hidden;display:flex;flex-direction:column;min-height:600px}
+.pai-chat-header{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:17px 20px;border-bottom:1px solid #eef1ee}
+.pai-assistant-name{display:flex;align-items:center;gap:11px;min-width:0}
+.pai-orb{width:40px;height:40px;border-radius:13px;background:#eaf7e7;color:#41834a;display:grid;place-items:center;flex:none}
+.pai-assistant-name div{display:grid;gap:3px}
+.pai-assistant-name strong{font-size:14px;letter-spacing:-.02em}
+.pai-assistant-name small{font-size:11px;color:#7b8b7d}
+.pai-header-actions{display:flex;align-items:center;gap:10px}
+.pai-branch-label{display:grid;gap:4px;color:#829083;font-size:10px;font-weight:700}
+.pai-branch-label select{background:#f8fbf7;border:1px solid #e1e9e0;border-radius:10px;min-width:110px;max-width:185px;height:34px;padding:3px 10px;color:#29442d;font-size:12px}
+.pai-quiet-button{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;border:1px solid #e1e9e0;background:white;color:#728276}
+.pai-quiet-button:hover{background:#f3f9f1;color:#447b48}
+.pai-thread{flex:1;display:flex;flex-direction:column;gap:15px;min-height:350px;max-height:min(58vh,620px);overflow-y:auto;overscroll-behavior:contain;padding:25px clamp(15px,3vw,29px);scrollbar-color:#bed2b8 transparent}
+.pai-empty{align-self:center;max-width:570px;margin:auto 0;text-align:center;padding:24px 8px 30px}
+.pai-empty-logo{display:grid;place-items:center;margin:0 auto 16px;width:59px;height:59px;border-radius:20px;background:#ecf8e8;color:#4c914b}
+.pai-empty h2{margin:0;font-size:23px;font-weight:740;letter-spacing:-.04em}
+.pai-empty p{font-size:13px;line-height:1.65;color:#78887a;margin:12px auto 21px;max-width:460px}
+.pai-suggestions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;text-align:left}
+.pai-suggestions button{padding:13px 14px;border-radius:13px;border:1px solid #e1e9df;background:#fbfdf9;text-align:left;font-size:12px;font-weight:600;line-height:1.5;color:#4d6953}
+.pai-suggestions button:hover:not(:disabled){border-color:#b5dbab;background:#f5fff2}
+.pai-message{display:flex;gap:10px;max-width:95%;align-items:flex-start;min-width:0}
+.pai-message.is-user{align-self:flex-end;flex-direction:row-reverse}
+.pai-message-avatar{display:grid;place-items:center;width:29px;height:29px;border-radius:11px;background:#edf7ea;color:#458448;flex:none}
+.pai-message-avatar>span{font-size:9px;font-weight:800;letter-spacing:.05em}
+.pai-message.is-user .pai-message-avatar{background:#e8edec;color:#607368}
+.pai-message-bubble{padding:13px 16px;border-radius:17px;background:#f7faf6;border:1px solid #e6ece3;min-width:0;max-width:100%;font-size:13px;color:#39483e}
+.pai-message.is-user .pai-message-bubble{background:#e9f7e4;border-color:#d8ebd2}
+.pai-message-bubble small{display:block;color:#588061;font-size:10px;font-weight:800;margin-bottom:6px}
+.pai-message-bubble p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+.pai-thinking{display:flex;align-items:center;gap:9px;color:#728574;font-size:12px}
+.pai-spinner{display:inline-block;width:17px;height:17px;border:2px solid #d7e9d2;border-top-color:#61a958;border-radius:50%;animation:pai-spin .85s linear infinite}
+@keyframes pai-spin{to{transform:rotate(360deg)}}
+.pai-error{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 17px 0;padding:11px 13px;background:#fff5f4;color:#9a4943;border:1px solid #f4d9d3;border-radius:11px;font-size:12px;line-height:1.5}
+.pai-error button{display:inline-flex;align-items:center;gap:5px;background:transparent;color:inherit;border:0;font-weight:750}
+.pai-composer-wrap{margin-top:auto;border-top:1px solid #eef1ed;padding:15px 19px 14px;background:#fff}
+.pai-consent{display:flex;align-items:flex-start;gap:9px;font-size:11px;color:#637565;line-height:1.5;margin-bottom:12px;cursor:pointer}
+.pai-consent input{margin-top:2px;accent-color:#62a957;width:15px;height:15px;flex:none}
+.pai-composer{display:flex;align-items:end;gap:10px;padding:10px 10px 10px 16px;border:1px solid #d7e7d1;border-radius:16px;background:#fcfefc;transition:border-color .15s}
+.pai-composer:focus-within{border-color:#86be7a;box-shadow:0 0 0 3px #dfefda}
+.pai-composer textarea{flex:1;resize:vertical;background:transparent;border:0;outline:0;font-size:13px;line-height:1.55;min-height:42px;max-height:140px;color:#314336;min-width:0}
+.pai-composer textarea::placeholder{color:#9ba99d}
+.pai-send-button{width:42px;height:42px;border-radius:13px;background:#77bf65;border:0;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:750;flex:none}
+.pai-send-button:hover:not(:disabled){background:#5fa94e}
+.pai-composer-note{text-align:center;font-size:10px;color:#91a092;margin:9px 0 0}
+.pai-side{display:grid;gap:14px}
+.pai-side-card{padding:23px;border-radius:23px;border:1px solid #e2eae0;background:#fff}
+.pai-side-card.is-security{background:linear-gradient(155deg,#f6fcf4,#fff)}
+.pai-side-kicker{display:inline-flex;align-items:center;gap:8px;color:#508c50;font-size:10px;font-weight:800;letter-spacing:.025em}
+.pai-side-card h2{font-size:20px;letter-spacing:-.035em;font-weight:740;line-height:1.2;margin:15px 0 8px}
+.pai-side-card p{font-size:12px;line-height:1.7;color:#708174;margin:0}
+.pai-capabilities{display:grid;gap:8px;margin-top:18px}
+.pai-capabilities span{background:#f4faf2;border:1px solid #e4f0e0;padding:11px 13px;font-size:11px;font-weight:650;color:#57785b;border-radius:11px}
+.pai-context-foot{display:grid;gap:9px;border-top:1px solid #e2ebdf;padding-top:14px;margin-top:15px;font-size:11px;color:#667b69}
+.pai-context-foot span{display:flex;justify-content:space-between;gap:8px}
+.pai-context-foot strong{color:#376640}
+.pai-side-footnote{font-size:11px;line-height:1.5;color:#94a195;margin:0 5px}
+@media(max-width:1120px){.pai-layout{grid-template-columns:minmax(0,1fr) 250px}.pai-side-card{padding:17px}}
+@media(max-width:900px){.pai-layout{grid-template-columns:1fr}.pai-side{grid-template-columns:repeat(2,minmax(0,1fr))}.pai-side-footnote{grid-column:1/-1}.pai-chat{min-height:550px}}
+@media(max-width:630px){.pai{gap:13px}.pai-hero{border-radius:20px;padding:19px 16px}.pai-hero-head{align-items:flex-start;gap:12px}.pai-symbol{width:44px;height:44px;border-radius:15px}.pai-symbol svg{width:23px}.pai-hero h1{font-size:26px}.pai-hero p{font-size:12px}.pai-hero-badges{gap:7px;margin-top:16px}.pai-hero-badges span{font-size:9px;padding:6px 9px}.pai-chat{border-radius:17px;min-height:525px}.pai-chat-header{padding:11px 12px;gap:6px}.pai-assistant-name small{font-size:10px}.pai-branch-label select{max-width:119px;min-width:85px}.pai-thread{padding:17px 12px;max-height:57vh;min-height:320px}.pai-empty{padding:18px 0}.pai-empty h2{font-size:21px}.pai-suggestions{grid-template-columns:1fr 1fr;gap:7px}.pai-suggestions button{padding:10px;font-size:11px}.pai-message-bubble{padding:11px 12px;font-size:12px}.pai-message-avatar{width:25px;height:25px;border-radius:9px}.pai-composer-wrap{padding:12px 11px}.pai-side{grid-template-columns:1fr}.pai-side-card{padding:16px}.pai-quiet-button{width:34px;height:34px}}
+@media(prefers-reduced-motion:reduce){.pai-spinner{animation:none}.pai *, .pai *::before,.pai *::after{scroll-behavior:auto!important;transition:none!important}}
