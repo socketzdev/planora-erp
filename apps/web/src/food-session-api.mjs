@@ -112,6 +112,39 @@ export async function closeFoodSession(fetcher, company, branchId, tableId, sess
   return data;
 }
 
+const splitPaymentMethods = new Set(['cash','pix','card_credit','card_debit','meal_voucher']);
+
+// Um só commit atômico no banco: não registra parte da conta isoladamente.
+// Depois de falha de rede, repetir exatamente a mesma lista recupera o fechamento.
+export async function closeFoodSessionSplit(fetcher, company, branchId, tableId, sessionId, parts) {
+  if (typeof sessionId !== 'string' || !sessionId) throw new FoodSessionError(400, 'INVALID_SESSION_ID');
+  if (!Array.isArray(parts) || parts.length < 2 || parts.length > 30)
+    throw new FoodSessionError(400, 'INVALID_SPLIT');
+  let total = 0;
+  for (const part of parts) {
+    if (!part || typeof part !== 'object' || Array.isArray(part)
+      || Object.keys(part).length !== 2
+      || !splitPaymentMethods.has(part.method)
+      || !Number.isSafeInteger(part.amountCents)
+      || part.amountCents < 1 || part.amountCents > 10_000_000_000)
+      throw new FoodSessionError(400, 'INVALID_SPLIT');
+    total += part.amountCents;
+    if (!Number.isSafeInteger(total) || total > 10_000_000_000)
+      throw new FoodSessionError(400, 'INVALID_SPLIT');
+  }
+  const response = await fetcher(`${sessionEndpoint(company, branchId, tableId)}/close-split`, {
+    method: 'POST', credentials: 'include', cache: 'no-store',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ sessionId, parts }),
+  });
+  const data = await responseJson(response);
+  if (!data || data.state !== 'closed' || data.method !== 'mixed'
+    || !validMoney(data.amountCents) || !validMoney(data.feeCents)
+    || data.feeCents > data.amountCents || data.amountCents !== total
+    || typeof data.replayed !== 'boolean') throw new FoodSessionError(503, 'INVALID_RESPONSE');
+  return data;
+}
+
 export async function transferFoodSession(fetcher, company, branchId, tableId, targetTableId) {
   const response = await fetcher(`${sessionEndpoint(company, branchId, tableId)}/transfer`, { method: 'POST', credentials: 'include', cache: 'no-store', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ targetTableId }) });
   const data = await responseJson(response);
