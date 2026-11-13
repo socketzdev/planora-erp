@@ -14,7 +14,7 @@ type OperationsSnapshot={
   jobs?:{companyName?:string;tenantStatus?:string;state?:string;attempts?:number;steps?:{step?:string;state?:string}[]}[];
 };
 const inFlight=new Set<string>();
-function sanitizeOps(value:OperationsSnapshot):Record<string,unknown>{
+export function sanitizeOps(value:OperationsSnapshot):Record<string,unknown>{
   const summary:Record<string,number>={};
   const allowed=['companies','activeCompanies','pendingCompanies','jobs','queued','running','retryWait','blocked','failed','completed'];
   for(const key of allowed){
