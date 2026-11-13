@@ -68,7 +68,7 @@ export function FoodAIPage({company}:{company:FoodCompany}){
     if(!branchId||busy||!consent||!question||question.length>2400)return;
     const controller=new AbortController();
     requestRef.current=controller;
-    const history=messages.slice(-8);
+    const history=messages.slice(-6).map(item=>({role:item.role,text:item.text.slice(-1200)}));
     setMessages(prev=>[...prev,{role:'user',text:question}]);
     setPrompt('');setError('');setBusy(true);
     try{

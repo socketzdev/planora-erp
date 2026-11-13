@@ -12,8 +12,8 @@ export function validAIReply(data){
 }
 export async function askPlanoraAI(fetcher,company,branchId,message,history=[],signal){
   if(typeof message!=='string'||!message.trim()||message.length>2400
-    ||!Array.isArray(history)||history.length>8
-    ||history.some(x=>!x||!['user','model'].includes(x.role)||typeof x.text!=='string'||x.text.length>1800))
+    ||!Array.isArray(history)||history.length>6
+    ||history.some(x=>!x||!['user','model'].includes(x.role)||typeof x.text!=='string'||x.text.length>1200))
     throw new PlanoraAIError(400,'INVALID_INPUT');
   let response;
   try{

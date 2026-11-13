@@ -8,14 +8,14 @@ export function parseAIInput(body:Record<string,unknown>):AIInput|null {
   if(body.consent!==true||typeof body.message!=='string'||typeof body.history!=='object'
     ||!Array.isArray(body.history))return null;
   const message=body.message.trim();
-  if(message.length<1||message.length>2400||unsafe.test(message)||body.history.length>8)return null;
+  if(message.length<1||message.length>2400||unsafe.test(message)||body.history.length>6)return null;
   const history:AIMessage[]=[];
   for(const entry of body.history){
     if(!entry||typeof entry!=='object'||Array.isArray(entry))return null;
     const item=entry as Record<string,unknown>;
     if(Object.keys(item).some(key=>!['role','text'].includes(key))
       ||(item.role!=='user'&&item.role!=='model')
-      ||typeof item.text!=='string'||item.text.length<1||item.text.length>1800
+      ||typeof item.text!=='string'||item.text.length<1||item.text.length>1200
       ||unsafe.test(item.text))return null;
     history.push({role:item.role,text:item.text});
   }

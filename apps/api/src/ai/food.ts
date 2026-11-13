@@ -28,6 +28,11 @@ export async function planoraFoodAI(
     if(body.consent!==true)return respond(res,400,{code:'AI_CONSENT_REQUIRED'});
     const input=parseAIInput(body);
     if(!input)return respond(res,400,{code:'INVALID_INPUT'});
+    // Mesmo sem provedor configurado, não divulgar capacidades a uma conta
+    // que não tenha papel operacional ativo nesta filial.
+    await withContext(service.pool,identity,scope.tenantId,async client=>{
+      await authorizeFoodAI(client,scope);
+    });
     const apiKey=process.env.GEMINI_API_KEY;
     if(!apiKey||apiKey.length<12)return respond(res,503,{code:'AI_NOT_CONFIGURED'});
     activeKey=`${scope.tenantId}:${scope.companyId}:${identity.userId}`;
