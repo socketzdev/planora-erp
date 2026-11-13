@@ -159,7 +159,7 @@ DECLARE
   target_tenant uuid; target_company uuid; token uuid;
   hash text; stored public.platform_activation_mutation%ROWTYPE;
   audit_ready boolean; audit_time timestamptz;
-  status text; job_id uuid; job_state text; owner_id uuid; contract_id uuid;
+  status text; v_job_id uuid; job_state text; owner_id uuid; contract_id uuid;
   step record; step_count integer:=0; valid_step boolean:=false; v_result jsonb; ready jsonb;
 BEGIN
   a:=public.verify_platform_company_request(p_assertion,p_signature,p_payload,
@@ -207,13 +207,13 @@ BEGIN
   PERFORM 1 FROM public.company_profile cp
     WHERE cp.tenant_id=target_tenant AND cp.company_id=target_company FOR SHARE NOWAIT;
   IF NOT FOUND THEN RETURN jsonb_build_object('error','STATE_CONFLICT'); END IF;
-  SELECT id,state INTO job_id,job_state FROM public.platform_provision_job j
+  SELECT j.id,j.state INTO v_job_id,job_state FROM public.platform_provision_job j
     WHERE j.tenant_id=target_tenant AND j.company_id=target_company FOR UPDATE NOWAIT;
   IF NOT FOUND OR job_state NOT IN ('blocked','queued') THEN
     RETURN jsonb_build_object('error','STATE_CONFLICT');
   END IF;
   FOR step IN SELECT s.step,s.state FROM public.platform_provision_step s
-    WHERE s.job_id=job_id ORDER BY position FOR UPDATE NOWAIT
+    WHERE s.job_id=v_job_id ORDER BY position FOR UPDATE NOWAIT
   LOOP
     step_count:=step_count+1;
     IF step.step='validate' AND step.state='completed' THEN valid_step:=true; END IF;
@@ -245,10 +245,10 @@ BEGIN
   UPDATE public.tenant SET status='active' WHERE id=target_tenant AND status='pending';
   IF NOT FOUND THEN RETURN jsonb_build_object('error','STATE_CONFLICT'); END IF;
   UPDATE public.platform_provision_step SET state='completed',updated_at=clock_timestamp()
-    WHERE job_id=job_id AND state='waiting';
+    WHERE job_id=v_job_id AND state='waiting';
   UPDATE public.platform_provision_job SET state='completed',blocked_reason=NULL,
     worker_id=NULL,lease_token=NULL,lease_expires_at=NULL,updated_at=clock_timestamp()
-    WHERE id=job_id;
+    WHERE id=v_job_id;
   UPDATE public.platform_activation_check_audit SET consumed_at=clock_timestamp() WHERE id=token;
   INSERT INTO public.platform_activation_decision_audit(
     actor_user_id,session_id,tenant_id,company_id,approval_token,request_key,from_status,to_status
