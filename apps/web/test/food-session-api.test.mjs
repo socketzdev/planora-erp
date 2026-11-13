@@ -359,20 +359,25 @@ describe('removeSessionItem', () => {
 });
 
 describe('sendSessionItems', () => {
-  test('envia para a cozinha e retorna a quantidade enviada', async () => {
-    const { fetcher, calls } = recorder(jsonResponse({ sent: 3 }));
+  test('retorna a via persistida pelo servidor e não presume impressão', async () => {
+    const { fetcher, calls } = recorder(jsonResponse({ sent: 3, printJobId: 'job-a' }));
     const result = await sendSessionItems(fetcher, company, branch, table);
-    assert.equal(result.sent, 3);
+    assert.deepEqual(result,{sent:3,printJobId:'job-a'});
     assert.equal(calls[0].url, `${sessionUrl}/send`);
     assert.equal(calls[0].options.body, '{}');
   });
-
-  test('aceita envio sem itens pendentes', async () => {
-    const { fetcher } = recorder(jsonResponse({ sent: 0 }));
-    assert.equal((await sendSessionItems(fetcher, company, branch, table)).sent, 0);
+  test('sem itens novos, recupera via pendente da sessão original', async () => {
+    const { fetcher } = recorder(jsonResponse({ sent: 0, printJobId: 'job-a' }));
+    assert.deepEqual(await sendSessionItems(fetcher,company,branch,table),{sent:0,printJobId:'job-a'});
   });
-
-  each([{ sent: -1 }, { sent: 1.5 }, { sent: '2' }, {}, null])('rejeita quantidade inválida: %p', async body => {
+  test('sem rascunhos e sem pendências retorna via nula', async () => {
+    const { fetcher } = recorder(jsonResponse({ sent: 0, printJobId: null }));
+    assert.equal((await sendSessionItems(fetcher, company, branch, table)).printJobId, null);
+  });
+  each([{ sent: -1,printJobId:null }, { sent: 1.5,printJobId:null },
+    { sent: '2',printJobId:null }, {sent:1,printJobId:null},
+    {sent:2,printJobId:55},{sent:0}, {}, null])
+  ('rejeita quantidade ou via inválida: %p', async body => {
     const { fetcher } = recorder(jsonResponse(body));
     await assert.rejects(sendSessionItems(fetcher, company, branch, table), error => error.code === 'INVALID_RESPONSE');
   });
