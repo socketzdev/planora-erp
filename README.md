@@ -6,6 +6,10 @@ Monorepo com React/Vite, API NestJS/Express, PostgreSQL e migrações Drizzle/SQ
 
 **Estado:** projeto em desenvolvimento, **não homologado para produção**. O PDV de balcão e contratos comerciais manuais já existem. **Decisão: sem Asaas, gateway ou processamento de cobranças externas.** Pix/cartão/dinheiro são registros de recebimento feitos pelo operador. Homologação de delivery no mundo real, emissão fiscal, inventário avançado, custos, reposição após cancelamentos, impressão física homologada, provisionamento completo e procedimentos de produção permanecem pendentes. A nova fila de comandas mantém trabalhos no PostgreSQL até a conferência humana do papel. O fechamento igualitário dividido por até 30 pessoas permite combinar meios de recebimento manuais, registrando todos os valores de forma atômica. Divisão por itens com cálculo proporcional da taxa já está disponível no backend e no painel do caixa, atribuindo cada linha inteira a uma pessoa; recebimentos parciais em momentos diferentes ainda não são suportados; este recurso não processa dinheiro, Pix nem cartão. Veja [escopo financeiro](docs/product/manual-finance.md).
 
+## Food Reservas: agenda interna
+
+O módulo **Reservas** oferece agendamento de mesas por unidade, validação de capacidade, prevenção transacional de horários sobrepostos, remarcação, cancelamento e registro de atendimento. Dados pessoais ficam disponíveis somente ao gestor autorizado, com auditoria e RLS. **Não** integra busca pública, sinal, presença ou bloqueio automático de sessão de mesa. Leia o [runbook de reservas Food](docs/runbooks/food-reservations.md).
+
 ## Food Financeiro: caixa por turno
 
 O módulo **Financeiro → Caixa por turno** permite abertura com troco inicial, suprimento, sangria e fechamento com conferência de dinheiro físico. O PostgreSQL associa a um turno aberto os recebimentos manuais **em espécie** das mesas, parcelas em dinheiro, balcão e entregas. Vendas fora do turno não são incluídas retroativamente, e Pix/cartões não são tratados como dinheiro em caixa. Veja [runbook de caixa por turno](docs/runbooks/food-cash-shifts.md).
