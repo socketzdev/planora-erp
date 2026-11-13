@@ -6,7 +6,7 @@ import { checkFoodResource } from './access';
 type Service = NonNullable<ReturnType<typeof createAuth>>;
 type CompanyRequest = IncomingMessage & { params: { tenantId: string; companyId: string } };
 
-const methods = new Set(['cash', 'pix', 'card_credit', 'card_debit', 'meal_voucher']);
+const methods = new Set(['cash', 'pix', 'card_credit', 'card_debit', 'meal_voucher', 'mixed']);
 
 function ids(req: CompanyRequest) {
   const tenantId = req.params.tenantId.toLowerCase(), companyId = req.params.companyId.toLowerCase();
@@ -144,10 +144,31 @@ export async function foodFinance(req: CompanyRequest, res: ServerResponse, serv
         revenueCents, feeCents: Number(grandTotal?.feeCents ?? 0),
         orders, ticketCents: orders ? Math.round(revenueCents / orders) : 0,
       };
-      const methods = aggregation
-        .filter(row => row.isTotal === 0 && row.method !== null)
-        .map(row => ({ method: String(row.method), amountCents: Number(row.revenueCents), orders: Number(row.orders) }))
-        .sort((a, b) => b.amountCents - a.amountCents);
+      // Cada fechamento continua contando como um único pedido no total.
+      // Para a participação por forma de pagamento, redistribuir o resumo
+      // "mixed" pelas partes comprovadas, sem duplicar o faturamento.
+      const methodTotals = new Map<string, {method: string; amountCents: number; orders: number}>();
+      for (const row of aggregation) {
+        if (row.isTotal !== 0 || row.method === null || row.method === 'mixed') continue;
+        methodTotals.set(String(row.method), { method: String(row.method),
+          amountCents: Number(row.revenueCents), orders: Number(row.orders) });
+      }
+      if (aggregation.some(row => row.isTotal === 0 && row.method === 'mixed')) {
+        const splitRows = (await client.query<{method:string;amountCents:string;orders:string}>(
+          `SELECT a.method,SUM(a.amount_cents)::bigint AS "amountCents",COUNT(*)::bigint AS orders
+           FROM public.food_payment_split a JOIN public.food_payment p
+             ON p.tenant_id=a.tenant_id AND p.company_id=a.company_id
+             AND p.branch_id=a.branch_id AND p.id=a.payment_id
+           WHERE p.tenant_id=$1 AND p.company_id=$2 AND p.method='mixed'
+             AND (p.created_at AT TIME ZONE $3)::date >= (clock_timestamp() AT TIME ZONE $3)::date - ($4::int - 1)
+           GROUP BY a.method`, [scope.tenantId, scope.companyId, zone, days])).rows;
+        for (const part of splitRows) {
+          const old = methodTotals.get(part.method) ?? { method: part.method, amountCents: 0, orders: 0 };
+          methodTotals.set(part.method, { ...old, amountCents: old.amountCents + Number(part.amountCents),
+            orders: old.orders + Number(part.orders) });
+        }
+      }
+      const methods = [...methodTotals.values()].sort((a, b) => b.amountCents - a.amountCents);
       return { days, payments, totals, methods };
     });
     return data ? respond(res, 200, data) : respond(res, 404, { code: 'NOT_FOUND' });
@@ -176,7 +197,14 @@ export async function foodReport(req: CompanyRequest, res: ServerResponse, servi
         GROUP BY d ORDER BY d`, [scope.tenantId, scope.companyId, zone, days])).rows as { date: string; revenueCents: string; orders: number }[];
       const byMethod = (await client.query(`SELECT p.method, SUM(p.amount_cents)::bigint AS "amountCents", COUNT(*)::int AS orders
         FROM (
-          SELECT tenant_id,company_id,created_at,method,amount_cents FROM public.food_payment
+          SELECT tenant_id,company_id,created_at,method,amount_cents
+            FROM public.food_payment WHERE method<>'mixed'
+          UNION ALL
+          SELECT p.tenant_id,p.company_id,p.created_at,a.method,a.amount_cents
+            FROM public.food_payment p JOIN public.food_payment_split a
+              ON a.tenant_id=p.tenant_id AND a.company_id=p.company_id
+              AND a.branch_id=p.branch_id AND a.payment_id=p.id
+            WHERE p.method='mixed'
           UNION ALL
           SELECT tenant_id,company_id,created_at,method,amount_cents FROM public.food_pos_sale
         ) p WHERE p.tenant_id=$1 AND p.company_id=$2
