@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { createAuth } from '../auth/auth';
 import { platformAIChat } from '../ai/platform';
+import {activationReadiness} from '../platform/activation-readiness';
 import { createControlPool } from '../platform/control-database';
 import { platformAccess, platformOverview, platformEcosystems, platformCompanyOptions, platformRoles, verifyPlatformMfa } from '../auth/platform-mfa';
 import { revokePlatformSession } from '../auth/platform-sessions';
@@ -36,6 +37,11 @@ export function registerPlatformRoutes(app: INestApplication, authService: Retur
     if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }
     void companyAttempt(req, res, authService, controlPool, process.env.WEB_ORIGIN);
   });
+  adapter.get('/api/platform/companies/:tenantId/:companyId/activation-readiness',
+    (req:Parameters<typeof activationReadiness>[0],res:import('http').ServerResponse)=>{
+      if(!authService){res.writeHead(503).end();return;}
+      void activationReadiness(req,res,authService,controlPool);
+    });
   adapter.get('/api/platform/companies/:tenantId/:companyId', (req: Parameters<typeof companyDetails>[0], res: import('http').ServerResponse) => {
     if (!authService) { res.writeHead(503).end(); return; }
     void companyDetails(req, res, authService, controlPool);
