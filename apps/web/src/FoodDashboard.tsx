@@ -38,7 +38,9 @@ export function FoodWorkspace({ company, onChangeCompany }: { company: FoodCompa
   const roleCheckAt=useRef(0);
   useEffect(()=>{
     const controller=new AbortController();
-    if (roleRevision===0) setMode('loading');
+    // Na revalidação, não renderizar menus com permissões antigas.
+    setMode('loading');
+    setValidatedScope('');
     getFoodWorkspaceRole(fetch,company,controller.signal)
       .then(role=>{if(!controller.signal.aborted){setMode(role);setValidatedScope(roleScope);}})
       .catch(()=>{if(!controller.signal.aborted){setMode('error');setValidatedScope(roleScope);}});
@@ -53,6 +55,8 @@ export function FoodWorkspace({ company, onChangeCompany }: { company: FoodCompa
       if(Date.now()-roleCheckAt.current<30000)return;
       roleCheckAt.current=Date.now();
       setSidebar(false);
+      setMode('loading');
+      setValidatedScope('');
       setRoleRevision(value=>value+1);
     };
     const timer=window.setInterval(recheck,10000);
