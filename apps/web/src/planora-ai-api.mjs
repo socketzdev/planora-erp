@@ -23,7 +23,7 @@ export async function askPlanoraAI(fetcher,company,branchId,message,history=[],s
       body:JSON.stringify({message:message.trim(),history,consent:true}),
       signal
     });
-  }catch(error){
+  }catch{
     if(signal?.aborted)throw new PlanoraAIError(499,'AI_CANCELLED');
     throw new PlanoraAIError(503,'AI_UNAVAILABLE');
   }
