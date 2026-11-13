@@ -1,7 +1,7 @@
 import type { PoolClient } from 'pg';
 import { TenantAccessError } from '../auth/tenant-context';
 
-type FoodResource = 'table' | 'product' | 'session' | 'print' | 'company' | 'report' | 'customer' | 'stock' | 'pos' | 'delivery';
+type FoodResource = 'table' | 'product' | 'session' | 'print' | 'company' | 'report' | 'customer' | 'stock' | 'pos' | 'delivery' | 'cash';
 
 // Names come exclusively from the closed union below, never from the request.
 const resources: Record<FoodResource, { tables: string[]; permission: string; tablesWithInsert: string[]; expectRecords: number }> = {
@@ -20,6 +20,7 @@ const resources: Record<FoodResource, { tables: string[]; permission: string; ta
   stock: { tables: ['food_stock_item', 'food_stock_movement', 'food_recipe_ingredient', 'food_recipe_audit', 'food_stock_auto_movement'], permission: 'food_table_permission', tablesWithInsert: ['food_stock_item'], expectRecords: 6 },
   // Delivery com dados pessoais: somente gerência e escrita SQL restrita.
   delivery: { tables: ['food_delivery_order','food_delivery_item','food_delivery_event'], permission: 'food_table_permission', tablesWithInsert: [], expectRecords: 4 },
+  cash: { tables: ['food_cash_shift','food_cash_shift_movement','food_cash_shift_tender'], permission: 'food_table_permission', tablesWithInsert: [], expectRecords: 4 },
   // Vendas de balcão são gravadas somente por função SECURITY DEFINER; runtime apenas SELECT.
   pos: { tables: ['food_pos_sale', 'food_pos_item', 'food_product'], permission: 'food_table_permission', tablesWithInsert: ['food_product'], expectRecords: 4 },
 };
@@ -59,7 +60,7 @@ export async function checkFoodResource(client: PoolClient, tenantId: string, co
   // Os atendentes não podem consultar agregados de faturamento, CRM, estoque ou PDV.
   // A autorização ocorre na API; esconder seções no frontend não seria suficiente.
   const waiter=await isFoodWaiter(client,tenantId,companyId);
-  if (waiter && ['company','report','customer','stock','pos','delivery'].includes(resource))
+  if (waiter && ['company','report','customer','stock','pos','delivery','cash'].includes(resource))
     throw new TenantAccessError(403,'FORBIDDEN');
   if (waiter && branchId!==null) {
     // Uma conta de garçom pode atender APENAS a unidade onde foi escalada,
