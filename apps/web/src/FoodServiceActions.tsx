@@ -2,9 +2,10 @@ import { useState, type ReactNode } from 'react';
 import { ArrowLeft, Bank, CreditCard, Minus, Plus, DeviceMobile, ForkKnife, Receipt } from '@phosphor-icons/react';
 import { money } from './FoodDashboardUI';
 import type { FoodCompany } from './food-company-access.mjs';
-import { closeFoodSession, closeFoodSessionSplit, transferFoodSession, type FoodPaymentMethod, type FoodCloseResult } from './food-session-api.mjs';
+import { closeFoodSession, closeFoodSessionSplit, closeFoodSessionByItems, transferFoodSession, type FoodPaymentMethod, type FoodCloseResult, type FoodSessionItem } from './food-session-api.mjs';
 import type { FoodTable } from './food-tables-api.mjs';
 import { splitCents } from './food-split-cents.mjs';
+import {itemSplitCents} from './food-item-split.mjs';
 
 const methods: { key: FoodPaymentMethod; label: string; icon: ReactNode }[] = [
   { key: 'cash', label: 'Dinheiro', icon: <Bank size={22}/> },
@@ -76,61 +77,110 @@ export function TransferPanel({ company, branchId, tableId, tableName, tables, o
   </div>;
 }
 
-export function SplitPanel({ company, branchId, tableId, sessionId, totalCents, tableName, canSettle, onBack, onDone }: {
+export function SplitPanel({ company, branchId, tableId, sessionId, totalCents, itemCents, feeCents, items, sessionState, tableName, canSettle, onBack, onDone }: {
   company: FoodCompany; branchId: string; tableId: string; sessionId: string;
-  totalCents: number; tableName: string; canSettle: boolean;
+  totalCents: number; itemCents: number; feeCents: number; items: FoodSessionItem[];
+  sessionState: 'open' | 'awaiting_bill'; tableName: string; canSettle: boolean;
   onBack: () => void; onDone: (result: FoodCloseResult) => void;
 }) {
+  const [mode, setMode] = useState<'equal' | 'items'>('equal');
   const [people, setPeople] = useState(2);
+  const [assigned, setAssigned] = useState<Record<string, number>>({});
   const [selectedMethods, setSelectedMethods] = useState<Array<FoodPaymentMethod | ''>>(() => Array(30).fill(''));
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const shares = splitCents(totalCents, people);
-  const canRecord = canSettle && people >= 2 && shares.every((amount, index) => amount > 0 && selectedMethods[index] !== '');
+  const active = items.filter(item => item.state !== 'cancelled');
+  const allocations = active.map(item => ({
+    itemId: item.id, payer: (assigned[item.id] ?? 1) <= people ? (assigned[item.id] ?? 1) : 1,
+    quantity: item.quantity,
+  }));
+  const byItems = itemSplitCents(active, allocations, people, itemCents, feeCents);
+  const shares = mode === 'equal' ? splitCents(totalCents, people) : byItems ?? [];
+  const validShares = shares.length === people && shares.every(amount => amount > 0)
+    && shares.reduce((sum, amount) => sum + amount, 0) === totalCents;
+  const canRecord = canSettle && people >= 2 && validShares
+    && (mode !== 'items' || sessionState === 'awaiting_bill')
+    && shares.every((_, index) => selectedMethods[index] !== '');
   function choose(index: number, value: FoodPaymentMethod | '') {
     setSelectedMethods(previous => previous.map((method, i) => i === index ? value : method));
-    setConfirming(false);
-    setError('');
+    setConfirming(false); setError('');
   }
   async function settle() {
     if (!canRecord || busy) return;
-    const parts = shares.map((amountCents, index) => ({ amountCents, method: selectedMethods[index] as FoodPaymentMethod }));
+    const parts = shares.map((amountCents, index) => ({
+      amountCents, method: selectedMethods[index] as FoodPaymentMethod,
+    }));
     setBusy(true); setError('');
     try {
-      const result = await closeFoodSessionSplit(fetch, company, branchId, tableId, sessionId, parts);
+      const result = mode === 'equal'
+        ? await closeFoodSessionSplit(fetch, company, branchId, tableId, sessionId, parts)
+        : await closeFoodSessionByItems(fetch, company, branchId, tableId, sessionId, parts, allocations);
       onDone(result);
     } catch (reason) {
       const code = reason && typeof reason === 'object' && 'code' in reason ? String(reason.code) : '';
-      setError(code === 'AMOUNT_CHANGED'
-        ? 'O total da conta mudou. Volte para a comanda, atualize os valores e refaça a divisão.'
+      setError(code === 'BILL_REQUIRED'
+        ? 'Solicite a conta antes de dividir por itens, para congelar produtos e taxas.'
+        : code === 'AMOUNT_CHANGED'
+        ? 'Os valores mudaram. Atualize a comanda e redistribua os itens antes de cobrar.'
         : code === 'SPLIT_CONFLICT'
-          ? 'Esta conta já foi encerrada com outra divisão. Confira o Financeiro antes de tentar novamente.'
-          : code === 'FORBIDDEN'
-            ? 'Seu perfil não pode registrar pagamentos. Solicite ao caixa ou gerente.'
-            : 'Não foi possível confirmar o fechamento. Confira Pedidos e Financeiro antes de registrar qualquer valor novamente. Repetir a mesma divisão não cria outro pagamento.');
+        ? 'Este atendimento já foi encerrado com uma divisão diferente. Confira o Financeiro.'
+        : code === 'FORBIDDEN'
+        ? 'Apenas o caixa ou gerente autorizado pode registrar os recebimentos.'
+        : 'Recebimento incerto. Confira Pedidos e Financeiro antes de tentar novamente com os mesmos dados.');
     } finally { setBusy(false); }
   }
   return <div className="fd-flow" role="dialog" aria-label="Dividir conta">
-    <button type="button" className="fd-flow-back" disabled={busy} onClick={onBack}><ArrowLeft size={17}/> Voltar à comanda</button>
-    <h2 className="fd-flow-title">Dividir igualmente</h2>
+    <button type="button" className="fd-flow-back" disabled={busy} onClick={onBack}>
+      <ArrowLeft size={17}/> Voltar à comanda
+    </button>
+    <h2 className="fd-flow-title">Dividir conta</h2>
     <p className="fd-flow-desc">{tableName} · Total {money(totalCents)}</p>
-    <div className="fd-split-stepper">
-      <button type="button" disabled={busy} aria-label="Uma pessoa a menos" onClick={() => { setPeople(value => Math.max(1, value - 1)); setConfirming(false); }}><Minus size={18}/></button>
-      <strong>{people}</strong><span>{people === 1 ? 'pessoa' : 'pessoas'}</span>
-      <button type="button" disabled={busy} aria-label="Uma pessoa a mais" onClick={() => { setPeople(value => Math.min(30, value + 1)); setConfirming(false); }}><Plus size={18}/></button>
+    <div className="fd-segmented" role="group" aria-label="Tipo de divisão">
+      <button type="button" aria-pressed={mode === 'equal'} className={mode === 'equal' ? 'is-active' : ''}
+        disabled={busy} onClick={() => { setMode('equal'); setConfirming(false); setError(''); }}>Igualmente</button>
+      <button type="button" aria-pressed={mode === 'items'} className={mode === 'items' ? 'is-active' : ''}
+        disabled={busy} onClick={() => { setMode('items'); setConfirming(false); setError(''); }}>Por itens</button>
     </div>
-    <div className="fd-pay-total"><small>Total exato, sem centavos perdidos</small><strong>{money(totalCents)}</strong>
-      <p className="fd-demo-note">{shares.every(amount => amount === shares[0])
-        ? `${people} × ${money(shares[0])}`
-        : `${shares.filter(amount => amount === shares[0]).length} × ${money(shares[0])} e ${shares.filter(amount => amount !== shares[0]).length} × ${money(shares.at(-1) ?? 0)}`}</p>
+    <div className="fd-split-stepper">
+      <button type="button" disabled={busy} aria-label="Uma pessoa a menos"
+        onClick={() => { setPeople(value => Math.max(2, value - 1)); setConfirming(false); }}><Minus size={18}/></button>
+      <strong>{people}</strong><span>{people === 1 ? 'pessoa' : 'pessoas'}</span>
+      <button type="button" disabled={busy || (mode === 'items' && people >= active.length)}
+        aria-label="Uma pessoa a mais"
+        onClick={() => { setPeople(value => Math.min(30, value + 1)); setConfirming(false); }}><Plus size={18}/></button>
+    </div>
+    {mode === 'items' && <>
+      <p className="fd-demo-note">Atribua cada linha inteira da comanda a uma pessoa. A taxa de serviço é rateada proporcionalmente e todos os valores são conferidos novamente no servidor.</p>
+      {sessionState !== 'awaiting_bill' && <p className="fd-inline-error" role="status">Solicite a conta antes de fechar por itens.</p>}
+      <div className="fd-item-assignment" role="group" aria-label="Distribuir itens da comanda">
+        {active.map(item => <label key={item.id} className="fd-item-assignment-row">
+          <span><strong>{item.quantity}× {item.name}</strong>
+            <small>{money(item.unitPriceCents * item.quantity)}</small></span>
+          <select disabled={busy} value={allocations.find(part => part.itemId === item.id)?.payer ?? 1}
+            aria-label={'Pagante de ' + item.name}
+            onChange={event => { setAssigned(prev => ({ ...prev, [item.id]: Number(event.target.value) })); setConfirming(false); }}>
+            {Array.from({ length: people }, (_, index) =>
+              <option key={index} value={index + 1}>Pessoa {index + 1}</option>)}
+          </select>
+        </label>)}
+      </div>
+      {!byItems && <p className="fd-inline-error" role="status">Distribua os itens entre todas as pessoas, sem deixar ninguém com R$ 0.</p>}
+    </>}
+    <div className="fd-pay-total">
+      <small>{mode === 'items' ? 'Distribuição dos itens e taxas' : 'Divisão exata, sem centavos perdidos'}</small>
+      <strong>{money(totalCents)}</strong>
+      {mode === 'equal' && <p className="fd-demo-note">{shares.every(amount => amount === shares[0])
+        ? people + ' × ' + money(shares[0])
+        : shares.filter(amount => amount === shares[0]).length + ' × ' + money(shares[0]) + ' e ' +
+          shares.filter(amount => amount !== shares[0]).length + ' × ' + money(shares.at(-1) ?? 0)}</p>}
     </div>
     {canSettle && people >= 2
       ? <div className="fd-split-payment-list" role="group" aria-label="Recebimento manual por pessoa">
-          {shares.map((amount, index) => <label className="fd-split-payment-row" key={index}>
-            <span><strong>Pessoa {index + 1}</strong><small>{money(amount)}</small></span>
-            <select value={selectedMethods[index]} disabled={busy || amount === 0}
-              aria-label={`Forma de pagamento da pessoa ${index + 1}`}
+          {Array.from({ length: people }, (_, index) => <label className="fd-split-payment-row" key={index}>
+            <span><strong>Pessoa {index + 1}</strong><small>{shares.length ? money(shares[index]) : 'Sem itens'}</small></span>
+            <select value={selectedMethods[index]} disabled={busy || !validShares}
+              aria-label={'Forma de pagamento da pessoa ' + (index + 1)}
               onChange={event => choose(index, event.target.value as FoodPaymentMethod | '')}>
               <option value="">Selecione</option>
               {methods.map(method => <option value={method.key} key={method.key}>{method.label}</option>)}
@@ -138,22 +188,24 @@ export function SplitPanel({ company, branchId, tableId, sessionId, totalCents, 
           </label>)}
         </div>
       : <p className="fd-demo-note">{canSettle
-        ? 'Escolha pelo menos 2 pessoas para registrar um pagamento dividido.'
-        : 'Esta divisão é apenas uma prévia. O caixa ou gerente autorizado registra os recebimentos.'}</p>}
+        ? 'Escolha pelo menos 2 pessoas para registrar uma divisão.'
+        : 'Esta divisão é apenas uma prévia. O caixa autorizado registra os recebimentos.'}</p>}
     {canSettle && people >= 2 && (!confirming
-      ? <button type="button" className="fd-pay-btn" disabled={!canRecord || busy} onClick={() => setConfirming(true)}>
+      ? <button type="button" className="fd-pay-btn" disabled={!canRecord || busy}
+          onClick={() => setConfirming(true)}>
           <CreditCard size={20}/> Conferir recebimentos · {money(totalCents)}
         </button>
       : <div className="fd-confirm" role="alertdialog" aria-label="Confirmar pagamento dividido">
           <p><strong>Registrar os {people} recebimentos e liberar {tableName}?</strong></p>
-          <p>Confirme que cada pessoa já pagou o valor indicado. O Planora salva todos os meios de pagamento juntos, em uma única operação, sem cobrança externa. Não é possível desfazer o fechamento.</p>
+          <p>Todos os valores serão registrados juntos. Confirme que cada pessoa pagou fora do Planora. Não há cobrança externa nem emissão fiscal.</p>
           <div className="fd-flow-actions">
             <button className="fd-secondary" type="button" disabled={busy} onClick={() => setConfirming(false)}>Revisar</button>
-            <button className="fd-pay-btn" type="button" disabled={busy || !canRecord} onClick={() => void settle()}>{busy ? 'Registrando…' : 'Registrar pagamento dividido'}</button>
+            <button className="fd-pay-btn" type="button" disabled={busy || !canRecord}
+              onClick={() => void settle()}>{busy ? 'Registrando…' : 'Registrar e liberar mesa'}</button>
           </div>
         </div>)}
     {error && <p className="fd-inline-error" role="alert">{error}</p>}
-    <p className="fd-demo-note">Recebimentos manuais. O registro acontece somente quando todas as partes forem confirmadas juntas. Não há processamento de Pix, cartão ou emissão fiscal.</p>
+    <p className="fd-demo-note">Operação manual, atômica e auditada. A divisão por itens exige conta solicitada; os meios de pagamento são confirmados pelo caixa.</p>
   </div>;
 }
 

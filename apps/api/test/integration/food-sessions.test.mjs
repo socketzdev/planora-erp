@@ -727,6 +727,89 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     assert.equal(reportDelivery.methods.reduce((sum,p)=>sum+p.amountCents,0),reportDelivery.totals.revenueCents);
     assert.ok(reportDelivery.topProducts.some(p=>p.name==='Refrigerante 2L'));
 
+    // Conta por ITENS: criação, permissão, valor congelado, idempotência e auditoria.
+    const byItemsTable=randomUUID();
+    await owner.query("INSERT INTO public.food_table (tenant_id,company_id,branch_id,id,name,area,capacity,created_by,request_key) VALUES ($1,$2,$3,$4,'Mesa Por Itens','Salao',4,$5,$6)",
+      [tenantA,companyA,branchA,byItemsTable,manager,randomUUID()]);
+    const byItemsEndpoint=branchUrl+'/tables/'+byItemsTable+'/session';
+    const openedItems=await call(byItemsEndpoint,{
+      body:{partySize:2,notes:''},cookie:managerCookie,key:randomUUID()});
+    assert.equal(openedItems.status,201);
+    const byItemsSession=(await openedItems.json()).session.id;
+    const lineA=await call(byItemsEndpoint+'/items',{
+      body:{productId:product1,quantity:1,notes:''},cookie:managerCookie,key:randomUUID()});
+    const lineB=await call(byItemsEndpoint+'/items',{
+      body:{productId:product2,quantity:2,notes:''},cookie:managerCookie,key:randomUUID()});
+    assert.equal(lineA.status,201);assert.equal(lineB.status,201);
+    const lineAId=(await lineA.json()).item.id,lineBId=(await lineB.json()).item.id;
+    assert.equal((await call(byItemsEndpoint+'/send',{body:{},cookie:managerCookie})).status,200);
+    const byItemsQuote=await call(byItemsEndpoint+'/request-bill',{body:{},cookie:managerCookie});
+    assert.equal(byItemsQuote.status,200);
+    const quoted=await byItemsQuote.json();
+    const fullSession=(await (await call(byItemsEndpoint,{cookie:managerCookie})).json()).session;
+    const baseA=fullSession.items.find(item=>item.id===lineAId).unitPriceCents;
+    const baseB=fullSession.items.find(item=>item.id===lineBId).unitPriceCents*2;
+    assert.equal(baseA+baseB,quoted.itemCents);
+    const feeA=Math.floor(baseA*quoted.feeCents/quoted.itemCents);
+    const portions=[{method:'cash',amountCents:baseA+feeA},
+      {method:'pix',amountCents:baseB+quoted.feeCents-feeA}];
+    const allocations=[{itemId:lineAId,payer:1,quantity:1},
+      {itemId:lineBId,payer:2,quantity:2}];
+    const byItemsBody={sessionId:byItemsSession,parts:portions,allocations};
+    const byItemsClose=byItemsEndpoint+'/close-items';
+    assert.equal((await call(byItemsClose,{body:byItemsBody})).status,401);
+    assert.equal((await call(byItemsClose,{body:byItemsBody,cookie:readerCookie})).status,403);
+    assert.equal((await call(byItemsClose,{body:byItemsBody,cookie:managerCookie,
+      requestOrigin:'https://evil.example'})).status,403);
+    assert.equal((await call(byItemsClose,{body:{...byItemsBody,
+      allocations:[allocations[0],allocations[0]]},cookie:managerCookie})).status,400);
+    const missing=await call(byItemsClose,{body:{...byItemsBody,
+      allocations:[{...allocations[0],quantity:1},
+        {...allocations[1],quantity:1}]},cookie:managerCookie});
+    assert.equal(missing.status,400,'Não pode omitir quantidade na conta');
+    const badTotal=await call(byItemsClose,{body:{...byItemsBody,
+      parts:[{method:'cash',amountCents:portions[0].amountCents+1},portions[1]]},
+      cookie:managerCookie});
+    assert.equal(badTotal.status,409);
+    assert.equal((await badTotal.json()).code,'AMOUNT_CHANGED');
+    const paidByItems=await call(byItemsClose,{body:byItemsBody,cookie:managerCookie});
+    assert.equal(paidByItems.status,200);
+    assert.deepEqual(await paidByItems.json(),{state:'closed',method:'mixed',
+      amountCents:quoted.totalCents,feeCents:quoted.feeCents,replayed:false});
+    const replayByItems=await call(byItemsClose,{body:byItemsBody,cookie:managerCookie});
+    assert.equal(replayByItems.status,200);
+    assert.equal((await replayByItems.json()).replayed,true);
+    const changedAlloc=await call(byItemsClose,{body:{...byItemsBody,
+      allocations:[{...allocations[0],payer:2},{...allocations[1],payer:1}]},
+      cookie:managerCookie});
+    assert.equal(changedAlloc.status,409);
+    assert.equal((await changedAlloc.json()).code,'SPLIT_CONFLICT');
+    const assignmentRows=await owner.query(
+      'SELECT payer_ordinal,item_id,quantity FROM public.food_payment_item_assignment WHERE tenant_id=$1 AND item_id=ANY($2::uuid[]) ORDER BY payer_ordinal',
+      [tenantA,[lineAId,lineBId]]);
+    assert.equal(assignmentRows.rows.length,2);
+    assert.deepEqual(assignmentRows.rows.map(row=>row.payer_ordinal),[1,2]);
+    const paymentCount=await owner.query(
+      'SELECT count(*)::int AS count FROM public.food_payment WHERE tenant_id=$1 AND session_id=$2',
+      [tenantA,byItemsSession]);
+    assert.equal(paymentCount.rows[0].count,1,'O mesmo atendimento não pode faturar duas vezes');
+
+    const directWaiter=await runtime.connect();
+    try{
+      await directWaiter.query('BEGIN');
+      await directWaiter.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",
+        [tenantA,reader]);
+      const forbidden=await directWaiter.query(
+        'SELECT public.food_close_session_by_items($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb) AS result',
+        [tenantA,companyA,branchA,byItemsTable,byItemsSession,
+          JSON.stringify(portions),JSON.stringify(allocations)]);
+      assert.equal(forbidden.rows[0].result.error,'forbidden',
+        'Função SECURITY DEFINER não pode permitir ao garçom fechar uma conta');
+      await directWaiter.query('ROLLBACK');
+    }finally{directWaiter.release();}
+
+
+
 
 
 

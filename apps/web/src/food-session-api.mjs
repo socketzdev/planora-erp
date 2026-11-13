@@ -145,6 +145,42 @@ export async function closeFoodSessionSplit(fetcher, company, branchId, tableId,
   return data;
 }
 
+export async function closeFoodSessionByItems(fetcher,company,branchId,tableId,sessionId,parts,allocations){
+  if(typeof sessionId!=='string'||!sessionId||!Array.isArray(parts)||parts.length<2||parts.length>30
+    ||!Array.isArray(allocations)||allocations.length<2||allocations.length>200)
+    throw new FoodSessionError(400,'INVALID_SPLIT');
+  let amount=0;
+  for(const part of parts){
+    if(!part||typeof part!=='object'||Object.keys(part).length!==2
+      ||!splitPaymentMethods.has(part.method)||!Number.isSafeInteger(part.amountCents)
+      ||part.amountCents<1||part.amountCents>10_000_000_000)
+      throw new FoodSessionError(400,'INVALID_SPLIT');
+    amount+=part.amountCents;
+    if(!Number.isSafeInteger(amount)||amount>10_000_000_000)
+      throw new FoodSessionError(400,'INVALID_SPLIT');
+  }
+  const seen=new Set();
+  for(const part of allocations){
+    if(!part||typeof part!=='object'||Object.keys(part).length!==3
+      ||typeof part.itemId!=='string'
+      ||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(part.itemId)
+      ||!Number.isInteger(part.payer)||part.payer<1||part.payer>parts.length
+      ||!Number.isInteger(part.quantity)||part.quantity<1||part.quantity>99)
+      throw new FoodSessionError(400,'INVALID_SPLIT');
+    const pair=part.itemId.toLowerCase()+':'+part.payer;
+    if(seen.has(pair))throw new FoodSessionError(400,'INVALID_SPLIT');
+    seen.add(pair);
+  }
+  const data=await responseJson(await fetcher(sessionEndpoint(company,branchId,tableId)+'/close-items',{
+    method:'POST',credentials:'include',cache:'no-store',headers:{'content-type':'application/json'},
+    body:JSON.stringify({sessionId,parts,allocations})
+  }));
+  if(!data||data.state!=='closed'||data.method!=='mixed'||typeof data.replayed!=='boolean'
+    ||!validMoney(data.amountCents)||data.amountCents!==amount||!validMoney(data.feeCents))
+    throw new FoodSessionError(503,'INVALID_RESPONSE');
+  return data;
+}
+
 export async function transferFoodSession(fetcher, company, branchId, tableId, targetTableId) {
   const response = await fetcher(`${sessionEndpoint(company, branchId, tableId)}/transfer`, { method: 'POST', credentials: 'include', cache: 'no-store', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ targetTableId }) });
   const data = await responseJson(response);

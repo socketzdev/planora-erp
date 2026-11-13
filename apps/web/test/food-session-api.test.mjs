@@ -6,6 +6,7 @@ import {
   advanceSessionItem,
   closeFoodSession,
   closeFoodSessionSplit,
+  closeFoodSessionByItems,
   getFoodSession,
   getKitchen,
   openFoodSession,
@@ -586,5 +587,37 @@ describe('closeFoodSessionSplit',()=>{
     const {fetcher}=recorder(jsonResponse({code:'AMOUNT_CHANGED',totalCents:1100},409));
     await assert.rejects(closeFoodSessionSplit(fetcher,company,branch,table,sessionId,parts),
       e=>e.status===409&&e.code==='AMOUNT_CHANGED');
+  });
+});
+
+describe('closeFoodSessionByItems',()=>{
+  const allocations=[
+    {itemId:'11111111-1111-4111-8111-111111111111',payer:1,quantity:1},
+    {itemId:'22222222-2222-4222-8222-222222222222',payer:2,quantity:2}
+  ];
+  const parts=[{method:'cash',amountCents:6990},{method:'pix',amountCents:2400}];
+  const ok={state:'closed',method:'mixed',amountCents:9390,feeCents:0,replayed:false};
+  test('envia atribuição auditável por pessoa numa única operação',async()=>{
+    const {fetcher,calls}=recorder(jsonResponse(ok));
+    assert.deepEqual(await closeFoodSessionByItems(fetcher,company,branch,table,sessionId,parts,allocations),ok);
+    assert.equal(calls[0].url,sessionUrl+'/close-items');
+    assert.deepEqual(JSON.parse(calls[0].options.body),{sessionId,parts,allocations});
+    assert.equal(calls[0].options.credentials,'include');
+  });
+  test('nega duplicação local antes da rede',async()=>{
+    const {fetcher,calls}=recorder(jsonResponse(ok));
+    await assert.rejects(closeFoodSessionByItems(fetcher,company,branch,table,sessionId,parts,
+      [allocations[0],allocations[0]]),e=>e.code==='INVALID_SPLIT');
+    assert.equal(calls.length,0);
+  });
+  test('nega valor declarado diferente da resposta',async()=>{
+    const {fetcher}=recorder(jsonResponse({...ok,amountCents:9389}));
+    await assert.rejects(closeFoodSessionByItems(fetcher,company,branch,table,sessionId,parts,allocations),
+      e=>e.code==='INVALID_RESPONSE');
+  });
+  test('não mascara erro de concorrência e conta já recebida',async()=>{
+    const {fetcher}=recorder(jsonResponse({code:'SPLIT_CONFLICT'},409));
+    await assert.rejects(closeFoodSessionByItems(fetcher,company,branch,table,sessionId,parts,allocations),
+      e=>e.status===409&&e.code==='SPLIT_CONFLICT');
   });
 });

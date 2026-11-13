@@ -537,3 +537,26 @@
     max-width: 56%;
   }
 }
+
+
+/* Divisão por itens: controles pequenos e acessíveis no caixa e no mobile. */
+.fd-item-assignment{
+  display:grid;gap:8px;max-height:min(320px,42vh);
+  overflow-y:auto;overscroll-behavior:contain;margin:10px 0;padding:2px;
+}
+.fd-item-assignment-row{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:11px 12px;border:1px solid rgba(95,110,90,.15);
+  border-radius:14px;background:var(--apple-background,#fff);
+}
+.fd-item-assignment-row>span{display:grid;gap:4px;min-width:0}
+.fd-item-assignment-row strong{font-size:13px;overflow-wrap:anywhere}
+.fd-item-assignment-row small{font-size:12px;color:var(--apple-secondary,#656568)}
+.fd-item-assignment-row select{
+  flex-shrink:0;min-width:120px;max-width:45%;
+  min-height:40px;padding:9px;border-radius:10px;
+  border:1px solid rgba(90,110,80,.2);background:var(--apple-background,#fff);
+  color:var(--apple-label,#232323);font:inherit;font-size:13px;
+}
+.fd-item-assignment-row select:focus-visible{outline:2px solid #77bf65;outline-offset:2px}
+@media(max-width:390px){.fd-item-assignment-row{padding:9px}.fd-item-assignment-row select{min-width:105px}}
