@@ -25,7 +25,10 @@ export function assignPayerQuantity(draft,itemId,quantity,people,payer,value){
   const result=Array(people).fill(0);
   result[payer-1]=value;
   let spare=quantity-value;
-  for(let i=0;i<people;i++){
+  // Preservar pagantes já configurados; pessoa 1 absorve apenas o restante.
+  // Assim adicionar uma unidade à pessoa 3 não apaga a unidade da pessoa 2.
+  const order=[...Array.from({length:people-1},(_,i)=>i+1),0];
+  for(const i of order){
     if(i===payer-1)continue;
     const amount=Math.min(prior[i],spare);
     result[i]=amount;spare-=amount;
