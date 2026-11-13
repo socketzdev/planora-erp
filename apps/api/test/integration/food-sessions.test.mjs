@@ -1002,6 +1002,115 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
 
 
 
+    // Segurança em profundidade: leitura SQL direta dos objetos de caixa é negada.
+    const cashReader=await runtime.connect();
+    try{
+      await cashReader.query('BEGIN');
+      await cashReader.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",[tenantA,reader]);
+      const shiftsReader=await cashReader.query('SELECT count(*)::int AS count FROM public.food_cash_shift WHERE tenant_id=$1',[tenantA]);
+      const tenderReader=await cashReader.query('SELECT count(*)::int AS count FROM public.food_cash_shift_tender WHERE tenant_id=$1',[tenantA]);
+      const cashEventsReader=await cashReader.query('SELECT count(*)::int AS count FROM public.food_cash_shift_movement WHERE tenant_id=$1',[tenantA]);
+      assert.equal(shiftsReader.rows[0].count,0);
+      assert.equal(tenderReader.rows[0].count,0);
+      assert.equal(cashEventsReader.rows[0].count,0);
+      await cashReader.query('ROLLBACK');
+    }finally{cashReader.release();}
+    // Reservas: bloqueio por intervalo, idempotência, limite da mesa e trilha de eventos.
+    const bookingsUrl=branchUrl+'/reservations';
+    const startDate=new Date(Date.now()+3*24*3600000);
+    startDate.setUTCHours(18,0,0,0);
+    const endDate=new Date(startDate.getTime()+90*60000);
+    const startsAt=startDate.toISOString(),endsAt=endDate.toISOString();
+    const bookingInput={tableId,customerName:'Cliente Reserva',phone:'11999998888',
+      partySize:3,startsAt,endsAt,notes:'Mesa de aniversário'};
+    assert.equal((await call(bookingsUrl)).status,401);
+    assert.equal((await call(bookingsUrl,{cookie:readerCookie})).status,403);
+    assert.equal((await call(bookingsUrl,{body:bookingInput,cookie:readerCookie,key:randomUUID()})).status,403);
+    assert.equal((await call(bookingsUrl,{body:bookingInput,cookie:managerCookie,key:randomUUID(),
+      requestOrigin:'https://evil.example'})).status,403);
+    const reservationKey=randomUUID();
+    const firstBooking=await call(bookingsUrl,{body:bookingInput,cookie:managerCookie,key:reservationKey});
+    assert.equal(firstBooking.status,200);
+    const createdBooking=await firstBooking.json();
+    assert.equal(createdBooking.status,'booked');
+    assert.equal(createdBooking.revision,1);
+    const repeatedBooking=await call(bookingsUrl,{body:bookingInput,cookie:managerCookie,key:reservationKey});
+    assert.equal(repeatedBooking.status,200);
+    assert.equal((await repeatedBooking.json()).replayed,true);
+    const conflictBooking=await call(bookingsUrl,{body:bookingInput,cookie:managerCookie,key:randomUUID()});
+    assert.equal(conflictBooking.status,409);
+    assert.equal((await conflictBooking.json()).code,'RESERVATION_CONFLICT');
+    const changedReplay=await call(bookingsUrl,{body:{...bookingInput,partySize:2},cookie:managerCookie,key:reservationKey});
+    assert.equal(changedReplay.status,409);
+    assert.equal((await changedReplay.json()).code,'IDEMPOTENCY_CONFLICT');
+    const exceedsCapacity=await call(bookingsUrl,{body:{...bookingInput,partySize:5},
+      cookie:managerCookie,key:randomUUID()});
+    assert.equal(exceedsCapacity.status,409);
+    assert.equal((await exceedsCapacity.json()).code,'CAPACITY_EXCEEDED');
+    const adjacentStart=endDate.toISOString(),adjacentEnd=new Date(endDate.getTime()+60*60000).toISOString();
+    const nextBooking=await call(bookingsUrl,{body:{...bookingInput,startsAt:adjacentStart,
+      endsAt:adjacentEnd,customerName:'Cliente Seguinte'},cookie:managerCookie,key:randomUUID()});
+    assert.equal(nextBooking.status,200,'Intervalo adjacente não é sobreposição');
+    const nextBookingId=(await nextBooking.json()).id;
+    const from=startsAt.slice(0,10);
+    const calendarResponse=await call(bookingsUrl+'?from='+from+'&days=14',{cookie:managerCookie});
+    assert.equal(calendarResponse.status,200);
+    const calendar=await calendarResponse.json();
+    assert.equal(calendar.canManage,true);
+    assert.equal(calendar.timezone,'America/Sao_Paulo');
+    assert.ok(calendar.reservations.some(item=>item.id===createdBooking.id));
+    assert.ok(calendar.reservations.some(item=>item.id===nextBookingId));
+    assert.equal((await call(bookingsUrl+'?from=2026-02-31&days=14',{cookie:managerCookie})).status,400);
+    const conflictMove=await call(bookingsUrl+'/'+nextBookingId+'/reschedule',{body:{
+      tableId,startsAt,endsAt,expectedRevision:1},cookie:managerCookie});
+    assert.equal(conflictMove.status,409);
+    assert.equal((await conflictMove.json()).code,'RESERVATION_CONFLICT');
+    const cancelUrl=bookingsUrl+'/'+createdBooking.id+'/transition';
+    const cancelBooking=await call(cancelUrl,{body:{status:'cancelled',expectedRevision:1},cookie:managerCookie});
+    assert.equal(cancelBooking.status,200);
+    assert.equal((await cancelBooking.json()).revision,2);
+    assert.equal((await (await call(cancelUrl,{body:{status:'cancelled',expectedRevision:1},
+      cookie:managerCookie})).json()).replayed,true);
+    const moveBooking=await call(bookingsUrl+'/'+nextBookingId+'/reschedule',{body:{
+      tableId,startsAt,endsAt,expectedRevision:1},cookie:managerCookie});
+    assert.equal(moveBooking.status,200,'Cancelamento libera horário antes ocupado');
+    assert.equal((await moveBooking.json()).revision,2);
+    const staleBooking=await call(bookingsUrl+'/'+nextBookingId+'/transition',{body:{
+      status:'completed',expectedRevision:1},cookie:managerCookie});
+    assert.equal(staleBooking.status,409);
+    assert.equal((await staleBooking.json()).code,'REVISION_CONFLICT');
+    assert.equal((await call(bookingsUrl+'/'+nextBookingId+'/transition',{body:{
+      status:'completed',expectedRevision:2},cookie:managerCookie})).status,200);
+    const history=(await owner.query(
+      'SELECT kind FROM public.food_reservation_event WHERE tenant_id=$1 AND reservation_id=$2 ORDER BY at',
+      [tenantA,nextBookingId])).rows.map(x=>x.kind);
+    assert.deepEqual(history,['booked','rescheduled','completed']);
+    // Corrida de duas recepções tentando confirmar a mesma mesa e horário.
+    const raceStart=new Date(startDate.getTime()+4*60*60000).toISOString();
+    const raceEnd=new Date(startDate.getTime()+5*60*60000).toISOString();
+    const makeRace=(customerName)=>call(bookingsUrl,{body:{
+      ...bookingInput,startsAt:raceStart,endsAt:raceEnd,customerName
+    },cookie:managerCookie,key:randomUUID()});
+    const race=await Promise.all([makeRace('Recepção A'),makeRace('Recepção B')]);
+    assert.deepEqual(race.map(x=>x.status).sort((a,b)=>a-b),[200,409],
+      'Duas reservas concorrentes não podem ocupar a mesma mesa no mesmo intervalo');
+    const accepted=(await owner.query("SELECT count(*)::int AS count FROM public.food_reservation WHERE tenant_id=$1 AND table_id=$2 AND starts_at=$3::timestamptz AND status='booked'",
+      [tenantA,tableId,raceStart])).rows[0].count;
+    assert.equal(accepted,1,'Deve existir um único registro ativo depois da corrida');
+    const branchLeak=await call('/api/tenant-contexts/'+tenantA+'/companies/'+companyA+
+      '/branches/'+branchB+'/food/reservations?from='+from+'&days=14',{cookie:managerCookie});
+    assert.equal(branchLeak.status,404,'Gestor sem escopo em outra filial não consulta reservas');
+    const leakedReader=await runtime.connect();
+    try{
+      await leakedReader.query('BEGIN');
+      await leakedReader.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",[tenantA,reader]);
+      const leaked=await leakedReader.query('SELECT count(*)::int AS count FROM public.food_reservation WHERE tenant_id=$1',[tenantA]);
+      const events=await leakedReader.query('SELECT count(*)::int AS count FROM public.food_reservation_event WHERE tenant_id=$1',[tenantA]);
+      assert.equal(leaked.rows[0].count,0,'SQL runtime não revela nomes e telefones das reservas');
+      assert.equal(events.rows[0].count,0,'SQL runtime não revela eventos pessoais');
+      await leakedReader.query('ROLLBACK');
+    }finally{leakedReader.release();}
+
     const directWaiter=await runtime.connect();
     try{
       await directWaiter.query('BEGIN');
