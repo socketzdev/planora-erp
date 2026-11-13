@@ -20,4 +20,5 @@
 | Fora de escopo | Asaas, gateways e cobrança/recorrência automáticas | decisão: não implementar por enquanto |
 | P1 | Suporte, monitoramento e relatórios reais | pendente |
 | P1 | Matriz ASVS e modelo de ameaças | inicial, requer revisão |
-| P0 | Impressão térmica | fila durável em PR; impressão física, queda de energia e driver precisam de homologação |\n| P1 | Emissão fiscal | fluxo externo e obrigações legais precisam ser definidos antes do piloto comercial |
+| P0 | Impressão térmica | fila durável em PR; impressão física, queda de energia e driver precisam de homologação |
+| P1 | Emissão fiscal | fluxo externo e obrigações legais precisam ser definidos antes do piloto comercial |
