@@ -37,7 +37,7 @@
 .fd-ticket-actions p{flex:1 0 100%;color:#627262;font-size:11px;margin:0 0 3px;line-height:1.45}
 .fd-ticket-actions button{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:7px}
 .fd-ticket-actions .fd-primary{background:#77bf65;color:#153919;border-color:#77bf65;border-radius:13px}
-.fd-waiter-mode .fd-bottom-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fd-waiter-mode .fd-bottom-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
 .fd-waiter-mode .fd-bottom-nav button{font-size:12px;min-height:54px}
 .fd-waiter-mode .fd-topbar{border-bottom-color:#e0eedb}
 .fd-waiter-mode .fd-content{max-width:1280px;width:100%;margin-inline:auto}

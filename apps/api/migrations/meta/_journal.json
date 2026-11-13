@@ -484,6 +484,13 @@
       "when": 1797800000000,
       "tag": "0068_food_durable_print_jobs",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1797900000000,
+      "tag": "0069_food_ai_usage",
+      "breakpoints": true
     }
   ]
 }

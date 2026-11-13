@@ -22,3 +22,12 @@
 | P1 | Matriz ASVS e modelo de ameaças | inicial, requer revisão |
 | P0 | Impressão térmica | fila durável em PR; impressão física, queda de energia e driver precisam de homologação |
 | P1 | Emissão fiscal | fluxo externo e obrigações legais precisam ser definidos antes do piloto comercial |
+
+## Planora AI
+
+| Prioridade | Item | Estado |
+|---|---|---|
+| P0 | Copiloto Gemini por unidade, autenticação, consulta read-only e cota por usuário/empresa | Implementado na branch AI; precisa CI e homologação com chave de sandbox |
+| P0 | Privacidade e LGPD dos dados enviados ao provedor | Decisão/consentimento no UI; avaliação jurídica e minimização adicional pendentes |
+| P1 | Habilidades com aprovação humana e auditoria de escrita | Pendente; não fornecer acesso a comandos, SQL ou ações automáticas antes dos controles |
+| P1 | Monitoramento distribuído, custo, qualidade da IA e métricas de tokens | Pendente |

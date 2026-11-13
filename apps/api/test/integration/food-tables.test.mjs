@@ -24,7 +24,7 @@ test('mesas Food exigem sessão, empresa Food autorizada e permissão para cadas
   const origin = 'http://127.0.0.1:5173';
   const testIp = `127.${[...randomBytes(3)].join('.')}`;
   const env = { ...process.env, PORT: '19892', DATABASE_URL: runtimeUrl, BETTER_AUTH_URL: 'http://127.0.0.1:19892', WEB_ORIGIN: origin, PLANORA_TRUSTED_PROXY_IP: '127.0.0.1', BETTER_AUTH_SECRET: 'test-only-secret-at-least-thirty-two-characters' };
-  delete env.SMTP_HOST; delete env.GOOGLE_CLIENT_ID; delete env.GOOGLE_CLIENT_SECRET;
+  delete env.SMTP_HOST; delete env.GOOGLE_CLIENT_ID; delete env.GOOGLE_CLIENT_SECRET; delete env.GEMINI_API_KEY;
   const child = spawn(process.execPath, ['dist/main.js'], { env, stdio: 'ignore' });
   const endpoint = (tenant, company, branch) => `/api/tenant-contexts/${tenant}/companies/${company}/branches/${branch}/food/tables`;
   const call = (path, { body, cookie, key, requestOrigin = origin, method = body === undefined ? 'GET' : 'POST' } = {}) => fetch(`http://127.0.0.1:19892${path}`, { method, headers: { origin: requestOrigin, 'x-planora-client-ip': testIp, ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...(cookie ? { cookie } : {}), ...(key ? { 'idempotency-key': key } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
@@ -49,6 +49,17 @@ test('mesas Food exigem sessão, empresa Food autorizada e permissão para cadas
     await owner.query("INSERT INTO public.food_table_permission (tenant_id,company_id,branch_id,user_id,permission) VALUES ($1,$2,$3,$4,'manage'),($1,$2,$5,$4,'manage')", [tenantA, companyA, branchA, manager, branchA2]);
     const login = async id => { const response = await call('/api/auth/sign-in/email', { body: { email: `${id}@example.test`, password } }); assert.equal(response.status, 200); return response.headers.get('set-cookie').split(';')[0]; };
     const managerCookie = await login(manager), readerCookie = await login(reader), outsiderCookie = await login(outsider);
+    // Autenticação, origem, consentimento e papel antes do status da chave.
+    const aiUrl=`/api/tenant-contexts/${tenantA}/companies/${companyA}/branches/${branchA}/food/ai/chat`;
+    const aiBody={message:'Quais mesas precisam de atenção?',history:[],consent:true};
+    assert.equal((await call(aiUrl,{body:aiBody})).status,401);
+    assert.equal((await call(aiUrl,{body:aiBody,cookie:managerCookie,requestOrigin:'https://evil.example'})).status,403);
+    assert.equal((await call(aiUrl,{body:{message:'Oi',history:[]},cookie:managerCookie})).status,400);
+    assert.equal((await call(aiUrl,{body:aiBody,cookie:readerCookie})).status,403);
+    assert.equal((await call(aiUrl,{body:aiBody,cookie:managerCookie})).status,503);
+    assert.equal((await call(aiUrl,{body:aiBody,cookie:managerCookie})).headers.get('cache-control'),'no-store');
+    assert.equal((await call(`/api/tenant-contexts/${tenantA}/companies/${companyA}/branches/${branchHidden}/food/ai/chat`,{body:aiBody,cookie:managerCookie})).status,404);
+
     const contexts = await (await call(`/api/tenant-contexts/${tenantA}`, { cookie: managerCookie })).json();
     assert.equal(contexts.companies.find(company => company.id === companyA).isFood, true);
     assert.equal(contexts.companies.find(company => company.id === companyBeauty).isFood, false);
@@ -98,6 +109,31 @@ test('mesas Food exigem sessão, empresa Food autorizada e permissão para cadas
       await owner.query('ROLLBACK');
       await db.query('COMMIT');
     } finally { await owner.query('ROLLBACK'); await db.query('ROLLBACK'); db.release(); }
+    // O controle de custo persiste no PostgreSQL e recusa o 9º pedido.
+    const aiDb=await runtime.connect();
+    try {
+      await aiDb.query('BEGIN');
+      await aiDb.query("SELECT set_config('planora.user_id',$1,true),set_config('planora.tenant_id',$2,true)",[manager,tenantA]);
+      for(let n=0;n<8;n++){
+        const quota=await aiDb.query('SELECT public.food_ai_admit($1,$2,$3) AS remaining',[tenantA,companyA,branchA]);
+        assert.equal(quota.rows[0].remaining,39-n);
+      }
+      await aiDb.query('COMMIT');
+      await aiDb.query('BEGIN');
+      await aiDb.query("SELECT set_config('planora.user_id',$1,true),set_config('planora.tenant_id',$2,true)",[manager,tenantA]);
+      await assert.rejects(aiDb.query('SELECT public.food_ai_admit($1,$2,$3)',[tenantA,companyA,branchA]),
+        error=>error.code==='P7001');
+      await aiDb.query('ROLLBACK');
+      await aiDb.query('BEGIN');
+      await aiDb.query("SELECT set_config('planora.user_id',$1,true),set_config('planora.tenant_id',$2,true)",[reader,tenantA]);
+      await assert.rejects(aiDb.query('SELECT public.food_ai_admit($1,$2,$3)',[tenantA,companyA,branchA]),
+        error=>error.code==='42501');
+      await aiDb.query('ROLLBACK');
+      await assert.rejects(aiDb.query('SELECT * FROM public.food_ai_usage'),
+        error=>error.code==='42501');
+    } finally {await aiDb.query('ROLLBACK');aiDb.release();}
+    const quotaRows=await owner.query("SELECT calls FROM public.food_ai_usage WHERE tenant_id=$1 AND company_id=$2 AND actor=$3 AND window_kind='10m'",[tenantA,companyA,manager]);
+    assert.equal(quotaRows.rows[0].calls,8);
     await owner.query("UPDATE public.tenant_membership SET status='suspended' WHERE tenant_id=$1 AND user_id=$2", [tenantA, manager]);
     assert.equal((await call(path, { cookie: managerCookie })).status, 404);
     assert.equal((await runtime.query('SELECT id FROM public.food_table')).rowCount, 0);

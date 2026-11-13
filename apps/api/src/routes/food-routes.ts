@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { createAuth } from '../auth/auth';
+import { planoraFoodAI } from '../ai/food';
 import { listFoodPrintJobs, confirmFoodPrintJob } from '../food/print-jobs';
 import { createFoodTable, listFoodTables, foodSummary } from '../food/tables';
 import { foodWorkspaceAccess } from '../food/workspace';
@@ -31,6 +32,10 @@ export function registerFoodRoutes(app: INestApplication, authService: ReturnTyp
   adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/print-jobs/:jobId/confirm', (req: Parameters<typeof confirmFoodPrintJob>[0], res: import('http').ServerResponse) => {
     if(!authService||!process.env.WEB_ORIGIN){res.writeHead(503).end();req.resume();return;}
     void confirmFoodPrintJob(req,res,authService,process.env.WEB_ORIGIN);
+  });
+  adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/ai/chat', (req: Parameters<typeof planoraFoodAI>[0], res: import('http').ServerResponse) => {
+    if(!authService||!process.env.WEB_ORIGIN){res.writeHead(503).end();req.resume();return;}
+    void planoraFoodAI(req,res,authService,process.env.WEB_ORIGIN);
   });
   adapter.get('/api/tenant-contexts/:tenantId/companies/:companyId/food/workspace', (req: Parameters<typeof foodWorkspaceAccess>[0], res: import('http').ServerResponse) => {
     if(!authService){res.writeHead(503).end();return;}

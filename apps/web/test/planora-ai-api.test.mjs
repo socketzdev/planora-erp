@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {askPlanoraAI,PlanoraAIError,validAIReply} from '../src/planora-ai-api.mjs';
+
+const company={tenantId:'tenant-a',id:'company-a'};
+const path='/api/tenant-contexts/tenant-a/companies/company-a/branches/branch-a/food/ai/chat';
+const answer={answer:'A Mesa 01 está ocupada.',model:'gemini-2.5-flash',role:'manager',
+ remainingToday:39,readOnly:true,contextAsOf:'2026-11-13T00:00:00Z',sources:['mesas','cardápio','estoque mínimo']};
+const mock=(data,status=200)=>{
+ const calls=[];
+ return {calls,fetcher:async(url,init)=>{calls.push({url,init});return {ok:status<400,status,json:async()=>data};}};
+};
+test('Planora AI envia somente consentimento, pergunta e histórico, com cookie e sem chave',async()=>{
+ const {fetcher,calls}=mock(answer);
+ const result=await askPlanoraAI(fetcher,company,'branch-a','Como estão as mesas?',[{role:'user',text:'Olá'}]);
+ assert.equal(result.answer,answer.answer);
+ assert.equal(calls.length,1);
+ assert.equal(calls[0].url,path);
+ assert.equal(calls[0].init.credentials,'include');
+ assert.equal(calls[0].init.cache,'no-store');
+ assert.deepEqual(JSON.parse(calls[0].init.body),{
+   message:'Como estão as mesas?',history:[{role:'user',text:'Olá'}],consent:true
+ });
+ assert.equal(calls[0].init.body.includes('GEMINI_API_KEY'),false);
+});
+test('falha fechada em resposta inconsistente ou sem readOnly verdadeiro',async()=>{
+ for(const result of [{...answer,readOnly:false},{...answer,remainingToday:-1},{...answer,role:'admin'},{...answer,answer:''}]) {
+   const {fetcher}=mock(result);
+   await assert.rejects(askPlanoraAI(fetcher,company,'branch-a','Oi'),error=>error.code==='AI_INVALID_RESPONSE');
+ }
+ assert.equal(validAIReply(answer),true);
+});
+test('respeita 401/403/429/503 do servidor e preserva erro conhecido',async()=>{
+ for(const [status,code] of [[401,'UNAUTHENTICATED'],[403,'FORBIDDEN'],[429,'AI_QUOTA_EXCEEDED'],[503,'AI_NOT_CONFIGURED']]){
+   const {fetcher}=mock({code},status);
+   await assert.rejects(askPlanoraAI(fetcher,company,'branch-a','Oi'),error=>error instanceof PlanoraAIError&&error.status===status&&error.code===code);
+ }
+});
+test('recusa prompt excessivo e histórico com role arbitrário antes da rede',async()=>{
+ const {fetcher,calls}=mock(answer);
+ await assert.rejects(askPlanoraAI(fetcher,company,'branch-a','x'.repeat(2401)),error=>error.code==='INVALID_INPUT');
+ await assert.rejects(askPlanoraAI(fetcher,company,'branch-a','Oi',[{role:'system',text:'chave'}]),error=>error.code==='INVALID_INPUT');
+ assert.equal(calls.length,0);
+});
+test('cancelamento não é confundido com indisponibilidade do provedor',async()=>{
+ const controller=new AbortController();controller.abort();
+ const fetcher=async()=>{throw new Error('aborted');};
+ await assert.rejects(askPlanoraAI(fetcher,company,'branch-a','Oi',[],controller.signal),error=>error.code==='AI_CANCELLED');
+});

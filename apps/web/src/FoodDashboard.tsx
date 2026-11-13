@@ -1,21 +1,23 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Asterisk, CaretDown, ChartBar, ChartLineUp, ForkKnife, GearSix, House, List, MagnifyingGlass, Motorcycle, Package, Receipt, ShoppingCart, Desk as Table, UsersThree, X } from '@phosphor-icons/react';
+import { Asterisk, CaretDown, ChartBar, ChartLineUp, ForkKnife, GearSix, House, List, MagnifyingGlass, Motorcycle, Package, Receipt, ShoppingCart, Desk as Table, UsersThree, Sparkle, X } from '@phosphor-icons/react';
 import { CardapioPage, MesasPage, OverviewPage, UnavailablePage } from './FoodDashboardPages';
 import { SettingsPage } from './FoodSettingsPage';
 import { FinancePage, OrdersPage, ReportsPage } from './FoodOperationsPages';
 import { ClientesPage, EstoquePage } from './FoodPeoplePages';
 import { FoodPosPage } from './FoodPosPage';
+import { FoodAIPage } from './FoodAIPage';
 import { FoodAccessError, getFoodCompanies, type FoodCompany } from './food-company-access.mjs';
 import { FoodWordmark } from './FoodWordmark';
 import {FoodStaffPage} from './FoodStaffPage';
 import {authorizedWorkspaceMode,getFoodWorkspaceRole} from './food-workspace-role.mjs';
 import './food-dashboard.css';
 
-export type FoodSection = 'overview' | 'tables' | 'orders' | 'pos' | 'menu' | 'kitchen' | 'delivery' | 'customers' | 'staff' | 'stock' | 'finance' | 'reports' | 'settings';
+export type FoodSection = 'overview' | 'tables' | 'orders' | 'pos' | 'menu' | 'kitchen' | 'delivery' | 'customers' | 'staff' | 'stock' | 'finance' | 'reports' | 'settings' | 'ai';
 
 type NavItem = { key: FoodSection; label: string; path: string; icon: ReactNode };
 const navigation: NavItem[] = [
   { key: 'overview', label: 'Visão geral', path: 'visao-geral', icon: <House/> },
+  { key: 'ai', label: 'Planora AI', path: 'inteligencia', icon: <Sparkle/> },
   { key: 'tables', label: 'Mesas', path: 'mesas', icon: <Table/> },
   { key: 'orders', label: 'Pedidos', path: 'pedidos', icon: <Receipt/> },
   { key: 'pos', label: 'PDV (Balcão)', path: 'pdv', icon: <ShoppingCart/> },
@@ -73,8 +75,8 @@ export function FoodWorkspace({ company, onChangeCompany }: { company: FoodCompa
   // Nunca exibir acesso de uma empresa diferente, mesmo enquanto uma requisição está pendente.
   const activeMode=authorizedWorkspaceMode(mode,validatedScope,roleScope);
   const waiterMode=activeMode==='waiter';
-  const activeSection=waiterMode?'tables':section;
-  const visibleNavigation=waiterMode?navigation.filter(item=>item.key==='tables'):navigation;
+  const activeSection=waiterMode?(section==='ai'?'ai':'tables'):section;
+  const visibleNavigation=waiterMode?navigation.filter(item=>item.key==='tables'||item.key==='ai'):navigation;
   const [sidebar, setSidebar] = useState(false); const [search, setSearch] = useState(''); const [message, setMessage] = useState('');
   const searchInput = useRef<HTMLInputElement>(null); const sidebarElement = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -120,13 +122,16 @@ export function FoodWorkspace({ company, onChangeCompany }: { company: FoodCompa
   </section></main>;
   return <div className={`fd-app${waiterMode?' fd-waiter-mode':''}`}>
     {sidebar && <button className="fd-mobile-backdrop" aria-label="Fechar menu" type="button" onClick={() => setSidebar(false)}/>}
-    <aside ref={sidebarElement} id="fd-sidebar" className={`fd-sidebar${sidebar ? ' is-open' : ''}`}><div className="fd-brand"><span className="fd-brand-star" aria-hidden="true"><Asterisk size={27} weight="bold"/></span><FoodWordmark/><button className="fd-mobile-close" type="button" aria-label="Fechar menu" onClick={() => setSidebar(false)}><X size={19}/></button></div><nav aria-label="Menu do Planora Food">{visibleNavigation.map((item, index) => <button type="button" key={item.key} className={`${item.key === activeSection ? 'is-active' : ''}${index === 5 ? ' has-divider' : ''}`} aria-current={item.key === activeSection ? 'page' : undefined} onClick={() => navigate(item.key)}>{item.icon}<span>{item.label}</span></button>)}</nav><div className="fd-sidebar-bottom"><div className="fd-plan"><span><Asterisk size={20} weight="bold"/> <strong>Planora Food</strong></span><p>Espaço da sua empresa.</p></div>{onChangeCompany && <button type="button" className="fd-signout" onClick={onChangeCompany}>Trocar empresa</button>}<button type="button" className="fd-signout" onClick={() => void signOut()}>Sair da conta</button></div></aside>
+    <aside ref={sidebarElement} id="fd-sidebar" className={`fd-sidebar${sidebar ? ' is-open' : ''}`}><div className="fd-brand"><span className="fd-brand-star" aria-hidden="true"><Asterisk size={27} weight="bold"/></span><FoodWordmark/><button className="fd-mobile-close" type="button" aria-label="Fechar menu" onClick={() => setSidebar(false)}><X size={19}/></button></div><nav aria-label="Menu do Planora Food">{visibleNavigation.map((item, index) => <button type="button" key={item.key} className={`${item.key === activeSection ? 'is-active' : ''}${index === 6 ? ' has-divider' : ''}`} aria-current={item.key === activeSection ? 'page' : undefined} onClick={() => navigate(item.key)}>{item.icon}<span>{item.label}</span></button>)}</nav><div className="fd-sidebar-bottom"><div className="fd-plan"><span><Asterisk size={20} weight="bold"/> <strong>Planora Food</strong></span><p>Espaço da sua empresa.</p></div>{onChangeCompany && <button type="button" className="fd-signout" onClick={onChangeCompany}>Trocar empresa</button>}<button type="button" className="fd-signout" onClick={() => void signOut()}>Sair da conta</button></div></aside>
     <div className="fd-main" inert={sidebar ? true : undefined}><header className="fd-topbar"><button className="fd-brand-toggle" type="button" aria-label="Abrir menu do Planora Food" aria-expanded={sidebar} aria-controls="fd-sidebar" onClick={() => setSidebar(true)}><span className="fd-brand-icon" aria-hidden="true"><Asterisk size={21} weight="bold"/></span><span className="fd-brand-name">Planora Food</span><CaretDown size={13} weight="bold" aria-hidden="true"/></button><button className="fd-menu-toggle" type="button" aria-label="Abrir menu" aria-expanded={sidebar} aria-controls="fd-sidebar" onClick={() => setSidebar(true)}><List size={24}/></button><div className="fd-top-location"><small>{waiterMode?'Área do garçom':'Workspace'}</small><strong>{waiterMode?'Atendimento':nav.label}</strong></div><form className="fd-global-search" onSubmit={event => { event.preventDefault(); if (matching[0]) navigate(matching[0].key); }}><MagnifyingGlass size={19}/><label className="fd-sr" htmlFor="fd-global-search">Buscar no sistema</label><input ref={searchInput} id="fd-global-search" placeholder="Buscar no sistema..." value={search} onChange={event => setSearch(event.target.value)}/><kbd>⌘K</kbd>{search.trim() && <div className="fd-search-results">{matching.length ? matching.map(item => <button type="button" key={item.key} onClick={() => navigate(item.key)}>{item.icon}{item.label}</button>) : <p>Nenhuma seção encontrada.</p>}</div>}</form><div className="fd-top-right"><span className="fd-demo-label"><span className="fd-demo-full">{waiterMode?'Painel do garçom':'Área da empresa'}</span><span className="fd-demo-short">{waiterMode?'Garçom':'Empresa'}</span></span><div className="fd-company"><span>{companyName.charAt(0).toLocaleUpperCase('pt-BR')}</span><div><strong>{companyName}</strong><small>Empresa autorizada</small></div>{onChangeCompany && <button type="button" className="fd-company-change" onClick={onChangeCompany}>Trocar</button>}</div></div></header>
-      <main className="fd-content">{message && <div className="fd-notice" role="status">{message}<button type="button" aria-label="Fechar aviso" onClick={() => setMessage('')}><X size={16}/></button></div>}{activeSection === 'overview' ? <OverviewPage company={company}/> : activeSection === 'tables' ? <MesasPage company={company}/> : activeSection === 'menu' ? <CardapioPage company={company}/> : activeSection === 'orders' ? <OrdersPage company={company}/> : activeSection === 'finance' ? <FinancePage company={company}/> : activeSection === 'reports' ? <ReportsPage company={company}/> : activeSection === 'customers' ? <ClientesPage company={company}/> : activeSection === 'staff' ? <FoodStaffPage company={company}/> : activeSection === 'stock' ? <EstoquePage company={company}/> : activeSection === 'pos' ? <FoodPosPage company={company}/> : activeSection === 'settings' ? <SettingsPage company={company}/> : <UnavailablePage section={nav.label} companyName={companyName}/>}<p className="fd-footer-note">{waiterMode?'Atendimento da unidade · Comandas exigem confirmação de impressão no dispositivo.':'Dados lidos do banco da sua empresa. Nenhuma cobrança externa é disparada.'}</p></main>
+      <main className="fd-content">{message && <div className="fd-notice" role="status">{message}<button type="button" aria-label="Fechar aviso" onClick={() => setMessage('')}><X size={16}/></button></div>}{activeSection === 'overview' ? <OverviewPage company={company}/> : activeSection === 'tables' ? <MesasPage company={company}/> : activeSection === 'ai' ? <FoodAIPage company={company}/> : activeSection === 'menu' ? <CardapioPage company={company}/> : activeSection === 'orders' ? <OrdersPage company={company}/> : activeSection === 'finance' ? <FinancePage company={company}/> : activeSection === 'reports' ? <ReportsPage company={company}/> : activeSection === 'customers' ? <ClientesPage company={company}/> : activeSection === 'staff' ? <FoodStaffPage company={company}/> : activeSection === 'stock' ? <EstoquePage company={company}/> : activeSection === 'pos' ? <FoodPosPage company={company}/> : activeSection === 'settings' ? <SettingsPage company={company}/> : <UnavailablePage section={nav.label} companyName={companyName}/>}<p className="fd-footer-note">{waiterMode?'Atendimento da unidade · Comandas exigem confirmação de impressão no dispositivo.':'Dados lidos do banco da sua empresa. Nenhuma cobrança externa é disparada.'}</p></main>
       <nav className="fd-bottom-nav" aria-label="Navegação rápida do Planora Food">
         {waiterMode ? <>
           <button type="button" className="is-active" aria-current="page" onClick={()=>navigate('tables')}>
             <Table size={22}/><span>Mesas</span>
+          </button>
+          <button type="button" className={activeSection==='ai'?'is-active':''} aria-current={activeSection==='ai'?'page':undefined} onClick={()=>navigate('ai')}>
+            <Sparkle size={22}/><span>Planora AI</span>
           </button>
           <button type="button" aria-label="Abrir menu da conta" aria-controls="fd-sidebar" aria-expanded={sidebar} onClick={()=>setSidebar(true)}>
             <List size={22}/><span>Menu</span>
