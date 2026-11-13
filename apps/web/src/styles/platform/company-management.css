@@ -207,3 +207,9 @@
 .company-activation-blockers{margin:12px 0 16px;padding:0 0 0 20px;display:grid;gap:8px;color:#775c35;font-size:13px;line-height:1.5}
 .company-activation-panel .company-form-notice{margin-top:10px}
 .company-activation-panel .company-form-error button{margin-left:8px}
+
+.company-activation-confirm{background:color-mix(in srgb,#ecf8ed 75%,white);border:1px solid #c7e6ca;border-radius:16px;padding:16px;margin:14px 0;display:grid;gap:11px}
+.company-activation-confirm p{font-size:13px;color:#365c3c;line-height:1.5;margin:0}
+.company-activation-confirm label{font-size:12px;font-weight:700;color:#365c3c}
+.company-activation-confirm input{width:100%;max-width:350px;border:1px solid #abcaae;border-radius:10px;padding:12px;font:inherit;color:inherit;background:#fff}
+.company-activation-confirm input:focus-visible{outline:3px solid #9cdbab;outline-offset:2px}
