@@ -250,7 +250,8 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
     assert.equal(preflight.requiresExplicitApproval,true);
     assert.equal(preflight.readyForManualApproval,false);
     assert.equal(preflight.financialProof,'not_verified');
-    assert.equal(preflight.tenantStatus,'pending');
+    assert.equal(preflight.tenantStatus,'active');
+    assert.ok(preflight.blockers.includes('TENANT_NOT_PENDING'),'empresa já ativa nunca é candidata a reativação');
     for(const reason of ['PROFILE_INCOMPLETE','PROVISION_JOB_NOT_READY','VALIDATION_NOT_COMPLETED','OWNER_NOT_ACCEPTED','ELIGIBLE_CONTRACT_REQUIRED'])
       assert.ok(preflight.blockers.includes(reason),reason);
     assert.equal((await admin.query('SELECT COUNT(*)::int AS count FROM public.platform_activation_check_audit WHERE actor_user_id=$1 AND tenant_id=$2 AND company_id=$3',[id,tenantId,companyA])).rows[0].count,1);
