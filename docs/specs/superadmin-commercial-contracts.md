@@ -26,7 +26,7 @@ Consultas marcam um trial expirado como `expired`, sem mutar estado nem alterar 
 
 ## Limitações para comercialização
 
-Para habilitar planos de maneira contratual e fiscalmente consistente ainda faltam: aceite do cliente, políticas de autorização do produto, cobrança por provedor confiável, webhooks assinados, conciliação, inadimplência, cancelamento externo, emissão fiscal e testes de restauração. Não conectar automaticamente o estado `manual` ao provisionamento até esses fluxos serem implementados.
+**Decisão atual: não usar Asaas nem gateways.** Para habilitar uma empresa com acordo manual ainda faltam: aceite verificável do responsável, regras explícitas de direitos/cotas e módulos, aprovação administrativa com MFA, fluxo transacional de provisionamento, auditoria e testes de restauração. Qualquer obrigação fiscal continua exigindo procedimento válido externo. Não conectar automaticamente o estado `manual` à ativação do tenant nem presumir cobrança ou liquidação bancária.
 
 ## Implantação
 
