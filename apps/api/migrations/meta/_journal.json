@@ -554,6 +554,13 @@
       "when": 1798800000000,
       "tag": "0078_food_cash_read_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1798900000000,
+      "tag": "0079_food_reservations",
+      "breakpoints": true
     }
   ]
 }
