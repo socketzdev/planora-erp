@@ -14,13 +14,13 @@
 | P1 | Catálogo inicial de ecossistemas, segmentos e módulos planejados | leitura protegida implementada; edição e disponibilização operacional pendentes |
 | P1 | Planora Food: atendimento de mesas | abrir, itens, solicitar conta, totais, pagamento manual e transferir implementados; impressão durável já integrada; divisão **igualitária** com múltiplas formas manuais nesta branch, ainda sujeita a merge/homologação; pagamentos parciais em etapas, divisão por itens e reservas pendentes |
 | P1 | Planora Food: taxa de serviço (C21.1) | configuração por unidade, tela Configurações e remoção auditada por conta: implementadas e verificadas |
-| P1 | Planora Food: indicadores e módulos restantes | visão geral, Pedidos, Financeiro, Relatórios, Clientes, Estoque e PDV manual implementados; Entregas pendente |
+| P1 | Planora Food: indicadores e módulos restantes | visão geral, Pedidos, Financeiro, Relatórios, Clientes, Estoque e PDV manual implementados; Entregas em branch de piloto com fila, estados e recebimento manual, aguardando validação |
 | P1 | Planora Food: catálogo por unidade | consulta, cadastro e edição verificados; estoque e vínculo a pedidos ainda pendentes |
 | P1 | Planos, contratos e provisionamento | ofertas, trials e contratos manuais implementados; ativação e provisionamento completo pendentes |
 | Fora de escopo | Asaas, gateways e cobrança/recorrência automáticas | decisão: não implementar por enquanto |
 | P1 | Suporte, monitoramento e relatórios reais | pendente |
 | P1 | Matriz ASVS e modelo de ameaças | inicial, requer revisão |
-| P0 | Impressão térmica | fila persistente no PostgreSQL e confirmação humana implementadas; impressão física, queda de energia e driver precisam de homologação |
+| P0 | Impressão térmica | fila durável e conferência humana implementadas; agente ESC/POS LAN 58/80 mm em branch, falta homologação com modelo físico, quedas de energia e driver |
 | P1 | Emissão fiscal | fluxo externo e obrigações legais precisam ser definidos antes do piloto comercial |
 
 ## Planora AI
