@@ -12,7 +12,7 @@
 | P0 | Empresas do Superadmin | cadastro, listagem, detalhes e edição protegidos; vínculo do responsável implementado e verificado; ciclo de vida completo, planos e ativação pendentes |
 | P0 | Auditoria administrativa independente e segregação de credenciais de identidade | registro técnico parcial implementado; proteção independente e ator humano pendentes |
 | P1 | Catálogo inicial de ecossistemas, segmentos e módulos planejados | leitura protegida implementada; edição e disponibilização operacional pendentes |
-| P1 | Planora Food: atendimento de mesas | abrir, itens, solicitar conta, totais, pagamento manual e transferir implementados; impressão durável já integrada; divisão **igualitária** com múltiplas formas manuais nesta branch, ainda sujeita a merge/homologação; pagamentos parciais em etapas, divisão por itens e reservas pendentes |
+| P1 | Planora Food: atendimento de mesas | abrir, itens, solicitar conta, totais, pagamento manual e transferir implementados; impressão durável já integrada; divisão **igualitária** com múltiplas formas manuais nesta branch, ainda sujeita a merge/homologação; pagamentos parciais em etapas e reservas pendentes; divisão por itens implementada em branch, aguardando CI e merge |
 | P1 | Planora Food: taxa de serviço (C21.1) | configuração por unidade, tela Configurações e remoção auditada por conta: implementadas e verificadas |
 | P1 | Planora Food: indicadores e módulos restantes | visão geral, Pedidos, Financeiro, Relatórios, Clientes, Estoque e PDV manual implementados; Entregas em branch de piloto com fila, estados e recebimento manual, aguardando validação |
 | P1 | Planora Food: catálogo por unidade | consulta, cadastro e edição verificados; estoque e vínculo a pedidos ainda pendentes |
