@@ -32,11 +32,15 @@ export async function listFoodPrintJobs(req: SessionRequest, res: ServerResponse
       const count=await client.query<{ count:number }>(
         'SELECT count(*)::integer AS count FROM public.food_print_job WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND confirmed_at IS NULL',params);
       const jobs=await client.query(
-        `SELECT id,session_id AS "sessionId",table_id AS "tableId",payload,
-            created_at AS "createdAt",created_by AS "createdBy"
-          FROM public.food_print_job
-          WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND confirmed_at IS NULL
-          ORDER BY created_at,id LIMIT 100`,params);
+        `SELECT j.id,j.session_id AS "sessionId",j.table_id AS "tableId",j.payload,
+            j.created_at AS "createdAt",j.created_by AS "createdBy",
+            d.status AS "dispatchStatus",d.attempt_id AS "dispatchAttemptId",
+            d.claimed_at AS "dispatchedAt",d.retry_count AS "retryCount"
+          FROM public.food_print_job j
+          LEFT JOIN public.food_print_dispatch d ON d.tenant_id=j.tenant_id
+            AND d.company_id=j.company_id AND d.branch_id=j.branch_id AND d.job_id=j.id
+          WHERE j.tenant_id=$1 AND j.company_id=$2 AND j.branch_id=$3 AND j.confirmed_at IS NULL
+          ORDER BY j.created_at,j.id LIMIT 100`,params);
       return {jobs:jobs.rows,pendingCount:count.rows[0]?.count??0};
     });
     return data ? respond(res,200,data) : respond(res,404,{code:'NOT_FOUND'});
