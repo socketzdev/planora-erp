@@ -9,7 +9,7 @@ import { currentFoodData, foodBranchSelection, foodContextKey, foodRequestPayloa
 import { menuCategories, tableStateLabel, byFirst, activeItemsSafe, elapsedMinutes, clockTime, eventLine } from './FoodPageShared';
 import { FoodTableCard, ItemLine, retotalFees } from './FoodTableElements';
 import {FoodTicketPreview} from './FoodTicketPreview';
-import {buildTicketBatch} from './food-ticket-batch.mjs';
+import {FoodPrintQueue} from './FoodPrintQueue';
 import { FoodSessionCustomerPanel } from './FoodSessionCustomerPanel';
 import type { CompanyPageProps, TableResult, SessionLoad } from './FoodPageShared';
 
@@ -25,6 +25,7 @@ export function MesasPage({ company }: CompanyPageProps) {
   const [catalogOpen, setCatalogOpen] = useState(false); const [catalogQuery, setCatalogQuery] = useState(''); const [catalogCategory, setCatalogCategory] = useState('Todos'); const [catalog, setCatalog] = useState<{ context: string; products: FoodProduct[] } | null>(null); const [catalogLoading, setCatalogLoading] = useState(false); const [catalogError, setCatalogError] = useState('');
   const [ticketOpen,setTicketOpen]=useState(false);
   const [ticketIds,setTicketIds]=useState<string[]|null>(null);
+  const [focusedPrintJobId,setFocusedPrintJobId]=useState<string|null>(null);
   const [mobileSearch, setMobileSearch] = useState(false); const [mobileQuery, setMobileQuery] = useState(''); const [orderFilter, setOrderFilter] = useState<'Todos' | string>('Todos'); const [flow, setFlow] = useState<null | 'pay' | 'transfer' | 'split' | 'done'>(null); const [doneMsg, setDoneMsg] = useState('');
   const request = useRef<{ payload: string; key: string } | null>(null); const sessionRequest = useRef<{ payload: string; key: string } | null>(null);
   const detail = useRef<HTMLElement>(null); const closeDetail = useRef<HTMLButtonElement>(null); const trigger = useRef<HTMLButtonElement>(null);
@@ -189,35 +190,23 @@ export function MesasPage({ company }: CompanyPageProps) {
   };
   const confirmComanda = async () => {
     if (sessionBusy !== null || !session || !selectedFresh || !currentData?.canServe) return;
-    const pendingBeforeSend=session.items.filter(item=>item.state==='draft').map(item=>item.id);
     setSessionBusy('send'); setSessionError('');
     try {
-      const result=await sendSessionItems(fetch, company, branchId, selectedFresh.id);
+      const result=await sendSessionItems(fetch,company,branchId,selectedFresh.id);
       if(activeContext.current!==context)return;
+      // O banco congela os itens desta via junto da transição dos rascunhos.
+      // Uma segunda máquina nunca altera a via salva no primeiro envio.
       setNotice(result.sent>0
-        ? `${result.sent} ${result.sent===1?'item confirmado':'itens confirmados'} na comanda. A impressão ainda precisa ser confirmada no dispositivo.`
-        : 'Nenhum item novo confirmado. Confira a comanda antes de reimprimir.');
-      if(result.sent>0){
-        // Somente abrir a prévia com dados efetivamente confirmados pelo servidor.
-        // Não presumir impressão concluída nem reemitir itens por conta própria.
-        try{
-          const fresh=await getFoodSession(fetch,company,branchId,selectedFresh.id);
-          if(activeContext.current!==context)return;
-          setSessionLoad({context,tableId:selectedFresh.id,session:fresh.session});
-          if(fresh.session){
-            const batch=buildTicketBatch(pendingBeforeSend,fresh.session.items,result.sent);
-            setTicketIds(batch);
-            if(!batch)setNotice('Itens confirmados junto com alterações simultâneas. Confira a comanda completa antes de reimprimir: pode haver duplicidade.');
-            setTicketOpen(true);
-          }
-        }catch{
-          if(activeContext.current===context)
-            setSessionError('Itens confirmados, mas não foi possível abrir a prévia. Use Imprimir comanda após atualizar.');
-        }
-      }
+        ? `${result.sent} ${result.sent===1?'item enviado':'itens enviados'}. A comanda está na fila até o papel ser conferido.`
+        : result.printJobId?'Nenhum item novo enviado. Existe uma comanda pendente para esta mesa; confira a fila de impressão.'
+        :'Nenhum item novo para enviar.');
+      if(result.printJobId)setFocusedPrintJobId(result.printJobId);
       refreshSilent();
-    } catch (reason) { if (activeContext.current === context) setSessionError(reason instanceof FoodSessionError && reason.status === 401 ? 'Sua sessão expirou. Entre novamente.' : 'Não foi possível confirmar a comanda. Tente novamente.'); }
-    finally { setSessionBusy(null); }
+    } catch(reason) {
+      if(activeContext.current===context)setSessionError(reason instanceof FoodSessionError&&reason.status===401
+        ?'Sua sessão expirou. Entre novamente.'
+        :'Não foi possível confirmar o envio. Confira a fila antes de tentar novamente.');
+    } finally{setSessionBusy(null);}
   };
   const toggleFee = async () => {
     if (sessionBusy !== null || !session || !selectedFresh || !currentData?.canManage) return;
@@ -271,7 +260,7 @@ export function MesasPage({ company }: CompanyPageProps) {
   const filteredItems = orderFilter === 'Todos' ? activeItems : activeItems.filter(item => (item.category ?? 'Outros') === orderFilter);
   const draftCount = session?.items.filter(item => item.state === 'draft').length ?? 0;
   const catalogVisible = catalog && catalog.context === context ? catalog.products.filter(product => (catalogCategory === 'Todos' || product.category === catalogCategory) && `${product.name} ${product.description}`.toLocaleLowerCase('pt-BR').includes(catalogQuery.toLocaleLowerCase('pt-BR'))) : [];
-  return <><FoodHeading title="Mesas" description={`Mesas cadastradas em ${company.name}.`}>{branches && branches.length > 1 ? <label className="fd-real-branch">Unidade<select value={branchId} disabled={saving} onChange={event => { setData(null); setSelected(null); setFormOpen(false); setName(''); setArea(''); setCapacity(''); setError(''); setNotice(''); setLoading(true); request.current = null; setBranchId(event.target.value); }}>{branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label> : branches?.length === 1 ? <span className="fd-static-chip">{branches[0].name}</span> : null}{currentData?.canManage && <button className="fd-primary" type="button" onClick={() => { setFormOpen(value => !value); setError(''); setNotice(''); }} aria-expanded={formOpen}><Plus size={17}/> Nova mesa</button>}</FoodHeading>
+  return <><FoodHeading title="Mesas" description={`Mesas cadastradas em ${company.name}.`}>{branches && branches.length > 1 ? <label className="fd-real-branch">Unidade<select value={branchId} disabled={saving} onChange={event => { setData(null); setSelected(null); setFormOpen(false); setName(''); setArea(''); setCapacity(''); setError(''); setNotice(''); setFocusedPrintJobId(null); setLoading(true); request.current = null; setBranchId(event.target.value); }}>{branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label> : branches?.length === 1 ? <span className="fd-static-chip">{branches[0].name}</span> : null}{currentData?.canManage && <button className="fd-primary" type="button" onClick={() => { setFormOpen(value => !value); setError(''); setNotice(''); }} aria-expanded={formOpen}><Plus size={17}/> Nova mesa</button>}</FoodHeading>
     <div className="fd-mobile-screen">
       <div className="fd-mobile-title-row"><h1>Mesas</h1><div className="fd-mobile-tools"><button type="button" aria-label="Buscar mesa" aria-pressed={mobileSearch} className={mobileSearch ? 'is-active' : ''} onClick={() => { setMobileSearch(value => !value); }}><MagnifyingGlass size={24}/></button><button type="button" aria-label="Alternar visualização" onClick={() => setView(view === 'grade' ? 'lista' : 'grade')}><SquaresFour size={24}/></button></div></div>
       <p className="fd-mobile-sub">{activeArea === 'Todas' ? 'Todos os ambientes' : activeArea} • {visible.length} {visible.length === 1 ? 'mesa' : 'mesas'}</p>
@@ -281,6 +270,7 @@ export function MesasPage({ company }: CompanyPageProps) {
     {loading && <section className="fd-panel fd-real-empty" role="status">Carregando mesas…</section>}
     {error && <div className="fd-real-feedback is-error" role="alert">{error}{!currentData && <button type="button" className="fd-secondary" onClick={() => { setError(''); setLoading(true); setRevision(value => value + 1); }}>Tentar novamente</button>}</div>}
     {notice && <p className="fd-real-feedback" role="status">{notice}</p>}
+    {currentData?.canServe&&branchId&&<FoodPrintQueue company={company} branchId={branchId} focusedJobId={focusedPrintJobId} onFocusConsumed={()=>setFocusedPrintJobId(null)}/>}
     {!loading && !error && branches?.length === 0 && <section className="fd-panel fd-real-empty"><span className="fd-metric-icon"><Table size={22}/></span><h2>Nenhuma unidade disponível</h2><p>É necessário ter acesso a uma unidade para consultar as mesas.</p></section>}
     {formOpen && currentData?.canManage && <form className="fd-panel fd-real-form" onSubmit={event => void submit(event)}><h2>Cadastrar mesa</h2><div><label>Nome da mesa<input value={name} onChange={event => setName(event.target.value)} required maxLength={60} placeholder="Ex.: Mesa 01" disabled={saving}/></label><label>Ambiente<input value={area} onChange={event => setArea(event.target.value)} required maxLength={60} placeholder="Ex.: Salão" disabled={saving}/></label><label>Capacidade <span>(opcional)</span><input type="number" min="1" max="30" step="1" value={capacity} onChange={event => setCapacity(event.target.value)} placeholder="Pessoas" disabled={saving}/></label></div><div className="fd-real-form-actions"><button className="fd-secondary" type="button" disabled={saving} onClick={() => setFormOpen(false)}>Cancelar</button><button className="fd-primary" type="submit" disabled={saving}>{saving ? 'Salvando…' : 'Salvar mesa'}</button></div></form>}
     {currentData && <>

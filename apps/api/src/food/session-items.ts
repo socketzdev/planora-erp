@@ -89,7 +89,7 @@ async function itemMutation(req: ItemRequest, res: ServerResponse, service: Serv
     if (!result) return respond(res, 404, { code: 'NOT_FOUND' });
     const mapped = mapWrite(result);
     if (mapped) return respond(res, mapped.status, mapped.body);
-    if (result.sent !== undefined) return respond(res, 200, { sent: Number(result.sent) });
+    if (result.sent !== undefined) return respond(res, 200, { sent: Number(result.sent), printJobId: result.printJobId ?? null });
     const status = String(result.status ?? '');
     if (status === 'updated' || status === 'removed' || status === 'advanced') return respond(res, 200, { status });
     if (status === 'not_found') return respond(res, 404, { code: 'NOT_FOUND' });
