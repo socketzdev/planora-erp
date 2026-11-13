@@ -5,6 +5,8 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
 import { hashPassword } from 'better-auth/crypto';
+import {planSkills} from '../../dist/ai/skills.js';
+import {readFoodAIContext} from '../../dist/ai/context.js';
 
 const runtimeUrl = process.env.TEST_DATABASE_URL;
 const migrationUrl = process.env.TEST_MIGRATION_DATABASE_URL;
@@ -57,6 +59,10 @@ test('mesas Food exigem sessão, empresa Food autorizada e permissão para cadas
     assert.equal((await call(aiUrl,{body:{message:'Oi',history:[]},cookie:managerCookie})).status,400);
     assert.equal((await call(aiUrl,{body:aiBody,cookie:readerCookie})).status,403);
     assert.equal((await call(aiUrl,{body:aiBody,cookie:managerCookie})).status,503);
+    assert.equal((await call(aiUrl,{body:{...aiBody,message:'pessoa@example.com'},cookie:managerCookie})).status,422);
+    const secretError=await call(aiUrl,{body:{...aiBody,history:[{role:'user',text:'senha: supersecreta'}]},cookie:managerCookie});
+    assert.equal(secretError.status,422);
+    assert.equal((await secretError.json()).code,'AI_SENSITIVE_INPUT');
     assert.equal((await call(aiUrl,{body:aiBody,cookie:managerCookie})).headers.get('cache-control'),'no-store');
     assert.equal((await call(`/api/tenant-contexts/${tenantA}/companies/${companyA}/branches/${branchHidden}/food/ai/chat`,{body:aiBody,cookie:managerCookie})).status,404);
 
@@ -85,6 +91,26 @@ test('mesas Food exigem sessão, empresa Food autorizada e permissão para cadas
     assert.equal((await simultaneous[0].json()).table.id, (await simultaneous[1].json()).table.id);
     const listed = await (await call(path, { cookie: managerCookie })).json();
     assert.equal(listed.canManage, true); assert.equal(listed.tables.length, 2);
+    // Leitura seletiva: perguntas de mesas nunca carregam dados de caixa/estoque,
+    // e RLS bloqueia a empresa/unidade sem escopo.
+    const aiRead=await runtime.connect();
+    try{
+      await aiRead.query('BEGIN');
+      await aiRead.query("SELECT set_config('planora.user_id',$1,true),set_config('planora.tenant_id',$2,true)",[manager,tenantA]);
+      const plan=planSkills('Quais mesas estão ocupadas?','food','manager');
+      const result=await readFoodAIContext(aiRead,{tenantId:tenantA,companyId:companyA,branchId:branchA},'manager',plan);
+      assert.equal(result.snapshot.tables.sample.length,2);
+      assert.equal('finance' in result.snapshot,false);
+      assert.equal('products' in result.snapshot,false);
+      assert.equal('stock' in result.snapshot,false);
+      assert.equal(result.evidence.length,1);
+      await assert.rejects(
+        readFoodAIContext(aiRead,{tenantId:tenantB,companyId:companyB,branchId:branchB},'manager',plan),
+        error=>error.code==='NOT_FOUND'
+      );
+      await aiRead.query('ROLLBACK');
+    }finally{await aiRead.query('ROLLBACK');aiRead.release();}
+
     assert.deepEqual((await (await call(endpoint(tenantB, companyB, branchB), { cookie: outsiderCookie })).json()).tables, []);
     assert.equal((await call(endpoint(tenantA, companyA, branchA2), { cookie: managerCookie, body: payload, key: randomUUID() })).status, 201);
     assert.equal((await (await call(endpoint(tenantA, companyA, branchA2), { cookie: managerCookie })).json()).tables.length, 1);

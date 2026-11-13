@@ -1,7 +1,13 @@
 // Contrato público sem dependência do provedor; nenhum segredo passa ao browser.
 export type AIMessage = { role:'user'|'model'; text:string };
 export type AIInput = { message:string; history:AIMessage[]; consent:true };
-export type AIErrorCode = 'INVALID_INPUT'|'AI_CONSENT_REQUIRED';
+export type AIErrorCode = 'INVALID_INPUT'|'AI_CONSENT_REQUIRED'|'AI_SENSITIVE_INPUT';
+// Bloqueio conservador de identificadores diretos e credenciais comuns.
+// Não substitui uma classificação completa de PII nem garante detecção de todo segredo.
+const directSensitive=/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b|\b\d{3}[. ]?\d{3}[. ]?\d{3}[- ]?\d{2}\b|\b\d{2}[. ]?\d{3}[. ]?\d{3}[\/ ]?\d{4}[- ]?\d{2}\b|\bAIza[A-Za-z0-9_-]{20,}\b|\bsk-[A-Za-z0-9_-]{20,}\b|\bBearer\s+[A-Za-z0-9._~-]{16,}\b|\b(?:senha|password|token|api[_ -]?key)\s*[:=]\s*\S{4,}/i;
+export function containsSensitiveInput(input:AIInput):boolean{
+  return [input.message,...input.history.map(item=>item.text)].some(text=>directSensitive.test(text));
+}
 const unsafe=/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 export function parseAIInput(body:Record<string,unknown>):AIInput|null {
   if(Object.keys(body).some(key=>!['message','history','consent'].includes(key)))return null;

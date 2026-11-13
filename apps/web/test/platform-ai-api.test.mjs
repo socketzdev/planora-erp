@@ -4,7 +4,10 @@ import {PlatformAIError,askPlatformAI,validPlatformAIResponse} from '../src/plat
 
 const answer={answer:'Há duas empresas pendentes.',model:'gemini-2.5-flash',
  role:'platform',readOnly:true,remainingToday:38,contextAsOf:'2026-11-13T12:00:00Z',
- sources:['indicadores do Superadmin','fila de provisionamento']};
+ sources:['Visão geral de empresas'],
+ evidence:['Indicadores agregados de empresas e jobs (Superadmin)'],
+ plan:{version:1,domain:'platform',readOnly:true,actionRequested:false,selection:'server-rule-v1',
+   capabilities:[{id:'platform.companies.summary',label:'Visão geral de empresas'}]}};
 const fixture=(data,status=200)=>{
   const calls=[];
   return {calls,fetcher:async(url,init)=>{calls.push({url,init});return {ok:status<400,status,json:async()=>data};}};
@@ -20,7 +23,9 @@ test('Superadmin envia somente histórico e consentimento; nunca inclui chave',a
  assert.deepEqual(JSON.parse(calls[0].init.body),{message:'Como está a plataforma?',history:[{role:'user',text:'Olá'}],consent:true});
 });
 test('não aceita resposta sem modo read-only, papel Superadmin ou cota',async()=>{
- for(const data of [{...answer,readOnly:false},{...answer,role:'manager'},{...answer,remainingToday:-1},{...answer,answer:''}]){
+ for(const data of [{...answer,readOnly:false},{...answer,role:'manager'},{...answer,remainingToday:-1},{...answer,answer:''},
+   {...answer,plan:{...answer.plan,capabilities:[{id:'platform.company.delete',label:'Apagar'}]}},
+   {...answer,evidence:['source','extra']}]){
    const {fetcher}=fixture(data);
    await assert.rejects(askPlatformAI(fetcher,'Oi'),error=>error.code==='AI_INVALID_RESPONSE');
  }

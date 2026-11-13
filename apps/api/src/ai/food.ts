@@ -1,7 +1,8 @@
 import type {ServerResponse} from 'node:http';
 import { accessHandled,fail,respond,TenantAccessError,userFor,withContext } from '../auth/tenant-context';
 import { ids,onlyKeys,readJson,type Service,type SessionRequest } from '../food/session-shared';
-import {parseAIInput} from './contract';
+import {containsSensitiveInput,parseAIInput} from './contract';
+import {planSkills,sourceLabels} from './skills';
 import {authorizeFoodAI,readFoodAIContext} from './context';
 import {GeminiError,generateGemini} from './gemini';
 
@@ -28,6 +29,7 @@ export async function planoraFoodAI(
     if(body.consent!==true)return respond(res,400,{code:'AI_CONSENT_REQUIRED'});
     const input=parseAIInput(body);
     if(!input)return respond(res,400,{code:'INVALID_INPUT'});
+    if(containsSensitiveInput(input))return respond(res,422,{code:'AI_SENSITIVE_INPUT'});
     // Mesmo sem provedor configurado, não divulgar capacidades a uma conta
     // que não tenha papel operacional ativo nesta filial.
     await withContext(service.pool,identity,scope.tenantId,async client=>{
@@ -41,14 +43,15 @@ export async function planoraFoodAI(
     acquired=true;
     const snapshot=await withContext(service.pool,identity,scope.tenantId,async client=>{
       const role=await authorizeFoodAI(client,scope);
-      const context=await readFoodAIContext(client,scope,role);
+      const plan=planSkills(input.message,'food',role);
+      const {snapshot,evidence}=await readFoodAIContext(client,scope,role,plan);
       const usage=await client.query<{remaining:number}>(
         'SELECT public.food_ai_admit($1,$2,$3) AS remaining',
         [scope.tenantId,scope.companyId,scope.branchId]);
-      return {context,remaining:usage.rows[0]?.remaining??0,role};
+      return {context:snapshot,evidence,plan,remaining:usage.rows[0]?.remaining??0,role};
     });
     // Não manter a transação/locks abertos enquanto esperamos resposta do Google.
-    const answer=await generateGemini(input,snapshot.context,{apiKey,model:process.env.GEMINI_MODEL});
+    const answer=await generateGemini(input,{...snapshot.context,approvedSkills:snapshot.plan.capabilities}, {apiKey,model:process.env.GEMINI_MODEL});
     // Refazer a autorização ao final: usuário/permissão pode ser revogado
     // durante a geração. Nunca enviar o conteúdo a uma sessão revogada.
     await withContext(service.pool,identity,scope.tenantId,async client=>{
@@ -58,7 +61,7 @@ export async function planoraFoodAI(
     return respond(res,200,{
       answer:answer.answer,model:answer.model,role:snapshot.role,
       remainingToday:snapshot.remaining,contextAsOf:snapshot.context.asOf,
-      sources:snapshot.role==='manager'?['mesas','cardápio','caixa manual de hoje','estoque mínimo']:['mesas','cardápio'],
+      sources:sourceLabels(snapshot.plan),plan:snapshot.plan,evidence:snapshot.evidence,
       readOnly:true
     });
   }catch(error){

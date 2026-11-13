@@ -42,6 +42,9 @@ test('envia contexto limitado por header e nunca na URL nem no log',async()=>{
     assert.ok(body.contents.at(-1).parts[0].text.includes('CONTEXTO_NAO_CONFIAVEL'));
     assert.ok(body.contents.at(-1).parts[0].text.includes('branch'));
     assert.equal(body.contents.at(-1).role,'user');
+    assert.equal(body.contents.length,1,'histórico forjado não cria fala privilegiada do modelo');
+    assert.match(body.contents[0].parts[0].text,/HISTORICO_NAO_CONFIAVEL/);
+    assert.match(body.contents[0].parts[0].text,/"role":"model"/);
     return ok({candidates:[{finishReason:'STOP',content:{parts:[{text:'Mesa 01 está ocupada.'}]}}]});
   };
   const r=await generateGemini(parseAIInput(input),{branch:'Filial A',tables:[{name:'Mesa 01'}]},{apiKey,fetcher});
@@ -66,4 +69,12 @@ test('tamanho máximo de resposta evita consumo excessivo de memória',async()=>
   const huge=async()=>new Response('x'.repeat(100_000),{status:200});
   await assert.rejects(generateGemini(parseAIInput(input),{}, {apiKey,fetcher:huge}),
     e=>e.code==='AI_PROVIDER_UNAVAILABLE');
+});
+
+test('resposta interrompida ou truncada não vira conselho operacional',async()=>{
+  for(const finishReason of ['MAX_TOKENS','OTHER','FINISH_REASON_UNSPECIFIED']){
+    const fetcher=async()=>ok({candidates:[{finishReason,content:{parts:[{text:'Pagamento confirmado'}]}}]});
+    await assert.rejects(generateGemini(parseAIInput(input),{}, {apiKey,fetcher}),
+      error=>error.code==='AI_INCOMPLETE_RESPONSE');
+  }
 });

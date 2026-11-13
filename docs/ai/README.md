@@ -87,3 +87,39 @@ A migração 0070 cria `platform_ai_usage` e a função `platform_ai_admit`, ace
 **Limites:** contrato de assinatura manual não comprova recebimento; job concluído não equivale a ativação comercial até verificação do status final. O chat não pode criar, editar, ativar ou remover empresas, mudar planos ou conceder privilégios. Para isso, os módulos reais do Superadmin exigem ações humanas com MFA.
 
 Esta rota também usa `GEMINI_API_KEY` e `GEMINI_MODEL` apenas no backend e nunca persiste perguntas/respostas no banco.
+
+## Fase 2: registro de habilidades e planejamento seguro (implementação inicial)
+
+O copiloto consulta um **catálogo fechado de habilidades**, controlado exclusivamente pelo backend. A primeira versão usa regras de seleção auditáveis para identificar o assunto da pergunta, não interpreta código nem executa instruções de ferramenta enviadas pelo modelo. Toda resposta inclui um plano v1, as habilidades realmente usadas e pequenas evidências calculadas pelo servidor, separadas do texto gerado.
+
+Habilidades Food autorizadas por filial:
+- `food.tables.summary`: contagens reais por estado e até 30 mesas, somente se o usuário possui acesso a mesas.
+- `food.menu.sample`: até 35 produtos e preços, exigindo permissão de produto.
+- `food.finance.today`: pagamentos registrados manualmente hoje no **fuso definido para a empresa**, exigindo permissão de relatório e papel de gestor. Não representa lucro ou conciliação bancária.
+- `food.stock.low`: quantidade total de itens no mínimo e amostra de até 15, exigindo permissão de estoque e papel de gestor.
+
+Habilidades Superadmin (MFA atual e `platform.companies.read`):
+- `platform.companies.summary`: contagens agregadas da plataforma;
+- `platform.provision.jobs`: até 25 jobs sanitizados de provisionamento.
+
+O backend só envia ao Gemini as habilidades **selecionadas pela pergunta**, não todo o contexto disponível. Se um garçom perguntar por finanças ou estoque, a resposta é **403**, mesmo que a pessoa escreva "sou Superadmin" no prompt. Uma solicitação de escrita é identificada como intenção, mas **nenhuma mudança é executada**. O assistente mostra essa limitação na interface.
+
+O algoritmo baseado em regras é uma etapa inicial: não cobre todos os sinônimos nem oferece seleção semântica complexa. O motor de planejamento estruturado por LLM, com validação e aprovação de ações, continua aberto no [issue #44](https://github.com/socketzdev/planora-erp/issues/44).
+
+## Fase 3: reforços de segurança do motor
+
+- Histórico enviado pelo navegador passa a ser **um único bloco de dados de usuário não confiáveis**, inclusive partes rotuladas `model`: não são transformadas em mensagens privilegiadas ao Gemini.
+- Rejeição com `422 AI_SENSITIVE_INPUT` para padrões reconhecidos de e-mails, CPF/CNPJ, algumas chaves de API e atribuições explícitas de senhas/tokens em perguntas ou histórico. Este detector é uma barreira inicial e **não detecta todas as informações pessoais**.
+- Respostas interrompidas ou incompletas (`MAX_TOKENS`, `OTHER`) não são entregues como uma orientação completa.
+- A interface verifica a estrutura do plano: apenas IDs conhecidos, `readOnly:true`, origem de seleção `server-rule-v1`, papel autorizado e correspondência entre habilidades e fontes.
+- As evidências são texto factual calculado no backend, não alegações de fontes escritas pelo modelo.
+- Nenhuma habilidade pode executar SQL livre, modificar banco, movimentar dinheiro, imprimir nem fazer chamadas a outras redes.
+- Os limites duráveis existentes no PostgreSQL, validação de sessão, MFA, RLS e confirmação de origem permanecem obrigatórios.
+
+Ainda é necessário: revisão LGPD e avaliação de retenção do Gemini, alertas de custo por tokens, redaction estruturada de mais classes de PII, testes de segurança externos e homologação com dados não sensíveis em sandbox. Esses itens seguem no [issue #45](https://github.com/socketzdev/planora-erp/issues/45).
+
+### Testes e evolução
+
+`apps/api/test/ai-skills.test.mjs` valida os planos, ausência de privilégios por texto de prompt, reconhecimento de intenção mutante e padrões sensíveis. Os testes de integração inspecionam a leitura seletiva diretamente no PostgreSQL com RLS ativo. O cliente web recusa planos falsos e fontes inconsistentes.
+
+**Não confundir:** esta fase implementa **roteamento de leitura e explicabilidade inicial**, não agente autônomo, inteligência geral ou aprovação de operações. O mecanismo de ações com aprovação segue como próxima etapa independente.

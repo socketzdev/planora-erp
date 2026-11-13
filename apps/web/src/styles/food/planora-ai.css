@@ -74,3 +74,8 @@
 @media(max-width:900px){.pai-layout{grid-template-columns:1fr}.pai-side{grid-template-columns:repeat(2,minmax(0,1fr))}.pai-side-footnote{grid-column:1/-1}.pai-chat{min-height:550px}}
 @media(max-width:630px){.pai{gap:13px}.pai-hero{border-radius:20px;padding:19px 16px}.pai-hero-head{align-items:flex-start;gap:12px}.pai-symbol{width:44px;height:44px;border-radius:15px}.pai-symbol svg{width:23px}.pai-hero h1{font-size:26px}.pai-hero p{font-size:12px}.pai-hero-badges{gap:7px;margin-top:16px}.pai-hero-badges span{font-size:9px;padding:6px 9px}.pai-chat{border-radius:17px;min-height:525px}.pai-chat-header{padding:11px 12px;gap:6px}.pai-assistant-name small{font-size:10px}.pai-branch-label select{max-width:119px;min-width:85px}.pai-thread{padding:17px 12px;max-height:57vh;min-height:320px}.pai-empty{padding:18px 0}.pai-empty h2{font-size:21px}.pai-suggestions{grid-template-columns:1fr 1fr;gap:7px}.pai-suggestions button{padding:10px;font-size:11px}.pai-message-bubble{padding:11px 12px;font-size:12px}.pai-message-avatar{width:25px;height:25px;border-radius:9px}.pai-composer-wrap{padding:12px 11px}.pai-side{grid-template-columns:1fr}.pai-side-card{padding:16px}.pai-quiet-button{width:34px;height:34px}}
 @media(prefers-reduced-motion:reduce){.pai-spinner{animation:none}.pai *, .pai *::before,.pai *::after{scroll-behavior:auto!important;transition:none!important}}
+
+.pai-evidence{display:grid;gap:7px;border-top:1px solid #e5eee0;margin-top:12px;padding-top:13px}
+.pai-evidence>strong{font-size:11px;color:#3e7541}
+.pai-evidence>small{font-size:11px;color:#67816b;line-height:1.5;overflow-wrap:anywhere}
+.pai-evidence>.pai-action-warning{padding:10px;border-radius:10px;background:#fff9e7;color:#886a21;border:1px solid #f1e2b2}

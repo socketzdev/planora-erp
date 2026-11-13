@@ -55,10 +55,9 @@ export async function generateGemini(
   const model=options.model??DEFAULT_GEMINI_MODEL;
   if(!validGeminiModel(model))throw new GeminiError(503,'AI_MODEL_INVALID');
   if(!options.apiKey||options.apiKey.length<12)throw new GeminiError(503,'AI_NOT_CONFIGURED');
-  const contents=[
-    ...input.history.map(entry=>({role:entry.role,parts:[{text:entry.text}]})),
-    {role:'user',parts:[{text:`CONTEXTO_NAO_CONFIAVEL (dados parciais do escopo autorizado: ${options.contextKind==='plataforma'?'superadmin':'unidade'}):\n${JSON.stringify(context)}\nFIM_CONTEXTO.\nPERGUNTA_DO_USUARIO:\n${input.message}`}]}
-  ];
+  // Histórico submetido pelo browser nunca vira fala privilegiada do modelo.
+  // Mesmo um atacante que forge role="model" fornece apenas DADOS do usuário.
+  const contents=[{role:'user',parts:[{text:`HISTORICO_NAO_CONFIAVEL (resumo enviado pelo usuário):\n${JSON.stringify(input.history)}\nFIM_HISTORICO.\nCONTEXTO_NAO_CONFIAVEL (dados parciais do escopo autorizado: ${options.contextKind==='plataforma'?'superadmin':'unidade'}):\n${JSON.stringify(context)}\nFIM_CONTEXTO.\nPERGUNTA_DO_USUARIO:\n${input.message}`}]}];
   let result:Response;
   try{
     result=await (options.fetcher??fetch)(`${GEMINI_BASE}${encodeURIComponent(model)}:generateContent`,{
@@ -81,6 +80,7 @@ export async function generateGemini(
   const answer=candidate?.content?.parts?.map(item=>item.text??'').join('').trim()??'';
   if(candidate?.finishReason==='SAFETY'||candidate?.finishReason==='PROHIBITED_CONTENT')
     throw new GeminiError(422,'AI_CONTENT_BLOCKED');
+  if(candidate?.finishReason!=='STOP')throw new GeminiError(503,'AI_INCOMPLETE_RESPONSE');
   if(!answer||answer.length>8000)throw new GeminiError(503,'AI_INVALID_RESPONSE');
   return {answer,model,inputTokens:null,outputTokens:null};
 }

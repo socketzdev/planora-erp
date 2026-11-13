@@ -1,13 +1,26 @@
 export class PlatformAIError extends Error {
   constructor(status,code='AI_UNAVAILABLE'){super(code);this.status=status;this.code=code;}
 }
+const allowedPlatformSkills=new Set(['platform.companies.summary','platform.provision.jobs']);
+export function validPlatformAIPlan(plan){
+  return !!plan&&plan.version===1&&plan.domain==='platform'&&plan.readOnly===true
+    &&typeof plan.actionRequested==='boolean'&&plan.selection==='server-rule-v1'
+    &&Array.isArray(plan.capabilities)&&plan.capabilities.length>=1&&plan.capabilities.length<=2
+    &&new Set(plan.capabilities.map(c=>c.id)).size===plan.capabilities.length
+    &&plan.capabilities.every(c=>c&&allowedPlatformSkills.has(c.id)
+      &&typeof c.label==='string'&&c.label.length>0&&c.label.length<=100);
+}
 export function validPlatformAIResponse(data){
   return !!data&&typeof data.answer==='string'&&data.answer.length>0&&data.answer.length<=8000
     &&typeof data.model==='string'&&data.model.startsWith('gemini-')
     &&data.role==='platform'&&data.readOnly===true
     &&Number.isInteger(data.remainingToday)&&data.remainingToday>=0&&data.remainingToday<=40
     &&typeof data.contextAsOf==='string'
-    &&Array.isArray(data.sources)&&data.sources.every(x=>typeof x==='string'&&x.length<=100);
+    &&Array.isArray(data.sources)&&data.sources.every(x=>typeof x==='string'&&x.length<=100)
+    &&validPlatformAIPlan(data.plan)&&data.sources.length===data.plan.capabilities.length
+    &&data.sources.every((x,i)=>x===data.plan.capabilities[i].label)
+    &&Array.isArray(data.evidence)&&data.evidence.length===data.plan.capabilities.length
+    &&data.evidence.every(x=>typeof x==='string'&&x.length<=200);
 }
 export async function askPlatformAI(fetcher,message,history=[],signal){
   if(typeof message!=='string'||!message.trim()||message.length>2400

@@ -4,7 +4,8 @@ import type {createAuth} from '../auth/auth';
 import {authorizePlatform} from '../auth/platform-mfa';
 import {respond} from '../auth/tenant-context';
 import {readJson,onlyKeys} from '../food/session-shared';
-import {parseAIInput} from './contract';
+import {containsSensitiveInput,parseAIInput} from './contract';
+import {planSkills,sourceLabels} from './skills';
 import {GeminiError,generateGemini} from './gemini';
 
 type Service=NonNullable<ReturnType<typeof createAuth>>;
@@ -48,6 +49,7 @@ export async function platformAIChat(req:IncomingMessage,res:ServerResponse,serv
     if(body.consent!==true)return respond(res,400,{code:'AI_CONSENT_REQUIRED'});
     const input=parseAIInput(body);
     if(!input)return respond(res,400,{code:'INVALID_INPUT'});
+    if(containsSensitiveInput(input))return respond(res,422,{code:'AI_SENSITIVE_INPUT'});
     if(!controlPool)return respond(res,503,{code:'AI_NOT_CONFIGURED'});
     const apiKey=process.env.GEMINI_API_KEY;
     if(!apiKey||apiKey.length<12)return respond(res,503,{code:'AI_NOT_CONFIGURED'});
@@ -60,7 +62,23 @@ export async function platformAIChat(req:IncomingMessage,res:ServerResponse,serv
       'SELECT public.platform_operations_snapshot($1,$2,$3,$4,$5,$6) AS snapshot',
       [...values,25]);
     if(!rows.rows[0]?.snapshot)return respond(res,503,{code:'AI_DATA_UNAVAILABLE'});
-    const context=sanitizeOps(rows.rows[0].snapshot);
+    const available=sanitizeOps(rows.rows[0].snapshot);
+    const plan=planSkills(input.message,'platform','platform');
+    const selected=new Set(plan.capabilities.map(cap=>cap.id));
+    // Só enviar ao provedor os campos requisitados pelo plano aprovado.
+    const context:Record<string,unknown>={
+      asOf:available.asOf,scope:available.scope,note:available.note,approvedSkills:plan.capabilities
+    };
+    const evidence:string[]=[];
+    if(selected.has('platform.companies.summary')){
+      context.summary=available.summary;
+      evidence.push('Indicadores agregados de empresas e jobs (Superadmin)');
+    }
+    if(selected.has('platform.provision.jobs')){
+      context.provisioningJobsSample=available.provisioningJobsSample;
+      context.sampleLimit=available.sampleLimit;
+      evidence.push('Fila de provisionamento: até 25 jobs; amostra, não o histórico completo');
+    }
     const quota=await controlPool.query<{remaining:number}>(
       'SELECT public.platform_ai_admit($1,$2,$3,$4,$5) AS remaining',values);
     const response=await generateGemini(input,context,{
@@ -76,7 +94,7 @@ export async function platformAIChat(req:IncomingMessage,res:ServerResponse,serv
     return respond(res,200,{
       answer:response.answer,model:response.model,role:'platform',readOnly:true,
       remainingToday:quota.rows[0]?.remaining??0,contextAsOf:context.asOf,
-      sources:['indicadores do Superadmin','fila de provisionamento']
+      sources:sourceLabels(plan),plan,evidence
     });
   }catch(error){
     if(error instanceof GeminiError)return respond(res,error.status,{code:error.code});
