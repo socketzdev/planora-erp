@@ -1,3 +1,4 @@
+import {tokenUsageLabel} from './ai-token-usage.mjs';
 import { useEffect,useRef,useState } from 'react';
 import { Sparkle,PaperPlaneTilt,ShieldCheck,Lock,Trash,Robot,ArrowClockwise,Lightning } from '@phosphor-icons/react';
 import type {FoodCompany} from './food-company-access.mjs';
@@ -155,7 +156,7 @@ export function FoodAIPage({company}:{company:FoodCompany}){
           {replyInfo&&<div className="pai-context-foot">
             <span>Modelo: <strong>{replyInfo.model}</strong></span>
             <span>Perfil: <strong>{replyInfo.role==='manager'?'Gestão':'Atendimento'}</strong></span>
-            <span>Cota restante: <strong>{replyInfo.remainingToday}</strong></span>
+            <span>Cota restante: <strong>{replyInfo.remainingToday}</strong></span><span>Consumo: <strong>{tokenUsageLabel(replyInfo.tokenUsage)}</strong></span>
             <span>Dados conferidos às <strong>{formatDate(replyInfo.contextAsOf)}</strong></span>
             <div className="pai-evidence" aria-label="Evidências verificadas">
               <strong>Ferramentas de leitura usadas</strong>

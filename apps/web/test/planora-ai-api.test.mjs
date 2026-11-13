@@ -8,6 +8,7 @@ const answer={answer:'A Mesa 01 está ocupada.',model:'gemini-2.5-flash',role:'m
  remainingToday:39,readOnly:true,contextAsOf:'2026-11-13T00:00:00Z',
  sources:['Situação das mesas'],
  evidence:['Mesas: 3 no total; até 30 exibidas'],
+ tokenUsage:{promptTokens:148,responseTokens:52,totalTokens:221},
  plan:{version:1,domain:'food',readOnly:true,actionRequested:false,selection:'server-rule-v1',
    capabilities:[{id:'food.tables.summary',label:'Situação das mesas'}]}};
 const mock=(data,status=200)=>{
@@ -62,4 +63,20 @@ test('evidências e habilidades incompatíveis com a origem são rejeitadas',asy
     const {fetcher}=mock(item);
     await assert.rejects(askPlanoraAI(fetcher,company,'branch-a','Mesa'),error=>error.code==='AI_INVALID_RESPONSE');
   }
+});
+
+test('web recusa contadores de tokens injetados, negativos, inconsistentes ou sensíveis',async()=>{
+ const invalid=[
+   {...answer,tokenUsage:undefined},
+   {...answer,tokenUsage:{promptTokens:-1,responseTokens:30,totalTokens:100}},
+   {...answer,tokenUsage:{promptTokens:100,responseTokens:120,totalTokens:110}},
+   {...answer,tokenUsage:{promptTokens:100,responseTokens:20,totalTokens:120,apiKey:'secret'}},
+   {...answer,tokenUsage:{promptTokens:100,responseTokens:20,totalTokens:'120'}}
+ ];
+ for(const data of invalid){
+  const {fetcher}=mock(data);
+  await assert.rejects(askPlanoraAI(fetcher,company,'branch-a','Oi'),
+    e=>e.code==='AI_INVALID_RESPONSE');
+ }
+ assert.equal(validAIReply({...answer,tokenUsage:{promptTokens:null,responseTokens:null,totalTokens:null}}),true);
 });

@@ -123,3 +123,11 @@ Ainda é necessário: revisão LGPD e avaliação de retenção do Gemini, alert
 `apps/api/test/ai-skills.test.mjs` valida os planos, ausência de privilégios por texto de prompt, reconhecimento de intenção mutante e padrões sensíveis. Os testes de integração inspecionam a leitura seletiva diretamente no PostgreSQL com RLS ativo. O cliente web recusa planos falsos e fontes inconsistentes.
 
 **Não confundir:** esta fase implementa **roteamento de leitura e explicabilidade inicial**, não agente autônomo, inteligência geral ou aprovação de operações. O mecanismo de ações com aprovação segue como próxima etapa independente.
+
+## Consumo de tokens (etapa inicial da issue #45)
+
+O backend lê os campos opcionais `usageMetadata.promptTokenCount`, `candidatesTokenCount` e `totalTokenCount` das respostas concluídas do Gemini. Eles são validados como inteiros não negativos plausíveis, respeitando `total >= entrada + saída` quando todos existem. Valores ausentes, inválidos ou contraditórios são retornados como `null`, nunca estimados.
+
+A resposta autenticada inclui apenas `tokenUsage: {promptTokens,responseTokens,totalTokens}`; nenhum prompt, chave, conteúdo confidencial ou preço por token é armazenado neste recurso. As telas Food e Superadmin mostram o consumo da **última chamada**, com a indicação "não informado" quando não fornecido pelo provedor.
+
+**Limites:** isso é observabilidade por requisição, **não** orçamento diário em tokens, custo em BRL, cobrança, precificação de Gemini, auditoria financeira ou persistência de custos. Os limites PostgreSQL por requisições continuam ativos. Ainda é obrigatório testar com uma chave real em sandbox e implementar tetos duráveis de tokens/valor, métricas agregadas sem PII, alertas, avaliação LGPD e rotações de segredo antes de produção. Não inferir qualquer economia ou conta paga a partir desses números.
