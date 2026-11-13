@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {Sparkle,PaperPlaneTilt,ShieldCheck,Lock,Trash,Robot,Lightning,Buildings,ChartBar} from '@phosphor-icons/react';
 import {askPlatformAI,PlatformAIError,type PlatformAIMessage,type PlatformAIReply} from './platform-ai-api.mjs';
 import './styles/food/planora-ai.css';
+import PlatformAIHandoff from './PlatformAIHandoff';
 
 const suggestions=[
   'Quantas empresas estão ativas e quantas aguardam?',
@@ -139,6 +140,7 @@ export default function PlatformAIPage({onAccessChange}:{onAccessChange:()=>void
             </div>
           </div>}
         </section>
+        <PlatformAIHandoff onAccessChange={onAccessChange}/>
         <div className="pai-side-footnote"><ChartBar size={16}/> O contexto é um recorte, não uma auditoria completa ou saldo financeiro.</div>
       </aside>
     </div>
