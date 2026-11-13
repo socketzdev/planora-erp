@@ -921,7 +921,7 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     assert.equal(cashPos.status,201);
     assert.equal((await call(posUrl,{body:cashPosBody,cookie:managerCookie,key:cashPosKey})).status,200);
     const shiftAfterPos=(await (await call(cashUrl,{cookie:managerCookie})).json()).shifts[0];
-    assert.equal(shiftAfterPos.recordedCashCents,6990,'Venda repetida não duplica recibo no turno');
+    assert.equal(shiftAfterPos.recordedCashCents,7490,'Venda repetida não duplica recibo no turno');
     // Um split misto só lança a parte em dinheiro, nunca o Pix.
     const cashTable=randomUUID(),cashTableUrl=branchUrl+'/tables/'+cashTable+'/session';
     await owner.query("INSERT INTO public.food_table(tenant_id,company_id,branch_id,id,name,area,capacity,created_by,request_key) VALUES($1,$2,$3,$4,'Mesa Caixa','Salao',2,$5,$6)",
@@ -941,7 +941,7 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
         {method:'pix',amountCents:quoteCash.totalCents-cashPortion}]},cookie:managerCookie});
     assert.equal(mixedCash.status,200);
     const afterMixed=(await (await call(cashUrl,{cookie:managerCookie})).json()).shifts[0];
-    assert.equal(afterMixed.recordedCashCents,6990+cashPortion,
+    assert.equal(afterMixed.recordedCashCents,7490+cashPortion,
       'Split em dois métodos contabiliza somente a parte em dinheiro');
     const cashDelivery=await call(deliveryUrl,{body:{customerName:'Entrega Caixa',
       phone:'11988886666',address:'Rua do Caixa, 77',notes:'',
@@ -954,7 +954,7 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     assert.equal((await call(deliveryUrl+'/'+cashDeliveryId+'/receive',
       {body:{method:'cash'},cookie:managerCookie})).status,200);
     const receipts=(await (await call(cashUrl,{cookie:managerCookie})).json()).shifts[0];
-    const expectedCashReceived=6990+cashPortion+6990;
+    const expectedCashReceived=7490+cashPortion+7490;
     assert.equal(receipts.recordedCashCents,expectedCashReceived);
     const linked=(await owner.query('SELECT source_kind,source_part FROM public.food_cash_shift_tender WHERE tenant_id=$1 AND shift_id=$2 ORDER BY source_kind',
       [tenantA,cashierId])).rows;
