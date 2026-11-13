@@ -98,6 +98,8 @@ export function FoodPosPage({ company }: { company: FoodCompany }) {
         setError('A chave desta tentativa já foi usada em outra venda. Revise o carrinho.');
       else if (reason instanceof FoodPosError && reason.code==='PRODUCT_NOT_FOUND')
         setError('Um produto não está mais disponível. Atualize o cardápio antes de confirmar.');
+      else if (reason instanceof FoodPosError && reason.code==='INSUFFICIENT_STOCK')
+        setError('Estoque insuficiente em um ingrediente da ficha técnica. Nenhuma venda foi registrada. Confira Estoque e reponha os insumos.');
       else if (reason instanceof FoodPosError && reason.status===403)
         setError('Seu perfil não pode registrar vendas nesta unidade.');
       else setError('Não foi possível confirmar a venda. Tente novamente sem alterar o carrinho para evitar duplicação.');

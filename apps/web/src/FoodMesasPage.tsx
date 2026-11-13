@@ -205,6 +205,8 @@ export function MesasPage({ company }: CompanyPageProps) {
     } catch(reason) {
       if(activeContext.current===context)setSessionError(reason instanceof FoodSessionError&&reason.status===401
         ?'Sua sessão expirou. Entre novamente.'
+        :reason instanceof FoodSessionError && reason.code==='INSUFFICIENT_STOCK'
+        ?'Estoque insuficiente para enviar a comanda. Nenhum item deste envio foi despachado. Solicite reposição ao gerente.'
         :'Não foi possível confirmar o envio. Confira a fila antes de tentar novamente.');
     } finally{setSessionBusy(null);}
   };

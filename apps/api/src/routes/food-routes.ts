@@ -10,6 +10,7 @@ import { createFoodProduct, updateFoodProduct, listFoodProducts } from '../food/
 import { foodFinance, foodReport, listFoodOrders } from '../food/reports';
 import { createFoodCustomer, listFoodCustomers, updateFoodCustomer } from '../food/customers';
 import { adjustFoodStock, createFoodStockItem, listFoodStock } from '../food/stock';
+import {getFoodRecipe,replaceFoodRecipe} from '../food/recipes';
 import { getFoodConfig, setFoodConfig } from '../food/config';
 import { linkSessionCustomer } from '../food/session-customer';
 import { createPosSale, listPosSales } from '../food/pos';
@@ -69,6 +70,14 @@ export function registerFoodRoutes(app: INestApplication, authService: ReturnTyp
   adapter.patch('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/customers/:customerId', (req: Parameters<typeof updateFoodCustomer>[0], res: import('http').ServerResponse) => {
     if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }
     void updateFoodCustomer(req, res, authService, process.env.WEB_ORIGIN);
+  });
+  adapter.get('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/products/:productId/recipe', (req: Parameters<typeof getFoodRecipe>[0], res: import('http').ServerResponse) => {
+    if (!authService) { res.writeHead(503).end(); return; }
+    void getFoodRecipe(req,res,authService);
+  });
+  adapter.put('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/products/:productId/recipe', (req: Parameters<typeof replaceFoodRecipe>[0], res: import('http').ServerResponse) => {
+    if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }
+    void replaceFoodRecipe(req,res,authService,process.env.WEB_ORIGIN);
   });
   adapter.get('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/stock', (req: Parameters<typeof listFoodStock>[0], res: import('http').ServerResponse) => {
     if (!authService) { res.writeHead(503).end(); req.resume(); return; }

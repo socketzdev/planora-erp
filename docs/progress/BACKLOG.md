@@ -15,7 +15,7 @@
 | P1 | Planora Food: atendimento de mesas | abrir, itens, solicitar conta, totais, pagamento manual, transferência e divisão por pessoas ou por itens implementados; cobrança manual atômica com múltiplas formas e fila de impressão durável; pagamentos parciais em etapas e reservas ainda pendentes |
 | P1 | Planora Food: taxa de serviço (C21.1) | configuração por unidade, tela Configurações e remoção auditada por conta: implementadas e verificadas |
 | P1 | Planora Food: indicadores e módulos restantes | visão geral, Pedidos, Financeiro, Relatórios, Clientes, Estoque e PDV manual implementados; Entregas implementadas com fila, estados, dados por unidade e recebimento manual; operação real e integrações externas ainda não homologadas |
-| P1 | Planora Food: catálogo por unidade | consulta, cadastro e edição verificados; estoque e vínculo a pedidos ainda pendentes |
+| P1 | Planora Food: catálogo por unidade | consulta, cadastro e edição verificados; fichas técnicas e baixa transacional em mesa/PDV/delivery implementadas e cobertas por testes automatizados; cancelamentos exigem política de ajuste manual, inventário e custos pendentes |
 | P1 | Planos, contratos e provisionamento | ofertas, trials e contratos manuais implementados; ativação e provisionamento completo pendentes |
 | Fora de escopo | Asaas, gateways e cobrança/recorrência automáticas | decisão: não implementar por enquanto |
 | P1 | Suporte, monitoramento e relatórios reais | pendente |

@@ -106,8 +106,10 @@ export function FoodDeliveryPage({company}:{company:FoodCompany}){
       setNotice(result.replayed?'Pedido já cadastrado anteriormente.':'Pedido de entrega registrado, aguardando preparo.');
       request.current=null;setCart({});setCustomerName('');setPhone('');setAddress('');setNotes('');
       setRevision(n=>n+1);
-    }catch{
-      if(active.current===context)setError('Não foi possível confirmar o cadastro. Mantenha os dados e tente novamente, sem criar outro pedido.');
+    }catch(reason){
+      if(active.current===context)setError(reason&&typeof reason==='object'&&'code'in reason&&reason.code==='INSUFFICIENT_STOCK'
+        ?'Faltam insumos para esta entrega. Nenhum pedido foi registrado. Reponha o estoque ou revise a ficha técnica.'
+        :'Não foi possível confirmar o cadastro. Mantenha os dados e tente novamente, sem criar outro pedido.');
     }finally{setBusy('');}
   }
   async function advance(order:DeliveryOrder,state:DeliveryState){

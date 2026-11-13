@@ -44,6 +44,10 @@ export function mapWrite(row: Record<string, unknown> | null | undefined): { sta
 export function sqlError(error: unknown): TenantAccessError | null {
   if (!error || typeof error !== 'object' || !('code' in error)) return null;
   const code = String(error.code);
+  if (code === 'P0001' && 'message' in error && error.message === 'FOOD_INSUFFICIENT_STOCK')
+    return new TenantAccessError(409, 'INSUFFICIENT_STOCK');
+  if (code === 'P0001' && 'message' in error && error.message === 'FOOD_STOCK_SOURCE_CONFLICT')
+    return new TenantAccessError(409, 'STOCK_SOURCE_CONFLICT');
   if (code === '22023') return new TenantAccessError(400, 'INVALID_INPUT');
   if (code === '23505') return new TenantAccessError(409, 'SESSION_CONFLICT');
   if (code === '55P03') return new TenantAccessError(503, 'UNAVAILABLE');

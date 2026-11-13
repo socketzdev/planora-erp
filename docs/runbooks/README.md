@@ -44,3 +44,5 @@ O script verifica SHA-256, cabeçalho TOC e ausência de tabelas; depois executa
 O GitHub Actions roda um smoke test: cria uma tabela-prova no `planora_test`, produz um backup completo, restaura em `planora_restore_ci` novo e confirma o valor restaurado. Isso verifica o caminho feliz isolado, não disponibilidade nem recuperação de produção.
 
 - [Impressão térmica ESC/POS](thermal-printer.md): instalação, limites, recuperação e checklist físico.
+
+- [Fichas técnicas e estoque Food](food-stock-recipes.md): configuração, baixas transacionais, cancelamentos e riscos operacionais.

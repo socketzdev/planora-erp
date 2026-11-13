@@ -4,6 +4,7 @@ import { FoodHeading } from './FoodDashboardUI';
 import { currentFoodData, foodContextKey, foodRequestPayload } from './food-context.mjs';
 import { FoodStockError, adjustFoodStock, createFoodStockItem, getFoodStock, parseStockQuantity, validateStockInput, type FoodStockItem, type FoodStockUnit } from './food-stock-api.mjs';
 import { useBranches, BranchPicker, type CompanyPageProps } from './FoodPeopleShared';
+import {FoodRecipesPanel} from './FoodRecipesPanel';
 
 type StockResult = { context: string; items: FoodStockItem[]; canManage: boolean };
 const stockUnits: FoodStockUnit[] = ['un', 'kg', 'g', 'l', 'ml'];
@@ -106,6 +107,7 @@ export function EstoquePage({ company }: CompanyPageProps) {
             <div className="fd-inset-side">{low && <span className="fd-item-badge is-draft">Repor</span>}{currentData.canManage && <button type="button" className="fd-secondary fd-mini" onClick={() => { setAdjusting(item); adjustmentRequest.current = null; setDelta(''); setReason('compra'); setAdjustNote(''); setError(''); setNotice(''); }}>Ajustar</button>}</div>
           </li>;
         })}</ul>}
+      <FoodRecipesPanel key={context} company={company} branchId={branchId} stockItems={currentData.items} canManage={currentData.canManage}/>
       {adjusting && currentData.canManage && <form className="fd-panel fd-real-form" onSubmit={event => void adjust(event)}>
         <h2>Ajustar {adjusting.name}</h2>
         <div>
