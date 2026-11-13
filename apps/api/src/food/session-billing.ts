@@ -208,9 +208,9 @@ export async function closeFoodSessionByItems(req: TableRequest,res:ServerRespon
         [scope.tenantId,scope.companyId,scope.branchId,tableId,sessionId,
           JSON.stringify(body.parts),JSON.stringify(assignments)])).rows[0]?.result??null;
     });
+    if(result?.error==='invalid')return respond(res,400,{code:'INVALID_SPLIT'});
     const mapped=mapWrite(result);
     if(mapped)return respond(res,mapped.status,mapped.body);
-    if(result?.error==='invalid')return respond(res,400,{code:'INVALID_SPLIT'});
     if(result?.error==='bill_not_requested')return respond(res,409,{code:'BILL_REQUIRED'});
     if(result?.error==='amount_changed')return respond(res,409,{code:'AMOUNT_CHANGED',totalCents:result.totalCents??null});
     if(result?.error==='split_conflict')return respond(res,409,{code:'SPLIT_CONFLICT'});
