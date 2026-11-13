@@ -155,7 +155,7 @@ CREATE FUNCTION public.platform_company_activate(
   p_assertion text,p_signature text,p_payload text
 ) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE
-  a jsonb; p jsonb; actor text; session_id text; request_id uuid;
+  a jsonb; p jsonb; actor text; v_session_id text; request_id uuid;
   target_tenant uuid; target_company uuid; token uuid;
   hash text; stored public.platform_activation_mutation%ROWTYPE;
   audit_ready boolean; audit_time timestamptz;
@@ -174,7 +174,7 @@ BEGIN
     p->>'confirmation' IS DISTINCT FROM 'ATIVAR EMPRESA' THEN
     RETURN jsonb_build_object('error','INVALID_CONFIRMATION');
   END IF;
-  actor:=a->>'actor'; session_id:=a->>'session'; request_id:=(a->>'key')::uuid;
+  actor:=a->>'actor'; v_session_id:=a->>'session'; request_id:=(a->>'key')::uuid;
   target_tenant:=(p->>'tenantId')::uuid; target_company:=(p->>'companyId')::uuid;
   token:=(p->>'approvalToken')::uuid; hash:=a->>'payloadHash';
 
@@ -191,7 +191,7 @@ BEGIN
 
   SELECT ac.ready,ac.checked_at INTO audit_ready,audit_time
     FROM public.platform_activation_check_audit ac
-    WHERE ac.id=token AND ac.actor_user_id=actor AND ac.session_id=session_id
+    WHERE ac.id=token AND ac.actor_user_id=actor AND ac.session_id=v_session_id
       AND ac.tenant_id=target_tenant AND ac.company_id=target_company AND ac.consumed_at IS NULL
     FOR UPDATE NOWAIT;
   IF NOT FOUND OR NOT audit_ready OR audit_time < clock_timestamp()-interval '5 minutes' THEN
@@ -236,7 +236,7 @@ BEGIN
   IF NOT FOUND THEN RETURN jsonb_build_object('error','STATE_CONFLICT'); END IF;
 
   -- A verificação usa as MESMAS condições da prévia, sob os locks atuais.
-  ready:=public.platform_activation_readiness(a->>'actor',session_id,(a->>'grant')::uuid,
+  ready:=public.platform_activation_readiness(a->>'actor',v_session_id,(a->>'grant')::uuid,
     (a->>'mfa')::uuid,a->>'roles',target_tenant,target_company);
   IF ready->>'readyForManualApproval' IS DISTINCT FROM 'true' THEN
     RETURN jsonb_build_object('error','STATE_CONFLICT');
@@ -252,7 +252,7 @@ BEGIN
   UPDATE public.platform_activation_check_audit SET consumed_at=clock_timestamp() WHERE id=token;
   INSERT INTO public.platform_activation_decision_audit(
     actor_user_id,session_id,tenant_id,company_id,approval_token,request_key,from_status,to_status
-  ) VALUES(actor,session_id,target_tenant,target_company,token,request_id,'pending','active');
+  ) VALUES(actor,v_session_id,target_tenant,target_company,token,request_id,'pending','active');
   v_result:=jsonb_build_object('tenantId',target_tenant,'companyId',target_company,
     'status','active','replayed',false,'auditRecorded',true);
   UPDATE public.platform_activation_mutation SET result=v_result
