@@ -10,6 +10,10 @@ const isString=value=>typeof value==='string'&&value.length>0;
 export const validPrintJob=job=>!!job&&typeof job==='object'
   && isString(job.id)&&isString(job.sessionId)&&isString(job.tableId)
   && isString(job.createdAt)&&isString(job.createdBy)
+  && (job.dispatchStatus==null||['claimed','sent_to_socket','unknown'].includes(job.dispatchStatus))
+  && (job.dispatchAttemptId==null||isString(job.dispatchAttemptId))
+  && (job.dispatchedAt==null||isString(job.dispatchedAt))
+  && (job.retryCount==null||(Number.isInteger(job.retryCount)&&job.retryCount>=0&&job.retryCount<=20))
   && job.payload&&typeof job.payload==='object'
   && job.payload.sessionId===job.sessionId&&job.payload.tableId===job.tableId
   && isString(job.payload.tableName)&&typeof job.payload.tableArea==='string'
