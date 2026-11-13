@@ -1085,6 +1085,21 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
       'SELECT kind FROM public.food_reservation_event WHERE tenant_id=$1 AND reservation_id=$2 ORDER BY at',
       [tenantA,nextBookingId])).rows.map(x=>x.kind);
     assert.deepEqual(history,['booked','rescheduled','completed']);
+    // Corrida de duas recepções tentando confirmar a mesma mesa e horário.
+    const raceStart=new Date(startDate.getTime()+4*60*60000).toISOString();
+    const raceEnd=new Date(startDate.getTime()+5*60*60000).toISOString();
+    const makeRace=(customerName)=>call(bookingsUrl,{body:{
+      ...bookingInput,startsAt:raceStart,endsAt:raceEnd,customerName
+    },cookie:managerCookie,key:randomUUID()});
+    const race=await Promise.all([makeRace('Recepção A'),makeRace('Recepção B')]);
+    assert.deepEqual(race.map(x=>x.status).sort((a,b)=>a-b),[200,409],
+      'Duas reservas concorrentes não podem ocupar a mesma mesa no mesmo intervalo');
+    const accepted=(await owner.query("SELECT count(*)::int AS count FROM public.food_reservation WHERE tenant_id=$1 AND table_id=$2 AND starts_at=$3::timestamptz AND status='booked'",
+      [tenantA,tableId,raceStart])).rows[0].count;
+    assert.equal(accepted,1,'Deve existir um único registro ativo depois da corrida');
+    const branchLeak=await call('/api/tenant-contexts/'+tenantA+'/companies/'+companyA+
+      '/branches/'+branchB+'/food/reservations?from='+from+'&days=14',{cookie:managerCookie});
+    assert.equal(branchLeak.status,404,'Gestor sem escopo em outra filial não consulta reservas');
     const leakedReader=await runtime.connect();
     try{
       await leakedReader.query('BEGIN');
