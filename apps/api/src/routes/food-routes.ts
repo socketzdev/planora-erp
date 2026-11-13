@@ -11,6 +11,7 @@ import { foodFinance, foodReport, listFoodOrders } from '../food/reports';
 import { createFoodCustomer, listFoodCustomers, updateFoodCustomer } from '../food/customers';
 import { adjustFoodStock, createFoodStockItem, listFoodStock } from '../food/stock';
 import {getFoodRecipe,replaceFoodRecipe} from '../food/recipes';
+import {listCashShifts,openCashShift,moveCashShift,closeCashShift} from '../food/cash-shifts';
 import { getFoodConfig, setFoodConfig } from '../food/config';
 import { linkSessionCustomer } from '../food/session-customer';
 import { createPosSale, listPosSales } from '../food/pos';
@@ -106,6 +107,22 @@ export function registerFoodRoutes(app: INestApplication, authService: ReturnTyp
   adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/deliveries/:orderId/receive', (req: Parameters<typeof receiveDelivery>[0], res: import('http').ServerResponse) => {
     if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }
     void receiveDelivery(req,res,authService,process.env.WEB_ORIGIN);
+  });
+  adapter.get('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/cash-shifts', (req: Parameters<typeof listCashShifts>[0], res: import('http').ServerResponse) => {
+    if (!authService) { res.writeHead(503).end();return; }
+    void listCashShifts(req,res,authService);
+  });
+  adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/cash-shifts', (req: Parameters<typeof openCashShift>[0], res: import('http').ServerResponse) => {
+    if (!authService||!process.env.WEB_ORIGIN) { res.writeHead(503).end();req.resume();return; }
+    void openCashShift(req,res,authService,process.env.WEB_ORIGIN);
+  });
+  adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/cash-shifts/:shiftId/movements', (req: Parameters<typeof moveCashShift>[0], res: import('http').ServerResponse) => {
+    if (!authService||!process.env.WEB_ORIGIN) { res.writeHead(503).end();req.resume();return; }
+    void moveCashShift(req,res,authService,process.env.WEB_ORIGIN);
+  });
+  adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/cash-shifts/:shiftId/close', (req: Parameters<typeof closeCashShift>[0], res: import('http').ServerResponse) => {
+    if (!authService||!process.env.WEB_ORIGIN) { res.writeHead(503).end();req.resume();return; }
+    void closeCashShift(req,res,authService,process.env.WEB_ORIGIN);
   });
   adapter.get('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/pos/sales', (req: Parameters<typeof listPosSales>[0], res: import('http').ServerResponse) => {
     if (!authService) { res.writeHead(503).end(); return; }
