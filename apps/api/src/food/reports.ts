@@ -103,7 +103,13 @@ export async function foodFinance(req: CompanyRequest, res: ServerResponse, serv
       if (!await checkFoodResource(client, scope.tenantId, scope.companyId, null, 'report')) return null;
       const zone = await timezone(client, scope.tenantId, scope.companyId);
       const rows = (await client.query<Record<string, unknown>>(`SELECT p.id, p.created_at AS "createdAt", p.method, p.amount_cents::bigint AS "amountCents",
-          p.fee_cents::bigint AS "feeCents", COALESCE(t.name,'Balcão') AS "tableName", b.name AS "branchName", u.name AS "receivedBy"
+          p.fee_cents::bigint AS "feeCents", COALESCE(t.name,'Balcão') AS "tableName", b.name AS "branchName", u.name AS "receivedBy",
+           CASE WHEN p.method='mixed' THEN (
+             SELECT COALESCE(jsonb_agg(jsonb_build_object('method',a.method,'amountCents',a.amount_cents)
+               ORDER BY a.ordinal),'[]'::jsonb)
+             FROM public.food_payment_split a WHERE a.tenant_id=p.tenant_id AND a.company_id=p.company_id
+               AND a.branch_id=p.branch_id AND a.payment_id=p.id
+           ) ELSE NULL END AS parts
         FROM (
           SELECT p.tenant_id,p.company_id,p.branch_id,p.id,p.created_at,p.method,p.amount_cents,p.fee_cents,p.received_by,s.table_id
           FROM public.food_payment p
@@ -121,6 +127,7 @@ export async function foodFinance(req: CompanyRequest, res: ServerResponse, serv
       const payments = rows.map(row => ({
         id: String(row.id), createdAt: row.createdAt, method: String(row.method), amountCents: Number(row.amountCents),
         feeCents: Number(row.feeCents), tableName: String(row.tableName), branchName: String(row.branchName), receivedBy: String(row.receivedBy),
+         parts: Array.isArray(row.parts) ? row.parts : null,
       }));
       // A listagem é limitada aos últimos 500 registros para o UI; os totais e métodos
       // sempre consultam TODO o intervalo, nunca o recorte paginado.
