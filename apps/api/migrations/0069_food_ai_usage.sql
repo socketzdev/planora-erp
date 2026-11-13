@@ -26,14 +26,14 @@ CREATE FUNCTION public.food_ai_admit(
   p_tenant uuid,p_company uuid,p_branch uuid
 ) RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE
-  actor text := NULLIF(current_setting('planora.user_id',true),'');
+  v_actor text := NULLIF(current_setting('planora.user_id',true),'');
   now_time timestamptz := clock_timestamp();
   short_window timestamptz;
   day_window timestamptz;
   usage_count integer;
   daily_count integer;
 BEGIN
-  IF session_user <> 'planora_runtime' OR actor IS NULL
+  IF session_user <> 'planora_runtime' OR v_actor IS NULL
     OR p_tenant::text IS DISTINCT FROM NULLIF(current_setting('planora.tenant_id',true),'')
     OR NOT public.food_session_lock(p_tenant,p_company,p_branch) THEN
       RAISE EXCEPTION 'AI permission denied' USING ERRCODE='42501';
@@ -52,7 +52,7 @@ BEGIN
   END IF;
 
   INSERT INTO public.food_ai_usage(tenant_id,company_id,actor,window_kind,window_start,calls)
-    VALUES (p_tenant,p_company,actor,'day',day_window,1)
+    VALUES (p_tenant,p_company,v_actor,'day',day_window,1)
   ON CONFLICT (tenant_id,company_id,actor,window_kind,window_start)
     DO UPDATE SET calls=public.food_ai_usage.calls+1
     WHERE public.food_ai_usage.calls < 40
@@ -62,7 +62,7 @@ BEGIN
   END IF;
 
   INSERT INTO public.food_ai_usage(tenant_id,company_id,actor,window_kind,window_start,calls)
-    VALUES (p_tenant,p_company,actor,'10m',short_window,1)
+    VALUES (p_tenant,p_company,v_actor,'10m',short_window,1)
   ON CONFLICT (tenant_id,company_id,actor,window_kind,window_start)
     DO UPDATE SET calls=public.food_ai_usage.calls+1
     WHERE public.food_ai_usage.calls < 8
