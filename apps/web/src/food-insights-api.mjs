@@ -3,7 +3,7 @@ export class FoodInsightsError extends Error {
 }
 
 const base = company => `/api/tenant-contexts/${encodeURIComponent(company.tenantId)}/companies/${encodeURIComponent(company.id)}/food`;
-const methods = new Set(['cash', 'pix', 'card_credit', 'card_debit', 'meal_voucher']);
+const methods = new Set(['cash', 'pix', 'card_credit', 'card_debit', 'meal_voucher', 'mixed']);
 const money = value => Number.isSafeInteger(value) && value >= 0 && value <= 10_000_000_000;
 const period = days => Number.isInteger(days) && days >= 1 && days <= 365;
 
