@@ -28,6 +28,7 @@ CREATE TABLE public.food_stock_auto_movement (
  source_id uuid NOT NULL,product_id uuid NOT NULL,stock_item_id uuid NOT NULL,
  quantity_used numeric(12,3) NOT NULL CHECK(quantity_used>0),
  stock_movement_id uuid NOT NULL,
+ quantity_after numeric(12,3) NOT NULL CHECK(quantity_after>=0),
  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
  PRIMARY KEY(tenant_id,company_id,branch_id,source_kind,source_id,product_id,stock_item_id),
  FOREIGN KEY(tenant_id,company_id,branch_id,stock_item_id)
@@ -168,14 +169,14 @@ BEGIN
     RETURNING quantity INTO remaining;
    IF NOT FOUND THEN RAISE EXCEPTION 'FOOD_INSUFFICIENT_STOCK' USING ERRCODE='P0001'; END IF;
    INSERT INTO public.food_stock_movement(tenant_id,company_id,branch_id,item_id,
-      delta,reason,note,actor,quantity_after)
+      delta,reason,note,actor)
    VALUES(p_tenant,p_company,p_branch,ingredient.stock_item_id,-required,'consumo',
-     'Baixa automatica: '||p_source_kind,actor,remaining)
+     'Baixa automatica: '||p_source_kind,actor)
    RETURNING id INTO movement_id;
    INSERT INTO public.food_stock_auto_movement(tenant_id,company_id,branch_id,
-     source_kind,source_id,product_id,stock_item_id,quantity_used,stock_movement_id)
+     source_kind,source_id,product_id,stock_item_id,quantity_used,stock_movement_id,quantity_after)
    VALUES(p_tenant,p_company,p_branch,p_source_kind,p_source_id,p_product,
-     ingredient.stock_item_id,required,movement_id);
+     ingredient.stock_item_id,required,movement_id,remaining);
  END LOOP;
 END;
 $$;
