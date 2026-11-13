@@ -547,6 +547,13 @@
       "when": 1798700000000,
       "tag": "0077_food_cash_shifts",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1798800000000,
+      "tag": "0078_food_cash_read_guard",
+      "breakpoints": true
     }
   ]
 }
