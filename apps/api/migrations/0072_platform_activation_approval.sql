@@ -189,9 +189,9 @@ BEGIN
     RETURN stored.result || jsonb_build_object('replayed',true);
   END IF;
 
-  SELECT ready,checked_at INTO audit_ready,audit_time
-    FROM public.platform_activation_check_audit
-    WHERE id=token AND actor_user_id=actor AND session_id=session_id
+  SELECT ac.ready,ac.checked_at INTO audit_ready,audit_time
+    FROM public.platform_activation_check_audit ac
+    WHERE ac.id=token AND actor_user_id=actor AND session_id=session_id
       AND tenant_id=target_tenant AND company_id=target_company AND consumed_at IS NULL
     FOR UPDATE NOWAIT;
   IF NOT FOUND OR NOT audit_ready OR audit_time < clock_timestamp()-interval '5 minutes' THEN

@@ -1,4 +1,3 @@
-import {randomUUID} from 'node:crypto';
 import type {IncomingMessage,ServerResponse} from 'node:http';
 import type {Pool} from 'pg';
 import type {createAuth} from '../auth/auth';
