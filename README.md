@@ -4,7 +4,13 @@ Monorepo com React/Vite, API NestJS/Express, PostgreSQL e migrações Drizzle/SQ
 
 **Planora AI:** chat contextual via Gemini (se configurado) em **Planora Food e Superadmin** com dados restritos por papel, empresa, unidade e MFA, **somente leitura**, sem operação automática. Saiba como configurar em [docs/ai](docs/ai/README.md).
 
-**Estado:** projeto em desenvolvimento, **não homologado para produção**. O PDV de balcão e contratos comerciais manuais já existem. **Decisão: sem Asaas, gateway ou processamento de cobranças externas.** Pix/cartão/dinheiro são registros de recebimento feitos pelo operador. Delivery, emissão fiscal, baixa automática de estoque, impressão física homologada, provisionamento completo e procedimentos de produção permanecem pendentes. A nova fila de comandas mantém trabalhos no PostgreSQL até a conferência humana do papel. O fechamento igualitário dividido por até 30 pessoas permite combinar meios de recebimento manuais, registrando todos os valores de forma atômica. Divisão por itens e recebimentos parciais em momentos diferentes ainda não são suportados; este recurso não processa dinheiro, Pix nem cartão. Veja [escopo financeiro](docs/product/manual-finance.md).
+**Estado:** projeto em desenvolvimento, **não homologado para produção**. O PDV de balcão e contratos comerciais manuais já existem. **Decisão: sem Asaas, gateway ou processamento de cobranças externas.** Pix/cartão/dinheiro são registros de recebimento feitos pelo operador. Homologação de delivery no mundo real, emissão fiscal, baixa automática de estoque, impressão física homologada, provisionamento completo e procedimentos de produção permanecem pendentes. A nova fila de comandas mantém trabalhos no PostgreSQL até a conferência humana do papel. O fechamento igualitário dividido por até 30 pessoas permite combinar meios de recebimento manuais, registrando todos os valores de forma atômica. Divisão por itens e recebimentos parciais em momentos diferentes ainda não são suportados; este recurso não processa dinheiro, Pix nem cartão. Veja [escopo financeiro](docs/product/manual-finance.md).
+
+## Food Delivery e impressão térmica (piloto)
+
+A seção **Entregas** permite cadastrar pedidos com preço de produto fixado no servidor, avançar etapas (recebido → preparo → pronto → saiu → entregue) e registrar um **recebimento manual** depois da entrega. Pedidos abertos não entram no faturamento. Não há integração com motoboy, cálculo de frete, gateway ou nota fiscal.
+
+Para comandas de rede ESC/POS (58/80 mm), há um agente opcional, acionado a partir do navegador autenticado no computador do caixa. Ele não confirma a impressão física e exige conferência humana. Instruções de instalação, segurança e falhas: [runbook da impressora térmica](docs/runbooks/thermal-printer.md).
 
 ## Documentação e estado do projeto
 

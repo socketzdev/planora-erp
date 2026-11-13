@@ -663,6 +663,71 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     assert.equal(splitReport.methods.reduce((acc,method)=>acc+method.amountCents,0),
       splitReport.totals.revenueCents,'O relatório deve somar as formas sem valor duplicado');
 
+    // Delivery: reserva de preços, transições e pagamento manual sem gateway.
+    const deliveryUrl=branchUrl+'/deliveries', deliveryKey=randomUUID();
+    const deliveryPayload={customerName:'Cliente Entrega',phone:'11988887777',
+      address:'Rua Exemplo 123, Centro',notes:'Portão cinza',
+      items:[{productId:product2,quantity:2}]};
+    assert.equal((await call(deliveryUrl)).status,401);
+    assert.equal((await call(deliveryUrl,{cookie:readerCookie})).status,403);
+    assert.equal((await call(deliveryUrl,{body:deliveryPayload,cookie:readerCookie,key:randomUUID()})).status,403);
+    assert.equal((await call(deliveryUrl,{body:deliveryPayload,cookie:managerCookie,
+      requestOrigin:'https://evil.example',key:randomUUID()})).status,403);
+    assert.equal((await call(deliveryUrl,{body:{...deliveryPayload,phone:'abc'},cookie:managerCookie,key:randomUUID()})).status,400);
+    const createdDelivery=await call(deliveryUrl,{body:deliveryPayload,cookie:managerCookie,key:deliveryKey});
+    assert.equal(createdDelivery.status,201);
+    const createdDeliveryBody=await createdDelivery.json();
+    assert.equal(createdDeliveryBody.totalCents,2400);
+    assert.equal(createdDeliveryBody.replayed,false);
+    const deliveryId=createdDeliveryBody.id,deliveryDetail=deliveryUrl+'/'+deliveryId;
+    const retryDelivery=await call(deliveryUrl,{body:deliveryPayload,cookie:managerCookie,key:deliveryKey});
+    assert.equal(retryDelivery.status,200);
+    assert.equal((await retryDelivery.json()).replayed,true);
+    const conflictDelivery=await call(deliveryUrl,{body:{...deliveryPayload,notes:'Outro'},
+      cookie:managerCookie,key:deliveryKey});
+    assert.equal(conflictDelivery.status,409);
+    assert.equal((await conflictDelivery.json()).code,'IDEMPOTENCY_CONFLICT');
+    const deliveryList=(await (await call(deliveryUrl,{cookie:managerCookie})).json()).orders;
+    const freshDelivery=deliveryList.find(item=>item.id===deliveryId);
+    assert.equal(freshDelivery.customerName,'Cliente Entrega');
+    assert.deepEqual(freshDelivery.items.map(i=>({name:i.name,quantity:i.quantity})),
+      [{name:'Refrigerante 2L',quantity:2}]);
+    const payUrl=deliveryDetail+'/receive',transitionUrl=deliveryDetail+'/transition';
+    const earlyPayment=await call(payUrl,{body:{method:'cash'},cookie:managerCookie});
+    assert.equal(earlyPayment.status,409);
+    assert.equal((await earlyPayment.json()).code,'NOT_DELIVERED');
+    assert.equal((await call(transitionUrl,{body:{state:'delivered'},cookie:managerCookie})).status,409);
+    const states=['preparing','ready','out_for_delivery','delivered'];
+    for(const state of states){
+      assert.equal((await call(transitionUrl,{body:{state},cookie:readerCookie})).status,403);
+      const updated=await call(transitionUrl,{body:{state},cookie:managerCookie});
+      assert.equal(updated.status,200);
+      assert.equal((await updated.json()).replayed,false);
+      const replayStep=await call(transitionUrl,{body:{state},cookie:managerCookie});
+      assert.equal((await replayStep.json()).replayed,true);
+    }
+    const payDelivery=await call(payUrl,{body:{method:'pix'},cookie:managerCookie});
+    assert.equal(payDelivery.status,200);
+    assert.deepEqual(await payDelivery.json(),{amountCents:2400,method:'pix',replayed:false});
+    const payReplay=await call(payUrl,{body:{method:'pix'},cookie:managerCookie});
+    assert.equal((await payReplay.json()).replayed,true);
+    const payConflict=await call(payUrl,{body:{method:'cash'},cookie:managerCookie});
+    assert.equal(payConflict.status,409);
+    assert.equal((await payConflict.json()).code,'METHOD_CONFLICT');
+    const paidDelivery=(await (await call(deliveryUrl,{cookie:managerCookie})).json()).orders.find(x=>x.id===deliveryId);
+    assert.equal(paidDelivery.state,'delivered');
+    assert.equal(paidDelivery.paidMethod,'pix');
+    assert.ok(paidDelivery.paidAt);
+    const persistedDelivery=await owner.query('SELECT count(*)::int AS count FROM public.food_delivery_event WHERE tenant_id=$1 AND order_id=$2',[tenantA,deliveryId]);
+    assert.equal(persistedDelivery.rows[0].count,6);
+    const financeDelivery=(await (await call(companyUrl+'/finance?days=7',{cookie:managerCookie})).json());
+    assert.ok(financeDelivery.payments.some(p=>p.id===deliveryId&&p.tableName==='Entrega'&&p.amountCents===2400));
+    assert.equal(financeDelivery.methods.reduce((sum,p)=>sum+p.amountCents,0),financeDelivery.totals.revenueCents);
+    const reportDelivery=(await (await call(companyUrl+'/reports?days=7',{cookie:managerCookie})).json());
+    assert.equal(reportDelivery.methods.reduce((sum,p)=>sum+p.amountCents,0),reportDelivery.totals.revenueCents);
+    assert.ok(reportDelivery.topProducts.some(p=>p.name==='Refrigerante 2L'));
+
+
 
 
 
