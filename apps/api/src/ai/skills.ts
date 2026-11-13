@@ -37,9 +37,7 @@ export function planSkills(message:string,domain:AIDomain,role:FoodRole|'platfor
   // alternativos que poderiam induzir inferências erradas: expor só o mínimo.
   const restricted=(domain==='food'&&role==='waiter'&&foodRules.some(rule=>
     (rule.id==='food.finance.today'||rule.id==='food.stock.low')&&rule.terms.test(text)));
-  const chosen=selected.length?selected
-    :restricted?[]
-    :domain==='food'?[possible[0]]:[possible[0]];
+  const chosen=restricted?[]:selected.length?selected:[possible[0]];
   return {version:1,domain,readOnly:true,actionRequested:mutationTerms.test(text),
     capabilities:chosen.map(({id,label})=>({id,label})),selection:'server-rule-v1'};
 }
