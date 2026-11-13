@@ -11,6 +11,9 @@ export function validatePrintRequest(request){
   const job=request.job;
   if(!job||typeof job!=='object'||job.id!==request.jobId||!uuid.test(job.id)||!uuid.test(job.sessionId))return false;
   const p=job.payload;
+  if(p?.delivery && (!textLength(p.delivery.customerName,1,100)
+    || !/^[0-9]{8,13}$/.test(p.delivery.phone)
+    || !textLength(p.delivery.address,5,240)))return false;
   return !!p&&p.sessionId===job.sessionId&&textLength(p.tableName,1,60)
     &&textLength(p.tableArea,0,60)&&Array.isArray(p.items)
     &&p.items.length>=1&&p.items.length<=100
@@ -30,6 +33,8 @@ export function renderEscPos(request){
   const p=request.job.payload;
   const lines=['PLANORA FOOD','COMANDA DE PRODUCAO', '-'.repeat(width),
     ...wrap(p.tableName,width),...wrap(p.tableArea,width),
+    ...(p.delivery ? [...wrap('CLIENTE: '+p.delivery.customerName,width),
+      ...wrap('TEL: '+p.delivery.phone,width),...wrap('ENDERECO: '+p.delivery.address,width)] : []),
     'VIA '+asText(request.jobId.slice(0,8)).toUpperCase(),
     'ATEND. '+asText(request.job.sessionId.slice(0,8)).toUpperCase(),'-'.repeat(width)];
   for(const item of p.items){
