@@ -895,6 +895,112 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
       [tenantA,product2]);
     assert.equal(noPartial.rows[0].count,0);
 
+    // Caixa por turno: somente dinheiro físico lançado durante a abertura,
+    // mesmo que Pix/cartão e receitas anteriores continuem no Financeiro geral.
+    const cashUrl=branchUrl+'/cash-shifts',openingKey=randomUUID();
+    assert.equal((await call(cashUrl)).status,401);
+    assert.equal((await call(cashUrl,{cookie:readerCookie})).status,403);
+    assert.equal((await call(cashUrl,{body:{openingCashCents:10000},cookie:readerCookie,key:randomUUID()})).status,403);
+    assert.equal((await call(cashUrl,{body:{openingCashCents:10000},cookie:managerCookie,
+      key:randomUUID(),requestOrigin:'https://evil.example'})).status,403);
+    const openedCash=await call(cashUrl,{body:{openingCashCents:10000},cookie:managerCookie,key:openingKey});
+    assert.equal(openedCash.status,200);
+    const cashierId=(await openedCash.json()).id;
+    assert.ok(typeof cashierId==='string'&&cashierId.length>0);
+    const cashReplay=await call(cashUrl,{body:{openingCashCents:10000},cookie:managerCookie,key:openingKey});
+    assert.equal((await cashReplay.json()).replayed,true);
+    assert.equal((await call(cashUrl,{body:{openingCashCents:5000},cookie:managerCookie,key:openingKey})).status,409);
+    assert.equal((await call(cashUrl,{body:{openingCashCents:5000},cookie:managerCookie,key:randomUUID()})).status,409);
+    const firstShift=(await (await call(cashUrl,{cookie:managerCookie})).json()).shifts[0];
+    assert.equal(firstShift.id,cashierId);
+    assert.equal(firstShift.recordedCashCents,0,'Não atribuir vendas antigas ao turno novo');
+    assert.equal(firstShift.expectedCashCents,10000);
+    const cashPosKey=randomUUID();
+    const cashPosBody={items:[{productId:product1,quantity:1}],method:'cash'};
+    const cashPos=await call(posUrl,{body:cashPosBody,cookie:managerCookie,key:cashPosKey});
+    assert.equal(cashPos.status,201);
+    assert.equal((await call(posUrl,{body:cashPosBody,cookie:managerCookie,key:cashPosKey})).status,200);
+    const shiftAfterPos=(await (await call(cashUrl,{cookie:managerCookie})).json()).shifts[0];
+    assert.equal(shiftAfterPos.recordedCashCents,6990,'Venda repetida não duplica recibo no turno');
+    // Um split misto só lança a parte em dinheiro, nunca o Pix.
+    const cashTable=randomUUID(),cashTableUrl=branchUrl+'/tables/'+cashTable+'/session';
+    await owner.query("INSERT INTO public.food_table(tenant_id,company_id,branch_id,id,name,area,capacity,created_by,request_key) VALUES($1,$2,$3,$4,'Mesa Caixa','Salao',2,$5,$6)",
+      [tenantA,companyA,branchA,cashTable,manager,randomUUID()]);
+    const cashOpened=await call(cashTableUrl,{body:{partySize:2,notes:''},cookie:managerCookie,key:randomUUID()});
+    assert.equal(cashOpened.status,201);
+    const cashSession=(await cashOpened.json()).session.id;
+    assert.equal((await call(cashTableUrl+'/items',{body:{productId:product2,quantity:1,notes:''},
+      cookie:managerCookie,key:randomUUID()})).status,201);
+    assert.equal((await call(cashTableUrl+'/send',{body:{},cookie:managerCookie})).status,200);
+    const cashBill=await call(cashTableUrl+'/request-bill',{body:{},cookie:managerCookie});
+    assert.equal(cashBill.status,200);
+    const quoteCash=await cashBill.json();
+    const cashPortion=Math.floor(quoteCash.totalCents/2);
+    const mixedCash=await call(cashTableUrl+'/close-split',{body:{
+      sessionId:cashSession,parts:[{method:'cash',amountCents:cashPortion},
+        {method:'pix',amountCents:quoteCash.totalCents-cashPortion}]},cookie:managerCookie});
+    assert.equal(mixedCash.status,200);
+    const afterMixed=(await (await call(cashUrl,{cookie:managerCookie})).json()).shifts[0];
+    assert.equal(afterMixed.recordedCashCents,6990+cashPortion,
+      'Split em dois métodos contabiliza somente a parte em dinheiro');
+    const cashDelivery=await call(deliveryUrl,{body:{customerName:'Entrega Caixa',
+      phone:'11988886666',address:'Rua do Caixa, 77',notes:'',
+      items:[{productId:product1,quantity:1}]},cookie:managerCookie,key:randomUUID()});
+    assert.equal(cashDelivery.status,201);
+    const cashDeliveryId=(await cashDelivery.json()).id;
+    for(const state of ['preparing','ready','out_for_delivery','delivered'])
+      assert.equal((await call(deliveryUrl+'/'+cashDeliveryId+'/transition',
+        {body:{state},cookie:managerCookie})).status,200);
+    assert.equal((await call(deliveryUrl+'/'+cashDeliveryId+'/receive',
+      {body:{method:'cash'},cookie:managerCookie})).status,200);
+    const receipts=(await (await call(cashUrl,{cookie:managerCookie})).json()).shifts[0];
+    const expectedCashReceived=6990+cashPortion+6990;
+    assert.equal(receipts.recordedCashCents,expectedCashReceived);
+    const linked=(await owner.query('SELECT source_kind,source_part FROM public.food_cash_shift_tender WHERE tenant_id=$1 AND shift_id=$2 ORDER BY source_kind',
+      [tenantA,cashierId])).rows;
+    assert.deepEqual(linked.map(x=>x.source_kind),['delivery','pos','table']);
+    assert.equal(linked.find(x=>x.source_kind==='table').source_part,1);
+    const moveUrl=cashUrl+'/'+cashierId+'/movements',supplementKey=randomUUID();
+    const supplement={kind:'suprimento',amountCents:2000,note:'Troco adicional'};
+    assert.equal((await call(moveUrl,{body:supplement,cookie:managerCookie,key:supplementKey})).status,200);
+    assert.equal((await (await call(moveUrl,{body:supplement,cookie:managerCookie,key:supplementKey})).json()).replayed,true);
+    const insufficientWithdrawal=await call(moveUrl,{body:{kind:'sangria',amountCents:99999999,note:'Excesso'},
+      cookie:managerCookie,key:randomUUID()});
+    assert.equal(insufficientWithdrawal.status,409);
+    assert.equal((await insufficientWithdrawal.json()).code,'INSUFFICIENT_CASH');
+    assert.equal((await call(moveUrl,{body:{kind:'sangria',amountCents:1000,note:'Retirada'},
+      cookie:readerCookie,key:randomUUID()})).status,403);
+    assert.equal((await call(moveUrl,{body:{kind:'sangria',amountCents:1000,note:'Retirada'},
+      cookie:managerCookie,key:randomUUID()})).status,200);
+    const expectedShift=10000+expectedCashReceived+2000-1000;
+    const shiftBeforeClose=(await (await call(cashUrl,{cookie:managerCookie})).json()).shifts[0];
+    assert.equal(shiftBeforeClose.expectedCashCents,expectedShift);
+    const countedShift=expectedShift-50,closeUrl=cashUrl+'/'+cashierId+'/close';
+    const closeResult=await call(closeUrl,{body:{countedCashCents:countedShift},cookie:managerCookie});
+    assert.equal(closeResult.status,200);
+    const closedBody=await closeResult.json();
+    assert.equal(closedBody.totals.status,'closed');
+    assert.equal(closedBody.totals.differenceCents,-50);
+    assert.equal((await (await call(closeUrl,{body:{countedCashCents:countedShift},cookie:managerCookie})).json()).replayed,true);
+    const alteredClose=await call(closeUrl,{body:{countedCashCents:expectedShift},cookie:managerCookie});
+    assert.equal(alteredClose.status,409);
+    assert.equal((await alteredClose.json()).code,'CLOSE_CONFLICT');
+    assert.equal((await call(moveUrl,{body:supplement,cookie:managerCookie,key:randomUUID()})).status,409);
+    // A consulta SQL direta não pode expor totais de caixa a usuário sem gerência.
+    const directCash=await runtime.connect();
+    try{
+      await directCash.query('BEGIN');
+      await directCash.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",
+        [tenantA,reader]);
+      const forbiddenTotals=await directCash.query(
+        'SELECT public.food_cash_shift_totals($1,$2,$3,$4) AS totals',
+        [tenantA,companyA,branchA,cashierId]);
+      assert.equal(forbiddenTotals.rows[0].totals,null);
+      await directCash.query('ROLLBACK');
+    }finally{directCash.release();}
+    assert.equal((await (await call(cashUrl,{cookie:managerCookie})).json()).shifts[0].differenceCents,-50);
+
+
 
     const directWaiter=await runtime.connect();
     try{
