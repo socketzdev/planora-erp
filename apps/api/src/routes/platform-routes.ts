@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { createAuth } from '../auth/auth';
+import { platformAIChat } from '../ai/platform';
 import { createControlPool } from '../platform/control-database';
 import { platformAccess, platformOverview, platformEcosystems, platformCompanyOptions, platformRoles, verifyPlatformMfa } from '../auth/platform-mfa';
 import { revokePlatformSession } from '../auth/platform-sessions';
@@ -15,6 +16,10 @@ import { createOwnerLink, revokeOwnerLink, listMyOwnerLinks, acceptOwnerLink, re
 /** Registra os endpoints administrativos e os vínculos de responsáveis. */
 export function registerPlatformRoutes(app: INestApplication, authService: ReturnType<typeof createAuth>, controlPool: ReturnType<typeof createControlPool>): void {
   const adapter = app.getHttpAdapter().getInstance();
+  adapter.post('/api/platform/ai/chat',(req:Parameters<typeof platformAIChat>[0],res:import('http').ServerResponse)=>{
+    if(!authService||!process.env.WEB_ORIGIN){res.writeHead(503).end();req.resume();return;}
+    void platformAIChat(req,res,authService,controlPool,process.env.WEB_ORIGIN);
+  });
   adapter.get('/api/platform/access', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
     if (!authService) { res.writeHead(503).end(); return; }
     void platformAccess(req, res, authService);

@@ -75,3 +75,15 @@ Qualquer ação de escrita futura deve ser implementada com contratos/validaçõ
 `pnpm test` executa testes unitários de validação, input, respostas, erro/rate-limit, uso da chave e endpoint. `pnpm test:integration` verifica sessão, permissão, RLS e cota transacional em PostgreSQL real. Testes de CI não fazem chamada à API real do Gemini; a homologação do provedor, custos e qualidade de respostas depende de credencial em sandbox e avaliação com perguntas reais. Sem chave, o módulo falha fechado.
 
 Documentação oficial: https://ai.google.dev/gemini-api/docs/api-key e https://ai.google.dev/api/generate-content
+
+## Superadmin · Inteligência da plataforma
+
+A segunda interface do Planora AI está em `/app/ai`, acessível pela navegação **Operações → Planora AI**, exclusivamente para administradores com sessão MFA válida e permissão `platform.companies.read`.
+
+O painel pergunta sobre contagens de empresas, estados de ativação e fila de provisionamento. A API consulta a função administrativa já protegida `platform_operations_snapshot`, extrai apenas números e uma amostra de até 25 jobs (nome da empresa, estado, status do tenant e fases) e descarta IDs internos, dados de responsáveis, e-mails, links e detalhes de erro antes de transmitir ao Gemini. O texto de nomes comerciais continua sendo informação de terceiros e exige consentimento explícito.
+
+A migração 0070 cria `platform_ai_usage` e a função `platform_ai_admit`, acessível somente por `planora_control`, com a mesma política de 8 chamadas/10 min por operador, 40/dia por operador e 500/dia na plataforma. As funções SQL sempre validam a permissão administrativa e o MFA atual. Permissões são verificadas novamente depois da resposta do Gemini.
+
+**Limites:** contrato de assinatura manual não comprova recebimento; job concluído não equivale a ativação comercial até verificação do status final. O chat não pode criar, editar, ativar ou remover empresas, mudar planos ou conceder privilégios. Para isso, os módulos reais do Superadmin exigem ações humanas com MFA.
+
+Esta rota também usa `GEMINI_API_KEY` e `GEMINI_MODEL` apenas no backend e nunca persiste perguntas/respostas no banco.

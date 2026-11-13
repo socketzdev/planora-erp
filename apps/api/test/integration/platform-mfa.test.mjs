@@ -72,7 +72,7 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
   const tenantId = randomUUID(); const companyA = randomUUID(); const companyB = randomUUID(); const companyUnicodeA = randomUUID(); const companyUnicodeB = randomUUID(); const companyPrefix = `Diretorio ${id.slice(0, 8)}`; const unicodePrefix = `Unicode ${id.slice(0, 8)} `;
   await client.connect(); await admin.connect(); await control.connect();
   const env = { ...process.env, PORT: '19885', DATABASE_URL: databaseUrl, PLATFORM_CONTROL_DATABASE_URL: controlUrl, BETTER_AUTH_URL: 'http://127.0.0.1:19885', WEB_ORIGIN: 'http://127.0.0.1:5173', BETTER_AUTH_SECRET: 'test-only-secret-at-least-thirty-two-characters', PLATFORM_MFA_SECRET: 'different-test-only-platform-secret-at-least-32-bytes' };
-  delete env.SMTP_HOST; delete env.GOOGLE_CLIENT_ID; delete env.GOOGLE_CLIENT_SECRET;
+  delete env.SMTP_HOST; delete env.GOOGLE_CLIENT_ID; delete env.GOOGLE_CLIENT_SECRET; delete env.GEMINI_API_KEY;
   const child = spawn(process.execPath, ['dist/main.js'], { env, stdio: 'ignore' });
   const first = browser(); const second = browser();
   try {
@@ -100,6 +100,8 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
     assert.equal((await first.call('/api/platform/ecosystems')).status, 401);
     assert.equal((await first.call('/api/platform/roles')).status, 401);
     assert.equal((await first.call('/api/platform/companies')).status, 401);
+    const aiRequest={message:'Quais empresas estão pendentes?',history:[],consent:true};
+    assert.equal((await first.call('/api/platform/ai/chat',aiRequest)).status,401);
     assert.equal((await first.call('/api/auth/sign-in/email', { padding: 'x'.repeat(20000) })).status, 413);
     assert.equal(await chunkedOversize(), 413);
     assert.equal((await first.call('/api/auth/sign-in/email', { email, password })).status, 200);
@@ -107,6 +109,7 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
     assert.equal((await first.call('/api/platform/ecosystems')).status, 403);
     assert.equal((await first.call('/api/platform/roles')).status, 403);
     assert.equal((await first.call('/api/platform/companies')).status, 403);
+    assert.equal((await first.call('/api/platform/ai/chat',aiRequest)).status,403);
     assert.equal((await first.call('/api/platform/verify-mfa', { code: '123456' })).status, 403);
     assert.equal((await first.call('/api/auth/two-factor/enable', { password })).status, 403);
     await admin.query('INSERT INTO public.platform_role (id,name) VALUES ($1,$2)', [testRole, `Perfil ${testRole}`]);
@@ -221,6 +224,11 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
     assert.ok(overview.permissions.includes('platform.catalog.read'));
     assert.ok(overview.permissions.includes('platform.access.read'));
     assert.ok(overview.permissions.includes('platform.companies.read'));
+    assert.equal((await first.call('/api/platform/ai/chat',aiRequest,'https://evil.example')).status,403);
+    assert.equal((await first.call('/api/platform/ai/chat',{message:'Oi',history:[]})).status,400);
+    const noKey=await first.call('/api/platform/ai/chat',aiRequest);
+    assert.equal(noKey.status,503);
+    assert.equal((await noKey.json()).code,'AI_NOT_CONFIGURED');
     const beforeMetrics = await first.call('/api/platform/company-metrics');
     assert.equal(beforeMetrics.status, 200);
     const beforeTotal = BigInt((await beforeMetrics.json()).totalCompanies);
@@ -268,6 +276,16 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
       FROM public.platform_administrator a JOIN public."user" u ON u.id=a.user_id WHERE u.id=$1`, [id]);
     const authArgs = [id, sessionId, state.rows[0].grant_id, state.rows[0].mfa_generation, state.rows[0].roles];
     assert.equal(BigInt((await control.query('SELECT public.platform_company_total($1,$2,$3,$4,$5) AS total', authArgs)).rows[0].total), beforeTotal + 4n);
+    // A nova função deve constar da allowlist sem bloquear rotas administrativas existentes.
+    for(let i=0;i<8;i++){
+      const admitted=await control.query('SELECT public.platform_ai_admit($1,$2,$3,$4,$5) AS remaining',authArgs);
+      assert.equal(admitted.rows[0].remaining,39-i);
+    }
+    await assert.rejects(control.query('SELECT public.platform_ai_admit($1,$2,$3,$4,$5)',authArgs),error=>error.code==='P7001');
+    await assert.rejects(control.query('SELECT * FROM public.platform_ai_usage'),error=>error.code==='42501');
+    const counts=await admin.query("SELECT calls FROM public.platform_ai_usage WHERE actor=$1 AND window_kind='10m'",[id]);
+    assert.equal(counts.rows[0].calls,8);
+    assert.equal((await first.call('/api/platform/companies')).status,200);
     await admin.query('GRANT SELECT ON public."user" TO planora_control');
     try {
       await assert.rejects(control.query('SELECT public.platform_company_total($1,$2,$3,$4,$5)', authArgs), error => error.code === '42501');
