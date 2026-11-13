@@ -102,6 +102,56 @@ export async function closeFoodSession(req: TableRequest, res: ServerResponse, s
   }
 }
 
+export async function closeFoodSessionSplit(req: TableRequest, res: ServerResponse, service: Service, trustedOrigin: string): Promise<void> {
+  if (req.headers.origin !== trustedOrigin) { req.resume(); return respond(res, 403, { code: 'FORBIDDEN_ORIGIN' }); }
+  try {
+    const identity = await userFor(req, res, service);
+    if (identity === accessHandled) { req.resume(); return; }
+    if (!identity) { req.resume(); return respond(res, 401, { code: 'UNAUTHENTICATED' }); }
+    const scope = ids(req.params);
+    const tableId = req.params.tableId.toLowerCase();
+    if (!scope || !uuid.test(tableId)) { req.resume(); return respond(res, 404, { code: 'NOT_FOUND' }); }
+    const body = await readJson(req, res);
+    if (!body) return;
+    const sessionId = typeof body.sessionId === 'string' ? body.sessionId.toLowerCase() : '';
+    if (!onlyKeys(body, ['sessionId', 'parts']) || Object.keys(body).length !== 2
+      || !uuid.test(sessionId) || !Array.isArray(body.parts)
+      || body.parts.length < 2 || body.parts.length > 30) return respond(res, 400, { code: 'INVALID_SPLIT' });
+    const methods = new Set(['cash','pix','card_credit','card_debit','meal_voucher']);
+    let total = 0;
+    for (const entry of body.parts) {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return respond(res, 400, { code: 'INVALID_SPLIT' });
+      const part = entry as Record<string, unknown>;
+      if (!onlyKeys(part,['method','amountCents']) || Object.keys(part).length !== 2
+        || typeof part.method !== 'string' || !methods.has(part.method)
+        || typeof part.amountCents !== 'number' || !Number.isSafeInteger(part.amountCents)
+        || part.amountCents <= 0 || part.amountCents > 10_000_000_000) return respond(res, 400, { code: 'INVALID_SPLIT' });
+      total += part.amountCents;
+      if (!Number.isSafeInteger(total) || total > 10_000_000_000) return respond(res, 400, { code: 'INVALID_SPLIT' });
+    }
+    const result = await withContext(service.pool, identity, scope.tenantId, async client => {
+      if (!await checkFoodResource(client, scope.tenantId, scope.companyId, scope.branchId, 'session')) return null;
+      await requireFoodManager(client, scope.tenantId, scope.companyId, scope.branchId);
+      const written = await client.query('SELECT public.food_close_session_split($1,$2,$3,$4,$5,$6::jsonb) AS result',
+        [scope.tenantId, scope.companyId, scope.branchId, tableId, sessionId, JSON.stringify(body.parts)]);
+      return (written.rows[0]?.result as Record<string, unknown> | null | undefined) ?? null;
+    });
+    const mapped = mapWrite(result);
+    if (mapped) return respond(res, mapped.status, mapped.body);
+    if (result?.error === 'invalid_split') return respond(res, 400, { code: 'INVALID_SPLIT' });
+    if (result?.error === 'split_conflict') return respond(res, 409, { code: 'SPLIT_CONFLICT' });
+    if (result?.error === 'amount_changed') return respond(res, 409, { code: 'AMOUNT_CHANGED', totalCents: Number(result.totalCents) });
+    if (result?.error === 'empty_session') return respond(res, 409, { code: 'EMPTY_SESSION' });
+    if (!result || result.state !== 'closed' || result.method !== 'mixed') return respond(res, 503, { code: 'INVALID_CLOSE_RESPONSE' });
+    return respond(res, 200, { state: 'closed', method: 'mixed', amountCents: Number(result.amountCents),
+      feeCents: Number(result.feeCents), replayed: result.replayed === true });
+  } catch (error) {
+    const mapped = sqlError(error);
+    if (mapped) return respond(res, mapped.status, { code: mapped.code });
+    return fail(res, error);
+  }
+}
+
 export async function transferFoodSession(req: TableRequest, res: ServerResponse, service: Service, trustedOrigin: string): Promise<void> {
   if (req.headers.origin !== trustedOrigin) { req.resume(); return respond(res, 403, { code: 'FORBIDDEN_ORIGIN' }); }
   try {

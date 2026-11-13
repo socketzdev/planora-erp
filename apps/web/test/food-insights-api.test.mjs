@@ -32,3 +32,19 @@ test('relatórios validam série diária, formas e produtos', async () => {
   await assert.rejects(getFoodReports(async () => ({ ok: true, json: async () => ({ ...body, series: [{ date: '08/11', revenueCents: 1, orders: 1 }] }) }), company), error => error.code === 'INVALID_RESPONSE');
   await assert.rejects(getFoodReports(async () => ({ ok: false, status: 403, json: async () => ({ code: 'FORBIDDEN' }) }), company), error => error.status === 403 && error.code === 'FORBIDDEN');
 });
+
+test('financeiro recebe composição de valores divididos, mas rejeita divergência',async()=>{
+  const base={id:'split-1',createdAt:'2026-11-13T12:00:00.000Z',method:'mixed',
+    amountCents:999,feeCents:90,tableName:'Mesa 07',branchName:'Centro',receivedBy:'Caixa',
+    parts:[{method:'cash',amountCents:500},{method:'pix',amountCents:499}]};
+  const body={days:7,payments:[base],totals:{revenueCents:999,feeCents:90,orders:1,ticketCents:999},
+    methods:[{method:'cash',amountCents:500,orders:1},{method:'pix',amountCents:499,orders:1}]};
+  const fetcher=async()=>({ok:true,json:async()=>body});
+  assert.deepEqual((await getFoodFinance(fetcher,company,7)).payments[0].parts,base.parts);
+  for(const parts of [[],[{method:'cash',amountCents:999}],[
+    {method:'cash',amountCents:500},{method:'pix',amountCents:500}
+  ],[{method:'mixed',amountCents:500},{method:'pix',amountCents:499}]]) {
+    await assert.rejects(getFoodFinance(async()=>({ok:true,json:async()=>({
+      ...body,payments:[{...base,parts}]} )}),company,7),e=>e.code==='INVALID_RESPONSE');
+  }
+});

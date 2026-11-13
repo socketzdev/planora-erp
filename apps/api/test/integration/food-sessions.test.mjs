@@ -556,6 +556,9 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
       for(const [label,query,args] of [
         ['close','SELECT public.food_close_session($1,$2,$3,$4,$5,$6) AS result',
           [tenantA,companyA,branchA,waiterTableId,sId,'cash']],
+        ['split','SELECT public.food_close_session_split($1,$2,$3,$4,$5,$6::jsonb) AS result',
+          [tenantA,companyA,branchA,waiterTableId,sId,JSON.stringify([
+            {method:'cash',amountCents:100},{method:'pix',amountCents:100}])]],
         ['waiver','SELECT public.food_set_session_fee_waiver($1,$2,$3,$4,$5,$6) AS result',
           [tenantA,companyA,branchA,waiterTableId,sId,true]],
         ['fee','SELECT public.food_set_service_fee($1,$2,$3,$4) AS result',
@@ -588,6 +591,78 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     assert.equal((await call(`${branchUrl}/tables/${waiterTableId}/session`,{body:{partySize:2,notes:''},cookie:readerCookie,key:randomUUID()})).status,403);
     const audit=await owner.query("SELECT action FROM public.food_staff_audit WHERE tenant_id=$1 AND company_id=$2 AND target_user_id=$3 ORDER BY created_at,id",[tenantA,companyA,reader]);
     assert.deepEqual(audit.rows.map(row=>row.action),['assigned','removed']);
+
+    // Um novo atendimento permite fechar a conta em duas formas manuais.
+    // Repetições, mudança do total e acessos sem autorização não podem
+    // duplicar recebimentos nem liberar valores incorretos.
+    const splitTableId=randomUUID();
+    await owner.query(`INSERT INTO public.food_table
+      (tenant_id,company_id,branch_id,id,name,area,capacity,created_by,request_key)
+      VALUES ($1,$2,$3,$4,'Mesa Dividida','Salão',4,$5,$6)`,
+      [tenantA,companyA,branchA,splitTableId,manager,randomUUID()]);
+    const splitUrl=`${branchUrl}/tables/${splitTableId}/session`;
+    const splitOpen=await call(splitUrl,{
+      body:{partySize:2,notes:''},cookie:managerCookie,key:randomUUID()});
+    assert.equal(splitOpen.status,201);
+    const splitSession=(await splitOpen.json()).session.id;
+    assert.equal((await call(`${splitUrl}/items`,{
+      body:{productId:product2,quantity:1},cookie:managerCookie,key:randomUUID()})).status,201);
+    assert.equal((await call(`${splitUrl}/send`,{body:{},cookie:managerCookie})).status,200);
+    const splitQuote=await (await call(`${splitUrl}/request-bill`,{
+      body:{},cookie:managerCookie})).json();
+    const splitTotal=splitQuote.totalCents;
+    assert.ok(splitTotal>2);
+    const splitParts=[{method:'cash',amountCents:Math.ceil(splitTotal/2)},
+      {method:'pix',amountCents:Math.floor(splitTotal/2)}];
+    const splitBody={sessionId:splitSession,parts:splitParts};
+    assert.equal((await call(`${splitUrl}/close-split`,{body:splitBody})).status,401);
+    assert.equal((await call(`${splitUrl}/close-split`,{
+      body:splitBody,cookie:readerCookie})).status,403);
+    assert.equal((await call(`${splitUrl}/close-split`,{
+      body:splitBody,cookie:managerCookie,requestOrigin:'https://evil.example'})).status,403);
+    assert.equal((await call(`${splitUrl}/close-split`,{
+      body:{...splitBody,parts:[{method:'pix',amountCents:splitTotal+1}]},
+      cookie:managerCookie})).status,400);
+    const mismatch=await call(`${splitUrl}/close-split`,{
+      body:{...splitBody,parts:[{method:'cash',amountCents:1},{method:'pix',amountCents:1}]},
+      cookie:managerCookie});
+    assert.equal(mismatch.status,409);
+    assert.equal((await mismatch.json()).code,'AMOUNT_CHANGED');
+    const splitClose=await call(`${splitUrl}/close-split`,{body:splitBody,cookie:managerCookie});
+    assert.equal(splitClose.status,200);
+    assert.deepEqual(await splitClose.json(),{state:'closed',method:'mixed',
+      amountCents:splitTotal,feeCents:splitQuote.feeCents,replayed:false});
+    const splitReplay=await call(`${splitUrl}/close-split`,{body:splitBody,cookie:managerCookie});
+    assert.equal(splitReplay.status,200);
+    assert.equal((await splitReplay.json()).replayed,true);
+    const altered=await call(`${splitUrl}/close-split`,{
+      body:{...splitBody,parts:[{method:'pix',amountCents:splitParts[0].amountCents},
+        {method:'cash',amountCents:splitParts[1].amountCents}]},cookie:managerCookie});
+    assert.equal(altered.status,409);
+    assert.equal((await altered.json()).code,'SPLIT_CONFLICT');
+    const savedSplit=await owner.query(`SELECT p.amount_cents::bigint AS total,
+        p.method,a.ordinal,a.method AS part_method,a.amount_cents::bigint AS amount
+      FROM public.food_payment p JOIN public.food_payment_split a
+        ON a.tenant_id=p.tenant_id AND a.company_id=p.company_id
+        AND a.branch_id=p.branch_id AND a.payment_id=p.id
+      WHERE p.tenant_id=$1 AND p.session_id=$2 ORDER BY a.ordinal`,
+      [tenantA,splitSession]);
+    assert.equal(savedSplit.rows.length,2);
+    assert.equal(savedSplit.rows[0].method,'mixed');
+    assert.equal(Number(savedSplit.rows[0].total),splitTotal);
+    assert.deepEqual(savedSplit.rows.map(row=>({method:row.part_method,amountCents:Number(row.amount)})),splitParts);
+    const splitFinance=await (await call(`${companyUrl}/finance?days=7`,{cookie:managerCookie})).json();
+    const splitEntry=splitFinance.payments.find(item=>item.method==='mixed'&&item.amountCents===splitTotal);
+    assert.ok(splitEntry,'O fechamento dividido deve constar no extrato financeiro');
+    assert.deepEqual(splitEntry.parts,splitParts);
+    assert.equal(splitFinance.methods.some(method=>method.method==='mixed'),false);
+    assert.equal(splitFinance.methods.reduce((acc,method)=>acc+method.amountCents,0),
+      splitFinance.totals.revenueCents,'O financeiro não pode duplicar receita da divisão');
+    const splitReport=await (await call(`${companyUrl}/reports?days=7`,{cookie:managerCookie})).json();
+    assert.equal(splitReport.methods.some(method=>method.method==='mixed'),false);
+    assert.equal(splitReport.methods.reduce((acc,method)=>acc+method.amountCents,0),
+      splitReport.totals.revenueCents,'O relatório deve somar as formas sem valor duplicado');
+
 
 
 

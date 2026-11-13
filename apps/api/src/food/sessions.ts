@@ -2,5 +2,5 @@
 export { getFoodSession } from './session-read';
 export { openFoodSession } from './session-open';
 export { addSessionItem, sendSessionItems, updateSessionItem, removeSessionItem, advanceSessionItem } from './session-items';
-export { requestSessionBill, setSessionFeeWaiver, closeFoodSession, transferFoodSession } from './session-billing';
+export { requestSessionBill, setSessionFeeWaiver, closeFoodSession, closeFoodSessionSplit, transferFoodSession } from './session-billing';
 export { listKitchen } from './session-kitchen';

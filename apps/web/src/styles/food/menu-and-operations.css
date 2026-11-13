@@ -475,3 +475,65 @@
   font-size: 11px;
 }
 
+
+
+/* Divisão de conta: seletor acessível por pessoa, confortável no celular. */
+.fd-split-payment-list {
+  display: grid;
+  gap: 8px;
+  max-height: min(360px, 40vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 3px 2px 8px;
+  margin: 12px 0;
+}
+.fd-split-payment-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--apple-separator, rgba(40, 42, 40, .12));
+  border-radius: 15px;
+  background: var(--apple-grouped-secondary, #fff);
+  padding: 11px 12px;
+}
+.fd-split-payment-row > span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.fd-split-payment-row strong {
+  color: var(--apple-label);
+  font-size: 14px;
+  font-weight: 650;
+}
+.fd-split-payment-row small {
+  color: var(--apple-secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.fd-split-payment-row select {
+  appearance: auto;
+  border: 1px solid var(--apple-separator, rgba(40, 42, 40, .12));
+  border-radius: 10px;
+  background: var(--apple-background, #fff);
+  color: var(--apple-label);
+  font: inherit;
+  font-size: 14px;
+  min-width: 140px;
+  max-width: 58%;
+  padding: 10px 8px;
+}
+.fd-split-payment-row select:focus-visible {
+  outline: 2px solid #77bf65;
+  outline-offset: 2px;
+}
+@media (max-width: 420px) {
+  .fd-split-payment-row {
+    padding: 10px;
+  }
+  .fd-split-payment-row select {
+    min-width: 126px;
+    max-width: 56%;
+  }
+}
