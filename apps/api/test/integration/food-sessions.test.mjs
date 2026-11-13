@@ -652,6 +652,9 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     assert.equal(Number(savedSplit.rows[0].total),splitTotal);
     assert.deepEqual(savedSplit.rows.map(row=>({method:row.part_method,amountCents:Number(row.amount)})),splitParts);
     const splitFinance=await (await call(`${companyUrl}/finance?days=7`,{cookie:managerCookie})).json();
+    const splitEntry=splitFinance.payments.find(item=>item.method==='mixed'&&item.amountCents===splitTotal);
+    assert.ok(splitEntry,'O fechamento dividido deve constar no extrato financeiro');
+    assert.deepEqual(splitEntry.parts,splitParts);
     assert.equal(splitFinance.methods.some(method=>method.method==='mixed'),false);
     assert.equal(splitFinance.methods.reduce((acc,method)=>acc+method.amountCents,0),
       splitFinance.totals.revenueCents,'O financeiro não pode duplicar receita da divisão');
