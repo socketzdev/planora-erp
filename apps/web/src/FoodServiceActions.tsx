@@ -6,6 +6,7 @@ import { closeFoodSession, closeFoodSessionSplit, closeFoodSessionByItems, trans
 import type { FoodTable } from './food-tables-api.mjs';
 import { splitCents } from './food-split-cents.mjs';
 import {itemSplitCents} from './food-item-split.mjs';
+import {itemAllocations,payerCounts,assignPayerQuantity} from './food-item-allocations.mjs';
 
 const methods: { key: FoodPaymentMethod; label: string; icon: ReactNode }[] = [
   { key: 'cash', label: 'Dinheiro', icon: <Bank size={22}/> },
@@ -85,21 +86,18 @@ export function SplitPanel({ company, branchId, tableId, sessionId, totalCents, 
 }) {
   const [mode, setMode] = useState<'equal' | 'items'>('equal');
   const [people, setPeople] = useState(2);
-  const [assigned, setAssigned] = useState<Record<string, number>>({});
+  const [assigned, setAssigned] = useState<Record<string, Record<number, number>>>({});
   const [selectedMethods, setSelectedMethods] = useState<Array<FoodPaymentMethod | ''>>(() => Array(30).fill(''));
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const active = items.filter(item => item.state !== 'cancelled');
-  const allocations = active.map(item => ({
-    itemId: item.id, payer: (assigned[item.id] ?? 1) <= people ? (assigned[item.id] ?? 1) : 1,
-    quantity: item.quantity,
-  }));
-  const byItems = itemSplitCents(active, allocations, people, itemCents, feeCents);
+  const allocations = itemAllocations(active,assigned,people);
+  const byItems = allocations ? itemSplitCents(active,allocations,people,itemCents,feeCents) : null;
   const shares = mode === 'equal' ? splitCents(totalCents, people) : byItems ?? [];
   const validShares = shares.length === people && shares.every(amount => amount > 0)
     && shares.reduce((sum, amount) => sum + amount, 0) === totalCents;
-  const canRecord = canSettle && people >= 2 && validShares
+  const canRecord = canSettle && people >= 2 && validShares && (mode !== 'items' || allocations !== null)
     && (mode !== 'items' || sessionState === 'awaiting_bill')
     && shares.every((_, index) => selectedMethods[index] !== '');
   function choose(index: number, value: FoodPaymentMethod | '') {
@@ -115,7 +113,7 @@ export function SplitPanel({ company, branchId, tableId, sessionId, totalCents, 
     try {
       const result = mode === 'equal'
         ? await closeFoodSessionSplit(fetch, company, branchId, tableId, sessionId, parts)
-        : await closeFoodSessionByItems(fetch, company, branchId, tableId, sessionId, parts, allocations);
+        : await closeFoodSessionByItems(fetch, company, branchId, tableId, sessionId, parts, allocations ?? []);
       onDone(result);
     } catch (reason) {
       const code = reason && typeof reason === 'object' && 'code' in reason ? String(reason.code) : '';
@@ -146,26 +144,57 @@ export function SplitPanel({ company, branchId, tableId, sessionId, totalCents, 
       <button type="button" disabled={busy} aria-label="Uma pessoa a menos"
         onClick={() => { setPeople(value => Math.max(2, value - 1)); setConfirming(false); }}><Minus size={18}/></button>
       <strong>{people}</strong><span>{people === 1 ? 'pessoa' : 'pessoas'}</span>
-      <button type="button" disabled={busy || (mode === 'items' && people >= active.length)}
+      <button type="button" disabled={busy || (mode === 'items' && people >= active.reduce((sum,item)=>sum+item.quantity,0))}
         aria-label="Uma pessoa a mais"
         onClick={() => { setPeople(value => Math.min(30, value + 1)); setConfirming(false); }}><Plus size={18}/></button>
     </div>
     {mode === 'items' && <>
-      <p className="fd-demo-note">Atribua cada linha inteira da comanda a uma pessoa. A taxa de serviço é rateada proporcionalmente e todos os valores são conferidos novamente no servidor.</p>
+      <p className="fd-demo-note">Atribua uma linha inteira ou distribua cada unidade do mesmo produto entre pessoas diferentes. A taxa de serviço é rateada proporcionalmente, e o servidor confere a soma exata de todas as quantidades e valores.</p>
       {sessionState !== 'awaiting_bill' && <p className="fd-inline-error" role="status">Solicite a conta antes de fechar por itens.</p>}
       <div className="fd-item-assignment" role="group" aria-label="Distribuir itens da comanda">
-        {active.map(item => <label key={item.id} className="fd-item-assignment-row">
-          <span><strong>{item.quantity}× {item.name}</strong>
-            <small>{money(item.unitPriceCents * item.quantity)}</small></span>
-          <select disabled={busy} value={allocations.find(part => part.itemId === item.id)?.payer ?? 1}
-            aria-label={'Pagante de ' + item.name}
-            onChange={event => { setAssigned(prev => ({ ...prev, [item.id]: Number(event.target.value) })); setConfirming(false); }}>
-            {Array.from({ length: people }, (_, index) =>
-              <option key={index} value={index + 1}>Pessoa {index + 1}</option>)}
-          </select>
-        </label>)}
+        {active.map(item => {
+          const counts=payerCounts(assigned,item.id,item.quantity,people);
+          const wholePayer=counts.findIndex(count=>count===item.quantity)+1;
+          return <div key={item.id} className="fd-item-assignment-row fd-item-quantity-row">
+            <span><strong>{item.quantity}× {item.name}</strong>
+              <small>{money(item.unitPriceCents*item.quantity)}</small>
+            </span>
+            <label className="fd-item-whole-choice">Tudo para
+              <select disabled={busy} value={wholePayer||''}
+                aria-label={'Atribuir todas as unidades de '+item.name}
+                onChange={event=>{
+                  const payer=Number(event.target.value);
+                  if(payer>=1){
+                    setAssigned(prev=>assignPayerQuantity(prev,item.id,item.quantity,people,payer,item.quantity));
+                    setConfirming(false);setError('');
+                  }
+                }}>
+                {!wholePayer&&<option value="" disabled>Dividido</option>}
+                {Array.from({length:people},(_,index)=>
+                  <option key={index} value={index+1}>Pessoa {index+1}</option>)}
+              </select>
+            </label>
+            {item.quantity>1&&<details className="fd-item-quantity-details">
+              <summary>Distribuir {item.quantity} unidades individualmente</summary>
+              <div className="fd-item-quantity-grid">
+                {Array.from({length:people},(_,index)=><label key={index}>
+                  Pessoa {index+1}
+                  <input type="number" min="0" max={item.quantity} step="1" disabled={busy}
+                    aria-label={'Unidades de '+item.name+' para pessoa '+(index+1)}
+                    value={counts[index]}
+                    onChange={event=>{
+                      setAssigned(prev=>assignPayerQuantity(prev,item.id,item.quantity,people,index+1,
+                        Math.min(item.quantity,Math.max(0,Number(event.target.value)||0))));
+                      setConfirming(false);setError('');
+                    }}/>
+                </label>)}
+              </div>
+              <p className="fd-demo-note">Total distribuído: {counts.reduce((sum,count)=>sum+count,0)} de {item.quantity} unidades.</p>
+            </details>}
+          </div>;
+        })}
       </div>
-      {!byItems && <p className="fd-inline-error" role="status">Distribua os itens entre todas as pessoas, sem deixar ninguém com R$ 0.</p>}
+      {!byItems && <p className="fd-inline-error" role="status">Distribua os itens entre todas as pessoas, sem deixar ninguém com R$ 0. O limite é de 200 atribuições por fechamento.</p>}
     </>}
     <div className="fd-pay-total">
       <small>{mode === 'items' ? 'Distribuição dos itens e taxas' : 'Divisão exata, sem centavos perdidos'}</small>
