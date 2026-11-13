@@ -213,7 +213,7 @@ CREATE FUNCTION public.food_cash_shift_move(
  p_tenant uuid,p_company uuid,p_branch uuid,p_shift uuid,p_kind text,
  p_amount bigint,p_note text,p_key uuid
 ) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
-DECLARE actor text:=NULLIF(current_setting('planora.user_id',true),'');
+DECLARE v_actor text:=NULLIF(current_setting('planora.user_id',true),'');
  shift public.food_cash_shift%ROWTYPE;prior public.food_cash_shift_movement%ROWTYPE;
  v_totals jsonb;new_id uuid;
 BEGIN
@@ -226,9 +226,9 @@ BEGIN
  SELECT * INTO shift FROM public.food_cash_shift
   WHERE tenant_id=p_tenant AND company_id=p_company AND branch_id=p_branch AND id=p_shift FOR UPDATE;
  IF NOT FOUND THEN RETURN jsonb_build_object('error','not_found'); END IF;
- SELECT * INTO prior FROM public.food_cash_shift_movement
-  WHERE tenant_id=p_tenant AND company_id=p_company AND branch_id=p_branch
-    AND shift_id=p_shift AND actor=actor AND request_key=p_key;
+ SELECT * INTO prior FROM public.food_cash_shift_movement m
+  WHERE m.tenant_id=p_tenant AND m.company_id=p_company AND m.branch_id=p_branch
+    AND m.shift_id=p_shift AND m.actor=v_actor AND m.request_key=p_key;
  IF FOUND THEN
    IF prior.kind<>p_kind OR prior.amount_cents<>p_amount OR prior.note<>p_note
     THEN RETURN jsonb_build_object('error','idempotency_conflict'); END IF;
@@ -241,7 +241,7 @@ BEGIN
    THEN RETURN jsonb_build_object('error','insufficient'); END IF;
  INSERT INTO public.food_cash_shift_movement(tenant_id,company_id,branch_id,shift_id,actor,
    request_key,kind,amount_cents,note)
- VALUES(p_tenant,p_company,p_branch,p_shift,actor,p_key,p_kind,p_amount,p_note) RETURNING id INTO new_id;
+ VALUES(p_tenant,p_company,p_branch,p_shift,v_actor,p_key,p_kind,p_amount,p_note) RETURNING id INTO new_id;
  RETURN jsonb_build_object('id',new_id,'replayed',false,
    'expectedCashCents',(public.food_cash_shift_totals(p_tenant,p_company,p_branch,p_shift))->>'expectedCashCents');
 END;
