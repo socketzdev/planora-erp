@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CheckCircle, Printer, Warning, X } from '@phosphor-icons/react';
+import {FoodLocalPrintPanel} from './FoodLocalPrintPanel';
 import type { FoodCompany } from './food-company-access.mjs';
 import { FoodPrintError, confirmFoodPrintJob, getFoodPrintJobs, type FoodPrintJob } from './food-print-jobs-api.mjs';
 import { readPaperPreference, savePaperPreference, type TicketPaperSize } from './food-ticket-paper.mjs';
@@ -138,6 +139,7 @@ export function FoodPrintQueue({company,branchId,focusedJobId,onFocusConsumed}:{
           <div className="fd-ticket-end">· · · · ·</div>
         </div>
         {error&&<p className="fd-inline-error" role="alert">{error}</p>}
+        <FoodLocalPrintPanel key={selectedJob.id} job={selectedJob} paperSize={paperSize}/>
         <div className="fd-ticket-actions">
           <p className="fd-print-confirm-note"><Warning size={15} aria-hidden="true"/> O navegador não sabe se a impressora imprimiu. <strong>Só confirme depois de conferir o papel físico e os itens.</strong></p>
           <button type="button" className="fd-secondary" disabled={busy} onClick={()=>setSelected(null)}>Voltar</button>
