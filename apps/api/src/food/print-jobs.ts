@@ -1,10 +1,20 @@
 import type { ServerResponse } from 'node:http';
-import { accessHandled, fail, respond, userFor, uuid, withContext } from '../auth/tenant-context';
+import type { PoolClient } from 'pg';
+import { accessHandled, fail, respond, TenantAccessError, userFor, uuid, withContext } from '../auth/tenant-context';
 import { checkFoodResource } from './access';
 import type { Service, SessionRequest } from './session-shared';
 import { ids, mapWrite, onlyKeys, readJson, sqlError } from './session-shared';
 
 type PrintJobRequest = SessionRequest & { params: SessionRequest['params'] & { jobId: string } };
+
+// Acesso à filial não basta: apenas quem pode operar comandas no SQL
+// (gerente autorizado ou garçom escalado nesta unidade) vê as vias.
+async function requirePrintOperator(client:PoolClient,tenantId:string,companyId:string,branchId:string):Promise<void> {
+  const permission=await client.query<{allowed:boolean}>(
+    'SELECT public.food_session_lock($1,$2,$3) AS allowed',
+    [tenantId,companyId,branchId]);
+  if(permission.rows[0]?.allowed!==true)throw new TenantAccessError(403,'FORBIDDEN');
+}
 
 // Fila operacional da unidade; apenas trabalhos ainda não conferidos.
 // A via é imutável e pode ser recuperada de outro terminal após falha de rede.
@@ -17,6 +27,7 @@ export async function listFoodPrintJobs(req: SessionRequest, res: ServerResponse
     if (!scope) return respond(res,404,{code:'NOT_FOUND'});
     const data = await withContext(service.pool,identity,scope.tenantId,async client=>{
       if (!await checkFoodResource(client,scope.tenantId,scope.companyId,scope.branchId,'print')) return null;
+      await requirePrintOperator(client,scope.tenantId,scope.companyId,scope.branchId);
       const params=[scope.tenantId,scope.companyId,scope.branchId];
       const count=await client.query<{ count:number }>(
         'SELECT count(*)::integer AS count FROM public.food_print_job WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND confirmed_at IS NULL',params);
@@ -50,6 +61,7 @@ export async function confirmFoodPrintJob(req: PrintJobRequest,res:ServerRespons
     if(!onlyKeys(body,[]))return respond(res,400,{code:'INVALID_INPUT'});
     const data=await withContext(service.pool,identity,scope.tenantId,async client=>{
       if(!await checkFoodResource(client,scope.tenantId,scope.companyId,scope.branchId,'print'))return null;
+      await requirePrintOperator(client,scope.tenantId,scope.companyId,scope.branchId);
       const result=await client.query('SELECT public.food_confirm_print_job($1,$2,$3,$4) AS result',
         [scope.tenantId,scope.companyId,scope.branchId,jobId]);
       return (result.rows[0]?.result as Record<string,unknown>|null|undefined)??null;
