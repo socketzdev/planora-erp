@@ -235,7 +235,7 @@ BEGIN
    IF prior.kind<>p_kind OR prior.amount_cents<>p_amount OR prior.note<>p_note
     THEN RETURN jsonb_build_object('error','idempotency_conflict'); END IF;
    RETURN jsonb_build_object('id',prior.id,'replayed',true,
-     'expectedCashCents',(public.food_cash_shift_totals(p_tenant,p_company,p_branch,p_shift))->>'expectedCashCents');
+     'expectedCashCents',((public.food_cash_shift_totals(p_tenant,p_company,p_branch,p_shift))->>'expectedCashCents')::bigint);
  END IF;
  IF shift.closed_at IS NOT NULL THEN RETURN jsonb_build_object('error','shift_closed'); END IF;
  v_totals:=public.food_cash_shift_totals(p_tenant,p_company,p_branch,p_shift);
@@ -245,7 +245,7 @@ BEGIN
    request_key,kind,amount_cents,note)
  VALUES(p_tenant,p_company,p_branch,p_shift,v_actor,p_key,p_kind,p_amount,p_note) RETURNING id INTO new_id;
  RETURN jsonb_build_object('id',new_id,'replayed',false,
-   'expectedCashCents',(public.food_cash_shift_totals(p_tenant,p_company,p_branch,p_shift))->>'expectedCashCents');
+   'expectedCashCents',((public.food_cash_shift_totals(p_tenant,p_company,p_branch,p_shift))->>'expectedCashCents')::bigint);
 END;
 $$;
 --> statement-breakpoint
