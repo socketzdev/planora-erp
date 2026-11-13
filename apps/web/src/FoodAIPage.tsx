@@ -26,7 +26,10 @@ function messageFor(error:unknown):string{
     AI_CONSENT_REQUIRED:'Aceite o envio do contexto permitido para usar a IA.',
     FORBIDDEN:'Você não possui acesso a estes dados. Solicite a permissão apropriada.',
     UNAUTHENTICATED:'Sua sessão expirou. Entre novamente no Planora.',
-    AI_INVALID_RESPONSE:'A resposta do provedor foi inválida. Nenhuma operação foi executada.'
+    AI_INVALID_RESPONSE:'A resposta do provedor foi inválida. Nenhuma operação foi executada.',
+    AI_INCOMPLETE_RESPONSE:'O Gemini interrompeu a geração. Refaça a pergunta para obter uma resposta completa.',
+    AI_SENSITIVE_INPUT:'Evite colar e-mails, documentos ou credenciais no chat. Remova esses dados e tente novamente.',
+    AI_CAPABILITY_FORBIDDEN:'Essa consulta exige permissão de gestor. Sua conversa não recebeu dados desse módulo.'
   };
   return codes[error.code]??'Não foi possível conectar ao Gemini. Nenhuma operação foi realizada. Tente novamente.';
 }
@@ -149,7 +152,18 @@ export function FoodAIPage({company}:{company:FoodCompany}){
         <section className="pai-side-card is-security"><span className="pai-side-kicker"><ShieldCheck size={16}/> Segurança primeiro</span>
           <h2>Você continua no controle.</h2>
           <p>A chave do Gemini fica exclusivamente no servidor. Permissões e limites são verificados no PostgreSQL antes de cada consulta.</p>
-          {replyInfo&&<div className="pai-context-foot"><span>Modelo: <strong>{replyInfo.model}</strong></span><span>Perfil: <strong>{replyInfo.role==='manager'?'Gestão':'Atendimento'}</strong></span><span>Cota restante: <strong>{replyInfo.remainingToday}</strong></span><span>Dados conferidos às <strong>{formatDate(replyInfo.contextAsOf)}</strong></span></div>}
+          {replyInfo&&<div className="pai-context-foot">
+            <span>Modelo: <strong>{replyInfo.model}</strong></span>
+            <span>Perfil: <strong>{replyInfo.role==='manager'?'Gestão':'Atendimento'}</strong></span>
+            <span>Cota restante: <strong>{replyInfo.remainingToday}</strong></span>
+            <span>Dados conferidos às <strong>{formatDate(replyInfo.contextAsOf)}</strong></span>
+            <div className="pai-evidence" aria-label="Evidências verificadas">
+              <strong>Ferramentas de leitura usadas</strong>
+              {replyInfo.plan.capabilities.map(skill=><small key={skill.id}>✓ {skill.label}</small>)}
+              {replyInfo.evidence.map(note=><small key={note}>• {note}</small>)}
+              {replyInfo.plan.actionRequested&&<small className="pai-action-warning">Sua solicitação inclui uma ação. Nenhuma alteração foi executada. Use a tela do ERP para confirmar a operação.</small>}
+            </div>
+          </div>}
         </section>
         <p className="pai-side-footnote">Histórico somente nesta tela, em memória. Sair ou atualizar a página descarta a conversa.</p>
       </aside>

@@ -18,6 +18,8 @@ function translateError(error:unknown):string{
     AI_BUSY:'Já existe uma pergunta em andamento ou o serviço está ocupado.',
     AI_CONTENT_BLOCKED:'O provedor bloqueou a resposta. Reformule a pergunta.',
     AI_INVALID_RESPONSE:'Resposta inválida do modelo. Nenhuma operação foi executada.',
+    AI_INCOMPLETE_RESPONSE:'O Gemini interrompeu a resposta. Reformule ou tente novamente.',
+    AI_SENSITIVE_INPUT:'Remova e-mails, documentos, chaves e senhas antes de enviar ao Gemini.',
     AI_CONSENT_REQUIRED:'É necessário autorizar o envio de dados limitados ao Gemini.',
     FORBIDDEN:'Seu perfil não tem permissão para analisar estas operações.',
     UNAUTHENTICATED:'Sessão expirada. Entre novamente no Superadmin.',
@@ -129,6 +131,12 @@ export default function PlatformAIPage({onAccessChange}:{onAccessChange:()=>void
           {reply&&<div className="pai-context-foot"><span>Modelo <strong>{reply.model}</strong></span>
             <span>Cota restante <strong>{reply.remainingToday}</strong></span>
             <span>Modo <strong>Somente leitura</strong></span>
+            <div className="pai-evidence" aria-label="Evidências verificadas">
+              <strong>Habilidades consultadas</strong>
+              {reply.plan.capabilities.map(skill=><small key={skill.id}>✓ {skill.label}</small>)}
+              {reply.evidence.map(note=><small key={note}>• {note}</small>)}
+              {reply.plan.actionRequested&&<small className="pai-action-warning">Operação identificada, mas nenhuma escrita foi feita. A execução exige uma etapa explícita e autorizada.</small>}
+            </div>
           </div>}
         </section>
         <div className="pai-side-footnote"><ChartBar size={16}/> O contexto é um recorte, não uma auditoria completa ou saldo financeiro.</div>
