@@ -14,6 +14,7 @@ export async function planoraFoodAI(
 ):Promise<void>{
   if(req.headers.origin!==trustedOrigin){req.resume();return respond(res,403,{code:'FORBIDDEN_ORIGIN'});}
   let activeKey:string|null=null;
+  let acquired=false;
   try{
     const identity=await userFor(req,res,service);
     if(identity===accessHandled){req.resume();return;}
@@ -32,6 +33,7 @@ export async function planoraFoodAI(
     activeKey=`${scope.tenantId}:${scope.companyId}:${identity.userId}`;
     if(active.has(activeKey)||active.size>=4)return respond(res,429,{code:'AI_BUSY'});
     active.add(activeKey);
+    acquired=true;
     const snapshot=await withContext(service.pool,identity,scope.tenantId,async client=>{
       const role=await authorizeFoodAI(client,scope);
       const context=await readFoodAIContext(client,scope,role);
@@ -63,5 +65,5 @@ export async function planoraFoodAI(
       if(code==='55P03')return respond(res,503,{code:'UNAVAILABLE'});
     }
     return fail(res,error);
-  }finally{if(activeKey)active.delete(activeKey);}
+  }finally{if(acquired&&activeKey)active.delete(activeKey);}
 }
