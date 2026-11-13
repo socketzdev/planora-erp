@@ -152,6 +152,76 @@ export async function closeFoodSessionSplit(req: TableRequest, res: ServerRespon
   }
 }
 
+export async function closeFoodSessionByItems(req: TableRequest,res:ServerResponse,service:Service,trustedOrigin:string):Promise<void>{
+  if(req.headers.origin!==trustedOrigin){req.resume();return respond(res,403,{code:'FORBIDDEN_ORIGIN'});}
+  try{
+    const identity=await userFor(req,res,service);
+    if(identity===accessHandled){req.resume();return;}
+    if(!identity){req.resume();return respond(res,401,{code:'UNAUTHENTICATED'});}
+    const scope=ids(req.params),tableId=req.params.tableId.toLowerCase();
+    if(!scope||!uuid.test(tableId)){req.resume();return respond(res,404,{code:'NOT_FOUND'});}
+    const body=await readJson(req,res);
+    if(!body)return;
+    const sessionId=typeof body.sessionId==='string'?body.sessionId.toLowerCase():'';
+    if(!onlyKeys(body,['sessionId','parts','allocations'])||Object.keys(body).length!==3
+      ||!uuid.test(sessionId)||!Array.isArray(body.parts)||body.parts.length<2||body.parts.length>30
+      ||!Array.isArray(body.allocations)||body.allocations.length<2||body.allocations.length>200)
+      return respond(res,400,{code:'INVALID_SPLIT'});
+    const methods=new Set(['cash','pix','card_credit','card_debit','meal_voucher']);
+    let sum=0;
+    for(const value of body.parts){
+      if(!value||typeof value!=='object'||Array.isArray(value))
+        return respond(res,400,{code:'INVALID_SPLIT'});
+      const part=value as Record<string,unknown>;
+      if(!onlyKeys(part,['method','amountCents'])||Object.keys(part).length!==2
+        ||typeof part.method!=='string'||!methods.has(part.method)
+        ||typeof part.amountCents!=='number'||!Number.isSafeInteger(part.amountCents)
+        ||part.amountCents<1||part.amountCents>10_000_000_000)
+        return respond(res,400,{code:'INVALID_SPLIT'});
+      sum+=part.amountCents;
+      if(!Number.isSafeInteger(sum)||sum>10_000_000_000)return respond(res,400,{code:'INVALID_SPLIT'});
+    }
+    const assignments:{itemId:string;payer:number;quantity:number}[]=[];
+    const seen=new Set<string>();
+    for(const value of body.allocations){
+      if(!value||typeof value!=='object'||Array.isArray(value))
+        return respond(res,400,{code:'INVALID_SPLIT'});
+      const allocation=value as Record<string,unknown>;
+      if(!onlyKeys(allocation,['itemId','payer','quantity'])||Object.keys(allocation).length!==3
+        ||typeof allocation.itemId!=='string'||!uuid.test(allocation.itemId)
+        ||typeof allocation.payer!=='number'||!Number.isInteger(allocation.payer)
+        ||allocation.payer<1||allocation.payer>body.parts.length
+        ||typeof allocation.quantity!=='number'||!Number.isInteger(allocation.quantity)
+        ||allocation.quantity<1||allocation.quantity>99)
+        return respond(res,400,{code:'INVALID_SPLIT'});
+      const itemId=allocation.itemId.toLowerCase();
+      const key=itemId+':'+allocation.payer;
+      if(seen.has(key))return respond(res,400,{code:'INVALID_SPLIT'});
+      seen.add(key);
+      assignments.push({itemId,payer:allocation.payer,quantity:allocation.quantity});
+    }
+    const result=await withContext(service.pool,identity,scope.tenantId,async client=>{
+      if(!await checkFoodResource(client,scope.tenantId,scope.companyId,scope.branchId,'session'))return null;
+      await requireFoodManager(client,scope.tenantId,scope.companyId,scope.branchId);
+      return (await client.query<{result:Record<string,unknown>}>(
+        'SELECT public.food_close_session_by_items($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb) AS result',
+        [scope.tenantId,scope.companyId,scope.branchId,tableId,sessionId,
+          JSON.stringify(body.parts),JSON.stringify(assignments)])).rows[0]?.result??null;
+    });
+    const mapped=mapWrite(result);
+    if(mapped)return respond(res,mapped.status,mapped.body);
+    if(result?.error==='invalid')return respond(res,400,{code:'INVALID_SPLIT'});
+    if(result?.error==='bill_not_requested')return respond(res,409,{code:'BILL_REQUIRED'});
+    if(result?.error==='amount_changed')return respond(res,409,{code:'AMOUNT_CHANGED',totalCents:result.totalCents??null});
+    if(result?.error==='split_conflict')return respond(res,409,{code:'SPLIT_CONFLICT'});
+    if(result?.error==='empty_session')return respond(res,409,{code:'EMPTY_SESSION'});
+    if(!result||result.state!=='closed'||result.method!=='mixed')
+      return respond(res,503,{code:'INVALID_CLOSE_RESPONSE'});
+    return respond(res,200,{state:'closed',method:'mixed',amountCents:Number(result.amountCents),
+      feeCents:Number(result.feeCents),replayed:result.replayed===true});
+  }catch(error){const mapped=sqlError(error);return mapped?respond(res,mapped.status,{code:mapped.code}):fail(res,error);}
+}
+
 export async function transferFoodSession(req: TableRequest, res: ServerResponse, service: Service, trustedOrigin: string): Promise<void> {
   if (req.headers.origin !== trustedOrigin) { req.resume(); return respond(res, 403, { code: 'FORBIDDEN_ORIGIN' }); }
   try {
