@@ -794,6 +794,21 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
       [tenantA,byItemsSession]);
     assert.equal(paymentCount.rows[0].count,1,'O mesmo atendimento não pode faturar duas vezes');
 
+    const directWaiter=await runtime.connect();
+    try{
+      await directWaiter.query('BEGIN');
+      await directWaiter.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",
+        [tenantA,reader]);
+      const forbidden=await directWaiter.query(
+        'SELECT public.food_close_session_by_items($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb) AS result',
+        [tenantA,companyA,branchA,byItemsTable,byItemsSession,
+          JSON.stringify(portions),JSON.stringify(allocations)]);
+      assert.equal(forbidden.rows[0].result.error,'forbidden',
+        'Função SECURITY DEFINER não pode permitir ao garçom fechar uma conta');
+      await directWaiter.query('ROLLBACK');
+    }finally{directWaiter.release();}
+
+
 
 
 
