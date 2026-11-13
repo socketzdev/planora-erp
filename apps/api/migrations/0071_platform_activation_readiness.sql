@@ -98,7 +98,7 @@ BEGIN
     'requiresExplicitApproval',true,'tenantStatus',v_status,
     'checks',jsonb_build_object('profile',v_profile,'workerValidated',v_validated,
       'ownerAccepted',v_owner,'eligibleContract',COALESCE(v_contract,false),
-      'jobAwaitingApproval',v_job_state IN ('blocked','queued')),
+      'jobAwaitingApproval',COALESCE(v_job_state IN ('blocked','queued'),false)),
     'blockers',to_jsonb(v_reasons),
     'commercialState',COALESCE(v_contract_status,'none'),
     'financialProof','not_verified',
