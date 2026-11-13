@@ -6,7 +6,7 @@ import { getFoodFinance, getFoodOrders, getFoodReports, type FoodOrder } from '.
 import {readScopedInsights} from './food-insights-scope.mjs';
 
 export const methodLabel: Record<string, string> = {
-  cash: 'Dinheiro', pix: 'Pix', card_credit: 'Crédito', card_debit: 'Débito', meal_voucher: 'Vale-refeição',
+  cash: 'Dinheiro', pix: 'Pix', card_credit: 'Crédito', card_debit: 'Débito', meal_voucher: 'Vale-refeição', mixed: 'Dividido',
 };
 const stateLabel: Record<FoodOrder['state'], string> = { open: 'Em andamento', awaiting_bill: 'Aguardando conta', closed: 'Encerrado' };
 const shortDate = (iso: string) => new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' }).format(new Date(iso));
