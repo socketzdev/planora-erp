@@ -46,3 +46,5 @@ O GitHub Actions roda um smoke test: cria uma tabela-prova no `planora_test`, pr
 - [Impressão térmica ESC/POS](thermal-printer.md): instalação, limites, recuperação e checklist físico.
 
 - [Fichas técnicas e estoque Food](food-stock-recipes.md): configuração, baixas transacionais, cancelamentos e riscos operacionais.
+
+- [Caixa Food por turno](food-cash-shifts.md): abertura, sangria, suprimento, dinheiro recebido e conferência física.
