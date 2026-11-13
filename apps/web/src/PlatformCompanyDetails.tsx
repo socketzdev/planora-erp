@@ -2,11 +2,11 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import PlatformCompanyCreate, {companyDraftKey, type CompanyDraftStore} from './PlatformCompanyCreate';
 import { companyDate, tenantStatus, type CompanyDetails } from './platform-company-data';
 import { finishProvisionRetry, prepareProvisionRetry } from './provision-retry.mjs';
-import {blockerLabels,getActivationReadiness,ActivationReadinessError,type ActivationReadiness} from './platform-activation-readiness.mjs';
+import {approveActivation,blockerLabels,getActivationReadiness,ActivationReadinessError,type ActivationReadiness} from './platform-activation-readiness.mjs';
 
 type Catalog = {id:string;name:string;segments:{name:string}[]};
-export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, companyId, canEdit, canOwner, catalog, catalogAllowed, catalogError, reloadCatalog, onAccessChange}: {
-  viewerId:string; draftStore:CompanyDraftStore; tenantId:string; companyId:string; canEdit:boolean; canOwner:boolean; catalog:Catalog[] | null; catalogAllowed:boolean; catalogError:boolean; reloadCatalog:()=>void; onAccessChange:()=>void;
+export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, companyId, canEdit, canActivate, canOwner, catalog, catalogAllowed, catalogError, reloadCatalog, onAccessChange}: {
+  viewerId:string; draftStore:CompanyDraftStore; tenantId:string; companyId:string; canEdit:boolean; canActivate:boolean; canOwner:boolean; catalog:Catalog[] | null; catalogAllowed:boolean; catalogError:boolean; reloadCatalog:()=>void; onAccessChange:()=>void;
 }) {
   const [company,setCompany] = useState<CompanyDetails | null>(null);
   const [loading,setLoading] = useState(true);
@@ -15,6 +15,12 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
   const [readiness,setReadiness] = useState<ActivationReadiness|null>(null);
   const [readinessLoading,setReadinessLoading] = useState(true);
   const [readinessError,setReadinessError] = useState('');
+  const [showActivationConfirm,setShowActivationConfirm] = useState(false);
+  const [activationPhrase,setActivationPhrase] = useState('');
+  const [activationBusy,setActivationBusy] = useState(false);
+  const [activationError,setActivationError] = useState('');
+  const [activationNotice,setActivationNotice] = useState('');
+  const activationAttempt=useRef<{token:string;key:string}|null>(null);
   const [editing,setEditing] = useState(false);
   const [ownerEmail,setOwnerEmail] = useState('');
   const [ownerBusy,setOwnerBusy] = useState(false);
@@ -28,6 +34,10 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
   const retryInFlight=useRef<AbortController | null>(null);
   useEffect(()=>{setRetrying(false);setRetryError('');setRetryMessage('');setDuplicateRetry(false);return ()=>{retryInFlight.current?.abort();retryInFlight.current=null;};},[viewerId,tenantId,companyId]);
   const accessChange=useRef(onAccessChange); accessChange.current=onAccessChange;
+  useEffect(()=>{
+    setShowActivationConfirm(false);setActivationPhrase('');setActivationBusy(false);
+    setActivationError('');setActivationNotice('');activationAttempt.current=null;
+  },[tenantId,companyId,viewerId]);
   useEffect(() => {
     const controller=new AbortController(); setLoading(true); setCompany(null); setError('');
     void (async () => {
@@ -58,6 +68,36 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
       .finally(()=>{if(!controller.signal.aborted)setReadinessLoading(false);});
     return()=>controller.abort();
   },[tenantId,companyId,revision]);
+  async function activateCompany(){
+    if(!canActivate||!readiness?.readyForManualApproval||activationPhrase!=='ATIVAR EMPRESA'||activationBusy)return;
+    setActivationBusy(true);setActivationError('');setActivationNotice('');
+    const token=readiness.approvalToken;
+    if(activationAttempt.current?.token!==token)
+      activationAttempt.current={token,key:crypto.randomUUID()};
+    try{
+      const result=await approveActivation(fetch,tenantId,companyId,viewerId,token,
+        activationAttempt.current.key,'ATIVAR EMPRESA');
+      setShowActivationConfirm(false);setActivationPhrase('');
+      setActivationNotice(result.replayed
+        ? 'Ativação anterior confirmada novamente. Empresa ativa.'
+        : 'Empresa ativada com aprovação registrada e auditoria. Confira os módulos e os acessos.');
+      activationAttempt.current=null;
+      setRevision(value=>value+1);
+    }catch(cause){
+      if(cause instanceof ActivationReadinessError&&[401,403,428].includes(cause.status)){
+        onAccessChange();return;
+      }
+      if(cause instanceof ActivationReadinessError&&cause.code==='ACTIVATION_DISABLED'){
+        setActivationError('A ativação ainda está desabilitada neste ambiente. Um operador deve homologar e liberar o recurso no servidor.');
+      }else if(cause instanceof ActivationReadinessError&&['STATE_CONFLICT','PREFLIGHT_REQUIRED'].includes(cause.code)){
+        setActivationError('Os pré-requisitos mudaram ou a confirmação expirou. Atualize a verificação antes de tentar novamente.');
+        activationAttempt.current=null;setShowActivationConfirm(false);setActivationPhrase('');
+        setRevision(value=>value+1);
+      }else{
+        setActivationError('Não foi possível confirmar o resultado. Revise a situação da empresa antes de tentar novamente com esta mesma solicitação.');
+      }
+    }finally{setActivationBusy(false);}
+  }
   async function retryProvision(startNew=false) {
     if (retryInFlight.current) return;
     const controller=new AbortController(); retryInFlight.current=controller;
@@ -157,13 +197,32 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
           <li key={blocker}>{blockerLabels[blocker]}</li>
         )}</ul>
       </>}
-      {readiness?.readyForManualApproval&&<p className="company-form-notice" role="status">
-        Os pré-requisitos conhecidos foram conferidos. A aprovação de ativação ainda não foi habilitada:
-        esta consulta não muda o status da empresa nem concede acesso aos usuários.
-      </p>}
+      {readiness?.readyForManualApproval&&<div className="company-form-notice" role="status">
+        Os requisitos conhecidos foram conferidos. A ativação exige autorização explícita de administrador com MFA,
+        nova verificação transacional e auditoria. Nenhum pagamento automático é confirmado.
+      </div>}
+      {canActivate&&readiness?.readyForManualApproval&&company.tenantStatus==='pending'&&
+        (showActivationConfirm?<div className="company-activation-confirm" role="group" aria-label="Confirmar ativação de empresa">
+          <p><strong>Confirme a ativação de {company.name}.</strong> A mudança libera o espaço pendente para uso.
+            Confira o contrato manual, responsável e acesso dos funcionários antes de continuar.</p>
+          <label htmlFor="company-activation-phrase">Digite ATIVAR EMPRESA para autorizar a mudança</label>
+          <input id="company-activation-phrase" autoComplete="off" value={activationPhrase}
+            onChange={event=>setActivationPhrase(event.target.value)} maxLength={20} disabled={activationBusy}/>
+          <div className="company-provision-actions">
+            <button type="button" className="company-secondary-button" disabled={activationBusy} onClick={()=>{
+              setShowActivationConfirm(false);setActivationPhrase('');setActivationError('');
+            }}>Cancelar</button>
+            <button type="button" className="company-primary-button" disabled={activationBusy||activationPhrase!=='ATIVAR EMPRESA'}
+              onClick={()=>void activateCompany()}>{activationBusy?'Confirmando…':'Aprovar ativação'}</button>
+          </div>
+        </div>:<button type="button" className="company-primary-button" onClick={()=>{
+          setShowActivationConfirm(true);setActivationError('');setActivationPhrase('');
+        }}>Revisar e aprovar ativação</button>)}
+      {activationNotice&&<p className="company-form-notice" role="status">{activationNotice}</p>}
+      {activationError&&<p className="company-form-error" role="alert">{activationError}</p>}
       {readiness&&<p className="platform-caption">Contrato comercial é manual ou de teste.
-        Esta verificação não confirma pagamento, faturamento, contrato bancário nem emissão fiscal.
-        Nenhuma alteração é realizada por esta tela.</p>}
+        O sistema não confirma pagamentos, conciliação bancária ou emissão fiscal.
+        A verificação é somente leitura; a ativação, quando autorizada, altera o estado da empresa e registra a decisão.</p>}
     </section>
     <section className="company-details-panel" aria-labelledby="owner-title">
       <div className="company-details-heading"><div><h2 id="owner-title">Responsável</h2><p>Quem responde pelo espaço em nome da empresa. A pessoa indicada confirma o vínculo no próprio acesso.</p></div>{company.ownerLink && <span className="company-status">{company.ownerLink.state === 'accepted' ? 'Vinculado' : company.ownerLink.state === 'pending' ? 'Aguardando aceite' : company.ownerLink.state === 'refused' ? 'Recusado' : 'Revogado'}</span>}</div>

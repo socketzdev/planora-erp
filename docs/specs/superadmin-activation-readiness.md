@@ -35,3 +35,19 @@ Na [issue #33](https://github.com/socketzdev/planora-erp/issues/33): recuperaç�
 - `apps/api/test/integration/platform-mfa.test.mjs`: sessão, permissão, preflight de empresa sem requisitos, auditoria protegida e falha fechada de acesso direto.
 
 O sistema não cobra clientes. Não integrar Asaas ou gateway até uma decisão explícita de produto.
+
+## Aprovação humana e ativação transacional (migração 0072)
+
+**Habilitação opt-in:** configure `PLATFORM_ACTIVATION_ENABLED=true` exclusivamente no ambiente de backend depois de homologação. O padrão é **desabilitado**; a interface mostra erro explícito quando o servidor não permite a ativação.
+
+Novo endpoint `POST /api/platform/companies/:tenantId/:companyId/activate`, que requer:
+- sessão Better Auth e MFA válido, permissão exclusiva `platform.companies.activate` (inicialmente apenas `platform_admin`);
+- cabeçalho `Origin` igual à origem permitida, ator autenticado e UUID idempotente por solicitação;
+- JSON exato com `approvalToken` recebido da prévia do **mesmo usuário/sessão/empresa**, válido por cinco minutos, e `confirmation:"ATIVAR EMPRESA"`;
+- HMAC SHA-256 do servidor com `PLATFORM_WRITE_KEY_ID` e `PLATFORM_WRITE_SECRET`, escopo da ação `company.activate`, nonce e verificação de permissões em SQL.
+
+O servidor de aplicação **não possui permissão de UPDATE direto**. A função restrita `platform_company_activate` faz a confirmação em transação única e verifica com locks: `tenant.status=pending`, dados da empresa, perfil, job de provisionamento, quatro etapas sem falha, etapa inicial validada, responsável aceito com associação e matrícula ativa, e contrato elegível com plano publicado. Em seguida reexecuta a prévia sob os locks, altera `tenant.status=active`, conclui os passos do provisionamento, limpa motivo de bloqueio e grava a decisão em `platform_activation_decision_audit`. Uma mesma chave retorna o resultado anterior; solicitações divergentes recebem conflito.
+
+A aprovação **não confirma pagamento nem movimenta dinheiro**. Não integra gateway ou Asaas. O operador deve revisar previamente o alcance comercial, fiscal e os acessos.
+
+Limitações importantes: recuperação MFA independente, auditoria externamente replicada, E2E com navegador real, backup em produção, teste com restaurante e robustez de revogação entre serviços ainda exigem homologação. A ação não é habilitada automaticamente por nenhuma resposta do Gemini.

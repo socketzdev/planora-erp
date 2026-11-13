@@ -46,7 +46,7 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
   const id=randomUUID(), keyId=randomUUID(), limitedRole=`create_${randomUUID()}`, secret=randomBytes(32), email=`criacao-${id}@example.test`, password='Teste-seguro-35917';
   const companyName=`Teste criação ${id}`; const document=cnpj(); const createdTenants=[], createdPlans=[];
   const env={...process.env, PORT:'19887', DATABASE_URL:urls[0], PLATFORM_CONTROL_DATABASE_URL:urls[2], PLATFORM_WRITE_KEY_ID:keyId,
-    PLATFORM_WRITE_SECRET:secret.toString('base64url'), BETTER_AUTH_URL:'http://127.0.0.1:19887', WEB_ORIGIN:'http://127.0.0.1:5173',
+    PLATFORM_WRITE_SECRET:secret.toString('base64url'), PLATFORM_ACTIVATION_ENABLED:'true', BETTER_AUTH_URL:'http://127.0.0.1:19887', WEB_ORIGIN:'http://127.0.0.1:5173',
     BETTER_AUTH_SECRET:'test-only-secret-at-least-thirty-two-characters', PLATFORM_MFA_SECRET:'different-test-only-platform-secret-at-least-32-bytes'};
   delete env.SMTP_HOST; delete env.GOOGLE_CLIENT_ID; delete env.GOOGLE_CLIENT_SECRET;
   const user=browser(); user.setActor(id); let child;
@@ -165,6 +165,93 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
     assert.equal(manualSaved.contract.version,2);
     assert.equal(manualSaved.contract.trialEndsAt,null);
     assert.equal((await user.call('/api/platform/contracts',manualContract,{'idempotency-key':randomUUID()})).status,409);
+
+    // Ativação humana: empresa separada evita afetar os testes de retry do tenant original.
+    const activationTenant=randomUUID(),activationCompany=randomUUID();
+    createdTenants.push(activationTenant);
+    const activationPath=`/api/platform/companies/${activationTenant}/${activationCompany}`;
+    await admin.query('INSERT INTO public.tenant(id,name,status) VALUES($1,$2,$3)',
+      [activationTenant,'Tenant sob aprovação','pending']);
+    await admin.query('INSERT INTO public.company(tenant_id,id,name) VALUES($1,$2,$3)',
+      [activationTenant,activationCompany,'Unidade pronta para revisão']);
+    await admin.query(`INSERT INTO public.company_profile (
+      tenant_id,company_id,legal_name,document,email,phone,whatsapp,website,state_registration,
+      municipal_registration,address,city,state,postal_code,country,timezone,currency,locale,ecosystem_id,segment_name)
+      SELECT $1,$2,legal_name,$3,email,phone,whatsapp,website,state_registration,
+      municipal_registration,address,city,state,postal_code,country,timezone,currency,locale,ecosystem_id,segment_name
+      FROM public.company_profile WHERE tenant_id=$4 AND company_id=$5`,
+      [activationTenant,activationCompany,cnpj(),created.tenantId,created.companyId]);
+    await admin.query(`INSERT INTO public.tenant_membership(tenant_id,user_id,status) VALUES($1,$2,'active')`,
+      [activationTenant,id]);
+    await admin.query('INSERT INTO public.membership_company_scope(tenant_id,user_id,company_id) VALUES($1,$2,$3)',
+      [activationTenant,id,activationCompany]);
+    await admin.query(`INSERT INTO public.platform_owner_link(
+      tenant_id,company_id,user_id,status,request_key,created_by,expires_at,resolved_by,resolved_at)
+      VALUES($1,$2,$3,'accepted',$4,$3,clock_timestamp()+interval '7 days',$3,clock_timestamp())`,
+      [activationTenant,activationCompany,id,randomUUID()]);
+    await admin.query(`INSERT INTO public.platform_company_contract(
+      tenant_id,company_id,plan_id,status,plan_name,price_cents,currency,billing_period)
+      SELECT $1,$2,plan_id,'manual',plan_name,price_cents,currency,billing_period
+      FROM public.platform_company_contract WHERE tenant_id=$3 AND company_id=$4`,
+      [activationTenant,activationCompany,created.tenantId,created.companyId]);
+    await admin.query(`UPDATE public.platform_provision_step SET state='completed'
+      WHERE job_id=(SELECT id FROM public.platform_provision_job WHERE tenant_id=$1 AND company_id=$2)
+        AND step='validate'`,[activationTenant,activationCompany]);
+    await admin.query(`UPDATE public.platform_provision_job SET state='blocked',blocked_reason='PLAN_REQUIRED'
+      WHERE tenant_id=$1 AND company_id=$2`,[activationTenant,activationCompany]);
+
+    const activationReady=await user.call(activationPath+'/activation-readiness');
+    assert.equal(activationReady.status,200);
+    const preflight=(await activationReady.json()).readiness;
+    assert.equal(preflight.readyForManualApproval,true);
+    assert.deepEqual(preflight.blockers,[]);
+    assert.equal(preflight.financialProof,'not_verified');
+    const activationBody={approvalToken:preflight.approvalToken,confirmation:'ATIVAR EMPRESA'};
+    assert.equal((await user.call(activationPath+'/activate',activationBody,
+      {'idempotency-key':randomUUID(),origin:'https://evil.example'})).status,403);
+    assert.equal((await user.call(activationPath+'/activate',activationBody,
+      {'idempotency-key':randomUUID(),'x-planora-actor':randomUUID()})).status,403);
+    assert.equal((await user.call(activationPath+'/activate',{...activationBody,confirmation:'sim'},
+      {'idempotency-key':randomUUID()})).status,400);
+    assert.equal((await user.call(activationPath+'/activate',activationBody)).status,400);
+
+    // Tornar o contrato inelegível após a prévia: ativação deve falhar e não conceder acesso.
+    await admin.query(`UPDATE public.platform_company_contract SET status='cancelled'
+      WHERE tenant_id=$1 AND company_id=$2`,[activationTenant,activationCompany]);
+    const staleActivation=await user.call(activationPath+'/activate',activationBody,
+      {'idempotency-key':randomUUID()});
+    assert.equal(staleActivation.status,409);
+    assert.equal((await staleActivation.json()).code,'STATE_CONFLICT');
+    assert.equal((await admin.query('SELECT status FROM public.tenant WHERE id=$1',[activationTenant])).rows[0].status,'pending');
+    await admin.query(`UPDATE public.platform_company_contract SET status='manual'
+      WHERE tenant_id=$1 AND company_id=$2`,[activationTenant,activationCompany]);
+    const refreshed=(await (await user.call(activationPath+'/activation-readiness')).json()).readiness;
+    assert.equal(refreshed.readyForManualApproval,true);
+    const keyActivation=randomUUID();
+    const activated=await Promise.all([0,1].map(()=>user.call(activationPath+'/activate',
+      {approvalToken:refreshed.approvalToken,confirmation:'ATIVAR EMPRESA'},
+      {'idempotency-key':keyActivation})));
+    assert.deepEqual(activated.map(r=>r.status).sort(),[200,200]);
+    const activationResults=await Promise.all(activated.map(r=>r.json()));
+    assert.deepEqual(activationResults.map(r=>r.replayed).sort(),[false,true]);
+    assert.ok(activationResults.every(r=>r.status==='active'&&r.auditRecorded===true));
+    assert.equal((await admin.query('SELECT status FROM public.tenant WHERE id=$1',[activationTenant])).rows[0].status,'active');
+    const steps=(await admin.query(`SELECT s.state AS state FROM public.platform_provision_step s
+      JOIN public.platform_provision_job j ON j.id=s.job_id
+      WHERE j.tenant_id=$1 AND j.company_id=$2 ORDER BY s.position`,
+      [activationTenant,activationCompany])).rows;
+    assert.deepEqual(steps.map(r=>r.state),['completed','completed','completed','completed']);
+    const job=(await admin.query('SELECT state,blocked_reason FROM public.platform_provision_job WHERE tenant_id=$1',
+      [activationTenant])).rows[0];
+    assert.deepEqual(job,{state:'completed',blocked_reason:null});
+    assert.equal((await admin.query(`SELECT count(*)::int AS total FROM public.platform_activation_decision_audit
+      WHERE tenant_id=$1 AND company_id=$2`,[activationTenant,activationCompany])).rows[0].total,1);
+    assert.equal((await user.call(activationPath+'/activate',
+      {approvalToken:refreshed.approvalToken,confirmation:'ATIVAR EMPRESA'},
+      {'idempotency-key':randomUUID()})).status,409);
+    await assert.rejects(control.query('SELECT * FROM public.platform_activation_decision_audit'),
+      e=>e.code==='42501');
+
     const operationsResponse=await user.call('/api/platform/operations?limit=20');
     assert.equal(operationsResponse.status,200);
     const operationsSnapshot=await operationsResponse.json();

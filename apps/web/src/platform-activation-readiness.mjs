@@ -14,7 +14,8 @@ export const blockerLabels={
 };
 export function validActivationReadiness(value){
  if(!value||typeof value!=='object'||Array.isArray(value))return false;
- if(typeof value.readyForManualApproval!=='boolean'||value.requiresExplicitApproval!==true
+ if(typeof value.approvalToken!=='string'||!uuid.test(value.approvalToken)
+    ||typeof value.readyForManualApproval!=='boolean'||value.requiresExplicitApproval!==true
     ||value.readOnly!==true||!statuses.has(value.tenantStatus)
     ||!contracts.has(value.commercialState)||value.financialProof!=='not_verified'
     ||typeof value.checkedAt!=='string'||!Number.isFinite(Date.parse(value.checkedAt)))return false;
@@ -41,4 +42,28 @@ export async function getActivationReadiness(fetcher,tenantId,companyId,signal){
  if(!response.ok)throw new ActivationReadinessError(response.status,typeof body?.code==='string'?body.code:'UNAVAILABLE');
  if(!validActivationReadiness(body?.readiness))throw new ActivationReadinessError(503,'INVALID_RESPONSE');
  return body.readiness;
+}
+
+export async function approveActivation(fetcher,tenantId,companyId,viewerId,approvalToken,key,confirmation,signal){
+ if(![tenantId,companyId,approvalToken,key].every(value=>typeof value==='string'&&uuid.test(value))
+  ||typeof viewerId!=='string'||!viewerId||confirmation!=='ATIVAR EMPRESA')
+   throw new ActivationReadinessError(400,'INVALID_CONFIRMATION');
+ let response;
+ try{
+  response=await fetcher(`/api/platform/companies/${encodeURIComponent(tenantId)}/${encodeURIComponent(companyId)}/activate`,{
+   method:'POST',credentials:'include',cache:'no-store',
+   headers:{'content-type':'application/json','idempotency-key':key,'x-planora-actor':viewerId},
+   body:JSON.stringify({approvalToken,confirmation}),signal
+  });
+ }catch{
+  if(signal?.aborted)throw new ActivationReadinessError(499,'CANCELLED');
+  throw new ActivationReadinessError(503,'WRITE_UNAVAILABLE');
+ }
+ let body;
+ try{body=await response.json();}catch{throw new ActivationReadinessError(response.status,'INVALID_RESPONSE');}
+ if(!response.ok)throw new ActivationReadinessError(response.status,typeof body?.code==='string'?body.code:'WRITE_UNAVAILABLE');
+ if(!body||body.tenantId!==tenantId||body.companyId!==companyId
+   ||body.status!=='active'||body.auditRecorded!==true||typeof body.replayed!=='boolean')
+  throw new ActivationReadinessError(503,'INVALID_RESPONSE');
+ return body;
 }
