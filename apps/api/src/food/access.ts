@@ -17,7 +17,7 @@ const resources: Record<FoodResource, { tables: string[]; permission: string; ta
   report: { tables: ['food_table', 'food_table_session', 'food_session_item', 'food_session_event', 'food_payment', 'food_branch_config', 'food_pos_sale', 'food_pos_item', 'food_delivery_order', 'food_delivery_item'], permission: 'food_table_permission', tablesWithInsert: ['food_table'], expectRecords: 11 },
   // Clientes e estoque são operados por quem gerencia o atendimento na unidade.
   customer: { tables: ['food_customer'], permission: 'food_table_permission', tablesWithInsert: ['food_customer'], expectRecords: 2 },
-  stock: { tables: ['food_stock_item', 'food_stock_movement'], permission: 'food_table_permission', tablesWithInsert: ['food_stock_item'], expectRecords: 3 },
+  stock: { tables: ['food_stock_item', 'food_stock_movement', 'food_recipe_ingredient', 'food_recipe_audit', 'food_stock_auto_movement'], permission: 'food_table_permission', tablesWithInsert: ['food_stock_item'], expectRecords: 6 },
   // Delivery com dados pessoais: somente gerência e escrita SQL restrita.
   delivery: { tables: ['food_delivery_order','food_delivery_item','food_delivery_event'], permission: 'food_table_permission', tablesWithInsert: [], expectRecords: 4 },
   // Vendas de balcão são gravadas somente por função SECURITY DEFINER; runtime apenas SELECT.
