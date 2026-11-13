@@ -2,7 +2,7 @@
 
 Monorepo com React/Vite, API NestJS/Express, PostgreSQL e migrações Drizzle/SQL. O console Superadmin oferece login, MFA TOTP, gestão inicial de empresas e responsáveis, sessões administrativas e catálogo de segmentos planejados. O Planora Food possui mesas, comandas, cozinha, produtos, clientes, estoque com ajustes manuais, registro manual de pagamentos, financeiro e relatórios básicos. A arquitetura usa escopos de empresa/unidade e políticas RLS no PostgreSQL.
 
-**Estado:** projeto em desenvolvimento, **não homologado para produção**. PDV de balcão, delivery, integração com gateway, emissão fiscal, impressão homologada, baixa automática de estoque, planos e assinaturas comerciais e procedimentos operacionais de produção ainda estão pendentes. O registro manual de Pix/cartão não realiza uma cobrança externa.
+**Estado:** projeto em desenvolvimento, **não homologado para produção**. O PDV de balcão e contratos comerciais manuais já existem. **Decisão: sem Asaas, gateway ou processamento de cobranças externas.** Pix/cartão/dinheiro são registros de recebimento feitos pelo operador. Delivery, emissão fiscal, baixa automática de estoque, impressão física homologada, provisionamento completo e procedimentos de produção permanecem pendentes. A nova fila de comandas mantém trabalhos no PostgreSQL até a conferência humana do papel. Veja [escopo financeiro](docs/product/manual-finance.md).
 
 ## Documentação e estado do projeto
 
