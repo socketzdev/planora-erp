@@ -1,0 +1,9 @@
+export class FoodPrintError extends Error { constructor(status: number, code?: string); status:number; code:string; }
+export type FoodPrintItem = { id:string; name:string; quantity:number; notes:string };
+export type FoodPrintJob = {
+  id:string;sessionId:string;tableId:string;createdAt:string;createdBy:string;
+  payload:{sessionId:string;tableId:string;tableName:string;tableArea:string;openedBy:string;items:FoodPrintItem[]};
+};
+export function validPrintJob(value:unknown):boolean;
+export function getFoodPrintJobs(fetcher:typeof fetch,company:import('./food-company-access.mjs').FoodCompany,branchId:string,signal?:AbortSignal):Promise<{jobs:FoodPrintJob[];pendingCount:number}>;
+export function confirmFoodPrintJob(fetcher:typeof fetch,company:import('./food-company-access.mjs').FoodCompany,branchId:string,jobId:string):Promise<{state:'confirmed';replayed:boolean}>;
