@@ -11,7 +11,7 @@ const starterQuestions=[
   'Quais são as prioridades da operação?',
   'Como posso melhorar o atendimento hoje?'
 ];
-const formatDate=value=>{
+const formatDate=(value:string)=>{
   const date=new Date(value);
   return Number.isNaN(date.getTime())?'Agora':date.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 };
