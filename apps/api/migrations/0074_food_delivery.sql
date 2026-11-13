@@ -117,6 +117,8 @@ BEGIN
  END LOOP;
  request_value:=jsonb_build_object('customerName',p_customer,'phone',p_phone,'address',p_address,
    'notes',p_notes,'items',p_items);
+ -- Serializa reenvios concorrentes da mesma tentativa sem travar outras vendas.
+ PERFORM pg_advisory_xact_lock(hashtextextended(p_tenant::text||p_company::text||p_branch::text||actor||p_key::text,0));
  SELECT * INTO existing FROM public.food_delivery_order WHERE tenant_id=p_tenant AND company_id=p_company
    AND branch_id=p_branch AND created_by=actor AND request_key=p_key FOR UPDATE;
  IF FOUND THEN
