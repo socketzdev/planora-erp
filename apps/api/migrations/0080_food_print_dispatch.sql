@@ -100,7 +100,7 @@ $$;
 --> statement-breakpoint
 REVOKE ALL ON FUNCTION public.food_print_dispatch_claim(uuid,uuid,uuid,uuid,uuid,uuid,boolean,text)
  FROM PUBLIC,planora_control,planora_worker;
-GRANT EXECUTE ON FUNCTION public.food_print_dispatch_claim(uuid,uuid,uuid,uuid,uuid,uuid,uuid,boolean,text)
+GRANT EXECUTE ON FUNCTION public.food_print_dispatch_claim(uuid,uuid,uuid,uuid,uuid,uuid,boolean,text)
  TO planora_runtime;
 --> statement-breakpoint
 CREATE FUNCTION public.food_print_dispatch_report(
