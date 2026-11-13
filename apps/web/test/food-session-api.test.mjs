@@ -5,6 +5,7 @@ import {
   addSessionItem,
   advanceSessionItem,
   closeFoodSession,
+  closeFoodSessionSplit,
   getFoodSession,
   getKitchen,
   openFoodSession,
@@ -549,4 +550,41 @@ test('vínculo de cliente com comanda envia identidade e permite desvincular', a
   await assert.rejects(linkFoodSessionCustomer(fetcher,company,'branch-a','table-a',123),e=>e.code==='INVALID_CUSTOMER');
   const unlinked=await linkFoodSessionCustomer(async()=>({ok:true,status:200,json:async()=>({customerId:null,customerName:null,changed:true})}),company,'branch-a','table-a',null);
   assert.equal(unlinked.customerId,null);
+});
+
+describe('closeFoodSessionSplit',()=>{
+  const parts=[{method:'cash',amountCents:501},{method:'pix',amountCents:499}];
+  const ok={state:'closed',method:'mixed',amountCents:1000,feeCents:0,replayed:false};
+  test('envia fechamento manual dividido a uma única transação HTTP',async()=>{
+    const {fetcher,calls}=recorder(jsonResponse(ok));
+    assert.deepEqual(await closeFoodSessionSplit(fetcher,company,branch,table,sessionId,parts),ok);
+    assert.equal(calls.length,1);
+    assert.equal(calls[0].url,`${sessionUrl}/close-split`);
+    assert.deepEqual(JSON.parse(calls[0].options.body),{sessionId,parts});
+    assert.equal(calls[0].options.credentials,'include');
+  });
+  test('recupera replay idempotente de exatamente os mesmos recebimentos',async()=>{
+    const {fetcher}=recorder(jsonResponse({...ok,replayed:true}));
+    assert.equal((await closeFoodSessionSplit(fetcher,company,branch,table,sessionId,parts)).replayed,true);
+  });
+  test('rejeita partes inválidas antes do POST',async()=>{
+    for(const invalid of [[],[parts[0]],[parts[0],{method:'cash',amountCents:0}],
+      [parts[0],{method:'card',amountCents:499}],[parts[0],{method:'pix',amountCents:1.2}],
+      [parts[0],{method:'pix',amountCents:499,extra:1}],Array(31).fill(parts[0])]){
+      const {fetcher,calls}=recorder(jsonResponse(ok));
+      await assert.rejects(closeFoodSessionSplit(fetcher,company,branch,table,sessionId,invalid),
+        e=>e.status===400&&e.code==='INVALID_SPLIT');
+      assert.equal(calls.length,0);
+    }
+  });
+  test('não aceita servidor afirmando valor total diferente do enviado',async()=>{
+    const {fetcher}=recorder(jsonResponse({...ok,amountCents:999}));
+    await assert.rejects(closeFoodSessionSplit(fetcher,company,branch,table,sessionId,parts),
+      e=>e.status===503&&e.code==='INVALID_RESPONSE');
+  });
+  test('propaga conflito de valor alterado sem duplicar pagamento',async()=>{
+    const {fetcher}=recorder(jsonResponse({code:'AMOUNT_CHANGED',totalCents:1100},409));
+    await assert.rejects(closeFoodSessionSplit(fetcher,company,branch,table,sessionId,parts),
+      e=>e.status===409&&e.code==='AMOUNT_CHANGED');
+  });
 });
