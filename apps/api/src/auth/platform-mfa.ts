@@ -10,6 +10,15 @@ type Factor = { enabled: boolean; secret: string | null; verified: boolean | nul
 const cookieName = 'planora_platform_mfa_v2';
 const legacyCookieName = 'planora_platform_mfa';
 const proofLifetimeMs = 15 * 60 * 1000;
+const criticalActionFreshnessMs = 2 * 60 * 1000;
+// Validade do segundo fator: checar somente após authorizePlatform verificar
+// o cookie HMAC atrelado a ator, sessão, segredo TOTP e estado de permissões.
+export function recentPlatformMfa(expiresAt: number, now = Date.now()): boolean {
+  return Number.isSafeInteger(expiresAt) && Number.isSafeInteger(now)
+    && expiresAt <= now + proofLifetimeMs
+    && expiresAt >= now + proofLifetimeMs - criticalActionFreshnessMs;
+}
+
 
 function respond(res: ServerResponse, status: number, code: string): void {
   res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });

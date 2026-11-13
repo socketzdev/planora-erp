@@ -20,6 +20,10 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
   const [activationBusy,setActivationBusy] = useState(false);
   const [activationError,setActivationError] = useState('');
   const [activationNotice,setActivationNotice] = useState('');
+  const [mfaStepUp,setMfaStepUp] = useState(false);
+  const [mfaCode,setMfaCode] = useState('');
+  const [mfaBusy,setMfaBusy] = useState(false);
+  const [mfaError,setMfaError] = useState('');
   const activationAttempt=useRef<{token:string;key:string}|null>(null);
   const [editing,setEditing] = useState(false);
   const [ownerEmail,setOwnerEmail] = useState('');
@@ -36,7 +40,8 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
   const accessChange=useRef(onAccessChange); accessChange.current=onAccessChange;
   useEffect(()=>{
     setShowActivationConfirm(false);setActivationPhrase('');setActivationBusy(false);
-    setActivationError('');setActivationNotice('');activationAttempt.current=null;
+    setActivationError('');setActivationNotice('');setMfaStepUp(false);setMfaCode('');setMfaError('');
+    activationAttempt.current=null;
   },[tenantId,companyId,viewerId]);
   useEffect(() => {
     const controller=new AbortController(); setLoading(true); setCompany(null); setError('');
@@ -68,6 +73,26 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
       .finally(()=>{if(!controller.signal.aborted)setReadinessLoading(false);});
     return()=>controller.abort();
   },[tenantId,companyId,revision]);
+  async function refreshActivationMfa(){
+    if(!/^\d{6}$/.test(mfaCode)||mfaBusy)return;
+    setMfaBusy(true);setMfaError('');
+    try{
+      const response=await fetch('/api/platform/verify-mfa',{
+        method:'POST',credentials:'include',headers:{'content-type':'application/json'},
+        body:JSON.stringify({code:mfaCode}),cache:'no-store'
+      });
+      setMfaCode('');
+      if(response.status===200){
+        setMfaStepUp(false);
+        setActivationError('Segundo fator atualizado. Confira e clique novamente em Aprovar ativação.');
+        return;
+      }
+      if([401,403].includes(response.status)){onAccessChange();return;}
+      if(response.status===429){setMfaError('Muitas tentativas. Aguarde o bloqueio temporário.');return;}
+      setMfaError('Código inválido ou autenticação indisponível. Verifique seu autenticador.');
+    }catch{setMfaCode('');setMfaError('O autenticador não pôde ser validado no servidor.');}
+    finally{setMfaBusy(false);}
+  }
   async function activateCompany(){
     if(!canActivate||!readiness?.readyForManualApproval||activationPhrase!=='ATIVAR EMPRESA'||activationBusy)return;
     setActivationBusy(true);setActivationError('');setActivationNotice('');
@@ -84,6 +109,11 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
       activationAttempt.current=null;
       setRevision(value=>value+1);
     }catch(cause){
+      if(cause instanceof ActivationReadinessError&&cause.status===428&&cause.code==='MFA_RECENT_REQUIRED'){
+        setMfaStepUp(true);
+        setActivationError('A operação exige código TOTP validado nos últimos dois minutos.');
+        return;
+      }
       if(cause instanceof ActivationReadinessError&&[401,403,428].includes(cause.status)){
         onAccessChange();return;
       }
@@ -218,6 +248,18 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
         </div>:<button type="button" className="company-primary-button" onClick={()=>{
           setShowActivationConfirm(true);setActivationError('');setActivationPhrase('');
         }}>Revisar e aprovar ativação</button>)}
+      {mfaStepUp&&readiness?.readyForManualApproval&&showActivationConfirm&&
+        <div className="company-activation-confirm" role="group" aria-label="Confirmar MFA recente">
+          <p><strong>Segurança adicional.</strong> Valide novamente o código temporário do autenticador
+             antes de autorizar a ativação. O código não é enviado ao Gemini.</p>
+          <label htmlFor="company-activation-mfa-code">Código TOTP de seis dígitos</label>
+          <input id="company-activation-mfa-code" inputMode="numeric" pattern="[0-9]{6}"
+            type="text" maxLength={6} autoComplete="one-time-code" value={mfaCode}
+            onChange={event=>setMfaCode(event.target.value.replace(/\D/g,'').slice(0,6))}/>
+          <button type="button" className="company-primary-button" disabled={mfaBusy||mfaCode.length!==6}
+            onClick={()=>void refreshActivationMfa()}>{mfaBusy?'Validando…':'Validar autenticador'}</button>
+          {mfaError&&<p className="company-form-error" role="alert">{mfaError}</p>}
+        </div>}
       {activationNotice&&<p className="company-form-notice" role="status">{activationNotice}</p>}
       {activationError&&<p className="company-form-error" role="alert">{activationError}</p>}
       {readiness&&<p className="platform-caption">Contrato comercial é manual ou de teste.

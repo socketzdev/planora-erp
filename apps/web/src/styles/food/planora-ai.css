@@ -79,3 +79,21 @@
 .pai-evidence>strong{font-size:11px;color:#3e7541}
 .pai-evidence>small{font-size:11px;color:#67816b;line-height:1.5;overflow-wrap:anywhere}
 .pai-evidence>.pai-action-warning{padding:10px;border-radius:10px;background:#fff9e7;color:#886a21;border:1px solid #f1e2b2}
+
+/* Planos guiados pelo ERP. Nenhum botão abaixo executa operações administrativas. */
+.pai-action-planner{display:grid;gap:12px}
+.pai-action-form{display:grid;gap:8px}
+.pai-action-form label{font-size:12px;font-weight:700;color:#47764b}
+.pai-action-form select{width:100%;min-width:0;padding:12px;border-radius:11px;border:1px solid #d8e7d8;background:#fff;color:#284732;font:inherit;font-size:12px}
+.pai-action-form select:focus-visible,.pai-action-primary:focus-visible,.pai-action-secondary:focus-visible{outline:3px solid #95d99f;outline-offset:2px}
+.pai-action-primary,.pai-action-secondary{width:100%;display:inline-flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;border-radius:11px;padding:11px 13px;font-size:12px;font-weight:700;cursor:pointer}
+.pai-action-primary{background:#76bd75;color:#153516;border:1px solid #76bd75}
+.pai-action-secondary{background:#fff;color:#497c4c;border:1px solid #cbdcca}
+.pai-action-primary:disabled,.pai-action-secondary:disabled{opacity:.55;cursor:not-allowed}
+.pai-action-error{font-size:12px;color:#af4b4b}
+.pai-action-preview{display:grid;gap:10px;padding:14px;border:1px solid #d5e5d5;background:#fbfffb;border-radius:13px;overflow-wrap:anywhere}
+.pai-action-preview>strong{color:#315f39;font-size:13px}
+.pai-action-status,.pai-action-note{color:#62836b;font-size:11px}
+.pai-action-preview ol,.pai-action-preview ul{margin:0;padding-left:18px;font-size:12px;line-height:1.65}
+.pai-action-blockers{background:#fff7e5;color:#806223;border-radius:10px;padding:10px;font-size:12px}
+.pai-action-preview>p{color:#6d7f6d;font-size:11px;line-height:1.5;margin:0}

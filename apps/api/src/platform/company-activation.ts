@@ -1,7 +1,7 @@
 import type {IncomingMessage,ServerResponse} from 'node:http';
 import type {Pool} from 'pg';
 import type {createAuth} from '../auth/auth';
-import {authorizePlatform} from '../auth/platform-mfa';
+import {authorizePlatform,recentPlatformMfa} from '../auth/platform-mfa';
 import {prepareAuthBody} from '../auth/request-security';
 import {createCompanyWriteProof} from './company-write-proof';
 
@@ -25,6 +25,9 @@ export async function approveCompanyActivation(
   if(req.headers.origin!==trustedOrigin){req.resume();return respond(res,403,{code:'FORBIDDEN_ORIGIN'});}
   const access=await authorizePlatform(req,res,service,'platform.companies.activate');
   if(!access){req.resume();return;}
+  if(!recentPlatformMfa(access.proofExpiresAt)){
+    req.resume();return respond(res,428,{code:'MFA_RECENT_REQUIRED'});
+  }
   if(req.headers['x-planora-actor']!==access.session.user.id){req.resume();return respond(res,403,{code:'ACTOR_CHANGED'});}
   const key=req.headers['idempotency-key'];
   if(typeof key!=='string'||!uuid.test(key)){req.resume();return respond(res,400,{code:'INVALID_IDEMPOTENCY_KEY'});}
