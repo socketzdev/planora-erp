@@ -87,9 +87,39 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     const earlyBill = await call(`${endpoint()}/session/request-bill`, { method: 'POST', body: {}, cookie: managerCookie });
     assert.equal(earlyBill.status, 409); assert.equal((await earlyBill.json()).code, 'BILL_PENDING_DRAFTS');
     // Enviar para a cozinha e reenviar sem efeito; conferir a fila.
-    assert.equal((await call(`${endpoint()}/session/send`, { method: 'POST', body: {}, cookie: managerCookie })).status, 200);
+    const sendResponse = await call(`${endpoint()}/session/send`, { method: 'POST', body: {}, cookie: managerCookie });
+    assert.equal(sendResponse.status, 200);
+    const sentFirst = await sendResponse.json();
+    assert.equal(sentFirst.sent,2);
+    assert.ok(typeof sentFirst.printJobId==='string');
+    const firstPrintJobId=sentFirst.printJobId;
+    const printQueueUrl=`/api/tenant-contexts/${tenantA}/companies/${companyA}/branches/${branchA}/food/print-jobs`;
+    assert.equal((await call(printQueueUrl)).status,401);
+    const printQueue=await call(printQueueUrl,{cookie:managerCookie});
+    assert.equal(printQueue.status,200);
+    const jobs=(await printQueue.json());
+    assert.equal(jobs.pendingCount,1);
+    assert.equal(jobs.jobs.length,1);
+    assert.equal(jobs.jobs[0].id,firstPrintJobId);
+    assert.equal(jobs.jobs[0].payload.tableName,'Mesa 01');
+    assert.deepEqual(jobs.jobs[0].payload.items.map(item=>item.name).sort(),['Pizza Calabresa','Refrigerante 2L']);
+    assert.equal((await call(`${printQueueUrl}/${firstPrintJobId}/confirm`,{
+      body:{},cookie:managerCookie,requestOrigin:'https://evil.example'})).status,403);
+    assert.equal((await call(`${printQueueUrl}/${firstPrintJobId}/confirm`,{
+      body:{unexpected:true},cookie:managerCookie})).status,400);
+    assert.equal((await call(`${printQueueUrl}/${randomUUID()}/confirm`,{
+      body:{},cookie:managerCookie})).status,404);
+    assert.equal((await call(`${printQueueUrl}/${firstPrintJobId}/confirm`,{
+      body:{},cookie:readerCookie})).status,403);
+
     const sentAgain = await call(`${endpoint()}/session/send`, { method: 'POST', body: {}, cookie: managerCookie });
-    assert.equal((await sentAgain.json()).sent, 0);
+    const sendRetryBody=await sentAgain.json();
+    assert.equal(sendRetryBody.sent,0);
+    assert.equal(sendRetryBody.printJobId,firstPrintJobId);
+    const printJobCount=await owner.query(
+      'SELECT count(*)::int AS count FROM public.food_print_job WHERE tenant_id=$1 AND session_id=$2',
+      [tenantA,session.session.id]);
+
     const kitchen = await (await call(`/api/tenant-contexts/${tenantA}/companies/${companyA}/branches/${branchA}/food/kitchen`, { cookie: managerCookie })).json();
     assert.deepEqual(kitchen.items.map(item => item.state).sort(), ['sent', 'sent']);
     // Avanço até pronto; entregue confirma; totais de itens conferem.
@@ -182,6 +212,22 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     assert.equal((await retryWithDifferentMethod.json()).method, 'cash');
     const payment = await owner.query('SELECT amount_cents::int AS "amountCents", fee_cents::int AS "feeCents" FROM public.food_payment WHERE tenant_id=$1 AND session_id=$2', [tenantA, (sessionFee.session.id)]);
     assert.equal(payment.rowCount, 1); assert.equal(payment.rows[0].amountCents, 10329); assert.equal(payment.rows[0].feeCents, 939);
+    // A comanda permanece recuperável depois que o atendimento foi encerrado.
+    assert.equal(printJobCount.rows[0].count,1);
+    assert.equal((await (await call(printQueueUrl,{cookie:managerCookie})).json()).pendingCount,1);
+    const printAck=await call(`${printQueueUrl}/${firstPrintJobId}/confirm`,{body:{},cookie:managerCookie});
+    assert.equal(printAck.status,200);
+    assert.deepEqual(await printAck.json(),{state:'confirmed',replayed:false});
+    const printAckRetry=await call(`${printQueueUrl}/${firstPrintJobId}/confirm`,{body:{},cookie:managerCookie});
+    assert.equal(printAckRetry.status,200);
+    assert.deepEqual(await printAckRetry.json(),{state:'confirmed',replayed:true});
+    assert.equal((await (await call(printQueueUrl,{cookie:managerCookie})).json()).pendingCount,0);
+    const persistedPrint=await owner.query(
+      'SELECT confirmed_by,confirmed_at,payload FROM public.food_print_job WHERE tenant_id=$1 AND id=$2',
+      [tenantA,firstPrintJobId]);
+    assert.equal(persistedPrint.rows[0].confirmed_by,manager);
+    assert.ok(persistedPrint.rows[0].confirmed_at);
+    assert.equal(persistedPrint.rows[0].payload.items.length,2);
     // Indicadores da empresa: o resumo soma apenas pagamentos reais do dia, no fuso da empresa.
     const companyUrl = `/api/tenant-contexts/${tenantA}/companies/${companyA}/food`;
     const summary = await (await call(`${companyUrl}/summary`, { cookie: managerCookie })).json();
@@ -449,7 +495,16 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
       body:{productId:product2,quantity:1,notes:'sem gelo'},cookie:readerCookie,key:randomUUID()});
     assert.equal(waiterAdded.status,201);
     const waiterItem=(await waiterAdded.json()).item;
-    assert.equal((await call(`${waiterSession}/send`,{body:{},cookie:readerCookie})).status,200);
+    const waiterSend=await call(`${waiterSession}/send`,{body:{},cookie:readerCookie});
+    assert.equal(waiterSend.status,200);
+    const waiterPrintJobId=(await waiterSend.json()).printJobId;
+    assert.ok(typeof waiterPrintJobId==='string');
+    const waiterPrintJobs=(await (await call(printQueueUrl,{cookie:readerCookie})).json());
+    assert.equal(waiterPrintJobs.pendingCount,1);
+    assert.equal(waiterPrintJobs.jobs[0].id,waiterPrintJobId);
+    const waiterPrintAck=await call(`${printQueueUrl}/${waiterPrintJobId}/confirm`,{body:{},cookie:readerCookie});
+    assert.equal(waiterPrintAck.status,200);
+    assert.deepEqual(await waiterPrintAck.json(),{state:'confirmed',replayed:false});
     // Stress de histórico: 215 eventos persistidos não podem criar resposta ilimitada
     // quando dezenas de celulares consultam as mesas repetidamente.
     const sessionKey=(await (await call(waiterSession,{cookie:readerCookie})).json()).session.id;
