@@ -26,7 +26,7 @@ function deliveryPrintJob(order:DeliveryOrder):FoodPrintJob{
   return {id:order.id,sessionId:order.id,tableId:order.id,createdAt:order.createdAt,createdBy:'delivery',
     payload:{sessionId:order.id,tableId:order.id,tableName:'ENTREGA '+order.id.slice(0,8).toUpperCase(),
       tableArea:'Entrega',openedBy:order.customerName,
-      delivery:{customerName:order.customerName,phone:order.phone,address:order.address},
+      delivery:{customerName:order.customerName,phone:order.phone,address:order.address,notes:order.notes},
       items:order.items.map(item=>({id:item.productId,name:item.name,quantity:item.quantity,notes:''}))}};
 }
 export function FoodDeliveryPage({company}:{company:FoodCompany}){
