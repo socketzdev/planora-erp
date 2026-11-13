@@ -95,6 +95,8 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     const firstPrintJobId=sentFirst.printJobId;
     const printQueueUrl=`/api/tenant-contexts/${tenantA}/companies/${companyA}/branches/${branchA}/food/print-jobs`;
     assert.equal((await call(printQueueUrl)).status,401);
+    // Ser membro da filial não autoriza ler dados de pedidos sem perfil Food.
+    assert.equal((await call(printQueueUrl,{cookie:readerCookie})).status,403);
     const printQueue=await call(printQueueUrl,{cookie:managerCookie});
     assert.equal(printQueue.status,200);
     const jobs=(await printQueue.json());
