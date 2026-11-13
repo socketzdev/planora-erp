@@ -1,42 +1,59 @@
-import {useState} from 'react';
+import {useRef,useState} from 'react';
 import {Printer} from '@phosphor-icons/react';
+import type {FoodCompany} from './food-company-access.mjs';
 import type {FoodPrintJob} from './food-print-jobs-api.mjs';
 import {printWithLocalAgent,ThermalAgentError} from './food-thermal-agent.mjs';
+import {dispatchThermalJob,FoodDispatchError} from './food-print-dispatch.mjs';
 import type {TicketPaperSize} from './food-ticket-paper.mjs';
 import './styles/food/local-print-agent.css';
 
-export function FoodLocalPrintPanel({job,paperSize}:{job:FoodPrintJob;paperSize:TicketPaperSize}){
-  const [secret,setSecret]=useState('');
-  const [port,setPort]=useState('17841');
-  const [busy,setBusy]=useState(false);
-  const [notice,setNotice]=useState('');
-  const [problem,setProblem]=useState(false);
+export function FoodLocalPrintPanel({company,branchId,job,paperSize,onDispatched}:{
+ company:FoodCompany;branchId:string;job:FoodPrintJob;paperSize:TicketPaperSize;onDispatched:()=>void
+}){
+  const [secret,setSecret]=useState(''),[port,setPort]=useState('17841');
+  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[problem,setProblem]=useState(false);
+  const [acknowledged,setAcknowledged]=useState(false),[reason,setReason]=useState('');
+  const terminal=useRef(crypto.randomUUID());
+  const retry=job.dispatchStatus!=null;
   async function send(){
-    if(busy)return;
+    if(busy||(retry&&(!acknowledged||reason.trim().length<8)))return;
     setBusy(true);setNotice('');setProblem(false);
     try{
-      // Novo ID somente por clique explícito. Sem reenvio automático em falha.
-      await printWithLocalAgent(fetch,job,paperSize,secret,Number(port),crypto.randomUUID());
-      setNotice('Enviado para a conexão da impressora. Confira o papel físico antes de marcar como conferido.');
-    }catch(reason){
-      const code=reason instanceof ThermalAgentError?reason.code:'UNKNOWN_PRINT_STATUS';
+      const result=await dispatchThermalJob({fetcher:fetch,company,branchId,job,paperSize,
+        key:secret,port:Number(port),attemptId:crypto.randomUUID(),terminalId:terminal.current,
+        manualRetry:retry,reason:retry?reason.trim():'',printer:printWithLocalAgent});
+      if(result.physicalConfirmed!==false)throw new Error('INVALID_PRINT_STATUS');
+      setNotice('Comanda enviada ao socket. Confira o papel antes de confirmar no Planora.');
+      onDispatched();
+    }catch(error){
       setProblem(true);
-      setNotice(code==='UNAUTHENTICATED'?'Chave local incorreta. Confira a configuração do agente.'
-        :code==='AGENT_UNREACHABLE'?'Agente não encontrado neste computador. Use a impressão do navegador ou configure o agente local.'
-        :code==='INVALID_INPUT'?'Informe a chave local de pelo menos 32 caracteres e a porta correta.'
-        :'Saída física incerta. Confira a impressora antes de tentar novamente. Nova tentativa pode duplicar a via.');
+      const code=error instanceof ThermalAgentError||error instanceof FoodDispatchError?error.code:'UNKNOWN_PRINT_STATUS';
+      setNotice(code==='UNAUTHENTICATED'?'Chave local incorreta. Verifique a configuração do terminal.'
+        :code==='AGENT_UNREACHABLE'?'Agente de impressão não encontrado neste computador.'
+        :code==='ALREADY_DISPATCHED'?'Outro terminal já assumiu esta comanda. Atualize a fila antes de qualquer reimpressão.'
+        :code==='REPORT_FAILED'?'Envio incerto no servidor. Confira o papel físico e o histórico antes de repetir.'
+        :'Impressão física incerta. Confira a impressora antes de tentar novamente. Outra via pode duplicar o preparo.');
+      onDispatched();
     }finally{setBusy(false);}
   }
   return <details className="fd-local-agent">
-    <summary><Printer size={17}/> Impressão direta ESC/POS em rede (opcional)</summary>
+    <summary><Printer size={17}/> Impressão direta ESC/POS com controle de tentativa</summary>
     <div className="fd-local-agent-body">
-      <p>Disponível no computador onde o agente local está instalado. Não funciona automaticamente do celular. A chave não é salva no navegador.</p>
-      <label>Chave local<input type="password" autoComplete="off" value={secret}
-        onChange={event=>setSecret(event.target.value)} placeholder="Chave configurada no terminal"/></label>
-      <label>Porta local<input type="number" min="1024" max="65535" value={port}
+      <p>Disponível somente no caixa com agente local. Toda tentativa é registrada no servidor. O resultado do socket não equivale à confirmação do papel.</p>
+      <label>Chave local<input type="password" autoComplete="off" value={secret} disabled={busy}
+        onChange={event=>setSecret(event.target.value)} placeholder="Chave configurada no agente"/></label>
+      <label>Porta local<input type="number" min="1024" max="65535" value={port} disabled={busy}
         onChange={event=>setPort(event.target.value)}/></label>
-      <button type="button" className="fd-secondary" disabled={busy||secret.length<32}
-        onClick={()=>void send()}><Printer size={16}/>{busy?'Enviando…':'Enviar via '+paperSize+' mm'}</button>
+      {retry&&<div className="fd-print-retry-warning">
+        <p><strong>Atenção:</strong> já existe uma tentativa ({job.dispatchStatus}). O resultado físico pode ser desconhecido. Reimprimir pode duplicar o preparo.</p>
+        <label><input type="checkbox" checked={acknowledged} onChange={e=>setAcknowledged(e.target.checked)}
+          disabled={busy}/> Conferi a impressora e assumo o risco de nova via</label>
+        <label>Justificativa da reimpressão<input type="text" maxLength={120} value={reason}
+          disabled={busy} onChange={e=>setReason(e.target.value)} placeholder="Ex.: faltou papel no terminal"/></label>
+      </div>}
+      <button type="button" className="fd-secondary"
+        disabled={busy||secret.length<32||(retry&&(!acknowledged||reason.trim().length<8))}
+        onClick={()=>void send()}><Printer size={16}/>{busy?'Enviando…':retry?'Reimprimir com auditoria':'Enviar via '+paperSize+' mm'}</button>
       {notice&&<p role={problem?'alert':'status'} className={problem?'fd-inline-error':'fd-real-feedback'}>{notice}</p>}
     </div>
   </details>;
