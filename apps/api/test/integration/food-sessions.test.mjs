@@ -794,6 +794,107 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
       [tenantA,byItemsSession]);
     assert.equal(paymentCount.rows[0].count,1,'O mesmo atendimento não pode faturar duas vezes');
 
+    // FICHAS TÉCNICAS e consumo automático: mesmo stock em mesa, POS e delivery.
+    const autoStock=await call(stockUrl,{body:{name:'Muçarela Auto',unit:'kg',
+      quantity:2,minQuantity:0.5},cookie:managerCookie,key:randomUUID()});
+    assert.equal(autoStock.status,201);
+    const ingredientId=(await autoStock.json()).item.id;
+    const autoRecipeUrl=branchUrl+'/products/'+product1+'/recipe';
+    assert.equal((await call(autoRecipeUrl)).status,401);
+    assert.equal((await call(autoRecipeUrl,{cookie:readerCookie})).status,403);
+    const emptyRecipe=(await (await call(autoRecipeUrl,{cookie:managerCookie})).json());
+    assert.deepEqual(emptyRecipe.items,[],'Sem ficha técnica não existe baixa presumida');
+    const recipeBody={items:[{stockItemId:ingredientId,quantityPerProduct:0.25}]};
+    const deniedRecipe=await call(autoRecipeUrl,{body:recipeBody,cookie:readerCookie,method:'PUT'});
+    assert.equal(deniedRecipe.status,403);
+    assert.equal((await call(autoRecipeUrl,{body:recipeBody,cookie:managerCookie,
+      method:'PUT',requestOrigin:'https://evil.example'})).status,403);
+    assert.equal((await call(autoRecipeUrl,{body:{items:[recipeBody.items[0],recipeBody.items[0]]},
+      cookie:managerCookie,method:'PUT'})).status,400);
+    const validRecipe=await call(autoRecipeUrl,{body:recipeBody,cookie:managerCookie,method:'PUT'});
+    assert.equal(validRecipe.status,200);
+    assert.equal((await validRecipe.json()).replayed,false);
+    assert.equal((await (await call(autoRecipeUrl,{body:recipeBody,cookie:managerCookie,method:'PUT'})).json()).replayed,true);
+    const recipeAudit=await owner.query('SELECT count(*)::int AS count FROM public.food_recipe_audit WHERE tenant_id=$1 AND product_id=$2',
+      [tenantA,product1]);
+    assert.equal(recipeAudit.rows[0].count,1,'Gravar uma única revisão por receita nova');
+    const quantityFor=async id=>Number((await owner.query('SELECT quantity FROM public.food_stock_item WHERE tenant_id=$1 AND id=$2',[tenantA,id])).rows[0].quantity);
+    const autoSaleKey=randomUUID(),autoSale={items:[{productId:product1,quantity:2}],method:'cash'};
+    const firstAutoPos=await call(posUrl,{body:autoSale,cookie:managerCookie,key:autoSaleKey});
+    assert.equal(firstAutoPos.status,201);
+    const firstAutoSaleId=(await firstAutoPos.json()).sale.id;
+    assert.equal(await quantityFor(ingredientId),1.5,'Venda de duas unidades consome 0,500 kg');
+    assert.equal((await call(posUrl,{body:autoSale,cookie:managerCookie,key:autoSaleKey})).status,200);
+    assert.equal(await quantityFor(ingredientId),1.5,'Retry da venda não duplica consumo');
+    const insufficientSale=await call(posUrl,{body:{items:[{productId:product1,quantity:7}],method:'pix'},
+      cookie:managerCookie,key:randomUUID()});
+    assert.equal(insufficientSale.status,409);
+    assert.equal((await insufficientSale.json()).code,'INSUFFICIENT_STOCK');
+    assert.equal(await quantityFor(ingredientId),1.5,'Insuficiência não retira estoque nem cria venda');
+    const failCount=await owner.query('SELECT count(*)::int AS count FROM public.food_stock_auto_movement WHERE tenant_id=$1 AND stock_item_id=$2',
+      [tenantA,ingredientId]);
+    assert.equal(failCount.rows[0].count,1);
+    const autoTable=randomUUID(),autoTableUrl=branchUrl+'/tables/'+autoTable+'/session';
+    await owner.query("INSERT INTO public.food_table(tenant_id,company_id,branch_id,id,name,area,capacity,created_by,request_key) VALUES($1,$2,$3,$4,'Mesa Estoque','Salao',2,$5,$6)",
+      [tenantA,companyA,branchA,autoTable,manager,randomUUID()]);
+    const newAutoSession=await call(autoTableUrl,{body:{partySize:1,notes:''},cookie:managerCookie,key:randomUUID()});
+    assert.equal(newAutoSession.status,201);
+    const autoSession=(await newAutoSession.json()).session.id;
+    const newAutoLine=await call(autoTableUrl+'/items',{body:{productId:product1,quantity:1,notes:''},
+      cookie:managerCookie,key:randomUUID()});
+    assert.equal(newAutoLine.status,201);
+    const autoLineId=(await newAutoLine.json()).item.id;
+    assert.equal(await quantityFor(ingredientId),1.5,'Rascunho ainda não consome estoque');
+    const sentAuto=await call(autoTableUrl+'/send',{body:{},cookie:managerCookie});
+    assert.equal(sentAuto.status,200);
+    assert.equal((await sentAuto.json()).sent,1);
+    assert.equal(await quantityFor(ingredientId),1.25,'Comanda enviada consome 0,250 kg');
+    assert.equal((await call(autoTableUrl+'/send',{body:{},cookie:managerCookie})).status,200);
+    assert.equal(await quantityFor(ingredientId),1.25,'Repetição do envio não duplica baixa');
+    const cancelAuto=await call(autoTableUrl+'/items/'+autoLineId+'/advance',{
+      body:{action:'cancelled'},cookie:managerCookie});
+    assert.equal(cancelAuto.status,200);
+    assert.equal(await quantityFor(ingredientId),1.25,'Cancelamento após envio exige ajuste manual, sem reposição presumida');
+    const autoDeliveryKey=randomUUID(),autoDelivery={customerName:'Entrega Estoque',
+      phone:'11988887777',address:'Rua Verde, 777',notes:'',
+      items:[{productId:product1,quantity:2}]};
+    const newAutoDelivery=await call(deliveryUrl,{body:autoDelivery,cookie:managerCookie,key:autoDeliveryKey});
+    assert.equal(newAutoDelivery.status,201);
+    const autoDeliveryId=(await newAutoDelivery.json()).id;
+    assert.equal(await quantityFor(ingredientId),0.75,'Delivery cadastrado consome quantidade configurada');
+    assert.equal((await call(deliveryUrl,{body:autoDelivery,cookie:managerCookie,key:autoDeliveryKey})).status,200);
+    assert.equal(await quantityFor(ingredientId),0.75,'Retry delivery não duplica baixa');
+    assert.equal((await call(deliveryUrl+'/'+autoDeliveryId+'/transition',{body:{state:'cancelled'},cookie:managerCookie})).status,200);
+    assert.equal(await quantityFor(ingredientId),0.75,'Cancelamento delivery exige conciliação de estoque pelo gerente');
+    const moveSources=(await owner.query('SELECT source_kind,source_id,quantity_used,quantity_after FROM public.food_stock_auto_movement WHERE tenant_id=$1 AND stock_item_id=$2 ORDER BY source_kind',
+      [tenantA,ingredientId])).rows;
+    assert.deepEqual(moveSources.map(row=>row.source_kind),['delivery','pos','table']);
+    assert.deepEqual(moveSources.map(row=>Number(row.quantity_used)),[0.5,0.5,0.25]);
+    assert.ok(moveSources.some(row=>row.source_kind==='pos'&&row.source_id===firstAutoSaleId));
+    assert.ok(moveSources.some(row=>row.source_kind==='table'&&row.source_id===autoLineId));
+    assert.ok(moveSources.some(row=>row.source_kind==='delivery'&&row.source_id===autoDeliveryId));
+    // Dois ingredientes: se o segundo acabar, a movimentação do primeiro deve ser desfeita.
+    const secondStock=await call(stockUrl,{body:{name:'Embalagem Auto',unit:'un',quantity:0.5,minQuantity:0},
+      cookie:managerCookie,key:randomUUID()});
+    assert.equal(secondStock.status,201);
+    const secondId=(await secondStock.json()).item.id;
+    const secondRecipe=await call(branchUrl+'/products/'+product2+'/recipe',{method:'PUT',
+      body:{items:[{stockItemId:ingredientId,quantityPerProduct:0.1},
+        {stockItemId:secondId,quantityPerProduct:0.4}]},
+      cookie:managerCookie});
+    assert.equal(secondRecipe.status,200);
+    const beforeFirst=await quantityFor(ingredientId),beforeSecond=await quantityFor(secondId);
+    const failAtomicPos=await call(posUrl,{body:{items:[{productId:product2,quantity:2}],method:'cash'},
+      cookie:managerCookie,key:randomUUID()});
+    assert.equal(failAtomicPos.status,409);
+    assert.equal((await failAtomicPos.json()).code,'INSUFFICIENT_STOCK');
+    assert.equal(await quantityFor(ingredientId),beforeFirst,'Rollback do primeiro insumo por insuficiência no segundo');
+    assert.equal(await quantityFor(secondId),beforeSecond);
+    const noPartial=await owner.query('SELECT count(*)::int AS count FROM public.food_stock_auto_movement WHERE tenant_id=$1 AND product_id=$2',
+      [tenantA,product2]);
+    assert.equal(noPartial.rows[0].count,0);
+
+
     const directWaiter=await runtime.connect();
     try{
       await directWaiter.query('BEGIN');
