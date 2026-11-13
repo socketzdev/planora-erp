@@ -4,6 +4,7 @@ import { FoodHeading, FoodMetric, money } from './FoodDashboardUI';
 import type { FoodCompany } from './food-company-access.mjs';
 import { getFoodFinance, getFoodOrders, getFoodReports, type FoodOrder } from './food-insights-api.mjs';
 import {readScopedInsights} from './food-insights-scope.mjs';
+import {FoodCashShiftsPanel} from './FoodCashShiftsPanel';
 
 export const methodLabel: Record<string, string> = {
   cash: 'Dinheiro', pix: 'Pix', card_credit: 'Crédito', card_debit: 'Débito', meal_voucher: 'Vale-refeição', mixed: 'Dividido',
@@ -107,6 +108,7 @@ export function FinancePage({ company }: { company: FoodCompany }) {
   const [days, setDays] = useState(30);
   const { data, loading, error, reload } = useInsights(signal => getFoodFinance(fetch, company, days, signal), [company, days], `${company.tenantId}:${company.id}:finance:${days}`, 30000);
   return <><FoodHeading title="Financeiro" description="Lançamentos manuais do caixa, sem conciliação com adquirentes."><PeriodPicker days={days} onChange={setDays} disabled={loading}/></FoodHeading>
+    <FoodCashShiftsPanel company={company}/>
     {loading && <section className="fd-panel fd-real-empty" role="status">Carregando recebimentos…</section>}
     {error && <ErrorLine message={error} onRetry={reload}/>}
     {data && <>
