@@ -556,6 +556,9 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
       for(const [label,query,args] of [
         ['close','SELECT public.food_close_session($1,$2,$3,$4,$5,$6) AS result',
           [tenantA,companyA,branchA,waiterTableId,sId,'cash']],
+        ['split','SELECT public.food_close_session_split($1,$2,$3,$4,$5,$6::jsonb) AS result',
+          [tenantA,companyA,branchA,waiterTableId,sId,JSON.stringify([
+            {method:'cash',amountCents:100},{method:'pix',amountCents:100}])]],
         ['waiver','SELECT public.food_set_session_fee_waiver($1,$2,$3,$4,$5,$6) AS result',
           [tenantA,companyA,branchA,waiterTableId,sId,true]],
         ['fee','SELECT public.food_set_service_fee($1,$2,$3,$4) AS result',
