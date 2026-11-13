@@ -77,6 +77,9 @@ BEGIN
     THEN RETURN jsonb_build_object('state',existing.status,'replayed',true); END IF;
   IF NOT p_retry THEN RETURN jsonb_build_object('error','already_dispatched','state',existing.status); END IF;
   IF existing.retry_count>=20 THEN RETURN jsonb_build_object('error','retry_limit'); END IF;
+  IF EXISTS(SELECT 1 FROM public.food_print_dispatch_event e WHERE e.tenant_id=p_tenant
+      AND e.company_id=p_company AND e.branch_id=p_branch AND e.job_id=p_job
+      AND e.attempt_id=p_attempt) THEN RETURN jsonb_build_object('error','attempt_conflict'); END IF;
   -- Novo ID somente por ação EXPLÍCITA após conferir o papel, nunca retry silencioso.
   UPDATE public.food_print_dispatch SET attempt_id=p_attempt,terminal_id=p_terminal,
     status='claimed',claimed_at=clock_timestamp(),reported_at=NULL,claimed_by=actor,
@@ -130,5 +133,5 @@ $$;
 --> statement-breakpoint
 REVOKE ALL ON FUNCTION public.food_print_dispatch_report(uuid,uuid,uuid,uuid,uuid,text)
  FROM PUBLIC,planora_control,planora_worker;
-GRANT EXECUTE ON FUNCTION public.food_print_dispatch_report(uuid,uuid,uuid,uuid,uuid,uuid,text)
+GRANT EXECUTE ON FUNCTION public.food_print_dispatch_report(uuid,uuid,uuid,uuid,uuid,text)
  TO planora_runtime;
