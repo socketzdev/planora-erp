@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import { createAuth } from '../auth/auth';
 import { planoraFoodAI } from '../ai/food';
 import { listFoodPrintJobs, confirmFoodPrintJob } from '../food/print-jobs';
+import {claimFoodPrintDispatch,reportFoodPrintDispatch} from '../food/print-dispatch';
 import { createFoodTable, listFoodTables, foodSummary } from '../food/tables';
 import { foodWorkspaceAccess } from '../food/workspace';
 import {listFoodStaff,assignFoodStaff} from '../food/staff';
@@ -32,6 +33,14 @@ export function registerFoodRoutes(app: INestApplication, authService: ReturnTyp
   adapter.get('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/print-jobs', (req: Parameters<typeof listFoodPrintJobs>[0], res: import('http').ServerResponse) => {
     if(!authService){res.writeHead(503).end();return;}
     void listFoodPrintJobs(req,res,authService);
+  });
+  adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/print-jobs/:jobId/dispatch', (req: Parameters<typeof claimFoodPrintDispatch>[0],res:import('http').ServerResponse)=>{
+    if(!authService||!process.env.WEB_ORIGIN){res.writeHead(503).end();req.resume();return;}
+    void claimFoodPrintDispatch(req,res,authService,process.env.WEB_ORIGIN);
+  });
+  adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/print-jobs/:jobId/report', (req: Parameters<typeof reportFoodPrintDispatch>[0],res:import('http').ServerResponse)=>{
+    if(!authService||!process.env.WEB_ORIGIN){res.writeHead(503).end();req.resume();return;}
+    void reportFoodPrintDispatch(req,res,authService,process.env.WEB_ORIGIN);
   });
   adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/print-jobs/:jobId/confirm', (req: Parameters<typeof confirmFoodPrintJob>[0], res: import('http').ServerResponse) => {
     if(!authService||!process.env.WEB_ORIGIN){res.writeHead(503).end();req.resume();return;}
