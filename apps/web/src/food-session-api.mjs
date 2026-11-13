@@ -100,10 +100,13 @@ export async function advanceSessionItem(fetcher, company, branchId, tableId, it
   return data;
 }
 
-export async function closeFoodSession(fetcher, company, branchId, tableId, method) {
-  const response = await fetcher(`${sessionEndpoint(company, branchId, tableId)}/close`, { method: 'POST', credentials: 'include', cache: 'no-store', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ method }) });
+export async function closeFoodSession(fetcher, company, branchId, tableId, sessionId, method) {
+  if (typeof sessionId !== 'string' || !sessionId) throw new FoodSessionError(400, 'INVALID_SESSION_ID');
+  const response = await fetcher(`${sessionEndpoint(company, branchId, tableId)}/close`, { method: 'POST', credentials: 'include', cache: 'no-store', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionId, method }) });
   const data = await responseJson(response);
-  if (!data || data.state !== 'closed' || !validMoney(data.amountCents) || !['cash', 'pix', 'card_credit', 'card_debit', 'meal_voucher'].includes(data.method)) throw new FoodSessionError(503, 'INVALID_RESPONSE');
+  if (!data || data.state !== 'closed' || !validMoney(data.amountCents) || !validMoney(data.feeCents)
+    || data.feeCents > data.amountCents || typeof data.replayed !== 'boolean'
+    || !['cash', 'pix', 'card_credit', 'card_debit', 'meal_voucher'].includes(data.method)) throw new FoodSessionError(503, 'INVALID_RESPONSE');
   return data;
 }
 

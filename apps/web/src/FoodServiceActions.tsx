@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { ArrowLeft, Bank, CreditCard, Minus, Plus, DeviceMobile, ForkKnife, Receipt } from '@phosphor-icons/react';
 import { money } from './FoodDashboardUI';
 import type { FoodCompany } from './food-company-access.mjs';
-import { closeFoodSession, transferFoodSession, type FoodPaymentMethod } from './food-session-api.mjs';
+import { closeFoodSession, transferFoodSession, type FoodPaymentMethod, type FoodCloseResult } from './food-session-api.mjs';
 import type { FoodTable } from './food-tables-api.mjs';
 
 const methods: { key: FoodPaymentMethod; label: string; icon: ReactNode }[] = [
@@ -13,9 +13,9 @@ const methods: { key: FoodPaymentMethod; label: string; icon: ReactNode }[] = [
   { key: 'meal_voucher', label: 'Vale', icon: <Receipt size={22}/> },
 ];
 
-export function PayPanel({ company, branchId, tableId, tableName, totalCents, onBack, onDone }: {
-  company: FoodCompany; branchId: string; tableId: string; tableName: string; totalCents: number;
-  onBack: () => void; onDone: () => void;
+export function PayPanel({ company, branchId, tableId, sessionId, tableName, totalCents, onBack, onDone }: {
+  company: FoodCompany; branchId: string; tableId: string; sessionId: string; tableName: string; totalCents: number;
+  onBack: () => void; onDone: (result: FoodCloseResult) => void;
 }) {
   const [method, setMethod] = useState<FoodPaymentMethod | ''>('');
   const [confirming, setConfirming] = useState(false);
@@ -25,10 +25,10 @@ export function PayPanel({ company, branchId, tableId, tableName, totalCents, on
     if (!method) return;
     setBusy(true); setError('');
     try {
-      await closeFoodSession(fetch, company, branchId, tableId, method);
-      onDone();
+      const result = await closeFoodSession(fetch, company, branchId, tableId, sessionId, method);
+      onDone(result);
     } catch {
-      setError('Não foi possível registrar o pagamento. A conta permanece aberta; tente novamente.');
+      setError('Não foi possível confirmar se o pagamento foi registrado. Confira Pedidos ou Financeiro antes de lançar outro recebimento. Uma nova tentativa usa a mesma sessão e não cria um segundo lançamento.');
     } finally { setBusy(false); }
   }
   return <div className="fd-flow" role="dialog" aria-label="Finalizar pagamento">
