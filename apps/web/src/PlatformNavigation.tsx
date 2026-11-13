@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 
-export type IconName = 'grid' | 'layers' | 'users' | 'building' | 'briefcase' | 'wallet' | 'package' | 'activity' | 'monitor' | 'shield' | 'chart' | 'settings' | 'search' | 'menu' | 'moon' | 'sun' | 'arrow' | 'logout' | 'person';
+export type IconName = 'grid' | 'layers' | 'users' | 'building' | 'briefcase' | 'wallet' | 'package' | 'activity' | 'monitor' | 'shield' | 'chart' | 'settings' | 'search' | 'menu' | 'moon' | 'sun' | 'arrow' | 'logout' | 'person' | 'sparkle';
 const iconPaths: Record<IconName, ReactNode> = {
+  sparkle:<><path d="m12 2 2.8 7.2L22 12l-7.2 2.8L12 22l-2.8-7.2L2 12l7.2-2.8L12 2Z"/><path d="m19 2 1.1 2.2L22 5l-1.9 1-1.1 2-1-2-2-1 2-1 1-2Z"/></>,
   grid:<><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>,
   layers:<><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></>,
   users:<><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M17 14a5 5 0 0 1 4 5v1"/></>,
@@ -29,6 +30,6 @@ export const navigation: {label: string; icon: IconName; items: {label: string; 
   {label:'Comercial',icon:'briefcase',items:[{label:'Produtos e módulos',icon:'layers',href:'/app/ecossistemas'}, {label:'Planos',icon:'package',href:'/app/planos'}, {label:'Assinaturas',icon:'briefcase',href:'/app/assinaturas'}, {label:'CRM',icon:'users'}]},
   {label:'Financeiro',icon:'wallet',items:[{label:'Receita e cobranças',icon:'wallet'}, {label:'Transações',icon:'chart'}, {label:'Inadimplência',icon:'activity'}]},
   {label:'Atendimento',icon:'users',items:[{label:'Suporte',icon:'users'}, {label:'Comunicados',icon:'activity'}]},
-  {label:'Operações',icon:'activity',items:[{label:'Centro de operações',icon:'activity',href:'/app/operacoes'}, {label:'Automações',icon:'activity'}, {label:'Logs e auditoria',icon:'chart'}]},
+  {label:'Operações',icon:'activity',items:[{label:'Centro de operações',icon:'activity',href:'/app/operacoes'}, {label:'Planora AI',icon:'sparkle',href:'/app/ai'}, {label:'Automações',icon:'activity'}, {label:'Logs e auditoria',icon:'chart'}]},
   {label:'Administração',icon:'settings',items:[{label:'Equipe interna',icon:'users'}, {label:'Segurança',icon:'shield',href:'/app/seguranca'}, {label:'Minhas sessões',icon:'monitor',href:'/app/sessoes'}, {label:'Integrações',icon:'layers'}, {label:'Configurações',icon:'settings'}]},
 ];
