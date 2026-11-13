@@ -98,7 +98,8 @@ export async function readFoodAIContext(
          ORDER BY name,id LIMIT 15`,p)).rows;
       const total=low[0]?.totalLow??0;
       snapshot.stock={
-        lowStockSample:low.map(({totalLow:_totalLow,...item})=>item),
+        lowStockSample:low.map(item=>({name:item.name,unit:item.unit,
+          quantity:item.quantity,minQuantity:item.minQuantity})),
         lowStockTotal:total,sampleLimit:15
       };
       evidence.push(`Estoque: ${total} itens no nível mínimo, amostra de até 15`);
