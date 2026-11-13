@@ -100,6 +100,8 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
     assert.equal((await first.call('/api/platform/ecosystems')).status, 401);
     assert.equal((await first.call('/api/platform/roles')).status, 401);
     assert.equal((await first.call('/api/platform/companies')).status, 401);
+    const activationPath=`/api/platform/companies/${tenantId}/${companyA}/activation-readiness`;
+    assert.equal((await first.call(activationPath)).status,401);
     const aiRequest={message:'Quais empresas estão pendentes?',history:[],consent:true};
     assert.equal((await first.call('/api/platform/ai/chat',aiRequest)).status,401);
     assert.equal((await first.call('/api/auth/sign-in/email', { padding: 'x'.repeat(20000) })).status, 413);
@@ -109,6 +111,7 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
     assert.equal((await first.call('/api/platform/ecosystems')).status, 403);
     assert.equal((await first.call('/api/platform/roles')).status, 403);
     assert.equal((await first.call('/api/platform/companies')).status, 403);
+    assert.equal((await first.call(activationPath)).status,403);
     assert.equal((await first.call('/api/platform/ai/chat',aiRequest)).status,403);
     assert.equal((await first.call('/api/platform/verify-mfa', { code: '123456' })).status, 403);
     assert.equal((await first.call('/api/auth/two-factor/enable', { password })).status, 403);
@@ -224,6 +227,7 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
     assert.ok(overview.permissions.includes('platform.catalog.read'));
     assert.ok(overview.permissions.includes('platform.access.read'));
     assert.ok(overview.permissions.includes('platform.companies.read'));
+    assert.equal((await first.call(activationPath)).status,404);
     assert.equal((await first.call('/api/platform/ai/chat',aiRequest,'https://evil.example')).status,403);
     assert.equal((await first.call('/api/platform/ai/chat',{message:'Oi',history:[]})).status,400);
     const noKey=await first.call('/api/platform/ai/chat',aiRequest);
@@ -239,6 +243,19 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
     const metrics = await first.call('/api/platform/company-metrics');
     assert.equal(metrics.status, 200);
     assert.equal(BigInt((await metrics.json()).totalCompanies), beforeTotal + 4n);
+    const activation=await first.call(activationPath);
+    assert.equal(activation.status,200);
+    const preflight=(await activation.json()).readiness;
+    assert.equal(preflight.readOnly,true);
+    assert.equal(preflight.requiresExplicitApproval,true);
+    assert.equal(preflight.readyForManualApproval,false);
+    assert.equal(preflight.financialProof,'not_verified');
+    assert.equal(preflight.tenantStatus,'active');
+    assert.ok(preflight.blockers.includes('TENANT_NOT_PENDING'),'empresa já ativa nunca é candidata a reativação');
+    for(const reason of ['PROFILE_INCOMPLETE','PROVISION_JOB_NOT_READY','VALIDATION_NOT_COMPLETED','OWNER_NOT_ACCEPTED','ELIGIBLE_CONTRACT_REQUIRED'])
+      assert.ok(preflight.blockers.includes(reason),reason);
+    assert.equal((await admin.query('SELECT COUNT(*)::int AS count FROM public.platform_activation_check_audit WHERE actor_user_id=$1 AND tenant_id=$2 AND company_id=$3',[id,tenantId,companyA])).rows[0].count,1);
+    await assert.rejects(control.query('SELECT * FROM public.platform_activation_check_audit'),error=>error.code==='42501');
     const firstPage = await first.call(`/api/platform/companies?query=${encodeURIComponent(companyPrefix)}&limit=1`);
     assert.equal(firstPage.status, 200);
     const firstData = await firstPage.json();

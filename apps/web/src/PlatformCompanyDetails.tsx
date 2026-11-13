@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import PlatformCompanyCreate, {companyDraftKey, type CompanyDraftStore} from './PlatformCompanyCreate';
 import { companyDate, tenantStatus, type CompanyDetails } from './platform-company-data';
 import { finishProvisionRetry, prepareProvisionRetry } from './provision-retry.mjs';
+import {blockerLabels,getActivationReadiness,ActivationReadinessError,type ActivationReadiness} from './platform-activation-readiness.mjs';
 
 type Catalog = {id:string;name:string;segments:{name:string}[]};
 export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, companyId, canEdit, canOwner, catalog, catalogAllowed, catalogError, reloadCatalog, onAccessChange}: {
@@ -11,6 +12,9 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState('');
   const [revision,setRevision] = useState(0);
+  const [readiness,setReadiness] = useState<ActivationReadiness|null>(null);
+  const [readinessLoading,setReadinessLoading] = useState(true);
+  const [readinessError,setReadinessError] = useState('');
   const [editing,setEditing] = useState(false);
   const [ownerEmail,setOwnerEmail] = useState('');
   const [ownerBusy,setOwnerBusy] = useState(false);
@@ -38,6 +42,21 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
       finally { if (!controller.signal.aborted) setLoading(false); }
     })();
     return () => controller.abort();
+  },[tenantId,companyId,revision]);
+  useEffect(()=>{
+    const controller=new AbortController();
+    setReadiness(null);setReadinessLoading(true);setReadinessError('');
+    void getActivationReadiness(fetch,tenantId,companyId,controller.signal)
+      .then(value=>{if(!controller.signal.aborted)setReadiness(value);})
+      .catch(cause=>{
+        if(controller.signal.aborted)return;
+        if(cause instanceof ActivationReadinessError&&[401,403,428].includes(cause.status)){
+          accessChange.current();return;
+        }
+        setReadinessError('Não foi possível verificar os pré-requisitos. Nenhuma ativação foi realizada.');
+      })
+      .finally(()=>{if(!controller.signal.aborted)setReadinessLoading(false);});
+    return()=>controller.abort();
   },[tenantId,companyId,revision]);
   async function retryProvision(startNew=false) {
     if (retryInFlight.current) return;
@@ -122,6 +141,29 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
         {provisioning.blockedReason==='OWNER_AND_PLAN_REQUIRED' && <div className="company-form-notice">A estrutura inicial foi conferida. O ambiente ainda aguarda a definição do responsável e do plano comercial.</div>}
         {provisioning.blockedReason==='PLAN_REQUIRED' && <div className="company-form-notice">A estrutura inicial foi conferida e o responsável está vinculado. O ambiente ainda aguarda o plano comercial, que será disponibilizado na etapa de planos.</div>}
         <div className="company-provision-actions"><button className="company-secondary-button" type="button" onClick={()=>setRevision(value=>value+1)}>Atualizar andamento</button>{provisioning.state==='failed' && company.tenantStatus==='pending' && canEdit && <button className="company-primary-button" type="button" disabled={retrying} onClick={()=>void retryProvision()}>{retrying ? 'Solicitando…' : 'Tentar novamente'}</button>}</div>{provisioning.state==='failed' && company.tenantStatus!=='pending' && <p className="platform-caption">Uma nova tentativa só está disponível enquanto o cadastro estiver pendente.</p>}{retryMessage && <p className="company-form-notice" role="status">{retryMessage}</p>}{duplicateRetry && provisioning.state==='failed' && company.tenantStatus==='pending' && canEdit && <button className="company-secondary-button" type="button" disabled={retrying} onClick={()=>void retryProvision(true)}>Solicitar outra tentativa</button>}{retryError && <p className="company-form-error" role="alert">{retryError}</p>}</> : <div className="company-form-notice">Ainda não há uma preparação registrada para esta empresa.</div>}
+    </section>
+    <section className="company-details-panel company-activation-panel" aria-labelledby="activation-check-title">
+      <div className="company-details-heading"><div><h2 id="activation-check-title">Pré-requisitos de ativação</h2>
+        <p>Verificação auditada no servidor com autenticação MFA. Somente leitura.</p></div>
+        {readiness&&<span className={`company-status ${readiness.readyForManualApproval?'is-active':''}`}>
+          {readiness.readyForManualApproval?'Requisitos conferidos':'Aguardando requisitos'}
+        </span>}</div>
+      {readinessLoading&&<p className="platform-caption" role="status">Conferindo cadastro, responsável, contrato e provisionamento…</p>}
+      {readinessError&&<p className="company-form-error" role="alert">{readinessError}
+        <button className="company-secondary-button" type="button" onClick={()=>setRevision(value=>value+1)}>Reverificar</button></p>}
+      {readiness&&!readiness.readyForManualApproval&&<>
+        <p className="platform-caption">Antes da aprovação humana, estes pontos precisam ser resolvidos:</p>
+        <ul className="company-activation-blockers">{readiness.blockers.map(blocker=>
+          <li key={blocker}>{blockerLabels[blocker]}</li>
+        )}</ul>
+      </>}
+      {readiness?.readyForManualApproval&&<p className="company-form-notice" role="status">
+        Os pré-requisitos conhecidos foram conferidos. A aprovação de ativação ainda não foi habilitada:
+        esta consulta não muda o status da empresa nem concede acesso aos usuários.
+      </p>}
+      {readiness&&<p className="platform-caption">Contrato comercial é manual ou de teste.
+        Esta verificação não confirma pagamento, faturamento, contrato bancário nem emissão fiscal.
+        Nenhuma alteração é realizada por esta tela.</p>}
     </section>
     <section className="company-details-panel" aria-labelledby="owner-title">
       <div className="company-details-heading"><div><h2 id="owner-title">Responsável</h2><p>Quem responde pelo espaço em nome da empresa. A pessoa indicada confirma o vínculo no próprio acesso.</p></div>{company.ownerLink && <span className="company-status">{company.ownerLink.state === 'accepted' ? 'Vinculado' : company.ownerLink.state === 'pending' ? 'Aguardando aceite' : company.ownerLink.state === 'refused' ? 'Recusado' : 'Revogado'}</span>}</div>
