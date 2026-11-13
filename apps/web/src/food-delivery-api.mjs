@@ -18,7 +18,7 @@ export function validateDeliveryInput(input){
   const seen=new Set(),items=[];
   for(const item of input.items){
     if(!item||typeof item!=='object'||Object.keys(item).length!==2
-      ||typeof item.productId!=='string'||!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(item.productId)
+      ||typeof item.productId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.productId)
       ||!Number.isInteger(item.quantity)||item.quantity<1||item.quantity>99
       ||seen.has(item.productId))return null;
     seen.add(item.productId);items.push({productId:item.productId,quantity:item.quantity});
