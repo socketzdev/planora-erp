@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parseAIInput,validGeminiModel} from '../dist/ai/contract.js';
-import {generateGemini,GeminiError,GEMINI_BASE} from '../dist/ai/gemini.js';
+import {generateGemini,parseGeminiUsage,GeminiError,GEMINI_BASE} from '../dist/ai/gemini.js';
 
 const input={consent:true,message:'   Como estão as mesas?   ',history:[
   {role:'user',text:'Olá'},{role:'model',text:'Olá!'}]};
@@ -77,4 +77,26 @@ test('resposta interrompida ou truncada não vira conselho operacional',async()=
     await assert.rejects(generateGemini(parseAIInput(input),{}, {apiKey,fetcher}),
       error=>error.code==='AI_INCOMPLETE_RESPONSE');
   }
+});
+
+test('metadata real de tokens do Gemini é validada e não inventa preço',async()=>{
+ const provider=async()=>ok({
+  candidates:[{finishReason:'STOP',content:{parts:[{text:'Operação conferida.'}]}}],
+  usageMetadata:{promptTokenCount:80,candidatesTokenCount:25,totalTokenCount:130}
+ });
+ const response=await generateGemini(parseAIInput(input),{}, {apiKey,fetcher:provider});
+ assert.equal(response.inputTokens,80);
+ assert.equal(response.outputTokens,25);
+ assert.equal(response.totalTokens,130);
+ assert.equal('cost' in response,false);
+ assert.deepEqual(parseGeminiUsage(undefined),{promptTokens:null,responseTokens:null,totalTokens:null});
+ assert.deepEqual(parseGeminiUsage({promptTokenCount:-1,candidatesTokenCount:3.14,totalTokenCount:7}),{
+  promptTokens:null,responseTokens:null,totalTokens:7
+ });
+ assert.deepEqual(parseGeminiUsage({promptTokenCount:800,candidatesTokenCount:500,totalTokenCount:900}),{
+  promptTokens:800,responseTokens:500,totalTokens:null
+ });
+ assert.deepEqual(parseGeminiUsage({promptTokenCount:Infinity,candidatesTokenCount:NaN,totalTokenCount:10000001}),{
+  promptTokens:null,responseTokens:null,totalTokens:null
+ });
 });

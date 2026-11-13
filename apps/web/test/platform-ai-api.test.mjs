@@ -6,6 +6,7 @@ const answer={answer:'Há duas empresas pendentes.',model:'gemini-2.5-flash',
  role:'platform',readOnly:true,remainingToday:38,contextAsOf:'2026-11-13T12:00:00Z',
  sources:['Visão geral de empresas'],
  evidence:['Indicadores agregados de empresas e jobs (Superadmin)'],
+ tokenUsage:{promptTokens:700,responseTokens:120,totalTokens:850},
  plan:{version:1,domain:'platform',readOnly:true,actionRequested:false,selection:'server-rule-v1',
    capabilities:[{id:'platform.companies.summary',label:'Visão geral de empresas'}]}};
 const fixture=(data,status=200)=>{
@@ -42,4 +43,19 @@ test('cancela pedido sem alegar que a resposta ocorreu',async()=>{
  const controller=new AbortController();controller.abort();
  const fetcher=async()=>{throw Error('abort');};
  await assert.rejects(askPlatformAI(fetcher,'Oi',[],controller.signal),error=>error.code==='AI_CANCELLED');
+});
+
+test('respostas do Superadmin não podem forjar uso ou campos adicionais de tokens',async()=>{
+ const invalid=[
+  {...answer,tokenUsage:null},
+  {...answer,tokenUsage:{promptTokens:100,responseTokens:40,totalTokens:120}},
+  {...answer,tokenUsage:{promptTokens:0,responseTokens:20,totalTokens:-1}},
+  {...answer,tokenUsage:{promptTokens:9,responseTokens:1,totalTokens:30,costBRL:0}},
+  {...answer,tokenUsage:{promptTokens:10,responseTokens:5,totalTokens:Number.MAX_SAFE_INTEGER}}
+ ];
+ for(const data of invalid){
+  const {fetcher}=fixture(data);
+  await assert.rejects(askPlatformAI(fetcher,'Oi'),e=>e.code==='AI_INVALID_RESPONSE');
+ }
+ assert.equal(validPlatformAIResponse({...answer,tokenUsage:{promptTokens:null,responseTokens:null,totalTokens:null}}),true);
 });
