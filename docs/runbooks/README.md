@@ -4,9 +4,9 @@
 
 ## Requisitos
 
-PostgreSQL client `pg_dump`, `pg_restore`, `psql` da versão compatível com o servidor, `sha256sum`, conexão de leitura consistente ao banco, papel de migração com permissão para ler todos os schemas/objetos e espaço disponível. Credenciais ficam em variáveis `PGHOST`, `PGPORT`, `PGUSER`, `PGDATABASE`, `PGPASSWORD` ou `PGPASSFILE`; **não** incluir senhas em comandos publicados, scripts ou histórico.
+PostgreSQL client `pg_dump`, `pg_restore`, `psql` da versão compatível com o servidor, `sha256sum`, espaço disponível e uma identidade de **backup dedicada**. Como o Planora usa RLS forçada, a conta de migração não é suficiente: a identidade de backup precisa de leitura de todos os objetos e `BYPASSRLS`, sem permissões de escrita. O acesso é extremamente sensível e deve ter armazenamento de segredo separado, auditoria e rotação. **Nunca** conceder `BYPASSRLS` ao runtime ou ao papel de migração. Credenciais ficam em variáveis `PGHOST`, `PGPORT`, `PGUSER`, `PGDATABASE`, `PGPASSWORD` ou `PGPASSFILE`; **não** incluir senhas em comandos publicados, scripts ou histórico.
 
-A criação de backups copia o banco completo, incluindo senhas derivadas, sessões, clientes, telefones e valores. Usar permissões restritas, criptografia fora do script, armazenamento externo com retenção, controle de acesso e alertas; não salvar dumps no Git.
+A criação de backups copia o banco completo, incluindo senhas derivadas, sessões, clientes, telefones e valores. O comando `pg_dump` mantém `row_security=off` por padrão para **falhar** se a conta de backup não puder enxergar todas as linhas; não alterar para `--enable-row-security`, pois um dump incompleto poderia aparentar sucesso. Usar permissões restritas, criptografia fora do script, armazenamento externo com retenção, controle de acesso e alertas; não salvar dumps no Git.
 
 ## Backup
 
