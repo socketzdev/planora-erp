@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle, Printer, Warning, X } from '@phosphor-icons/react';
 import {FoodLocalPrintPanel} from './FoodLocalPrintPanel';
+import {FoodAutoPrintControl} from './FoodAutoPrintControl';
 import type { FoodCompany } from './food-company-access.mjs';
 import { FoodPrintError, confirmFoodPrintJob, getFoodPrintJobs, type FoodPrintJob } from './food-print-jobs-api.mjs';
 import { readPaperPreference, savePaperPreference, type TicketPaperSize } from './food-ticket-paper.mjs';
@@ -16,6 +17,7 @@ export function FoodPrintQueue({company,branchId,focusedJobId,onFocusConsumed}:{
     try{return readPaperPreference(window.localStorage);}catch{return '80';}
   });
   const [revision,setRevision]=useState(0);
+  const onDispatched=useCallback(()=>setRevision(value=>value+1),[]);
   const [expanded,setExpanded]=useState(false);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
@@ -93,16 +95,17 @@ export function FoodPrintQueue({company,branchId,focusedJobId,onFocusConsumed}:{
   }
   if(!branchId)return null;
   return <>
-    {(pendingCount>0||error||notice)&&<section className="fd-panel fd-print-queue" aria-label="Fila de impressão de comandas">
+    {<section className="fd-panel fd-print-queue" aria-label="Fila de impressão de comandas">
       <div className="fd-print-queue-heading">
         <span className="fd-print-queue-symbol"><Printer size={21}/></span>
         <div><h2>Comandas pendentes <strong>{pendingCount}</strong></h2>
           <p>Abrir o diálogo não confirma impressão. Confira o papel antes de concluir.</p></div>
       </div>
+      <FoodAutoPrintControl key={scope} company={company} branchId={branchId} paperSize={paperSize} onDispatched={onDispatched}/>
       {error&&<p className="fd-inline-error" role="alert">{error} <button type="button" className="link-button" onClick={()=>setRevision(value=>value+1)}>Atualizar</button></p>}
       {notice&&<p className="fd-real-feedback" role="status">{notice}</p>}
       <ul className="fd-print-queue-list">{jobs.slice(0,expanded?100:4).map(job=><li key={job.id}>
-        <div><strong>{job.payload.tableName}</strong><small>{job.payload.items.length} itens · {new Date(job.createdAt).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</small></div>
+        <div><strong>{job.payload.tableName}</strong><small>{job.payload.items.length} itens · {new Date(job.createdAt).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</small>{job.dispatchStatus&&<small>Despacho: {job.dispatchStatus==='claimed'?'em andamento':job.dispatchStatus==='unknown'?'saída incerta':'enviado ao socket, falta conferir papel'}</small>}</div>
         <button type="button" className="fd-secondary" onClick={()=>{setSelected({scope,job});setNotice('');}}>Imprimir</button>
       </li>)}</ul>
       {jobs.length>4&&<button type="button" className="fd-print-queue-more" onClick={()=>setExpanded(value=>!value)}>{expanded?'Mostrar menos':`Ver ${Math.min(100,jobs.length)} comandas`}</button>}
@@ -139,7 +142,7 @@ export function FoodPrintQueue({company,branchId,focusedJobId,onFocusConsumed}:{
           <div className="fd-ticket-end">· · · · ·</div>
         </div>
         {error&&<p className="fd-inline-error" role="alert">{error}</p>}
-        <FoodLocalPrintPanel key={selectedJob.id} job={selectedJob} paperSize={paperSize}/>
+        <FoodLocalPrintPanel key={selectedJob.id} company={company} branchId={branchId} job={selectedJob} paperSize={paperSize} onDispatched={onDispatched}/>
         <div className="fd-ticket-actions">
           <p className="fd-print-confirm-note"><Warning size={15} aria-hidden="true"/> O navegador não sabe se a impressora imprimiu. <strong>Só confirme depois de conferir o papel físico e os itens.</strong></p>
           <button type="button" className="fd-secondary" disabled={busy} onClick={()=>setSelected(null)}>Voltar</button>
