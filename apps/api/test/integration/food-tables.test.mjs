@@ -105,7 +105,7 @@ test('mesas Food exigem sessão, empresa Food autorizada e permissão para cadas
       assert.equal('stock' in result.snapshot,false);
       assert.equal(result.evidence.length,1);
       // Executar a nova window query de estoque contra PostgreSQL real com RLS ativo.
-      const stockPlan=planSkills('Liste itens do estoque abaixo do mínimo','food','manager');
+      const stockPlan=planSkills('Estoque mínimo','food','manager');
       const stockResult=await readFoodAIContext(aiRead,
         {tenantId:tenantA,companyId:companyA,branchId:branchA},'manager',stockPlan);
       assert.equal(Number.isSafeInteger(stockResult.snapshot.stock.lowStockTotal),true);
