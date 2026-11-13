@@ -12,6 +12,7 @@ import { createFoodCustomer, listFoodCustomers, updateFoodCustomer } from '../fo
 import { adjustFoodStock, createFoodStockItem, listFoodStock } from '../food/stock';
 import {getFoodRecipe,replaceFoodRecipe} from '../food/recipes';
 import {listCashShifts,openCashShift,moveCashShift,closeCashShift} from '../food/cash-shifts';
+import {listReservations,createReservation,rescheduleReservation,transitionReservation} from '../food/reservations';
 import { getFoodConfig, setFoodConfig } from '../food/config';
 import { linkSessionCustomer } from '../food/session-customer';
 import { createPosSale, listPosSales } from '../food/pos';
@@ -107,6 +108,22 @@ export function registerFoodRoutes(app: INestApplication, authService: ReturnTyp
   adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/deliveries/:orderId/receive', (req: Parameters<typeof receiveDelivery>[0], res: import('http').ServerResponse) => {
     if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }
     void receiveDelivery(req,res,authService,process.env.WEB_ORIGIN);
+  });
+  adapter.get('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/reservations', (req: Parameters<typeof listReservations>[0], res: import('http').ServerResponse) => {
+    if (!authService) { res.writeHead(503).end();return; }
+    void listReservations(req,res,authService);
+  });
+  adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/reservations', (req: Parameters<typeof createReservation>[0], res: import('http').ServerResponse) => {
+    if (!authService||!process.env.WEB_ORIGIN) { res.writeHead(503).end();req.resume();return; }
+    void createReservation(req,res,authService,process.env.WEB_ORIGIN);
+  });
+  adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/reservations/:reservationId/reschedule', (req: Parameters<typeof rescheduleReservation>[0], res: import('http').ServerResponse) => {
+    if (!authService||!process.env.WEB_ORIGIN) { res.writeHead(503).end();req.resume();return; }
+    void rescheduleReservation(req,res,authService,process.env.WEB_ORIGIN);
+  });
+  adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/reservations/:reservationId/transition', (req: Parameters<typeof transitionReservation>[0], res: import('http').ServerResponse) => {
+    if (!authService||!process.env.WEB_ORIGIN) { res.writeHead(503).end();req.resume();return; }
+    void transitionReservation(req,res,authService,process.env.WEB_ORIGIN);
   });
   adapter.get('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/cash-shifts', (req: Parameters<typeof listCashShifts>[0], res: import('http').ServerResponse) => {
     if (!authService) { res.writeHead(503).end();return; }
