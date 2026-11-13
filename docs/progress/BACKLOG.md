@@ -31,3 +31,7 @@
 | P0 | Privacidade e LGPD dos dados enviados ao provedor | Decisão/consentimento no UI; avaliação jurídica e minimização adicional pendentes |
 | P1 | Habilidades com aprovação humana e auditoria de escrita | Pendente; não fornecer acesso a comandos, SQL ou ações automáticas antes dos controles |
 | P1 | Monitoramento distribuído, custo, qualidade da IA e métricas de tokens | Pendente |
+
+## Superadmin: pré-requisitos de ativação
+
+A verificação de preparação da empresa com MFA, auditoria e bloqueios explícitos foi implementada na migração 0071. **Não ativa o tenant**. Ver [runbook de preflight](../specs/superadmin-activation-readiness.md) e [issue #32](https://github.com/socketzdev/planora-erp/issues/32) para o fluxo de aprovação transacional ainda pendente.
