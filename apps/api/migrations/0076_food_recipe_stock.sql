@@ -8,7 +8,7 @@ CREATE TABLE public.food_recipe_ingredient (
  FOREIGN KEY(tenant_id,company_id,branch_id,product_id)
    REFERENCES public.food_product(tenant_id,company_id,branch_id,id) ON DELETE CASCADE,
  FOREIGN KEY(tenant_id,company_id,branch_id,stock_item_id)
-   REFERENCES public.food_stock_item(tenant_id,company_id,branch_id,id) ON DELETE RESTRICT
+   REFERENCES public.food_stock_item(tenant_id,company_id,branch_id,id) ON DELETE CASCADE
 );
 --> statement-breakpoint
 CREATE TABLE public.food_recipe_audit (
@@ -32,9 +32,9 @@ CREATE TABLE public.food_stock_auto_movement (
  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
  PRIMARY KEY(tenant_id,company_id,branch_id,source_kind,source_id,product_id,stock_item_id),
  FOREIGN KEY(tenant_id,company_id,branch_id,stock_item_id)
-   REFERENCES public.food_stock_item(tenant_id,company_id,branch_id,id) ON DELETE RESTRICT,
+   REFERENCES public.food_stock_item(tenant_id,company_id,branch_id,id) ON DELETE CASCADE,
  FOREIGN KEY(tenant_id,company_id,branch_id,stock_movement_id)
-   REFERENCES public.food_stock_movement(tenant_id,company_id,branch_id,id) ON DELETE RESTRICT
+   REFERENCES public.food_stock_movement(tenant_id,company_id,branch_id,id) ON DELETE CASCADE
 );
 --> statement-breakpoint
 CREATE INDEX food_stock_auto_movement_stock_idx ON public.food_stock_auto_movement
