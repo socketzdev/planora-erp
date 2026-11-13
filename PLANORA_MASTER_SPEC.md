@@ -1,5 +1,7 @@
 # PLANORA — PROMPT MESTRE PARA UM ERP SAAS BRASILEIRO
 
+> **DECISÃO VIGENTE (12/11/2026), SUPERIOR A ESTE TEXTO HISTÓRICO:** o Planora não implementará Asaas, nenhum gateway, cobrança externa ou recorrência automática nesta fase. O caixa registra pagamentos manuais já recebidos fora do ERP e o Superadmin usa ofertas/contratos manuais, sem inferir pagamento. A seção C19 e a antiga Fase 11 (Asaas/billing) ficam **suspensas e não autorizam implementação**. Prioridades atuais: operação Food, fila de comandas com impressão conferida, segurança, provisionamento e homologação, sem KDS. Consultar [a decisão atual de produto](docs/product/manual-finance.md) e [o backlog](docs/progress/BACKLOG.md) antes de iniciar trabalho.
+
 **Pesquisa e proposta: 31 de outubro de 2026.**
 **Entrega:** especificação de produto, arquitetura recomendada, instruções operacionais para Codex, fases, testes de aceite e referências.
 **Natureza:** projeto novo. Não é uma auditoria de código existente nem uma afirmação de que o sistema já foi implementado ou homologado.
