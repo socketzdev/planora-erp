@@ -526,6 +526,13 @@
       "when": 1798400000000,
       "tag": "0074_food_delivery",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1798500000000,
+      "tag": "0075_food_item_split",
+      "breakpoints": true
     }
   ]
 }
