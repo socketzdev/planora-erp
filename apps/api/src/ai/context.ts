@@ -30,16 +30,17 @@ export async function readFoodAIContext(
   const ids=plan.capabilities.map(c=>c.id);
   const {tenantId,companyId,branchId}=scope;
   const p=[tenantId,companyId,branchId];
-  const company=(await client.query<{name:string}>(
-    'SELECT name FROM public.company WHERE tenant_id=$1 AND id=$2',
-    [tenantId,companyId])).rows[0];
-  const branch=(await client.query<{name:string}>(
-    'SELECT name FROM public.branch WHERE tenant_id=$1 AND company_id=$2 AND id=$3',p)).rows[0];
-  if(!company||!branch)throw new TenantAccessError(404,'NOT_FOUND');
-  const date=(await client.query<{asOf:Date}>(
-    'SELECT clock_timestamp() AS "asOf"')).rows[0]?.asOf;
+  // Uma única leitura com JOIN e a mesma condição de tenant/empresa/unidade:
+  // antes eram 3 consultas serializadas (company, branch, clock_timestamp).
+  // RLS continua ativo nos dois lados; não retornar contexto de outro tenant.
+  const metadata=(await client.query<{companyName:string;branchName:string;asOf:Date}>(
+    `SELECT c.name AS "companyName",b.name AS "branchName",clock_timestamp() AS "asOf"
+     FROM public.company c
+     JOIN public.branch b ON b.tenant_id=c.tenant_id AND b.company_id=c.id
+     WHERE c.tenant_id=$1 AND c.id=$2 AND b.id=$3`,p)).rows[0];
+  if(!metadata)throw new TenantAccessError(404,'NOT_FOUND');
   const snapshot:Record<string,unknown>={
-    asOf:date??null,company:company.name,branch:branch.name,permission:role,
+    asOf:metadata.asOf??null,company:metadata.companyName,branch:metadata.branchName,permission:role,
     coverage:'Somente as capacidades autorizadas consultadas; listas são amostras.',
     noAutomaticPayments:true
   };
@@ -87,16 +88,19 @@ export async function readFoodAIContext(
     } else if(id==='food.stock.low'){
       if(role!=='manager'||!await checkFoodResource(client,tenantId,companyId,branchId,'stock'))
         throw new TenantAccessError(403,'AI_CAPABILITY_FORBIDDEN');
-      const low=(await client.query<{name:string;unit:string;quantity:string;minQuantity:string}>(
+      // Window count mantém o total completo mesmo quando a amostra termina em 15,
+      // eliminando a consulta COUNT separada sem modificar limite ou ordenação.
+      const low=(await client.query<{name:string;unit:string;quantity:string;minQuantity:string;totalLow:number}>(
         `SELECT left(name,100) AS name,unit,quantity::text AS quantity,
-          min_quantity::text AS "minQuantity"
+          min_quantity::text AS "minQuantity",(count(*) OVER ())::int AS "totalLow"
          FROM public.food_stock_item
          WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND quantity<=min_quantity
          ORDER BY name,id LIMIT 15`,p)).rows;
-      const total=(await client.query<{count:number}>(
-        `SELECT count(*)::int AS count FROM public.food_stock_item
-         WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND quantity<=min_quantity`,p)).rows[0]?.count??0;
-      snapshot.stock={lowStockSample:low,lowStockTotal:total,sampleLimit:15};
+      const total=low[0]?.totalLow??0;
+      snapshot.stock={
+        lowStockSample:low.map(({totalLow:_totalLow,...item})=>item),
+        lowStockTotal:total,sampleLimit:15
+      };
       evidence.push(`Estoque: ${total} itens no nível mínimo, amostra de até 15`);
     } else {
       throw new TenantAccessError(403,'AI_CAPABILITY_FORBIDDEN');
