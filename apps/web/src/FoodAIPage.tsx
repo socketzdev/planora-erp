@@ -45,12 +45,10 @@ export function FoodAIPage({company}:{company:FoodCompany}){
   const requestRef=useRef<AbortController|null>(null);
   const messagesEnd=useRef<HTMLDivElement>(null);
   const scope=`${company.tenantId}:${company.id}`;
-  const [lastScope,setLastScope]=useState(scope);
-  if(lastScope!==scope){
-    setLastScope(scope);
-    setMessages([]);setReplyInfo(null);setPrompt('');setError('');setConsent(false);setBranchId('');setBranches([]);
+  useEffect(()=>{
     requestRef.current?.abort();
-  }
+    setMessages([]);setReplyInfo(null);setPrompt('');setError('');setConsent(false);setBranchId('');setBranches([]);
+  },[scope]);
   useEffect(()=>{
     const controller=new AbortController();
     setLoadingBranches(true);setBranchError('');
