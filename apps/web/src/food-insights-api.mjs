@@ -32,7 +32,15 @@ export async function getFoodFinance(fetcher, company, days = 30, signal) {
   if (!period(days)) throw new FoodInsightsError(400, 'INVALID_QUERY');
   const data = await parse(await fetcher(`${base(company)}/finance?days=${days}`, { credentials: 'include', cache: 'no-store', signal }));
   const valid = payment => payment && typeof payment.id === 'string' && typeof payment.createdAt === 'string' && methods.has(payment.method)
-    && money(payment.amountCents) && money(payment.feeCents) && typeof payment.tableName === 'string' && typeof payment.receivedBy === 'string';
+    && money(payment.amountCents) && money(payment.feeCents) && typeof payment.tableName === 'string' && typeof payment.receivedBy === 'string'
+    && (payment.parts == null
+      ? payment.method !== 'mixed'
+      : payment.method === 'mixed' && Array.isArray(payment.parts)
+        && payment.parts.length >= 2 && payment.parts.length <= 30
+        && payment.parts.every(part => part && typeof part === 'object'
+          && methods.has(part.method) && part.method !== 'mixed'
+          && money(part.amountCents) && part.amountCents >= 1)
+        && payment.parts.reduce((sum,part) => sum + part.amountCents,0) === payment.amountCents);
   if (!data || !Array.isArray(data.payments) || !data.payments.every(valid) || !data.totals || !money(data.totals.revenueCents) || !money(data.totals.feeCents)
     || !Number.isInteger(data.totals.orders) || !money(data.totals.ticketCents) || !Array.isArray(data.methods)) throw new FoodInsightsError(503, 'INVALID_RESPONSE');
   return data;
