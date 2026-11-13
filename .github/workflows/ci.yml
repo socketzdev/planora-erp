@@ -46,6 +46,8 @@ jobs:
           psql -h 127.0.0.1 -U postgres -d planora_test -v ON_ERROR_STOP=1 -c "GRANT USAGE ON SCHEMA public TO planora_control"
           psql -h 127.0.0.1 -U postgres -d planora_test -v ON_ERROR_STOP=1 -c "GRANT USAGE ON SCHEMA public TO planora_worker"
       - run: pnpm build
+      - name: Verificar orçamento gzip do frontend
+        run: node apps/web/scripts/check-bundle-budgets.mjs
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
