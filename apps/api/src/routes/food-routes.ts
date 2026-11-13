@@ -1,3 +1,4 @@
+import {listDeliveries,createDelivery,transitionDelivery,receiveDelivery} from '../food/delivery';
 import type { INestApplication } from '@nestjs/common';
 import { createAuth } from '../auth/auth';
 import { planoraFoodAI } from '../ai/food';
@@ -80,6 +81,22 @@ export function registerFoodRoutes(app: INestApplication, authService: ReturnTyp
   adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/stock/:itemId/adjust', (req: Parameters<typeof adjustFoodStock>[0], res: import('http').ServerResponse) => {
     if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }
     void adjustFoodStock(req, res, authService, process.env.WEB_ORIGIN);
+  });
+  adapter.get('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/deliveries', (req: Parameters<typeof listDeliveries>[0], res: import('http').ServerResponse) => {
+    if (!authService) { res.writeHead(503).end(); return; }
+    void listDeliveries(req,res,authService);
+  });
+  adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/deliveries', (req: Parameters<typeof createDelivery>[0], res: import('http').ServerResponse) => {
+    if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }
+    void createDelivery(req,res,authService,process.env.WEB_ORIGIN);
+  });
+  adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/deliveries/:orderId/transition', (req: Parameters<typeof transitionDelivery>[0], res: import('http').ServerResponse) => {
+    if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }
+    void transitionDelivery(req,res,authService,process.env.WEB_ORIGIN);
+  });
+  adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/deliveries/:orderId/receive', (req: Parameters<typeof receiveDelivery>[0], res: import('http').ServerResponse) => {
+    if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }
+    void receiveDelivery(req,res,authService,process.env.WEB_ORIGIN);
   });
   adapter.get('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/pos/sales', (req: Parameters<typeof listPosSales>[0], res: import('http').ServerResponse) => {
     if (!authService) { res.writeHead(503).end(); return; }
