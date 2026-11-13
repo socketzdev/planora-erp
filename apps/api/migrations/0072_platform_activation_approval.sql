@@ -242,7 +242,7 @@ BEGIN
     RETURN jsonb_build_object('error','STATE_CONFLICT');
   END IF;
 
-  UPDATE public.tenant SET status='active' WHERE id=target_tenant AND status='pending';
+  UPDATE public.tenant t SET status='active' WHERE t.id=target_tenant AND t.status='pending';
   IF NOT FOUND THEN RETURN jsonb_build_object('error','STATE_CONFLICT'); END IF;
   UPDATE public.platform_provision_step SET state='completed',updated_at=clock_timestamp()
     WHERE job_id=v_job_id AND state='waiting';
