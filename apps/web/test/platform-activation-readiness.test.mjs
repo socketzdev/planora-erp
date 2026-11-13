@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {validActivationReadiness,getActivationReadiness,ActivationReadinessError,blockerLabels} from '../src/platform-activation-readiness.mjs';
+import {validActivationReadiness,getActivationReadiness,approveActivation,ActivationReadinessError,blockerLabels} from '../src/platform-activation-readiness.mjs';
 
 const tenant=randomUUID(),company=randomUUID();
-const sample={readyForManualApproval:false,requiresExplicitApproval:true,tenantStatus:'pending',readOnly:true,
+const sample={approvalToken:randomUUID(),readyForManualApproval:false,requiresExplicitApproval:true,tenantStatus:'pending',readOnly:true,
  commercialState:'none',financialProof:'not_verified',checkedAt:'2026-11-13T12:00:00Z',
  checks:{profile:false,workerValidated:false,ownerAccepted:false,eligibleContract:false,jobAwaitingApproval:false},
  blockers:['PROFILE_INCOMPLETE','PROVISION_JOB_NOT_READY','VALIDATION_NOT_COMPLETED','OWNER_NOT_ACCEPTED','ELIGIBLE_CONTRACT_REQUIRED']};
@@ -51,4 +51,38 @@ test('erros de permissão, MFA e sessão são preservados ao consumidor',async()
  const {fetcher,calls}=mock({readiness:sample});
  await assert.rejects(getActivationReadiness(fetcher,'invalid',company),error=>error.status===404);
  assert.equal(calls.length,0);
+});
+
+test('autorização explícita de ativação usa MFA via cookie e chave idempotente, nunca a key do Gemini',async()=>{
+ const key=randomUUID(),approvalToken=randomUUID(),viewerId=randomUUID();
+ const {fetcher,calls}=mock({tenantId:tenant,companyId:company,status:'active',auditRecorded:true,replayed:false});
+ const result=await approveActivation(fetcher,tenant,company,viewerId,approvalToken,key,'ATIVAR EMPRESA');
+ assert.equal(result.status,'active');
+ assert.equal(calls.length,1);
+ assert.equal(calls[0].options.method,'POST');
+ assert.equal(calls[0].options.credentials,'include');
+ assert.equal(calls[0].options.headers['idempotency-key'],key);
+ assert.equal(calls[0].options.headers['x-planora-actor'],viewerId);
+ assert.deepEqual(JSON.parse(calls[0].options.body),{approvalToken,confirmation:'ATIVAR EMPRESA'});
+ assert.equal(calls[0].options.body.includes('GEMINI_API_KEY'),false);
+});
+test('confirmação inválida, replay falso e contrato de resposta alterado são rejeitados',async()=>{
+ const key=randomUUID(),approvalToken=randomUUID(),id=randomUUID();
+ const {fetcher,calls}=mock({tenantId:tenant,companyId:company,status:'active',auditRecorded:true,replayed:false});
+ await assert.rejects(approveActivation(fetcher,tenant,company,id,approvalToken,key,'sim'),e=>e.code==='INVALID_CONFIRMATION');
+ await assert.rejects(approveActivation(fetcher,tenant,company,id,approvalToken,'invalid','ATIVAR EMPRESA'),e=>e.code==='INVALID_CONFIRMATION');
+ assert.equal(calls.length,0);
+ for(const body of [
+  {tenantId:tenant,companyId:company,status:'active',auditRecorded:false,replayed:false},
+  {tenantId:tenant,companyId:randomUUID(),status:'active',auditRecorded:true,replayed:false},
+  {tenantId:tenant,companyId:company,status:'pending',auditRecorded:true,replayed:false},
+  {tenantId:tenant,companyId:company,status:'active',auditRecorded:true,replayed:'no'}
+ ]){
+  const bad=mock(body);
+  await assert.rejects(approveActivation(bad.fetcher,tenant,company,id,approvalToken,key,'ATIVAR EMPRESA'),
+    e=>e.code==='INVALID_RESPONSE');
+ }
+ const gone=mock({code:'PREFLIGHT_REQUIRED'},409);
+ await assert.rejects(approveActivation(gone.fetcher,tenant,company,id,approvalToken,key,'ATIVAR EMPRESA'),
+   e=>e.status===409&&e.code==='PREFLIGHT_REQUIRED');
 });
