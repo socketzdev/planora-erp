@@ -218,10 +218,10 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
     // Tornar o contrato inelegível após a prévia: ativação deve falhar e não conceder acesso.
     await admin.query(`UPDATE public.platform_company_contract SET status='cancelled'
       WHERE tenant_id=$1 AND company_id=$2`,[activationTenant,activationCompany]);
-    const stale=await user.call(activationPath+'/activate',activationBody,
+    const staleActivation=await user.call(activationPath+'/activate',activationBody,
       {'idempotency-key':randomUUID()});
-    assert.equal(stale.status,409);
-    assert.equal((await stale.json()).code,'STATE_CONFLICT');
+    assert.equal(staleActivation.status,409);
+    assert.equal((await staleActivation.json()).code,'STATE_CONFLICT');
     assert.equal((await admin.query('SELECT status FROM public.tenant WHERE id=$1',[activationTenant])).rows[0].status,'pending');
     await admin.query(`UPDATE public.platform_company_contract SET status='manual'
       WHERE tenant_id=$1 AND company_id=$2`,[activationTenant,activationCompany]);
