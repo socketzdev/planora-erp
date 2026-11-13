@@ -64,3 +64,21 @@
   .fd-waiter-mode .fd-dining-table:focus-visible{outline:3px solid #68ae55;outline-offset:3px}
   .fd-ticket-preview-heading button:focus-visible,.fd-ticket-actions button:focus-visible{outline:3px solid #68ae55;outline-offset:3px}
 }
+
+/* Fila durável de comprovantes de produção, sem KDS. */
+.fd-print-queue{display:grid;gap:12px;margin-bottom:16px;padding:17px 19px;border:1px solid #dcebd7;border-radius:20px;background:linear-gradient(130deg,#fff 30%,#f8fff5)}
+.fd-print-queue-heading{display:flex;align-items:flex-start;gap:12px}
+.fd-print-queue-symbol{display:grid;place-items:center;width:42px;height:42px;border-radius:15px;background:#e7f5e1;color:#3d793b;flex:none}
+.fd-print-queue-heading h2{font-size:15px;font-weight:760;color:#203b22;margin:0 0 4px}
+.fd-print-queue-heading h2 strong{display:inline-flex;justify-content:center;align-items:center;min-width:25px;height:25px;margin-left:6px;padding:2px 7px;border-radius:12px;background:#d8efce;color:#2c652e;font-size:12px}
+.fd-print-queue-heading p{font-size:12px;color:#5e7060;margin:0;line-height:1.45}
+.fd-print-queue-list{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.fd-print-queue-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 11px;border:1px solid #e4eee0;border-radius:13px;background:#fff}
+.fd-print-queue-list li>div{display:grid;gap:2px;min-width:0}
+.fd-print-queue-list strong{font-size:13px;color:#253829}
+.fd-print-queue-list small{font-size:11px;color:#708072}
+.fd-print-queue-list .fd-secondary{min-height:36px;padding:6px 15px;flex:none}
+.fd-print-queue-more{justify-self:start;border:0;background:transparent;color:#38753b;font-size:12px;font-weight:700;cursor:pointer;padding:7px 0}
+.fd-print-confirm-note{display:flex;align-items:start;gap:7px}
+.fd-print-confirm-note strong{font-weight:800;color:#415b40}
+@media(max-width:650px){.fd-print-queue{padding:13px 12px}.fd-print-queue-list li{padding:9px 8px}.fd-ticket-actions .fd-primary{flex-basis:100%}}

@@ -13,7 +13,7 @@ export function openFoodSession(fetcher: typeof fetch, company: import('./food-c
 export function addSessionItem(fetcher: typeof fetch, company: import('./food-company-access.mjs').FoodCompany, branchId: string, tableId: string, input: { productId: string; quantity: number; notes: string }, key: string): Promise<{ item: FoodSessionItem; replayed: boolean }>;
 export function updateSessionItem(fetcher: typeof fetch, company: import('./food-company-access.mjs').FoodCompany, branchId: string, tableId: string, itemId: string, patch: { quantity?: number; notes?: string }): Promise<{ status: 'updated' }>;
 export function removeSessionItem(fetcher: typeof fetch, company: import('./food-company-access.mjs').FoodCompany, branchId: string, tableId: string, itemId: string): Promise<{ status: 'removed' }>;
-export function sendSessionItems(fetcher: typeof fetch, company: import('./food-company-access.mjs').FoodCompany, branchId: string, tableId: string): Promise<{ sent: number }>;
+export function sendSessionItems(fetcher: typeof fetch, company: import('./food-company-access.mjs').FoodCompany, branchId: string, tableId: string): Promise<{ sent: number; printJobId: string | null }>;
 export function advanceSessionItem(fetcher: typeof fetch, company: import('./food-company-access.mjs').FoodCompany, branchId: string, tableId: string, itemId: string, action: 'preparing' | 'ready' | 'delivered' | 'cancelled'): Promise<{ status: 'advanced' }>;
 export type FoodPaymentMethod = 'cash' | 'pix' | 'card_credit' | 'card_debit' | 'meal_voucher';
 export type FoodCloseResult = { state: 'closed'; amountCents: number; feeCents: number; method: FoodPaymentMethod; replayed: boolean };

@@ -87,7 +87,9 @@ export async function removeSessionItem(fetcher, company, branchId, tableId, ite
 export async function sendSessionItems(fetcher, company, branchId, tableId) {
   const response = await fetcher(`${sessionEndpoint(company, branchId, tableId)}/send`, { method: 'POST', credentials: 'include', cache: 'no-store', headers: { 'content-type': 'application/json' }, body: '{}' });
   const data = await responseJson(response);
-  if (!data || !Number.isSafeInteger(data.sent) || data.sent < 0) throw new FoodSessionError(503, 'INVALID_RESPONSE');
+  if (!data || !Number.isSafeInteger(data.sent) || data.sent < 0
+    || !(data.printJobId === null || (typeof data.printJobId === 'string' && data.printJobId.length > 0))
+    || (data.sent > 0 && data.printJobId === null)) throw new FoodSessionError(503, 'INVALID_RESPONSE');
   return data;
 }
 
