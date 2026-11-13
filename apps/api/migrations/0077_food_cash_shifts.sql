@@ -152,6 +152,8 @@ CREATE FUNCTION public.food_cash_shift_totals(
 ) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE shift public.food_cash_shift%ROWTYPE;received bigint;supplied bigint;withdrawn bigint;expected bigint;
 BEGIN
+ -- Proteger também a chamada direta do runtime, não apenas o endpoint HTTP.
+ IF NOT public.food_financial_manager_only(p_tenant,p_company,p_branch) THEN RETURN NULL; END IF;
  SELECT * INTO shift FROM public.food_cash_shift WHERE tenant_id=p_tenant
    AND company_id=p_company AND branch_id=p_branch AND id=p_shift;
  IF NOT FOUND THEN RETURN NULL; END IF;
