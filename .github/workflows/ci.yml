@@ -50,3 +50,19 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm test:integration
+      - name: Testar backup e restauração em PostgreSQL isolado
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x scripts/backup-planora.sh scripts/restore-planora.sh
+          PGPASSWORD=local_migration_only psql -h 127.0.0.1 -U planora_migration -d planora_test -v ON_ERROR_STOP=1 -c "CREATE TABLE public.planora_restore_probe (proof text NOT NULL); INSERT INTO public.planora_restore_probe VALUES ('backup-test-ok')"
+          mkdir -p "$RUNNER_TEMP/planora-backups"
+          PGHOST=127.0.0.1 PGPORT=5432 PGUSER=planora_migration PGPASSWORD=local_migration_only PGDATABASE=planora_test \
+            ./scripts/backup-planora.sh "$RUNNER_TEMP/planora-backups/ci.dump"
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE planora_restore_ci OWNER planora_migration"
+          PGHOST=127.0.0.1 PGPORT=5432 PGUSER=planora_migration PGPASSWORD=local_migration_only PGDATABASE=planora_restore_ci \
+            PLANORA_RESTORE_ACK=restore-into-isolated-database ./scripts/restore-planora.sh "$RUNNER_TEMP/planora-backups/ci.dump"
+          restored=$(PGPASSWORD=local_migration_only psql -h 127.0.0.1 -U planora_migration -d planora_restore_ci -v ON_ERROR_STOP=1 -At -c "SELECT proof FROM public.planora_restore_probe")
+          test "$restored" = backup-test-ok
+          ! PGHOST=127.0.0.1 PGPORT=5432 PGUSER=planora_migration PGPASSWORD=local_migration_only PGDATABASE=planora_restore_ci \
+            PLANORA_RESTORE_ACK=restore-into-isolated-database ./scripts/restore-planora.sh "$RUNNER_TEMP/planora-backups/ci.dump"

@@ -1,3 +1,44 @@
-# Operação
+# Backup e restauração do Planora
 
-A base atual é de desenvolvimento. Backup/restauração, deploy, rollback, rotação de segredos e resposta a incidentes ainda não foram validados para produção. Não operar clientes até haver procedimentos, responsáveis e testes de restauração.
+**Procedimento automatizado de exercício, não homologação de produção.** Os scripts são conservadores: não criam base, não apagam dados, não sobrescrevem backup e só restauram em um banco vazio chamado `planora_restore_*`.
+
+## Requisitos
+
+PostgreSQL client `pg_dump`, `pg_restore`, `psql` da versão compatível com o servidor, `sha256sum`, conexão de leitura consistente ao banco, papel de migração com permissão para ler todos os schemas/objetos e espaço disponível. Credenciais ficam em variáveis `PGHOST`, `PGPORT`, `PGUSER`, `PGDATABASE`, `PGPASSWORD` ou `PGPASSFILE`; **não** incluir senhas em comandos publicados, scripts ou histórico.
+
+A criação de backups copia o banco completo, incluindo senhas derivadas, sessões, clientes, telefones e valores. Usar permissões restritas, criptografia fora do script, armazenamento externo com retenção, controle de acesso e alertas; não salvar dumps no Git.
+
+## Backup
+
+Preparar um diretório somente do operador. Por exemplo, com variáveis `PG*` configuradas para a **origem**, executar:
+
+```bash
+mkdir -p -m 700 "$HOME/planora-backups"
+./scripts/backup-planora.sh "$HOME/planora-backups/planora-$(date -u +%Y%m%dT%H%M%SZ).dump"
+```
+
+O script cria `.dump` e `.dump.sha256` com permissão `600`, valida `pg_restore --list` e nunca sobrescreve arquivos existentes. O checksum detecta alterações acidentais, mas **não é autenticação criptográfica** contra atacante que possa editar ambos.
+
+## Exercício de restauração
+
+Criar previamente, de forma autorizada, um banco **novo e vazio** chamado `planora_restore_20261113`, com roles e configuração apropriadas. Nunca usar base de cliente em funcionamento. Configurar variáveis `PG*` para este **destino** e executar:
+
+```bash
+PLANORA_RESTORE_ACK=restore-into-isolated-database \
+  ./scripts/restore-planora.sh "$HOME/planora-backups/ARQUIVO.dump"
+```
+
+O script verifica SHA-256, cabeçalho TOC e ausência de tabelas; depois executa `pg_restore --single-transaction --exit-on-error --no-owner` e confirma quatro tabelas essenciais. Recusa bancos de outro nome, existentes com dados e arquivos sem checksum.
+
+**Importante:** a base destino deve ser criada com os mesmos papéis SQL esperados pelo esquema e não deve estar em uso. `--no-owner` faz os objetos restaurados pertencerem ao papel autenticado; neste projeto o papel recomendado é `planora_migration`. Depois do restore, verificar funções `SECURITY DEFINER`, RLS, privilégios, versões de extensão, tabelas de autenticação, chaves de criptografia externas e contagem de registros. A restauração **não** recupera os segredos armazenados fora do banco, configurações do proxy, arquivos físicos da impressora ou outros serviços externos.
+
+## Critérios de produção ainda pendentes
+
+1. Fazer restauração programada com amostra real anonimizada e verificar funcionamento ponta a ponta.
+2. Registrar RPO/RTO, responsável, alertas de falhas, armazenamento fora do host, criptografia, retenção e acesso de emergência.
+3. Validar replicação e rotação de segredos; testar rollback de migrações e indisponibilidade parcial.
+4. Nunca apontar clientes para banco restaurado sem plano de corte, reconciliação e aprovação humana.
+
+## CI
+
+O GitHub Actions roda um smoke test: cria uma tabela-prova no `planora_test`, produz um backup completo, restaura em `planora_restore_ci` novo e confirma o valor restaurado. Isso verifica o caminho feliz isolado, não disponibilidade nem recuperação de produção.
