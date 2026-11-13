@@ -94,7 +94,8 @@ export async function platformAIChat(req:IncomingMessage,res:ServerResponse,serv
     return respond(res,200,{
       answer:response.answer,model:response.model,role:'platform',readOnly:true,
       remainingToday:quota.rows[0]?.remaining??0,contextAsOf:context.asOf,
-      sources:sourceLabels(plan),plan,evidence
+      sources:sourceLabels(plan),plan,evidence,
+      tokenUsage:{promptTokens:response.inputTokens,responseTokens:response.outputTokens,totalTokens:response.totalTokens}
     });
   }catch(error){
     if(error instanceof GeminiError)return respond(res,error.status,{code:error.code});

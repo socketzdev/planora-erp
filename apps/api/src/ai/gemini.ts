@@ -7,7 +7,23 @@ type Fetcher=typeof fetch;
 type GeminiResponse={
   candidates?:{finishReason?:string;content?:{parts?:{text?:string}[]}}[];
   promptFeedback?:{blockReason?:string};
+  usageMetadata?:{promptTokenCount?:number;candidatesTokenCount?:number;totalTokenCount?:number};
+
 };
+export type GeminiTokenUsage={promptTokens:number|null;responseTokens:number|null;totalTokens:number|null};
+const safeTokenCount=(value:unknown):number|null=>
+  Number.isSafeInteger(value)&&typeof value==='number'&&value>=0&&value<=10000000?value:null;
+export function parseGeminiUsage(value:GeminiResponse['usageMetadata']):GeminiTokenUsage{
+  const promptTokens=safeTokenCount(value?.promptTokenCount);
+  const responseTokens=safeTokenCount(value?.candidatesTokenCount);
+  const rawTotal=safeTokenCount(value?.totalTokenCount);
+  const totalTokens=rawTotal!==null
+    &&(promptTokens===null||rawTotal>=promptTokens)
+    &&(responseTokens===null||rawTotal>=responseTokens)
+    &&(promptTokens===null||responseTokens===null||rawTotal>=promptTokens+responseTokens)
+      ?rawTotal:null;
+  return {promptTokens,responseTokens,totalTokens};
+}
 export const DEFAULT_GEMINI_MODEL='gemini-2.5-flash';
 export const GEMINI_BASE='https://generativelanguage.googleapis.com/v1beta/models/';
 export const GEMINI_SYSTEM=`Você é Planora AI, assistente de leitura do ERP para empresas brasileiras.
@@ -51,7 +67,7 @@ async function readLimited(response:Response):Promise<GeminiResponse>{
 }
 export async function generateGemini(
   input:AIInput,context:unknown,options:{apiKey:string;model?:string;fetcher?:Fetcher;timeoutMs?:number;contextKind?:'unidade'|'plataforma'}
-):Promise<{answer:string;model:string;inputTokens:number|null;outputTokens:number|null}>{
+):Promise<{answer:string;model:string;inputTokens:number|null;outputTokens:number|null;totalTokens:number|null}>{
   const model=options.model??DEFAULT_GEMINI_MODEL;
   if(!validGeminiModel(model))throw new GeminiError(503,'AI_MODEL_INVALID');
   if(!options.apiKey||options.apiKey.length<12)throw new GeminiError(503,'AI_NOT_CONFIGURED');
@@ -82,5 +98,6 @@ export async function generateGemini(
     throw new GeminiError(422,'AI_CONTENT_BLOCKED');
   if(candidate?.finishReason!=='STOP')throw new GeminiError(503,'AI_INCOMPLETE_RESPONSE');
   if(!answer||answer.length>8000)throw new GeminiError(503,'AI_INVALID_RESPONSE');
-  return {answer,model,inputTokens:null,outputTokens:null};
+  const usage=parseGeminiUsage(data.usageMetadata);
+  return {answer,model,inputTokens:usage.promptTokens,outputTokens:usage.responseTokens,totalTokens:usage.totalTokens};
 }

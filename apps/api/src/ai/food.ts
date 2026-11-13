@@ -62,7 +62,8 @@ export async function planoraFoodAI(
       answer:answer.answer,model:answer.model,role:snapshot.role,
       remainingToday:snapshot.remaining,contextAsOf:snapshot.context.asOf,
       sources:sourceLabels(snapshot.plan),plan:snapshot.plan,evidence:snapshot.evidence,
-      readOnly:true
+      readOnly:true,
+      tokenUsage:{promptTokens:answer.inputTokens,responseTokens:answer.outputTokens,totalTokens:answer.totalTokens}
     });
   }catch(error){
     if(error instanceof GeminiError)return respond(res,error.status,{code:error.code});
