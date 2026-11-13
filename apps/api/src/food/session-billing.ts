@@ -77,21 +77,23 @@ export async function closeFoodSession(req: TableRequest, res: ServerResponse, s
     if (!scope || !uuid.test(tableId)) { req.resume(); return respond(res, 404, { code: 'NOT_FOUND' }); }
     const body = await readJson(req, res);
     if (!body) return;
-    if (!onlyKeys(body, ['method'])) return respond(res, 400, { code: 'INVALID_INPUT' });
+    if (!onlyKeys(body, ['method', 'sessionId'])) return respond(res, 400, { code: 'INVALID_INPUT' });
     const method = typeof body.method === 'string' ? body.method : '';
+    const sessionId = typeof body.sessionId === 'string' ? body.sessionId.toLowerCase() : '';
+    if (!uuid.test(sessionId)) return respond(res, 400, { code: 'INVALID_SESSION_ID' });
     if (!['cash', 'pix', 'card_credit', 'card_debit', 'meal_voucher'].includes(method)) return respond(res, 400, { code: 'INVALID_METHOD' });
     const result = await withContext(service.pool, identity, scope.tenantId, async client => {
       if (!await checkFoodResource(client, scope.tenantId, scope.companyId, scope.branchId, 'session')) return null;
       await requireFoodManager(client,scope.tenantId,scope.companyId,scope.branchId);
-      const session = (await client.query('SELECT id FROM public.food_table_session WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND table_id=$4 AND state <> \'closed\'', [scope.tenantId, scope.companyId, scope.branchId, tableId])).rows[0];
-      if (!session) return { error: 'not_found' };
-      const written = await client.query('SELECT public.food_close_session($1,$2,$3,$4,$5,$6) AS result', [scope.tenantId, scope.companyId, scope.branchId, tableId, session.id, method]);
+      // Usar sempre a sessão original: o SQL bloqueia a linha, valida a mesa e
+      // recupera um pagamento concluído mesmo depois de a mesa ser liberada.
+      const written = await client.query('SELECT public.food_close_session($1,$2,$3,$4,$5,$6) AS result', [scope.tenantId, scope.companyId, scope.branchId, tableId, sessionId, method]);
       return (written.rows[0]?.result as Record<string, unknown> | null | undefined) ?? null;
     });
     const mapped = mapWrite(result);
     if (mapped) return respond(res, mapped.status, mapped.body);
-    if (!result || typeof result.state !== 'string') return respond(res, 404, { code: 'NOT_FOUND' });
-    if (result.error === 'empty_session') return respond(res, 409, { code: 'EMPTY_SESSION' });
+    if (result?.error === 'empty_session') return respond(res, 409, { code: 'EMPTY_SESSION' });
+    if (!result || result.state !== 'closed') return respond(res, 503, { code: 'INVALID_CLOSE_RESPONSE' });
     return respond(res, 200, { state: 'closed', amountCents: Number(result.amountCents), feeCents: Number(result.feeCents), method: result.method, replayed: result.replayed === true });
   } catch (error) {
     const mapped = sqlError(error);

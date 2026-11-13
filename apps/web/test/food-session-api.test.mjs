@@ -27,6 +27,7 @@ const each = rows => (title, fn) => {
 const company = { tenantId: 'tenant-a', id: 'company-a' };
 const branch = 'branch-a';
 const table = 'table-1';
+const sessionId = '12345678-1234-4234-8234-123456789abc';
 const base = '/api/tenant-contexts/tenant-a/companies/company-a/branches/branch-a';
 const sessionUrl = `${base}/food/tables/table-1/session`;
 const itemUrl = `${sessionUrl}/items/item-1`;
@@ -404,14 +405,14 @@ describe('advanceSessionItem', () => {
 });
 
 describe('closeFoodSession', () => {
-  const closed = { state: 'closed', amountCents: 7980, method: 'pix' };
+  const closed = { state: 'closed', amountCents: 7980, feeCents: 0, method: 'pix', replayed: false };
 
   each(['cash', 'pix', 'card_credit', 'card_debit', 'meal_voucher'])('fecha a conta com o método %s', async method => {
     const { fetcher, calls } = recorder(jsonResponse({ ...closed, method }));
-    const result = await closeFoodSession(fetcher, company, branch, table, method);
+    const result = await closeFoodSession(fetcher, company, branch, table, sessionId, method);
     assert.equal(result.method, method);
     assert.equal(calls[0].url, `${sessionUrl}/close`);
-    assert.deepEqual(JSON.parse(calls[0].options.body), { method });
+    assert.deepEqual(JSON.parse(calls[0].options.body), { sessionId, method });
   });
 
   each([
@@ -419,14 +420,31 @@ describe('closeFoodSession', () => {
     ['valor negativo', { ...closed, amountCents: -1 }],
     ['valor decimal', { ...closed, amountCents: 10.5 }],
     ['método desconhecido', { ...closed, method: 'boleto' }],
+    ['sem indicação de replay', { ...closed, replayed: undefined }],
+    ['taxa ausente', { ...closed, feeCents: undefined }],
+    ['taxa maior que o recebimento', { ...closed, feeCents: 7981 }],
   ])('rejeita fechamento inválido: %s', async (_label, body) => {
     const { fetcher } = recorder(jsonResponse(body));
-    await assert.rejects(closeFoodSession(fetcher, company, branch, table, 'pix'), error => error.code === 'INVALID_RESPONSE');
+    await assert.rejects(closeFoodSession(fetcher, company, branch, table, sessionId, 'pix'), error => error.code === 'INVALID_RESPONSE');
+  });
+
+  test('recupera pagamento já registrado sem substituir o método original', async () => {
+    const { fetcher, calls } = recorder(jsonResponse({ ...closed, method: 'cash', replayed: true }));
+    const result = await closeFoodSession(fetcher, company, branch, table, sessionId, 'pix');
+    assert.equal(result.replayed, true);
+    assert.equal(result.method, 'cash');
+    assert.deepEqual(JSON.parse(calls[0].options.body), { sessionId, method: 'pix' });
+  });
+
+  test('recusa operação sem identificador estável de sessão', async () => {
+    const { fetcher, calls } = recorder(jsonResponse(closed));
+    await assert.rejects(closeFoodSession(fetcher, company, branch, table, '', 'cash'), error => error.code === 'INVALID_SESSION_ID');
+    assert.equal(calls.length, 0);
   });
 
   test('mapeia conta ainda com rascunho pendente', async () => {
     const { fetcher } = recorder(jsonResponse({ code: 'DRAFT_ITEMS_PENDING' }, 409));
-    await assert.rejects(closeFoodSession(fetcher, company, branch, table, 'cash'), error => error.code === 'DRAFT_ITEMS_PENDING');
+    await assert.rejects(closeFoodSession(fetcher, company, branch, table, sessionId, 'cash'), error => error.code === 'DRAFT_ITEMS_PENDING');
   });
 });
 

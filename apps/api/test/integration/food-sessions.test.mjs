@@ -161,12 +161,25 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     assert.equal(frozenSession.serviceFeePercent, 10); assert.equal(frozenSession.feeCents, 939);
     const frozenTables = await (await call(`/api/tenant-contexts/${tenantA}/companies/${companyA}/branches/${branchA}/food/tables`, { cookie: managerCookie })).json();
     assert.equal(frozenTables.tables.find(item => item.id === tableId).session.totalCents, 10329);
-    const paid = await call(`${endpoint()}/session/close`, { method: 'POST', body: { method: 'cash' }, cookie: managerCookie });
+    // A API exige a sessão original: após resposta perdida, nunca tentar
+    // identificar automaticamente um novo atendimento pela mesa.
+    const closingSessionId = sessionFee.session.id;
+    assert.equal((await call(`${endpoint()}/session/close`, { method: 'POST', body: { method: 'cash' }, cookie: managerCookie })).status, 400);
+    assert.equal((await call(`${endpoint()}/session/close`, { method: 'POST', body: { method: 'cash', sessionId: 'not-a-uuid' }, cookie: managerCookie })).status, 400);
+    assert.equal((await call(`${endpoint()}/session/close`, { method: 'POST', body: { method: 'cash', sessionId: randomUUID() }, cookie: managerCookie })).status, 404);
+    assert.equal((await call(`${endpoint()}/session/close`, { method: 'POST', body: { method: 'cash', sessionId: closingSessionId }, cookie: readerCookie })).status, 403);
+    const paid = await call(`${endpoint()}/session/close`, { method: 'POST', body: { method: 'cash', sessionId: closingSessionId }, cookie: managerCookie });
     assert.equal(paid.status, 200);
     const paidBody = await paid.json();
     assert.equal(paidBody.amountCents, 10329); assert.equal(paidBody.feeCents, 939); assert.equal(paidBody.replayed, false);
-    // Fechar novamente pela API reflete a sessão encerrada (404), e o banco guarda a taxa no pagamento.
-    assert.equal((await call(`${endpoint()}/session/close`, { method: 'POST', body: { method: 'cash' }, cookie: managerCookie })).status, 404);
+    // A primeira resposta poderia ter se perdido: o reenvio encontra o
+    // recebimento original e não cria um segundo evento financeiro.
+    const retryClose = await call(`${endpoint()}/session/close`, { method: 'POST', body: { method: 'cash', sessionId: closingSessionId }, cookie: managerCookie });
+    assert.equal(retryClose.status, 200);
+    assert.deepEqual(await retryClose.json(), { state: 'closed', amountCents: 10329, feeCents: 939, method: 'cash', replayed: true });
+    const retryWithDifferentMethod = await call(`${endpoint()}/session/close`, { method: 'POST', body: { method: 'pix', sessionId: closingSessionId }, cookie: managerCookie });
+    assert.equal(retryWithDifferentMethod.status, 200);
+    assert.equal((await retryWithDifferentMethod.json()).method, 'cash');
     const payment = await owner.query('SELECT amount_cents::int AS "amountCents", fee_cents::int AS "feeCents" FROM public.food_payment WHERE tenant_id=$1 AND session_id=$2', [tenantA, (sessionFee.session.id)]);
     assert.equal(payment.rowCount, 1); assert.equal(payment.rows[0].amountCents, 10329); assert.equal(payment.rows[0].feeCents, 939);
     // Indicadores da empresa: o resumo soma apenas pagamentos reais do dia, no fuso da empresa.
@@ -510,9 +523,9 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     assert.equal((await call(`${waiterSession}/items/${waiterItem.id}/advance`,{
       body:{action:'delivered'},cookie:readerCookie})).status,200);
     assert.equal((await call(`${waiterSession}/service-fee`,{body:{waived:true},cookie:readerCookie})).status,403);
-    assert.equal((await call(`${waiterSession}/close`,{body:{method:'cash'},cookie:readerCookie})).status,403);
+    assert.equal((await call(`${waiterSession}/close`,{body:{method:'cash',sessionId:sessionKey},cookie:readerCookie})).status,403);
     assert.equal((await call(`${waiterSession}/request-bill`,{body:{},cookie:readerCookie})).status,200);
-    assert.equal((await call(`${waiterSession}/close`,{body:{method:'cash'},cookie:managerCookie})).status,200);
+    assert.equal((await call(`${waiterSession}/close`,{body:{method:'cash',sessionId:sessionKey},cookie:managerCookie})).status,200);
     assert.equal((await call(staffUrl,{body:{email:waiterEmail,enabled:false},cookie:managerCookie})).status,200);
     assert.equal((await (await call(`/api/tenant-contexts/${tenantA}/companies/${companyA}/food/workspace`,{cookie:readerCookie})).json()).role,'standard');
     assert.equal((await call(`${branchUrl}/tables/${waiterTableId}/session`,{body:{partySize:2,notes:''},cookie:readerCookie,key:randomUUID()})).status,403);
