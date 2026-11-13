@@ -2,8 +2,9 @@ import { useState, type ReactNode } from 'react';
 import { ArrowLeft, Bank, CreditCard, Minus, Plus, DeviceMobile, ForkKnife, Receipt } from '@phosphor-icons/react';
 import { money } from './FoodDashboardUI';
 import type { FoodCompany } from './food-company-access.mjs';
-import { closeFoodSession, transferFoodSession, type FoodPaymentMethod, type FoodCloseResult } from './food-session-api.mjs';
+import { closeFoodSession, closeFoodSessionSplit, transferFoodSession, type FoodPaymentMethod, type FoodCloseResult } from './food-session-api.mjs';
 import type { FoodTable } from './food-tables-api.mjs';
+import { splitCents } from './food-split-cents.mjs';
 
 const methods: { key: FoodPaymentMethod; label: string; icon: ReactNode }[] = [
   { key: 'cash', label: 'Dinheiro', icon: <Bank size={22}/> },
@@ -75,17 +76,84 @@ export function TransferPanel({ company, branchId, tableId, tableName, tables, o
   </div>;
 }
 
-export function SplitPanel({ totalCents, tableName, onBack }: { totalCents: number; tableName: string; onBack: () => void }) {
+export function SplitPanel({ company, branchId, tableId, sessionId, totalCents, tableName, canSettle, onBack, onDone }: {
+  company: FoodCompany; branchId: string; tableId: string; sessionId: string;
+  totalCents: number; tableName: string; canSettle: boolean;
+  onBack: () => void; onDone: (result: FoodCloseResult) => void;
+}) {
   const [people, setPeople] = useState(2);
-  const perPerson = Math.ceil(totalCents / people);
-  const remainder = perPerson * people - totalCents;
+  const [selectedMethods, setSelectedMethods] = useState<Array<FoodPaymentMethod | ''>>(() => Array(30).fill(''));
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const shares = splitCents(totalCents, people);
+  const canRecord = canSettle && people >= 2 && shares.every((amount, index) => amount > 0 && selectedMethods[index] !== '');
+  function choose(index: number, value: FoodPaymentMethod | '') {
+    setSelectedMethods(previous => previous.map((method, i) => i === index ? value : method));
+    setConfirming(false);
+    setError('');
+  }
+  async function settle() {
+    if (!canRecord || busy) return;
+    const parts = shares.map((amountCents, index) => ({ amountCents, method: selectedMethods[index] as FoodPaymentMethod }));
+    setBusy(true); setError('');
+    try {
+      const result = await closeFoodSessionSplit(fetch, company, branchId, tableId, sessionId, parts);
+      onDone(result);
+    } catch (reason) {
+      const code = reason && typeof reason === 'object' && 'code' in reason ? String(reason.code) : '';
+      setError(code === 'AMOUNT_CHANGED'
+        ? 'O total da conta mudou. Volte para a comanda, atualize os valores e refaça a divisão.'
+        : code === 'SPLIT_CONFLICT'
+          ? 'Esta conta já foi encerrada com outra divisão. Confira o Financeiro antes de tentar novamente.'
+          : code === 'FORBIDDEN'
+            ? 'Seu perfil não pode registrar pagamentos. Solicite ao caixa ou gerente.'
+            : 'Não foi possível confirmar o fechamento. Confira Pedidos e Financeiro antes de registrar qualquer valor novamente. Repetir a mesma divisão não cria outro pagamento.');
+    } finally { setBusy(false); }
+  }
   return <div className="fd-flow" role="dialog" aria-label="Dividir conta">
-    <button type="button" className="fd-flow-back" onClick={onBack}><ArrowLeft size={17}/> Voltar à comanda</button>
+    <button type="button" className="fd-flow-back" disabled={busy} onClick={onBack}><ArrowLeft size={17}/> Voltar à comanda</button>
     <h2 className="fd-flow-title">Dividir igualmente</h2>
     <p className="fd-flow-desc">{tableName} · Total {money(totalCents)}</p>
-    <div className="fd-split-stepper"><button type="button" aria-label="Uma pessoa a menos" onClick={() => setPeople(value => Math.max(1, value - 1))}><Minus size={18}/></button><strong>{people}</strong><span>{people === 1 ? 'pessoa' : 'pessoas'}</span><button type="button" aria-label="Uma pessoa a mais" onClick={() => setPeople(value => Math.min(30, value + 1))}><Plus size={18}/></button></div>
-    <div className="fd-pay-total"><small>Cada um paga</small><strong>{money(perPerson)}</strong>{remainder > 0 && <p className="fd-demo-note">Arredondado para cima em {money(remainder)}; a diferença fica com quem for cobrado por último.</p>}</div>
-    <p className="fd-demo-note">A divisão é apenas uma conferência; o pagamento é registrado no fechamento da conta.</p>
+    <div className="fd-split-stepper">
+      <button type="button" disabled={busy} aria-label="Uma pessoa a menos" onClick={() => { setPeople(value => Math.max(1, value - 1)); setConfirming(false); }}><Minus size={18}/></button>
+      <strong>{people}</strong><span>{people === 1 ? 'pessoa' : 'pessoas'}</span>
+      <button type="button" disabled={busy} aria-label="Uma pessoa a mais" onClick={() => { setPeople(value => Math.min(30, value + 1)); setConfirming(false); }}><Plus size={18}/></button>
+    </div>
+    <div className="fd-pay-total"><small>Total exato, sem centavos perdidos</small><strong>{money(totalCents)}</strong>
+      <p className="fd-demo-note">{shares.every(amount => amount === shares[0])
+        ? `${people} × ${money(shares[0])}`
+        : `${shares.filter(amount => amount === shares[0]).length} × ${money(shares[0])} e ${shares.filter(amount => amount !== shares[0]).length} × ${money(shares.at(-1) ?? 0)}`}</p>
+    </div>
+    {canSettle && people >= 2
+      ? <div className="fd-split-payment-list" role="group" aria-label="Recebimento manual por pessoa">
+          {shares.map((amount, index) => <label className="fd-split-payment-row" key={index}>
+            <span><strong>Pessoa {index + 1}</strong><small>{money(amount)}</small></span>
+            <select value={selectedMethods[index]} disabled={busy || amount === 0}
+              aria-label={`Forma de pagamento da pessoa ${index + 1}`}
+              onChange={event => choose(index, event.target.value as FoodPaymentMethod | '')}>
+              <option value="">Selecione</option>
+              {methods.map(method => <option value={method.key} key={method.key}>{method.label}</option>)}
+            </select>
+          </label>)}
+        </div>
+      : <p className="fd-demo-note">{canSettle
+        ? 'Escolha pelo menos 2 pessoas para registrar um pagamento dividido.'
+        : 'Esta divisão é apenas uma prévia. O caixa ou gerente autorizado registra os recebimentos.'}</p>}
+    {canSettle && people >= 2 && (!confirming
+      ? <button type="button" className="fd-pay-btn" disabled={!canRecord || busy} onClick={() => setConfirming(true)}>
+          <CreditCard size={20}/> Conferir recebimentos · {money(totalCents)}
+        </button>
+      : <div className="fd-confirm" role="alertdialog" aria-label="Confirmar pagamento dividido">
+          <p><strong>Registrar os {people} recebimentos e liberar {tableName}?</strong></p>
+          <p>Confirme que cada pessoa já pagou o valor indicado. O Planora salva todos os meios de pagamento juntos, em uma única operação, sem cobrança externa. Não é possível desfazer o fechamento.</p>
+          <div className="fd-flow-actions">
+            <button className="fd-secondary" type="button" disabled={busy} onClick={() => setConfirming(false)}>Revisar</button>
+            <button className="fd-pay-btn" type="button" disabled={busy || !canRecord} onClick={() => void settle()}>{busy ? 'Registrando…' : 'Registrar pagamento dividido'}</button>
+          </div>
+        </div>)}
+    {error && <p className="fd-inline-error" role="alert">{error}</p>}
+    <p className="fd-demo-note">Recebimentos manuais. O registro acontece somente quando todas as partes forem confirmadas juntas. Não há processamento de Pix, cartão ou emissão fiscal.</p>
   </div>;
 }
 
