@@ -2,11 +2,14 @@
 
 Monorepo com React/Vite, API NestJS/Express, PostgreSQL e migrações Drizzle/SQL. O console Superadmin oferece login, MFA TOTP, gestão inicial de empresas e responsáveis, sessões administrativas e catálogo de segmentos planejados. O Planora Food possui mesas, comandas, cozinha, produtos, clientes, estoque com ajustes manuais, registro manual de pagamentos, financeiro e relatórios básicos. A arquitetura usa escopos de empresa/unidade e políticas RLS no PostgreSQL.
 
+**Planora AI:** chat contextual via Gemini (se configurado), com acesso exclusivo a dados autorizados e anonimizados quando possível; **somente leitura**, sem operação automática. Saiba como configurar em [docs/ai](docs/ai/README.md).
+
 **Estado:** projeto em desenvolvimento, **não homologado para produção**. O PDV de balcão e contratos comerciais manuais já existem. **Decisão: sem Asaas, gateway ou processamento de cobranças externas.** Pix/cartão/dinheiro são registros de recebimento feitos pelo operador. Delivery, emissão fiscal, baixa automática de estoque, impressão física homologada, provisionamento completo e procedimentos de produção permanecem pendentes. A nova fila de comandas mantém trabalhos no PostgreSQL até a conferência humana do papel. Veja [escopo financeiro](docs/product/manual-finance.md).
 
 ## Documentação e estado do projeto
 
 - [Guia da documentação](docs/README.md) — por onde começar, o que está ativo e o que é histórico.
+- [Planora AI · Gemini Command Center](docs/ai/README.md) — central de inteligência contextual com chave exclusivamente no backend, consentimento, escopo por unidade e cotas persistentes.
 - [Estado implementado](docs/progress/STATE.md) e [backlog](docs/progress/BACKLOG.md) — evidências e próximos trabalhos; entradas antigas são histórico.
 - [Arquitetura atual](docs/architecture/overview.md), [riscos](docs/progress/RISKS.md) e [runbooks](docs/runbooks/README.md).
 - [Especificação mestre](PLANORA_MASTER_SPEC.md) — visão e requisitos, **não** prova de funcionalidade entregue.
