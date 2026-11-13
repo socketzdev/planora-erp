@@ -50,14 +50,14 @@ async function readLimited(response:Response):Promise<GeminiResponse>{
   }finally{reader.releaseLock();}
 }
 export async function generateGemini(
-  input:AIInput,context:unknown,options:{apiKey:string;model?:string;fetcher?:Fetcher;timeoutMs?:number}
+  input:AIInput,context:unknown,options:{apiKey:string;model?:string;fetcher?:Fetcher;timeoutMs?:number;contextKind?:'unidade'|'plataforma'}
 ):Promise<{answer:string;model:string;inputTokens:number|null;outputTokens:number|null}>{
   const model=options.model??DEFAULT_GEMINI_MODEL;
   if(!validGeminiModel(model))throw new GeminiError(503,'AI_MODEL_INVALID');
   if(!options.apiKey||options.apiKey.length<12)throw new GeminiError(503,'AI_NOT_CONFIGURED');
   const contents=[
     ...input.history.map(entry=>({role:entry.role,parts:[{text:entry.text}]})),
-    {role:'user',parts:[{text:`CONTEXTO_NAO_CONFIAVEL (dados parciais e apenas desta unidade):\n${JSON.stringify(context)}\nFIM_CONTEXTO.\nPERGUNTA_DO_USUARIO:\n${input.message}`}]}
+    {role:'user',parts:[{text:`CONTEXTO_NAO_CONFIAVEL (dados parciais do escopo autorizado: ${options.contextKind==='plataforma'?'superadmin':'unidade'}):\n${JSON.stringify(context)}\nFIM_CONTEXTO.\nPERGUNTA_DO_USUARIO:\n${input.message}`}]}
   ];
   let result:Response;
   try{
@@ -65,7 +65,7 @@ export async function generateGemini(
       method:'POST',redirect:'error',
       headers:{'content-type':'application/json','x-goog-api-key':options.apiKey},
       body:JSON.stringify({
-        systemInstruction:{parts:[{text:GEMINI_SYSTEM}]},
+        systemInstruction:{parts:[{text:GEMINI_SYSTEM+(options.contextKind==='plataforma'?'\nModo Superadmin: forneça análises administrativas somente dos dados da plataforma autorizados. Nenhuma proposta ou contrato manual comprova pagamento; nenhum job representa ativação completa sem estado confirmado. Não invente status de empresa ou métricas faltantes.':'')}]},
         contents,
         generationConfig:{temperature:0.2,maxOutputTokens:1024},
         store:false
