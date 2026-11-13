@@ -160,7 +160,7 @@ DECLARE
   hash text; stored public.platform_activation_mutation%ROWTYPE;
   audit_ready boolean; audit_time timestamptz;
   status text; job_id uuid; job_state text; owner_id uuid; contract_id uuid;
-  step record; step_count integer:=0; valid_step boolean:=false; result jsonb; ready jsonb;
+  step record; step_count integer:=0; valid_step boolean:=false; v_result jsonb; ready jsonb;
 BEGIN
   a:=public.verify_platform_company_request(p_assertion,p_signature,p_payload,
     'company.activate','platform.companies.activate');
@@ -191,8 +191,8 @@ BEGIN
 
   SELECT ac.ready,ac.checked_at INTO audit_ready,audit_time
     FROM public.platform_activation_check_audit ac
-    WHERE ac.id=token AND actor_user_id=actor AND session_id=session_id
-      AND tenant_id=target_tenant AND company_id=target_company AND consumed_at IS NULL
+    WHERE ac.id=token AND ac.actor_user_id=actor AND ac.session_id=session_id
+      AND ac.tenant_id=target_tenant AND ac.company_id=target_company AND ac.consumed_at IS NULL
     FOR UPDATE NOWAIT;
   IF NOT FOUND OR NOT audit_ready OR audit_time < clock_timestamp()-interval '5 minutes' THEN
     RETURN jsonb_build_object('error','PREFLIGHT_REQUIRED');
@@ -253,11 +253,11 @@ BEGIN
   INSERT INTO public.platform_activation_decision_audit(
     actor_user_id,session_id,tenant_id,company_id,approval_token,request_key,from_status,to_status
   ) VALUES(actor,session_id,target_tenant,target_company,token,request_id,'pending','active');
-  result:=jsonb_build_object('tenantId',target_tenant,'companyId',target_company,
+  v_result:=jsonb_build_object('tenantId',target_tenant,'companyId',target_company,
     'status','active','replayed',false,'auditRecorded',true);
-  UPDATE public.platform_activation_mutation SET result=result
+  UPDATE public.platform_activation_mutation SET result=v_result
     WHERE actor_user_id=actor AND request_key=request_id;
-  RETURN result;
+  RETURN v_result;
 END;
 $$;
 --> statement-breakpoint
