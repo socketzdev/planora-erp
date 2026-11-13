@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import './platform.css';
-import PlatformShell from './PlatformShell';
+const PlatformShell = lazy(() => import('./PlatformShell'));
 import type { CompanyDraftStore } from './PlatformCompanyCreate';
 
 type Access = 'loading' | 'signed-out' | 'forbidden' | 'customer' | 'mfa-unavailable' | 'setup' | 'verify' | 'ready' | 'unavailable';
@@ -113,7 +113,7 @@ export default function PlatformDashboard() {
   }, []);
   const title = access === 'loading' ? 'Verificando acesso…' : access === 'signed-out' ? 'Sua sessão não está ativa.' : access === 'forbidden' ? 'Esta área é restrita.' : 'Não foi possível verificar seu acesso.';
   const description = access === 'forbidden' ? 'O console da plataforma é exclusivo para administradores autorizados.' : access === 'mfa-unavailable' ? 'A verificação em duas etapas está indisponível. Entre em contato com o responsável pela plataforma.' : access === 'unavailable' ? 'Tente novamente em alguns instantes.' : 'Entre com sua conta para continuar.';
-  if (access === 'ready' && viewerId) return <PlatformShell key={viewerId} viewerId={viewerId} draftStore={draftStore.current} permissions={permissions} onAccessChange={() => void refresh()}/>;
+  if (access === 'ready' && viewerId) return <Suspense fallback={<div className="platform-empty-state" role="status">Carregando console seguro…</div>}><PlatformShell key={viewerId} viewerId={viewerId} draftStore={draftStore.current} permissions={permissions} onAccessChange={() => void refresh()}/></Suspense>;
   if (access === 'setup' || access === 'verify') return <MfaGate key={access} mode={access} onVerified={() => { setAccess('loading'); void refresh(); }} onSignOut={() => void signOut()} signOutError={signOutError}/>;
   if (access === 'customer') return <main className="auth-page single-page"><section className="auth-shell single-card"><a className="brand" href="/login"><span className="brand-mark">✳</span><span>planora</span></a><div className="single-content"><h1>Escolha seu ambiente.</h1><p className="description">As empresas de alimentação vinculadas à sua conta aparecem no Planora Food.</p><a className="action" href="/food">Abrir Planora Food</a><button className="mfa-signout" type="button" onClick={signOut}>Sair da conta</button>{signOutError && <p className="feedback error" role="alert">{signOutError}</p>}</div></section></main>;
   return <main className="auth-page single-page"><section className="auth-shell single-card"><a className="brand" href="/login"><span className="brand-mark">✳</span><span>planora</span></a><div className="single-content"><h1>{title}</h1><p className="description">{access !== 'loading' && description}</p>{access === 'forbidden' ? <button className="action" type="button" onClick={signOut}>Sair da conta</button> : access !== 'loading' && <a href="/login">Voltar ao login</a>}{signOutError && <p className="feedback error" role="alert">{signOutError}</p>}</div></section></main>;
