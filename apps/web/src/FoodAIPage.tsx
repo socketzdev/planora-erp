@@ -6,7 +6,7 @@ import { Sparkle,PaperPlaneTilt,ShieldCheck,Lock,Trash,Robot,ArrowClockwise,Ligh
 import type {FoodCompany} from './food-company-access.mjs';
 import {getFoodBranches,type FoodBranch} from './food-tables-api.mjs';
 import {askPlanoraAI,PlanoraAIError,type AIMessage,type AIReply} from './planora-ai-api.mjs';
-import {planFoodAgent,executeFoodAgent,isFoodAgentIntent,FoodAgentError,type AgentPlan} from './food-agent-api.mjs';
+import {planFoodAgent,executeFoodAgent,fetchFoodAgentAudit,isFoodAgentIntent,FoodAgentError,type AgentPlan,type AgentAuditEvent} from './food-agent-api.mjs';
 import FoodAgentActionCard from './FoodAgentActionCard';
 import './styles/food/planora-ai.css';
 
@@ -14,14 +14,18 @@ const starterQuestions=[
   'Quais mesas precisam de atenção agora?',
   'Resuma o cardápio desta unidade.',
   'Quais são as prioridades da operação?',
-  'Cadastre uma pizza Margherita por R$ 49,90 na categoria Pizzas'
+  'Cadastre uma pizza Margherita por R$ 49,90 na categoria Pizzas',
+  'Crie a mesa 12 na área Salão, com 4 lugares',
+  'Cadastre insumo farinha no estoque: 5 kg iniciais e mínimo de 2 kg'
 ];
 const foodTools=[
   {title:'Mesas e atendimento',description:'Consulta estados das mesas nesta unidade.',mode:'read'},
   {title:'Cardápio e preços',description:'Consulta uma amostra do cardápio autorizado.',mode:'read'},
   {title:'Estoque mínimo',description:'Leitura disponível somente para gestores.',mode:'read'},
   {title:'Caixa manual',description:'Consulta agregados financeiros para gestores.',mode:'read'},
-  {title:'Cadastrar produto',description:'Cria apenas após aprovação, com permissões e idempotência.',mode:'approval'}
+  {title:'Cadastrar produto',description:'Cria após sua aprovação, com permissões e idempotência.',mode:'approval'},
+  {title:'Criar mesa',description:'Cria mesas somente após revisão do gestor.',mode:'approval'},
+  {title:'Cadastrar insumo',description:'Cria itens de estoque com quantidade e mínimo explícitos.',mode:'approval'}
 ] as const;
 const formatDate=(value:string)=>{
   const date=new Date(value);
@@ -61,6 +65,7 @@ export function FoodAIPage({company}:{company:FoodCompany}){
   const [prompt,setPrompt]=useState('');
   const [consent,setConsent]=useState(false);
   const [replyInfo,setReplyInfo]=useState<AIReply|null>(null);
+  const [auditEvents,setAuditEvents]=useState<AgentAuditEvent[]>([]);
   const [proposal,setProposal]=useState<Extract<AgentPlan,{status:'approval_required'}>|null>(null);
   const [agentStage,setAgentStage]=useState<'idle'|'planning'|'reading'|'executing'>('idle');
   const [busy,setBusy]=useState(false);
@@ -85,6 +90,18 @@ export function FoodAIPage({company}:{company:FoodCompany}){
       .finally(()=>{if(!controller.signal.aborted)setLoadingBranches(false);});
     return()=>{controller.abort();requestRef.current?.abort();};
   },[company.tenantId,company.id,revision]);
+  useEffect(()=>{
+    const controller=new AbortController();
+    if(!branchId){setAuditEvents([]);return()=>controller.abort();}
+    void fetchFoodAgentAudit(fetch,company,branchId,controller.signal)
+      .then(items=>{if(!controller.signal.aborted)setAuditEvents(items);})
+      .catch(()=>{if(!controller.signal.aborted)setAuditEvents([]);});
+    return()=>controller.abort();
+  },[branchId,company.tenantId,company.id]);
+  async function reloadAudit(){
+    if(!branchId)return;
+    try{setAuditEvents(await fetchFoodAgentAudit(fetch,company,branchId));}catch{/* Audit unavailable never asserts success. */}
+  }
   useEffect(()=>{const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     messagesEnd.current?.scrollIntoView({behavior:reduced?'auto':'smooth',block:'end'});},[messages.length,busy,proposal]);
   useEffect(()=>{
@@ -131,6 +148,7 @@ export function FoodAIPage({company}:{company:FoodCompany}){
     resetChatView();
     const id=crypto.randomUUID();
     setHub({activeId:id,chats:[newHubConversation(id)]});
+    setAuditEvents([]);
     setBranchId(next);
   }
   async function send(text:string){
@@ -141,7 +159,7 @@ export function FoodAIPage({company}:{company:FoodCompany}){
     const chatId=activeId;
     const history=messages.slice(-6).map(item=>({role:item.role,text:item.text.slice(-1200)}));
     appendMessage(chatId,{role:'user',text:question});
-    record(chatId,'requested',isFoodAgentIntent(question)?'Pedido de cadastro recebido':'Consulta solicitada');
+    record(chatId,'requested',isFoodAgentIntent(question)?'Pedido de operação recebido':'Consulta solicitada');
     setPrompt('');setError('');setBusy(true);setProposal(null);setReplyInfo(null);
     const wantsAction=isFoodAgentIntent(question);
     setAgentStage(wantsAction?'planning':'reading');
@@ -151,7 +169,8 @@ export function FoodAIPage({company}:{company:FoodCompany}){
         if(controller.signal.aborted)return;
         if(result.status==='approval_required'){
           setProposal(result);
-          record(chatId,'approval','Produto preparado: aguardando confirmação humana');
+          record(chatId,'approval','Operação preparada: aguardando confirmação humana');
+          void reloadAudit();
           appendMessage(chatId,{role:'model',text:'Preparei a proposta abaixo. Revise os dados antes de aprovar. Nenhuma alteração foi executada.'});
         }else{
           record(chatId,'responded','O agente pediu informações adicionais');
@@ -173,7 +192,7 @@ export function FoodAIPage({company}:{company:FoodCompany}){
         :agent.code==='AI_NOT_CONFIGURED'?'Configure a chave Gemini no servidor.'
         :agent.code==='AI_BUSY'?'O agente está ocupado. Aguarde e tente novamente.'
         :agent.code==='AI_SENSITIVE_INPUT'?'Remova dados pessoais e credenciais da solicitação.'
-        :'Não foi possível preparar a proposta. Nenhum produto foi cadastrado.'):messageFor(reason));
+        :'Não foi possível preparar a proposta. Nenhuma operação foi executada.'):messageFor(reason));
     }finally{
       if(requestRef.current===controller){requestRef.current=null;setBusy(false);setAgentStage('idle');}
     }
@@ -187,17 +206,22 @@ export function FoodAIPage({company}:{company:FoodCompany}){
     try{
       const result=await executeFoodAgent(fetch,company,branchId,proposal.token,controller.signal);
       if(controller.signal.aborted)return;
+      const subject=result.action==='food.product.create'?result.product.name:
+        result.action==='food.table.create'?result.table.name:result.item.name;
+      const kind=result.action==='food.product.create'?'Produto':
+        result.action==='food.table.create'?'Mesa':'Insumo';
       appendMessage(chatId,{role:'model',text:result.replayed
-        ? 'Essa aprovação já foi executada. Nenhum produto duplicado foi criado.'
-        : 'Produto '+result.product.name+' cadastrado com sucesso no cardápio desta unidade.'});
-      record(chatId,'completed',result.replayed?'Aprovação repetida: produto existente':'Produto cadastrado no cardápio');
+        ? 'Essa aprovação já foi executada. Nenhum registro duplicado foi criado.'
+        : kind+' '+subject+' cadastrado com sucesso nesta unidade.'});
+      record(chatId,'completed',result.replayed?'Aprovação repetida: registro já existente':kind+' cadastrado com sucesso');
+      void reloadAudit();
       setProposal(null);
     }catch(reason){
       if(controller.signal.aborted)return;
       record(chatId,'failed','Não foi possível confirmar o resultado do cadastro');
       setError(reason instanceof FoodAgentError && reason.code==='AGENT_PROPOSAL_INVALID'
         ? 'Esta proposta expirou ou não pertence à sessão atual. Solicite uma nova proposta.'
-        : 'O resultado do cadastro não foi confirmado. Reenvie a mesma aprovação para evitar duplicação.');
+        : 'Não foi possível confirmar o resultado. Reenvie esta mesma aprovação para evitar duplicação.');
     }finally{
       if(requestRef.current===controller){requestRef.current=null;setBusy(false);setAgentStage('idle');}
     }
@@ -205,7 +229,7 @@ export function FoodAIPage({company}:{company:FoodCompany}){
   function rejectProposal(){
     setProposal(null);setAgentStage('idle');
     record(activeId,'rejected','Aprovação descartada sem alteração');
-    appendMessage(activeId,{role:'model',text:'Proposta descartada. Nenhum produto foi cadastrado.'});
+    appendMessage(activeId,{role:'model',text:'Proposta descartada. Nenhum cadastro foi executado.'});
   }
   return <div className="pai">
     <section className="pai-hero">
@@ -221,7 +245,7 @@ export function FoodAIPage({company}:{company:FoodCompany}){
       <AIHubSidebar domain="food" open={railOpen} onToggle={()=>setRailOpen(v=>!v)}
         chats={hub.chats} activeId={activeId} onNewChat={newConversation} onOpenChat={openConversation}
         onPrompt={pickPrompt} disabled={busy&&agentStage==='executing'}
-        prompts={starterQuestions} tools={foodTools}/>
+        prompts={starterQuestions} tools={foodTools} auditEvents={auditEvents} onAuditRefresh={()=>void reloadAudit()}/>
       <section className="pai-chat" aria-label="Conversa com Planora AI">
         <header className="pai-chat-header">
           <div className="pai-assistant-name"><span className="pai-agent-orbit"><Robot size={19}/></span><div><strong>Planora Agent</strong><small>Consulta, planeja e executa com aprovação</small></div></div>
@@ -241,7 +265,7 @@ export function FoodAIPage({company}:{company:FoodCompany}){
           {messages.length===0&&<div className="pai-empty">
             <div className="pai-empty-logo"><Sparkle size={28} weight="fill"/></div>
             <h2>O que vamos resolver?</h2>
-            <p>Consulte mesas e indicadores ou peça para cadastrar um produto. O agente prepara uma prévia para você aprovar.</p>
+            <p>Consulte mesas e indicadores ou peça para cadastrar um produto. O agente prepara uma prévia para você aprovar. Pode cadastrar produtos, mesas ou itens de estoque.</p>
             <div className="pai-suggestions">{starterQuestions.map(question=>
               <button key={question} type="button" onClick={()=>setPrompt(question)} disabled={!branchId||busy}>{question}</button>)}</div>
           </div>}
@@ -266,14 +290,14 @@ export function FoodAIPage({company}:{company:FoodCompany}){
             {busy&&agentStage==='executing'?<button className="pai-send-button" type="button" disabled>Confirmando…</button>:busy?<button className="pai-send-button" type="button" onClick={stop} aria-label="Cancelar resposta">Parar</button>:
               <button className="pai-send-button" type="submit" disabled={!consent||!branchId||!prompt.trim()} aria-label="Enviar pergunta"><PaperPlaneTilt size={20} weight="fill"/></button>}
           </form>
-          <p className="pai-composer-note"><kbd>Alt + K</kbd> para escrever. O Agent sugere e cadastra produtos após sua confirmação. Pagamentos e alterações administrativas não são executados.</p>
+          <p className="pai-composer-note"><kbd>Alt + K</kbd> para escrever. O Agent cria produtos, mesas e insumos somente após sua confirmação. Pagamentos e ajustes de saldo não são executados.</p>
         </div>
       </section>
       <aside className="pai-side" aria-label="Capacidades e segurança">
         <section className="pai-side-card"><span className="pai-side-kicker"><Sparkle size={16}/> Inteligência contextual</span>
           <h2>Seu ERP, em movimento.</h2>
-          <p>As consultas respeitam seu acesso. O cadastro de produtos usa prévia assinada, aprovação humana e revalidação das permissões.</p>
-          <div className="pai-capabilities"><span>Cadastro de produto supervisionado</span><span>Mesas e atendimento</span><span>Cardápio e preços</span><span>Estoque mínimo para gestores</span><span>Caixa manual para gestores</span></div>
+          <p>As consultas respeitam seu acesso. Cadastros de produtos, mesas e insumos usam prévia assinada, aprovação humana e revalidação das permissões.</p>
+          <div className="pai-capabilities"><span>Cadastros supervisionados de produtos, mesas e insumos</span><span>Mesas e atendimento</span><span>Cardápio e preços</span><span>Estoque mínimo para gestores</span><span>Caixa manual para gestores</span></div>
         </section>
         <section className="pai-side-card is-security"><span className="pai-side-kicker"><ShieldCheck size={16}/> Segurança primeiro</span>
           <h2>Você continua no controle.</h2>
@@ -291,7 +315,7 @@ export function FoodAIPage({company}:{company:FoodCompany}){
             </div>
           </div>}
         </section>
-        <p className="pai-side-footnote">Chat temporário em memória. Produtos aprovados ficam registrados com autor e chave de idempotência no banco.</p>
+        <p className="pai-side-footnote">Chat temporário em memória. Cadastros aprovados ficam no banco com autor e chave de idempotência. Auditoria de operações disponível na lateral.</p>
       </aside>
     </div>
   </div>;

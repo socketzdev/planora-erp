@@ -11,12 +11,28 @@ export default function FoodAgentActionCard({
  const remaining=Math.max(0,Math.ceil((expires-now)/1000));
  const expired=remaining===0;
  const countdown=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');
- const price=(proposal.product.priceCents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+ const label=proposal.action==='food.product.create'?'Cadastrar produto'
+   :proposal.action==='food.table.create'?'Criar mesa':'Cadastrar insumo de estoque';
+ const fields:readonly {title:string;value:string}[]=proposal.action==='food.product.create'?[
+   {title:'Produto',value:proposal.product.name},
+   {title:'Categoria',value:proposal.product.category},
+   {title:'Preço',value:(proposal.product.priceCents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})},
+   {title:'Descrição',value:proposal.product.description||'Sem descrição'}
+ ]:proposal.action==='food.table.create'?[
+   {title:'Mesa',value:proposal.data.name},
+   {title:'Área',value:proposal.data.area},
+   {title:'Capacidade',value:proposal.data.capacity===null?'Não informada':String(proposal.data.capacity)+' pessoas'}
+ ]:[
+   {title:'Insumo',value:proposal.data.name},
+   {title:'Unidade',value:proposal.data.unit},
+   {title:'Quantidade inicial',value:String(proposal.data.quantity)},
+   {title:'Estoque mínimo',value:String(proposal.data.minQuantity)}
+ ];
  const expiry=new Date(proposal.expiresAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
  return <section className="pai-agent-action" aria-label="Proposta aguardando confirmação humana">
    <div className="pai-agent-action-top">
      <span className="pai-agent-action-icon"><Sparkle size={20} weight="fill"/></span>
-     <div><span className="pai-agent-action-kicker">PLANORA AGENT · AÇÃO PREPARADA</span><h3>Cadastrar produto</h3></div>
+     <div><span className="pai-agent-action-kicker">PLANORA AGENT · AÇÃO PREPARADA</span><h3>{label}</h3></div>
      <span className={'pai-agent-action-pill '+(expired?'is-expired':'')}>{expired?'Expirada':'Aguardando você'}</span>
    </div>
    <div className="pai-agent-steps" aria-label="Etapas da tarefa">
@@ -25,10 +41,7 @@ export default function FoodAgentActionCard({
      <span className="is-current"><ShieldCheck size={13}/> Sua aprovação</span>
    </div>
    <dl className="pai-agent-fields">
-     <div><dt>Produto</dt><dd>{proposal.product.name}</dd></div>
-     <div><dt>Categoria</dt><dd>{proposal.product.category}</dd></div>
-     <div><dt>Preço</dt><dd>{price}</dd></div>
-     <div><dt>Descrição</dt><dd>{proposal.product.description||'Sem descrição'}</dd></div>
+     {fields.map(field=><div key={field.title}><dt>{field.title}</dt><dd>{field.value}</dd></div>)}
    </dl>
    <p>A ação será aplicada somente nesta unidade. O servidor revalida suas permissões no momento da confirmação.</p>
    <p className={'pai-agent-expiry '+(expired?'is-expired':'')}><Clock size={15}/>

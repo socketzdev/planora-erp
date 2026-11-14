@@ -5,6 +5,7 @@ import {randomUUID} from 'node:crypto';
 import {setTimeout as delay} from 'node:timers/promises';
 import {hashPassword} from 'better-auth/crypto';
 import {signFoodAgentProposal} from '../../dist/ai/agent-proposal.js';
+import {signAgentOperation} from '../../dist/ai/agent-operations.js';
 import pg from 'pg';
 const u=[process.env.TEST_DATABASE_URL,process.env.TEST_MIGRATION_DATABASE_URL,process.env.TEST_IDENTITY_DATABASE_URL];
 for(const [i,role] of ['planora_runtime','planora_migration','planora_identity'].entries()){
@@ -68,6 +69,42 @@ test('agent executes product once after signed session-bound approval; enforces 
   assert.equal(rows.rows[0].request_key,proposal.key);
   assert.equal(rows.rows[0].created_by,user);
   assert.equal((await owner.query('SELECT count(*)::int AS n FROM public.food_product WHERE branch_id=$1',[otherBranch])).rows[0].n,0);
+  const actor={userId:user,sessionId:session,platform:null};
+  const tableData={name:'Mesa Agent 12',area:'Salão',capacity:4};
+  const tableProof=signAgentOperation(scope,actor,'food.table.create',tableData,secret);
+  assert.equal((await call(endpoint(otherBranch)+'execute',{token:tableProof.token},cookie)).status,403);
+  const tableCreated=await call(endpoint(branch)+'execute',{token:tableProof.token},cookie);
+  assert.equal(tableCreated.status,201,await tableCreated.clone().text());
+  const table=await tableCreated.json();
+  assert.equal(table.action,'food.table.create');assert.equal(table.table.name,tableData.name);
+  assert.equal(table.replayed,false);
+  const tableAgain=await call(endpoint(branch)+'execute',{token:tableProof.token},cookie);
+  assert.equal(tableAgain.status,200);
+  assert.equal((await tableAgain.json()).table.id,table.table.id);
+  const stockData={name:'Farinha Agent',unit:'kg',quantity:5,minQuantity:2};
+  const stockProof=signAgentOperation(scope,actor,'food.stock.create',stockData,secret);
+  const stockCreated=await call(endpoint(branch)+'execute',{token:stockProof.token},cookie);
+  assert.equal(stockCreated.status,201,await stockCreated.clone().text());
+  const item=await stockCreated.json();
+  assert.equal(item.action,'food.stock.create');
+  assert.equal(item.item.quantity,5);assert.equal(item.item.minQuantity,2);
+  const stockAgain=await call(endpoint(branch)+'execute',{token:stockProof.token},cookie);
+  assert.equal(stockAgain.status,200);
+  assert.equal((await stockAgain.json()).item.id,item.item.id);
+  const events=(await call(endpoint(branch)+'audit',undefined,cookie));
+  assert.equal(events.status,200,await events.clone().text());
+  const history=(await events.json()).events;
+  assert.equal(history.length,3,'one immutable completion per action despite replay');
+  assert.ok(history.every(e=>e.event==='completed'&&e.own===true));
+  assert.deepEqual(new Set(history.map(e=>e.action)),new Set(['food.product.create','food.table.create','food.stock.create']));
+  const runtime=new pg.Client({connectionString:u[0]});await runtime.connect();
+  try{await assert.rejects(runtime.query('SELECT * FROM public.food_agent_audit_event'),e=>e.code==='42501');}
+  finally{await runtime.end();}
+  const audits=await owner.query('SELECT operation_key,actor,action,event FROM public.food_agent_audit_event WHERE tenant_id=$1',[tenant]);
+  assert.equal(audits.rowCount,3);
+  assert.ok(audits.rows.every(e=>e.actor===user&&e.event==='completed'));
+  assert.equal((await owner.query('SELECT count(*)::int AS n FROM public.food_table WHERE tenant_id=$1 AND branch_id=$2 AND name=$3',[tenant,branch,tableData.name])).rows[0].n,1);
+  assert.equal((await owner.query('SELECT count(*)::int AS n FROM public.food_stock_item WHERE tenant_id=$1 AND branch_id=$2 AND name=$3',[tenant,branch,stockData.name])).rows[0].n,1);
   assert.equal((await call(endpoint(branch)+'plan',{message:'Cadastre uma pizza',consent:true},cookie)).status,503,'no Gemini key means no hidden fake tool');
  } finally{
   child?.kill();
