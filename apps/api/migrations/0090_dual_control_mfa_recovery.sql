@@ -126,7 +126,8 @@ DECLARE r public.platform_mfa_recovery_request%ROWTYPE;
 BEGIN
  IF session_user NOT IN ('planora_recovery_a','planora_recovery_b')
    OR p_case IS NULL OR p_target IS NULL OR p_evidence_sha256 IS NULL OR p_expires IS NULL
-   OR p_target !~ '^[A-Za-z0-9_-]{1,128}
+   OR p_target !~ '^[A-Za-z0-9_-]{1,128}$'
+   OR p_evidence_sha256 !~ '^[0-9a-f]{64}$' THEN
    RAISE EXCEPTION 'recovery denied' USING ERRCODE='42501';
  END IF;
  SELECT * INTO r FROM public.platform_mfa_recovery_request WHERE id=p_case FOR UPDATE NOWAIT;
