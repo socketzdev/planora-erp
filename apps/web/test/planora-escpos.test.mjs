@@ -62,11 +62,11 @@ test('agente encerra uploads lentos antes de reservar uma via',async()=>{
  const client=net.createConnection({host:'127.0.0.1',port});
  try{
   await once(client,'connect');
-  client.write('POST /print HTTP/1.1\\r\\nHost: 127.0.0.1:'+port+
-   '\\r\\nOrigin: '+env.PLANORA_PRINT_ORIGIN+
-   '\\r\\nx-planora-print-key: '+env.PLANORA_PRINT_SECRET+
-   '\\r\\nContent-Type: application/json\\r\\nContent-Length: 500\\r\\n\\r\\n{');
-  await Promise.race([once(client,'close'),new Promise((_,reject)=>setTimeout(()=>reject(Error('slow upload not closed')),2000))]);
+  client.write('POST /print HTTP/1.1\r\nHost: 127.0.0.1:'+port+
+   '\r\nOrigin: '+env.PLANORA_PRINT_ORIGIN+
+   '\r\nx-planora-print-key: '+env.PLANORA_PRINT_SECRET+
+   '\r\nContent-Type: application/json\r\nContent-Length: 500\r\n\r\n{');
+  await Promise.race([new Promise(resolve=>{client.once('close',resolve);client.once('error',resolve);}),new Promise((_,reject)=>setTimeout(()=>reject(Error('slow upload not closed')),2000))]);
   assert.equal(sends,0);
  }finally{client.destroy();await new Promise(resolve=>app.close(resolve));await rm(dir,{recursive:true,force:true});}
 });
