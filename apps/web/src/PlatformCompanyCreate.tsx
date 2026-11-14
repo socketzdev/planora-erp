@@ -179,7 +179,7 @@ export default function PlatformCompanyCreate({viewerId, draftStore, catalog, ca
       {created ? <div className="company-quick-success" role="status">
         <span className="company-quick-success-mark" aria-hidden="true">✓</span>
         <p className="platform-eyebrow">CADASTRO CONFIRMADO</p><h2 id="company-quick-title">Empresa criada.</h2>
-        <p id="company-quick-description">Empresa, unidade Matriz e preparação do Planora Food foram registradas. O ambiente aguarda a configuração do responsável e do plano para ser ativado.</p>
+        <p id="company-quick-description">Empresa, unidade Matriz e preparação do Planora Food foram registradas. O ambiente aguarda a configuração do responsável e do plano para ser ativado.</p><div className="company-form-notice"><strong>Próximos passos</strong><p>1. Vincular o responsável e o plano. 2. Validar o provisionamento e aprovar a ativação com MFA. 3. Em Food → Configurações, preparar as seis mesas iniciais se desejar. Cardápio por QR Code permanece desligado até o gerente ativá-lo.</p></div>
         <div className="company-quick-success-actions">
           {directoryAllowed && createdCompany && <a className="company-quick-primary" href={`/app/empresas/${encodeURIComponent(createdCompany.tenantId)}/${encodeURIComponent(createdCompany.companyId)}`}>Ver empresa <span aria-hidden="true">↗</span></a>}
           <button type="button" className="company-quick-secondary" onClick={onClose}>Concluir</button>
