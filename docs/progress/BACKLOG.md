@@ -1,5 +1,7 @@
 # Backlog
 
+> **Nova decisão de 14/11/2026:** adotar telefone celular como identificador visível de conta, sem e-mail transacional, com comprovação pelo WhatsApp **iniciada pelo usuário** e webhook oficial da Meta, sem mensagens enviadas pela empresa. Veja [ADR 007](../architecture/adr/007-phone-whatsapp-inbound.md). **Ainda não implementado para login:** o caminho de e-mail atual permanece habilitado até a migração segura de contas, convites, recuperação e MFA. Não anunciar verificação WhatsApp funcional nem gratuito ilimitado.
+
 | Prioridade | Item | Estado |
 |---|---|---|
 | P0 | Fundação web/API, PostgreSQL, migrações e testes | implementado e verificado localmente |
