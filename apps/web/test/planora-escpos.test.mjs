@@ -5,6 +5,8 @@ import {parseConfig,createPrintAgent} from '../../../scripts/planora-print-agent
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
+import net from 'node:net';
+import {once} from 'node:events';
 const id='11111111-1111-4111-8111-111111111111',sid='22222222-2222-4222-8222-222222222222';
 const request={jobId:id,attemptId:sid,paperSize:'58',job:{id,sessionId:sid,payload:{
   sessionId:sid,tableName:'Mesa 01',tableArea:'Salao',items:[{id,quantity:2,name:'Pizza Calabresa',notes:'Sem cebola'}]}}};
@@ -48,4 +50,23 @@ test('agente rejeita requisições sem origem/token, não repete tentativa e nã
     assert.equal((await send(env.PLANORA_PRINT_SECRET,env.PLANORA_PRINT_ORIGIN)).status,409);
     assert.equal(sends,1);
   }finally{await new Promise(resolve=>app.close(resolve));await rm(dir,{recursive:true,force:true});}
+});
+
+test('agente encerra uploads lentos antes de reservar uma via',async()=>{
+ const dir=await mkdtemp(path.join(tmpdir(),'planora-print-slow-'));
+ let sends=0;
+ const app=createPrintAgent({...parseConfig(env),stateDir:dir},
+   {sender:async()=>{sends++;},bodyTimeoutMs:80});
+ await new Promise(resolve=>app.listen(0,'127.0.0.1',resolve));
+ const port=app.address().port;
+ const client=net.createConnection({host:'127.0.0.1',port});
+ try{
+  await once(client,'connect');
+  client.write('POST /print HTTP/1.1\\r\\nHost: 127.0.0.1:'+port+
+   '\\r\\nOrigin: '+env.PLANORA_PRINT_ORIGIN+
+   '\\r\\nx-planora-print-key: '+env.PLANORA_PRINT_SECRET+
+   '\\r\\nContent-Type: application/json\\r\\nContent-Length: 500\\r\\n\\r\\n{');
+  await Promise.race([once(client,'close'),new Promise((_,reject)=>setTimeout(()=>reject(Error('slow upload not closed')),2000))]);
+  assert.equal(sends,0);
+ }finally{client.destroy();await new Promise(resolve=>app.close(resolve));await rm(dir,{recursive:true,force:true});}
 });

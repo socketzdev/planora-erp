@@ -40,7 +40,7 @@ export async function sendToPrinter(config,bytes,timeoutMs=8000){
     socket.once('connect',()=>socket.end(bytes,err=>done(err)));
   });
 }
-export function createPrintAgent(config,{sender=sendToPrinter}={}){
+export function createPrintAgent(config,{sender=sendToPrinter,bodyTimeoutMs=10000}={}){
   return http.createServer(async(req,res)=>{
     const origin=req.headers.origin;
     const headers={'cache-control':'no-store','vary':'Origin','x-content-type-options':'nosniff'};
@@ -59,7 +59,11 @@ export function createPrintAgent(config,{sender=sendToPrinter}={}){
     if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']??''))return finish(415,{code:'INVALID_CONTENT_TYPE'});
     let size=0,parts=[];
     try{
-      for await(const chunk of req){size+=chunk.length;if(size>65536)return finish(413,{code:'PAYLOAD_TOO_LARGE'});parts.push(chunk);}
+      // Absolute deadline: even a client that drips bytes indefinitely cannot hold a connection open.
+      const deadline=setTimeout(()=>req.destroy(new Error('PRINT_BODY_TIMEOUT')),bodyTimeoutMs);
+      try{
+        for await(const chunk of req){size+=chunk.length;if(size>65536)return finish(413,{code:'PAYLOAD_TOO_LARGE'});parts.push(chunk);}
+      }finally{clearTimeout(deadline);}
       const request=JSON.parse(Buffer.concat(parts).toString('utf8'));
       if(!validatePrintRequest(request))return finish(400,{code:'INVALID_PRINT_REQUEST'});
       const bytes=renderEscPos(request);
