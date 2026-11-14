@@ -1,5 +1,5 @@
 import type {IncomingMessage,ServerResponse} from 'node:http';
-import {accessHandled,fail,respond,userFor,uuid,withContext} from '../auth/tenant-context';
+import {accessHandled,fail,respond,userFor,withContext} from '../auth/tenant-context';
 import {checkFoodResource,requireFoodManager} from './access';
 import {ids,onlyKeys,readJson,type Service,type SessionRequest} from './session-shared';
 
