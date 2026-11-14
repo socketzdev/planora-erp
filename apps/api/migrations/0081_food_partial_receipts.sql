@@ -182,7 +182,7 @@ BEGIN
  IF NOT FOUND THEN RETURN jsonb_build_object('error','not_found'); END IF;
  SELECT * INTO prior FROM public.food_session_partial_receipt r
   WHERE r.tenant_id=p_tenant AND r.company_id=p_company AND r.branch_id=p_branch
-   AND r.session_id=p_session AND r.actor=actor AND r.request_key=p_key FOR UPDATE;
+   AND r.session_id=p_session AND r.actor=NULLIF(current_setting('planora.user_id',true),'') AND r.request_key=p_key FOR UPDATE;
  IF FOUND THEN
    IF prior.method<>p_method OR prior.amount_cents<>p_amount
      THEN RETURN jsonb_build_object('error','idempotency_conflict'); END IF;
