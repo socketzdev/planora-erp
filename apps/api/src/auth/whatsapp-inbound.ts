@@ -83,7 +83,7 @@ export function extractSignedWhatsAppVerifications(
       for(const message of value.messages){
         if(!isRecord(message)||message.type!=='text'||!isRecord(message.text)
           ||typeof message.text.body!=='string'||message.text.body.length>128
-          ||typeof message.id!=='string'||!/^[A-Za-z0-9_.-]{10,256}$/.test(message.id)
+          ||typeof message.id!=='string'||!/^[A-Za-z0-9_.+/=-]{10,256}$/.test(message.id)
           ||seen.has(message.id))continue;
         const sender=normalizeWhatsAppPhone(message.from);
         const match=challengePattern.exec(message.text.body);
