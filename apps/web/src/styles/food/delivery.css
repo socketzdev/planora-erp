@@ -25,3 +25,5 @@
 .fd-delivery-print{margin-top:10px}
 @media(max-width:950px){.fd-delivery-grid{grid-template-columns:1fr}.fd-delivery-orders{max-height:none}}
 @media(max-width:480px){.fd-delivery-order{padding:11px}.fd-delivery-order-head{align-items:start;flex-wrap:wrap}}
+
+@media(pointer:coarse){.fd-delivery-actions button{min-height:44px}.fd-delivery-fields input,.fd-delivery-confirm select,.fd-delivery-print select{min-height:44px}}

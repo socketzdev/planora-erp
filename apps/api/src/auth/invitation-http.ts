@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Pool } from 'pg';
 import { acceptInvitation, getInvitation } from './invitations';
-import { clientIp } from './request-security';
+import { clientIp, prepareAuthBody } from './request-security';
 
 type Request = IncomingMessage & { params: { token: string } };
 const respond = (res: ServerResponse, status: number, value: unknown): void => {
@@ -18,11 +18,10 @@ async function allowed(pool: Pool, req: IncomingMessage): Promise<boolean> {
     window_start = CASE WHEN planora_invitation_rate.window_start < now() - interval '1 minute' THEN now() ELSE planora_invitation_rate.window_start END RETURNING count`, [key]);
   return result.rows[0].count <= 20;
 }
-async function readJson(req: IncomingMessage): Promise<unknown> {
-  if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) throw new Error('invalid');
-  let size = 0; const chunks: Buffer[] = [];
-  for await (const chunk of req) { const data = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk); size += data.length; if (size > 4096) throw new Error('invalid'); chunks.push(data); }
-  return JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown;
+export function parseInvitationBody(contentType:string|undefined,body:string):unknown{
+  if(!/^application\/json(?:\s*;|$)/i.test(contentType??'')
+    ||Buffer.byteLength(body,'utf8')>4096)throw Error('INVALID_INVITATION_BODY');
+  return JSON.parse(body) as unknown;
 }
 export async function invitationInfo(req: Request, res: ServerResponse, pool: Pool): Promise<void> {
   try {
@@ -36,7 +35,9 @@ export async function invitationAccept(req: Request, res: ServerResponse, pool: 
   if (req.headers.origin !== trustedOrigin) return respond(res, 403, { message: 'Origem não autorizada.' });
   try {
     if (!await allowed(pool, req)) return respond(res, 429, { message: 'Muitas tentativas. Tente novamente em instantes.' });
-    const data = await readJson(req);
+    // Enforce the same 10s absolute body deadline used by the auth adapter.
+    if(!await prepareAuthBody(req,res))return;
+    const data=parseInvitationBody(req.headers['content-type'],(req as unknown as IncomingMessage&{body:string}).body);
     if (!data || typeof data !== 'object' || !('name' in data) || !('password' in data) || typeof data.name !== 'string' || typeof data.password !== 'string') return respond(res, 400, { message: 'Dados inválidos.' });
     await acceptInvitation(pool, req.params.token, data.name, data.password);
     return respond(res, 200, { message: 'Conta criada. Faça login para continuar.' });

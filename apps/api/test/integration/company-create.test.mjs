@@ -7,6 +7,10 @@ import pg from 'pg';
 import { hashPassword } from 'better-auth/crypto';
 import { validateCompany } from '../../dist/platform/company-validation.js';
 import { createCompanyWriteProof } from '../../dist/platform/company-write-proof.js';
+import { buildQuickFoodCompany } from '../../../web/src/platform-company-quick.mjs';
+
+const identityPool=new pg.Pool({connectionString:process.env.TEST_IDENTITY_DATABASE_URL,max:3});
+test.after(async()=>{await identityPool.end();});
 
 const urls = [process.env.TEST_DATABASE_URL, process.env.TEST_MIGRATION_DATABASE_URL, process.env.TEST_PLATFORM_CONTROL_DATABASE_URL];
 for (const [index, username] of ['planora_runtime','planora_migration','planora_control'].entries()) {
@@ -54,8 +58,8 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
     stateRegistration:'',municipalRegistration:'',address:'',city:'São Paulo',state:'SP',postalCode:'01001-000',country:'BR',timezone:'America/Sao_Paulo',currency:'BRL',locale:'pt-BR',ecosystemId:'food',segmentName:'Pizzarias'};
   try {
     await admin.query('INSERT INTO public.platform_write_key (id, secret) VALUES ($1,$2)',[keyId,secret]);
-    await runtime.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)',[id,'Teste',email]);
-    await runtime.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())',[randomUUID(),id,'credential',id,await hashPassword(password)]);
+    await identityPool.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)',[id,'Teste',email]);
+    await identityPool.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())',[randomUUID(),id,'credential',id,await hashPassword(password)]);
     await admin.query('INSERT INTO public.platform_administrator (user_id) VALUES ($1)',[id]);
     await admin.query('INSERT INTO public.platform_administrator_role (user_id,role_id) VALUES ($1,$2)',[id,'platform_admin']);
     child=spawn(process.execPath,['dist/main.js'],{env,stdio:'ignore'});
@@ -124,6 +128,35 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
     assert.equal((await (await user.call(abandonedPath,{action:'status'})).json()).state,'cancelled');
     const first=await user.call('/api/platform/companies',body,headers); assert.equal(first.status,201);
     const created=await first.json(); createdTenants.push(created.tenantId);
+    // The Superadmin's compact Apple modal sends the same authenticated API
+    // payload with automatic BR/BRL defaults, not a separate privileged route.
+    const quickPayload=buildQuickFoodCompany({
+      name:`Food Rápido ${randomUUID()}`, email:'contato-rapido@example.test',
+      document:'', phone:'', segmentName:'Pizzarias'
+    });
+    const quickKey=randomUUID(), quickHeaders={'idempotency-key':quickKey};
+    const quickResponse=await user.call('/api/platform/companies',quickPayload,quickHeaders);
+    assert.equal(quickResponse.status,201);
+    const quickCreated=await quickResponse.json();createdTenants.push(quickCreated.tenantId);
+    assert.equal(quickCreated.status,'pending');
+    const quickRow=await admin.query(`SELECT t.status,c.name,p.ecosystem_id,p.segment_name,
+        p.country,p.currency,p.locale,p.timezone,p.document,p.phone,j.state
+      FROM public.tenant t JOIN public.company c ON c.tenant_id=t.id
+      JOIN public.company_profile p ON p.tenant_id=t.id AND p.company_id=c.id
+      JOIN public.platform_provision_job j ON j.tenant_id=t.id AND j.company_id=c.id
+      WHERE t.id=$1 AND c.id=$2`,[quickCreated.tenantId,quickCreated.companyId]);
+    assert.equal(quickRow.rowCount,1,'creation atomically persists tenant, profile and provisioning queue');
+    assert.deepEqual(quickRow.rows[0],{
+      status:'pending',name:quickPayload.name,ecosystem_id:'food',segment_name:'Pizzarias',
+      country:'BR',currency:'BRL',locale:'pt-BR',timezone:'America/Sao_Paulo',
+      document:null,phone:null,state:'queued'
+    });
+    const quickReplay=await user.call('/api/platform/companies',quickPayload,quickHeaders);
+    assert.equal(quickReplay.status,200,'repeat click with same idempotency key must not create another company');
+    assert.deepEqual((await quickReplay.json()).companyId,quickCreated.companyId);
+    assert.equal(Number((await admin.query('SELECT count(*) AS n FROM public.platform_provision_job WHERE tenant_id=$1',[quickCreated.tenantId])).rows[0].n),1);
+    const quickBranches=await admin.query('SELECT name FROM public.branch WHERE tenant_id=$1 AND company_id=$2',[quickCreated.tenantId,quickCreated.companyId]);
+    assert.deepEqual(quickBranches.rows,[{name:'Matriz'}],'Food receives exactly one starter unit; retries must not duplicate it');
     // Contratos: não dependem do meio de pagamento e não ativam automaticamente a empresa.
     const contractInput={tenantId:created.tenantId,companyId:created.companyId,planId:planBody.plan.id,
       status:'trial',trialDays:14,expectedVersion:0};
@@ -561,7 +594,7 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
     await admin.query('DELETE FROM public.platform_company_request WHERE actor_user_id=$1',[id]).catch(()=>{});
     await admin.query('DELETE FROM public.platform_company_update_request WHERE actor_user_id=$1',[id]).catch(()=>{});
     await admin.query('DELETE FROM public.tenant WHERE id=ANY($1::uuid[])',[createdTenants]).catch(()=>{});
-    await runtime.query('DELETE FROM public."user" WHERE id=$1',[id]).catch(()=>{});
+    await identityPool.query('DELETE FROM public."user" WHERE id=$1',[id]).catch(()=>{});
     await admin.query('DELETE FROM public.platform_role_permission WHERE role_id=$1',[limitedRole]).catch(()=>{});
     await admin.query('DELETE FROM public.platform_role WHERE id=$1',[limitedRole]).catch(()=>{});
     await admin.query('DELETE FROM public.platform_access_audit WHERE subject_user_id=$1 OR role_id=$2',[id,limitedRole]).catch(()=>{});

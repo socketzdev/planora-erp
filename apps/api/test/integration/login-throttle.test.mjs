@@ -6,6 +6,9 @@ import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
 import { hashPassword } from 'better-auth/crypto';
 
+const identityPool=new pg.Pool({connectionString:process.env.TEST_IDENTITY_DATABASE_URL,max:3});
+test.after(async()=>{await identityPool.end();});
+
 const runtimeUrl=new URL(process.env.TEST_DATABASE_URL || ''), adminUrl=new URL(process.env.TEST_MIGRATION_DATABASE_URL || '');
 for (const [url,user] of [[runtimeUrl,'planora_runtime'],[adminUrl,'planora_migration']]) {
   if (!['postgres:','postgresql:'].includes(url.protocol) || !['127.0.0.1','localhost','[::1]'].includes(url.hostname) || url.pathname!=='/planora_test' || url.username!==user || url.search || url.hash) throw new Error('Teste exige banco local isolado planora_test.');
@@ -26,10 +29,10 @@ test('login limita tentativas distribuídas por conta sem revelar existência',a
   let child;
   const call=(address,ip,extra={},givenPassword='Senha-incorreta-123',path='/api/auth/sign-in/email')=>fetch(`http://127.0.0.1:19892${path}`,{method:'POST',headers:{origin:'http://127.0.0.1:5173','content-type':'application/json','x-planora-client-ip':ip,...extra},body:JSON.stringify({email:address,password:givenPassword})});
   try {
-    await runtime.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)',[id,'Pessoa de teste',email]);
-    await runtime.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())',[randomUUID(),id,'credential',id,await hashPassword(password)]);
-    await runtime.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)',[longId,'Pessoa de teste',longEmail]);
-    await runtime.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())',[randomUUID(),longId,'credential',longId,await hashPassword(password)]);
+    await identityPool.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)',[id,'Pessoa de teste',email]);
+    await identityPool.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())',[randomUUID(),id,'credential',id,await hashPassword(password)]);
+    await identityPool.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)',[longId,'Pessoa de teste',longEmail]);
+    await identityPool.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())',[randomUUID(),longId,'credential',longId,await hashPassword(password)]);
     child=spawn(process.execPath,['dist/main.js'],{env,stdio:'ignore'});
     for (let i=0;i<80;i++) {if (child.exitCode!==null) throw new Error('API não iniciou');try {const response=await fetch('http://127.0.0.1:19892/health');if(response.ok) break;} catch {} await delay(100);}
     const [known,missing]=await Promise.all([call(email,'203.0.113.1'),call(unknown,'198.51.100.1')]);
@@ -72,7 +75,7 @@ test('login limita tentativas distribuídas por conta sem revelar existência',a
   } finally {
     child?.kill();
     await admin.query('DELETE FROM public.auth_login_attempt_limit WHERE subject_key=ANY($1::text[])',[keys]).catch(()=>{});
-    await runtime.query('DELETE FROM public."user" WHERE id=ANY($1::text[])',[[id,longId]]).catch(()=>{});
+    await identityPool.query('DELETE FROM public."user" WHERE id=ANY($1::text[])',[[id,longId]]).catch(()=>{});
     await Promise.all([runtime.end(),admin.end()]);
   }
 });

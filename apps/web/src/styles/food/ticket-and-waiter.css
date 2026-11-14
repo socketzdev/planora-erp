@@ -82,3 +82,5 @@
 .fd-print-confirm-note{display:flex;align-items:start;gap:7px}
 .fd-print-confirm-note strong{font-weight:800;color:#415b40}
 @media(max-width:650px){.fd-print-queue{padding:13px 12px}.fd-print-queue-list li{padding:9px 8px}.fd-ticket-actions .fd-primary{flex-basis:100%}}
+
+@media(pointer:coarse){.fd-ticket-paper button{min-height:44px}.fd-ticket-preview-heading button{min-height:44px;min-width:44px}}

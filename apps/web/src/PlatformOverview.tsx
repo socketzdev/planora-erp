@@ -17,7 +17,7 @@ function EmptyIcon({type}: {type: 'chart' | 'company' | 'attention'}) {
   </svg>;
 }
 
-export default function PlatformOverview({catalog, catalogAllowed, catalogError, reloadCatalog, securityAllowed, companiesAllowed, onAccessChange, companyCreateAllowed}: {
+export default function PlatformOverview({catalog, catalogAllowed, catalogError, reloadCatalog, securityAllowed, companiesAllowed, onAccessChange, companyCreateAllowed, onCreate, refreshKey}: {
   catalog: Ecosystem[] | null;
   catalogAllowed: boolean;
   catalogError: boolean;
@@ -26,6 +26,8 @@ export default function PlatformOverview({catalog, catalogAllowed, catalogError,
   companiesAllowed: boolean;
   onAccessChange: () => void;
   companyCreateAllowed: boolean;
+  onCreate: () => void;
+  refreshKey: number;
 }) {
   const [companyData, setCompanyData] = useState<{page: CompanyPage; total: string} | null>(null);
   const [operations, setOperations] = useState<PlatformOperationsSnapshot | null>(null);
@@ -58,7 +60,7 @@ export default function PlatformOverview({catalog, catalogAllowed, catalogError,
       } finally { if (!controller.signal.aborted) setCompanyLoading(false); }
     })();
     return () => controller.abort();
-  }, [companiesAllowed, revision]);
+  }, [companiesAllowed, revision, refreshKey]);
   useEffect(()=>{
     if(!companiesAllowed){setOperations(null);setOperationsError(false);return;}
     const controller=new AbortController();
@@ -76,7 +78,7 @@ export default function PlatformOverview({catalog, catalogAllowed, catalogError,
     void refresh();
     const timer=window.setInterval(()=>void refresh(),45000);
     return ()=>{controller.abort();window.clearInterval(timer);};
-  },[companiesAllowed,revision]);
+  },[companiesAllowed,revision,refreshKey]);
   const liveValues=[
     companyData ? Number(companyData.total) : null,
     operations ? operations.summary.queued+operations.summary.running+operations.summary.retryWait : null,
@@ -87,7 +89,7 @@ export default function PlatformOverview({catalog, catalogAllowed, catalogError,
   return <>
     <header className="overview-header">
       <div><p className="overview-kicker">ÁREA DA PLATAFORMA</p><h1>Dashboard</h1><p>Visão geral da sua plataforma.</p></div>
-      <div className="overview-header-actions"><div className="overview-session"><span aria-hidden="true"/> Sessão protegida</div>{companyCreateAllowed && <a className="company-primary-link" href="/app/empresas/nova">+ Criar empresa</a>}</div>
+      <div className="overview-header-actions"><div className="overview-session"><span aria-hidden="true"/> Sessão protegida</div>{companyCreateAllowed && <button className="company-primary-button company-create-launch" type="button" onClick={onCreate}><span aria-hidden="true">+</span> Criar empresa</button>}</div>
     </header>
 
     <section className="overview-indicators" aria-label="Indicadores principais">

@@ -8,6 +8,9 @@ import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
 import { hashPassword } from 'better-auth/crypto';
 
+const identityPool=new pg.Pool({connectionString:process.env.TEST_IDENTITY_DATABASE_URL,max:3});
+test.after(async()=>{await identityPool.end();});
+
 const databaseUrl = process.env.TEST_DATABASE_URL;
 const migrationUrl = process.env.TEST_MIGRATION_DATABASE_URL;
 const controlUrl = process.env.TEST_PLATFORM_CONTROL_DATABASE_URL;
@@ -76,7 +79,7 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
   const child = spawn(process.execPath, ['dist/main.js'], { env, stdio: 'ignore' });
   const first = browser(); const second = browser();
   try {
-    await client.query('DELETE FROM public."rateLimit"');
+    await identityPool.query('DELETE FROM public."rateLimit"');
     const baseline = await admin.query("SELECT count(*) FILTER (WHERE event='role_baseline_recorded')::int AS roles, count(*) FILTER (WHERE event='permission_definition_baseline_recorded')::int AS permissions FROM public.platform_access_audit");
     assert.ok(baseline.rows[0].roles >= 9); assert.ok(baseline.rows[0].permissions >= 2);
     const snapshot = await admin.query("SELECT details->>'snapshot_id' AS id FROM public.platform_access_audit WHERE event='access_snapshot_recorded' ORDER BY occurred_at DESC LIMIT 1");
@@ -94,8 +97,8 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
       finally { await admin.query('ROLLBACK'); }
       assert.equal(denied, true);
     }
-    await client.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)', [id, 'Teste', email]);
-    await client.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())', [randomUUID(), id, 'credential', id, await hashPassword(password)]);
+    await identityPool.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)', [id, 'Teste', email]);
+    await identityPool.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())', [randomUUID(), id, 'credential', id, await hashPassword(password)]);
     for (let i = 0; i < 80; i++) { if (child.exitCode !== null) throw new Error('API não iniciou'); try { await first.call('/health'); break; } catch { await delay(100); } }
     assert.equal((await first.call('/api/platform/ecosystems')).status, 401);
     assert.equal((await first.call('/api/platform/roles')).status, 401);
@@ -440,7 +443,7 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
     first.cookies.set('planora_platform_mfa_v2', proof.slice(0, dot) + (proof[dot] === 'A' ? 'B' : 'A') + proof.slice(dot + 1));
     assert.equal((await first.call('/api/platform/overview')).status, 428);
     first.cookies.set('planora_platform_mfa_v2', proof);
-    await client.query('DELETE FROM public."rateLimit"');
+    await identityPool.query('DELETE FROM public."rateLimit"');
     response = await second.call('/api/auth/sign-in/email', { email, password });
     assert.equal(response.status, 200);
     assert.equal((await response.json()).twoFactorRedirect, true);
@@ -492,8 +495,8 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
     assert.equal((await first.call('/api/platform/ecosystems')).status, 401);
     assert.equal((await first.call('/api/platform/companies')).status, 401);
 
-    await client.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)', [otherId, 'Outro teste', otherEmail]);
-    await client.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())', [randomUUID(), otherId, 'credential', otherId, await hashPassword(password)]);
+    await identityPool.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)', [otherId, 'Outro teste', otherEmail]);
+    await identityPool.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())', [randomUUID(), otherId, 'credential', otherId, await hashPassword(password)]);
     await admin.query('INSERT INTO public.platform_administrator (user_id) VALUES ($1)', [otherId]);
     await admin.query('INSERT INTO public.platform_administrator_role (user_id, role_id) VALUES ($1, $2)', [otherId, 'platform_admin']);
     const third = browser();
@@ -505,13 +508,13 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
     }
     const attempts = await admin.query('SELECT attempts FROM public.platform_mfa_attempt WHERE user_id = $1', [otherId]);
     assert.equal(attempts.rows[0].attempts, 9);
-    const spoofed = await client.query('SELECT 1 FROM public."rateLimit" WHERE key LIKE $1', ['%198.51.100.%']);
+    const spoofed = await identityPool.query('SELECT 1 FROM public."rateLimit" WHERE key LIKE $1', ['%198.51.100.%']);
     assert.equal(spoofed.rowCount, 0);
   } finally {
     child.kill();
     await admin.query('DELETE FROM public.tenant WHERE id=$1', [tenantId]);
     await admin.query('DELETE FROM public.platform_role_permission WHERE role_id=$1 AND permission_code=$2', [testRole,'platform.catalog.read']);
-    await client.query('DELETE FROM public."user" WHERE id = ANY($1::text[])', [[id, otherId]]);
+    await identityPool.query('DELETE FROM public."user" WHERE id = ANY($1::text[])', [[id, otherId]]);
     await admin.query('DELETE FROM public.platform_role_permission WHERE role_id=$1', [testRole]);
     await admin.query('DELETE FROM public.platform_role WHERE id=$1', [testRole]);
     await admin.query('DELETE FROM public.platform_access_audit WHERE subject_user_id = ANY($1::text[]) OR role_id=$2', [[id, otherId], testRole]);

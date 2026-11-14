@@ -5,6 +5,10 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
 import { hashPassword } from 'better-auth/crypto';
+import {bindActiveRuntimeSession} from './runtime-session-fixture.mjs';
+
+const identityPool=new pg.Pool({connectionString:process.env.TEST_IDENTITY_DATABASE_URL,max:3});
+test.after(async()=>{await identityPool.end();});
 
 const runtimeUrl = process.env.TEST_DATABASE_URL;
 const migrationUrl = process.env.TEST_MIGRATION_DATABASE_URL;
@@ -32,16 +36,16 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
   const cleanup = async () => {
     child.kill();
     await owner.query('DELETE FROM public.tenant WHERE id = $1', [tenantA]).catch(() => {});
-    await runtime.query('DELETE FROM public."user" WHERE id = ANY($1::text[])', [[manager, reader]]).catch(() => {});
+    await identityPool.query('DELETE FROM public."user" WHERE id = ANY($1::text[])', [[manager, reader]]).catch(() => {});
     await runtime.end(); await owner.end();
   };
   try {
     await owner.connect();
     for (let i = 0; i < 80; i++) { if (child.exitCode !== null) throw new Error('API não iniciou'); try { await call('/health'); break; } catch { await delay(100); } }
-    await runtime.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true),($4,$5,$6,true)', [manager, 'Garçom Teste', `manager-${manager}@example.test`, reader, 'Leitor Teste', `reader-${reader}@example.test`]);
+    await identityPool.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true),($4,$5,$6,true)', [manager, 'Garçom Teste', `manager-${manager}@example.test`, reader, 'Leitor Teste', `reader-${reader}@example.test`]);
     const hash = await hashPassword(password);
     for (const [id] of [[manager], [reader]]) {
-      await runtime.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())', [randomUUID(), id, 'credential', id, hash]);
+      await identityPool.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())', [randomUUID(), id, 'credential', id, hash]);
     }
     await owner.query('INSERT INTO public.tenant (id,name) VALUES ($1,$2)', [tenantA, 'Pizzaria Teste']);
     await owner.query('INSERT INTO public.company (tenant_id,id,name) VALUES ($1,$2,$3)', [tenantA, companyA, 'Pizzaria Teste']);
@@ -104,6 +108,56 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
         [tenantA,companyA,branchA,'Mesa Eventos']);
       assert.equal(cleaned.rowCount,1);
     }finally{sseAbort.abort();}
+
+    // Limit one operator to six live channels to prevent pool starvation.
+    await delay(150);
+    const capControllers=Array.from({length:6},()=>new AbortController());
+    try{
+      const openedCaps=await Promise.all(capControllers.map(controller=>fetch('http://127.0.0.1:19899'+eventsUrl,{
+        signal:controller.signal,headers:{origin,cookie:managerCookie,'x-planora-client-ip':testIp}
+      })));
+      assert.deepEqual(openedCaps.map(response=>response.status),Array(6).fill(200));
+      const rejected=await fetch('http://127.0.0.1:19899'+eventsUrl,{headers:{
+        origin,cookie:managerCookie,'x-planora-client-ip':testIp}});
+      assert.equal(rejected.status,429);
+      assert.equal((await rejected.json()).code,'SSE_CAPACITY');
+    }finally{capControllers.forEach(controller=>controller.abort());}
+
+    // Commit-order regression: an event from a long-running transaction cannot
+    // be bypassed by an event that commits later but has a higher IDENTITY seq.
+    const txA=new pg.Client({connectionString:migrationUrl});
+    const txB=new pg.Client({connectionString:migrationUrl});
+    await Promise.all([txA.connect(),txB.connect()]);
+    try{
+      const before=await owner.query('SELECT COALESCE(MAX(seq),0)::bigint AS max_seq FROM public.food_branch_event WHERE tenant_id=$1 AND branch_id=$2',[tenantA,branchA]);
+      await txA.query('BEGIN');
+      await txA.query('UPDATE public.food_table SET area=area WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND id=$4',[tenantA,companyA,branchA,tableId]);
+      let laterCompleted=false;
+      const later=txB.query('UPDATE public.food_product SET description=description WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND id=$4',[tenantA,companyA,branchA,product1]).then(value=>{laterCompleted=true;return value;});
+      await delay(100);
+      assert.equal(laterCompleted,false,'A segunda transação deve aguardar a ordem de commit da filial');
+      await txA.query('COMMIT');
+      await later;
+      const events=await owner.query('SELECT seq,kind FROM public.food_branch_event WHERE tenant_id=$1 AND branch_id=$2 AND seq>$3 ORDER BY seq',[tenantA,branchA,before.rows[0].max_seq]);
+      assert.deepEqual(events.rows.map(row=>row.kind),['table','product'],'Eventos devem seguir a ordem de commit');
+      assert.ok(BigInt(events.rows[1].seq)>BigInt(events.rows[0].seq));
+    }finally{
+      await txA.query('ROLLBACK').catch(()=>{});
+      await Promise.all([txA.end(),txB.end()]);
+    }
+
+    // Dedicated worker may delete expired SSE events, never recent ones.
+    const pruningWorker=new pg.Client({connectionString:process.env.TEST_PROVISION_DATABASE_URL});
+    await pruningWorker.connect();
+    try{
+      const old=(await owner.query("INSERT INTO public.food_branch_event(tenant_id,company_id,branch_id,kind,created_at) VALUES($1,$2,$3,'table',clock_timestamp()-interval '16 days') RETURNING seq",
+        [tenantA,companyA,branchA])).rows[0];
+      const pruned=await pruningWorker.query("SELECT public.food_prune_branch_events(clock_timestamp()-interval '15 days',100) AS deleted");
+      assert.equal(pruned.rows[0].deleted,1,'Worker prunes an expired event');
+      assert.equal((await owner.query('SELECT COUNT(*)::int AS n FROM public.food_branch_event WHERE seq=$1',[old.seq])).rows[0].n,0);
+      await assert.rejects(()=>pruningWorker.query('SELECT public.food_prune_branch_events(clock_timestamp(),100)'),
+        error=>error.code==='42501','Outbox retention cannot delete recent events');
+    }finally{await pruningWorker.end();}
 
     // Sem sessão: 401. Origem errada: 403. Empresa de outra unidade: 404.
     assert.equal((await call(`/api/tenant-contexts/${tenantA}/companies/${companyA}/branches/${branchA}/food/kitchen`)).status, 401);
@@ -177,7 +231,7 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
       const debug=await runtime.connect();
       try{
         await debug.query('BEGIN');
-        await debug.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",[tenantA,manager]);
+        await bindActiveRuntimeSession(identityPool,debug,manager,tenantA);
         const tried=await debug.query('SELECT public.food_print_dispatch_claim($1,$2,$3,$4,$5,$6,$7,$8) AS result',
           [tenantA,companyA,branchA,firstPrintJobId,printAttempt,printTerminal,false,'']);
         debugMessage='SQL '+JSON.stringify(tried.rows);
@@ -646,8 +700,7 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     const rawClient=await runtime.connect();
     try{
       await rawClient.query('BEGIN');
-      await rawClient.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",
-        [tenantA,reader]);
+      await bindActiveRuntimeSession(identityPool,rawClient,reader,tenantA);
       for(const action of ['preparing','ready','cancelled']){
         const attempt=await rawClient.query(
           'SELECT public.food_advance_item($1,$2,$3,$4,$5,$6,$7) AS result',
@@ -1104,8 +1157,7 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     const directCash=await runtime.connect();
     try{
       await directCash.query('BEGIN');
-      await directCash.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",
-        [tenantA,reader]);
+      await bindActiveRuntimeSession(identityPool,directCash,reader,tenantA);
       const forbiddenTotals=await directCash.query(
         'SELECT public.food_cash_shift_totals($1,$2,$3,$4) AS totals',
         [tenantA,companyA,branchA,cashierId]);
@@ -1120,7 +1172,7 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     const cashReader=await runtime.connect();
     try{
       await cashReader.query('BEGIN');
-      await cashReader.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",[tenantA,reader]);
+      await bindActiveRuntimeSession(identityPool,cashReader,reader,tenantA);
       const shiftsReader=await cashReader.query('SELECT count(*)::int AS count FROM public.food_cash_shift WHERE tenant_id=$1',[tenantA]);
       const tenderReader=await cashReader.query('SELECT count(*)::int AS count FROM public.food_cash_shift_tender WHERE tenant_id=$1',[tenantA]);
       const cashEventsReader=await cashReader.query('SELECT count(*)::int AS count FROM public.food_cash_shift_movement WHERE tenant_id=$1',[tenantA]);
@@ -1217,7 +1269,7 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     const leakedReader=await runtime.connect();
     try{
       await leakedReader.query('BEGIN');
-      await leakedReader.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",[tenantA,reader]);
+      await bindActiveRuntimeSession(identityPool,leakedReader,reader,tenantA);
       const leaked=await leakedReader.query('SELECT count(*)::int AS count FROM public.food_reservation WHERE tenant_id=$1',[tenantA]);
       const events=await leakedReader.query('SELECT count(*)::int AS count FROM public.food_reservation_event WHERE tenant_id=$1',[tenantA]);
       assert.equal(leaked.rows[0].count,0,'SQL runtime não revela nomes e telefones das reservas');
@@ -1228,8 +1280,7 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     const directWaiter=await runtime.connect();
     try{
       await directWaiter.query('BEGIN');
-      await directWaiter.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",
-        [tenantA,reader]);
+      await bindActiveRuntimeSession(identityPool,directWaiter,reader,tenantA);
       const forbidden=await directWaiter.query(
         'SELECT public.food_close_session_by_items($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb) AS result',
         [tenantA,companyA,branchA,byItemsTable,byItemsSession,
@@ -1401,7 +1452,7 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     const restrictedSql=await runtime.connect();
     try{
       await restrictedSql.query('BEGIN');
-      await restrictedSql.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",[tenantA,reader]);
+      await bindActiveRuntimeSession(identityPool,restrictedSql,reader,tenantA);
       assert.equal((await restrictedSql.query('SELECT count(*)::int AS n FROM public.food_session_partial_receipt WHERE tenant_id=$1',[tenantA])).rows[0].n,0);
       assert.equal((await restrictedSql.query('SELECT count(*)::int AS n FROM public.food_partial_receipt_event WHERE tenant_id=$1',[tenantA])).rows[0].n,0);
       await restrictedSql.query('ROLLBACK');
@@ -1410,8 +1461,7 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     const waiterDirectPartial=await runtime.connect();
     try{
       await waiterDirectPartial.query('BEGIN');
-      await waiterDirectPartial.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",
-        [tenantA,reader]);
+      await bindActiveRuntimeSession(identityPool,waiterDirectPartial,reader,tenantA);
       const forbidden=await waiterDirectPartial.query(
        'SELECT public.food_record_partial_receipt($1,$2,$3,$4,$5,$6,$7,$8) AS result',
         [tenantA,companyA,branchA,partialTable,partialSession,'cash',200,randomUUID()]);

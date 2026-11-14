@@ -7,6 +7,8 @@ import {getFoodTables,type FoodTable} from './food-tables-api.mjs';
 import {createFoodReservation,getFoodReservations,rescheduleFoodReservation,
   transitionFoodReservation,type FoodReservation,type FoodReservationError} from './food-reservations-api.mjs';
 import './styles/food/reservations.css';
+import {foodContextKey,foodRequestPayload} from './food-context.mjs';
+import {preparePendingFingerprint,clearPendingFingerprint,hasPendingFingerprint} from './food-pending-fingerprint.mjs';
 
 const dateKey=(date:Date)=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),
   String(date.getDate()).padStart(2,'0')].join('-');
@@ -82,6 +84,14 @@ export function FoodReservationsPage({company}:{company:FoodCompany}){
     &&!!currentStart&&!!currentEnd&&Date.parse(currentEnd)>Date.parse(currentStart)
     &&Date.parse(currentEnd)-Date.parse(currentStart)<=8*3600*1000;
   const refresh=()=>setRevision(v=>v+1);
+  useEffect(()=>{
+    if(!branchId)return;
+    const scope=foodRequestPayload(foodContextKey(company,branchId),{operation:'reservation-create'});
+    try{
+      if(hasPendingFingerprint(window.localStorage,'reservation',scope))
+        setNotice('Existe reserva com confirmação incerta neste navegador. Reinsira os dados originais para recuperar sem duplicar.');
+    }catch{setError('Tentativa de reserva anterior inválida. Confira a agenda antes de cadastrar outra.');}
+  },[company,branchId]);
   function selectBranch(id:string){
     setBranchId(id);setTables([]);setList([]);setError('');setNotice('');
     setEditing(null);setCreateVisible(false);setForm(emptyForm);setConfirm('');
@@ -95,15 +105,27 @@ export function FoodReservationsPage({company}:{company:FoodCompany}){
     const payload={tableId:form.tableId,customerName:form.customerName,phone:form.phone,
       partySize:form.partySize,startsAt:currentStart,endsAt:currentEnd,notes:form.notes};
     const fingerprint=JSON.stringify(payload);
-    if(!createKey.current||createKey.current.payload!==fingerprint)
-      createKey.current={payload:fingerprint,key:crypto.randomUUID()};
+    const scope=foodRequestPayload(foodContextKey(company,branchId),{operation:'reservation-create'});
     setBusy('create');setError('');setNotice('');
     try{
-      const result=await createFoodReservation(fetch,company,branchId,payload,createKey.current.key);
+      const intent=await preparePendingFingerprint(window.localStorage,'reservation',scope,fingerprint,()=>crypto.randomUUID());
+      createKey.current={payload:fingerprint,key:intent.key};
+      const result=await createFoodReservation(fetch,company,branchId,payload,intent.key);
+      clearPendingFingerprint(window.localStorage,'reservation',scope,intent.key);
       if(activeBranch.current!==branchId)return;
       setNotice(result.replayed?'Reserva anterior confirmada.':'Reserva cadastrada. Confira o horário com o cliente.');
       createKey.current=null;setForm(emptyForm);setCreateVisible(false);refresh();
-    }catch(reason){if(activeBranch.current===branchId)setError(errorText(reason));}
+    }catch(reason){
+      if(reason&&typeof reason==='object'&&'code'in reason
+        &&['RESERVATION_CONFLICT','CAPACITY_EXCEEDED','INVALID_RESERVATION'].includes(String(reason.code))){
+        try{
+          const saved=createKey.current;
+          if(saved)clearPendingFingerprint(window.localStorage,'reservation',scope,saved.key);
+        }catch{/* Keep uncertainty if storage cannot be checked. */}
+      }
+      if(activeBranch.current===branchId)
+        setError('Reserva não confirmada ou dados divergentes. Confira a agenda e repita o cadastro original quando a conexão for incerta. '+errorText(reason));
+    }
     finally{setBusy('');}
   }
   async function transition(item:FoodReservation,status:'cancelled'|'completed'){

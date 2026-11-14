@@ -7,6 +7,9 @@ import pg from 'pg';
 import { hashPassword } from 'better-auth/crypto';
 import { tenantList } from '../../dist/auth/tenant-context.js';
 
+const identityPool=new pg.Pool({connectionString:process.env.TEST_IDENTITY_DATABASE_URL,max:3});
+test.after(async()=>{await identityPool.end();});
+
 const runtimeUrl = process.env.TEST_DATABASE_URL;
 const migrationUrl = process.env.TEST_MIGRATION_DATABASE_URL;
 for (const [value, user] of [[runtimeUrl, 'planora_runtime'], [migrationUrl, 'planora_migration']]) {
@@ -17,7 +20,7 @@ for (const [value, user] of [[runtimeUrl, 'planora_runtime'], [migrationUrl, 'pl
 test('contexto autenticado restringe tenants, empresas e unidades e não vaza pelo pool', async () => {
   const owner = new pg.Client({ connectionString: migrationUrl });
   const pool = new pg.Pool({ connectionString: runtimeUrl, max: 1 });
-  const a = randomUUID(); const a2 = randomUUID(); const b = randomUUID(); const probeSession=randomUUID();
+  const a = randomUUID(); const a2 = randomUUID(); const b = randomUUID(); const probeSession=randomUUID(); const a2Session=randomUUID(); const bSession=randomUUID();
   const tenantA = randomUUID(); const tenantB = randomUUID();
   const companyA = randomUUID(); const companyA2 = randomUUID(); const companyB = randomUUID();
   const branchA = randomUUID(); const branchHidden = randomUUID(); const branchA2 = randomUUID(); const branchB = randomUUID();
@@ -34,12 +37,12 @@ test('contexto autenticado restringe tenants, empresas e unidades e não vaza pe
   };
   await owner.connect();
   try {
-    await pool.query('DELETE FROM public."rateLimit"');
+    await identityPool.query('DELETE FROM public."rateLimit"');
     for (const id of [a, a2, b]) {
-      await pool.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)', [id, 'Conta de teste', `${id}@example.test`]);
-      await pool.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())', [randomUUID(), id, 'credential', id, await hashPassword(password)]);
+      await identityPool.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)', [id, 'Conta de teste', `${id}@example.test`]);
+      await identityPool.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())', [randomUUID(), id, 'credential', id, await hashPassword(password)]);
     }
-    await pool.query('INSERT INTO public.session (id,token,"userId","expiresAt","updatedAt") VALUES ($1,$2,$3,now()+interval \'1 hour\',now())',[probeSession,randomUUID(),a]);
+    for (const [session,user] of [[probeSession,a],[a2Session,a2],[bSession,b]]) await identityPool.query('INSERT INTO public.session (id,token,"userId","expiresAt","updatedAt") VALUES ($1,$2,$3,now()+interval \'1 hour\',now())',[session,randomUUID(),user]);
     await owner.query('INSERT INTO public.tenant (id, name) VALUES ($1,$2),($3,$4)', [tenantA, 'Tenant A', tenantB, 'Tenant B']);
     await owner.query('INSERT INTO public.tenant_membership (tenant_id,user_id) VALUES ($1,$2),($1,$3),($4,$5),($4,$3)', [tenantA, a, a2, tenantB, b]);
     await owner.query('INSERT INTO public.company (tenant_id,id,name) VALUES ($1,$2,$3),($1,$4,$5),($6,$7,$8)', [tenantA, companyA, 'Empresa A1', companyA2, 'Empresa A2', tenantB, companyB, 'Empresa B']);
@@ -62,6 +65,13 @@ test('contexto autenticado restringe tenants, empresas e unidades e não vaza pe
       const pid = (await db.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
       await db.query('BEGIN');
       await db.query("SELECT set_config('planora.user_id',$1,true), set_config('planora.tenant_id',$2,true)", [a, tenantA]);
+      // Forging user and tenant GUCs cannot authorize data without a matching active session.
+      assert.equal((await db.query('SELECT id FROM public.company')).rowCount,0);
+      assert.equal((await db.query('SELECT public.planora_runtime_session_valid() AS valid')).rows[0].valid,false);
+      await db.query("SELECT set_config('planora.session_id',$1,true)",[bSession]);
+      assert.equal((await db.query('SELECT id FROM public.company')).rowCount,0,'session of another user is rejected');
+      await db.query("SELECT set_config('planora.session_id',$1,true)",[probeSession]);
+      assert.equal((await db.query('SELECT public.planora_runtime_session_valid() AS valid')).rows[0].valid,true);
       assert.deepEqual((await db.query('SELECT id FROM public.company ORDER BY id')).rows.map(row => row.id), [companyA]);
       assert.deepEqual((await db.query('SELECT id FROM public.branch ORDER BY id')).rows.map(row => row.id), [branchA]);
       assert.equal((await db.query('SELECT id FROM public.company WHERE id=$1', [companyA2])).rowCount, 0);
@@ -70,30 +80,37 @@ test('contexto autenticado restringe tenants, empresas e unidades e não vaza pe
       assert.equal((await db.query('SELECT pg_backend_pid() AS pid')).rows[0].pid, pid);
       assert.equal((await db.query('SELECT id FROM public.company')).rowCount, 0);
       await db.query('BEGIN');
-      await db.query("SELECT set_config('planora.user_id',$1,true), set_config('planora.tenant_id',$2,true)", [b, tenantB]);
+      await db.query("SELECT set_config('planora.user_id',$1,true), set_config('planora.tenant_id',$2,true), set_config('planora.session_id',$3,true)", [b, tenantB, bSession]);
       assert.deepEqual((await db.query('SELECT id FROM public.company')).rows.map(row => row.id), [companyB]);
       await db.query('ROLLBACK');
       assert.equal((await db.query('SELECT id FROM public.branch')).rowCount, 0);
       await db.query('BEGIN');
-      await db.query("SELECT set_config('planora.user_id',$1,true), set_config('planora.tenant_id',$2,true)", [a2, tenantA]);
+      await db.query("SELECT set_config('planora.user_id',$1,true), set_config('planora.tenant_id',$2,true), set_config('planora.session_id',$3,true)", [a2, tenantA, a2Session]);
       assert.deepEqual((await db.query('SELECT company_id FROM public.membership_company_scope')).rows.map(row => row.company_id), [companyA2]);
       assert.deepEqual((await db.query('SELECT branch_id FROM public.membership_branch_scope')).rows.map(row => row.branch_id), [branchA2]);
       await db.query('ROLLBACK');
+      // Revoked sessions cannot continue authorizing a SQL context.
+      await identityPool.query("UPDATE public.session SET \"expiresAt\"=clock_timestamp()-interval '1 second' WHERE id=$1",[bSession]);
+      await db.query('BEGIN');
+      await db.query("SELECT set_config('planora.user_id',$1,true), set_config('planora.tenant_id',$2,true), set_config('planora.session_id',$3,true)",[b,tenantB,bSession]);
+      assert.equal((await db.query('SELECT public.planora_runtime_session_valid() AS valid')).rows[0].valid,false);
+      assert.equal((await db.query('SELECT id FROM public.company')).rowCount,0);
+      await db.query('ROLLBACK');
     } finally { db.release(); }
-    await pool.query("SELECT set_config('planora.user_id',$1,false), set_config('planora.tenant_id',$2,false)", [b, tenantB]);
+    await pool.query("SELECT set_config('planora.user_id',$1,false), set_config('planora.tenant_id',$2,false), set_config('planora.session_id',$3,false)", [b, tenantB, bSession]);
     const resetProbe = probe(pool); await resetProbe.done;
     assert.equal(resetProbe.result().status, 200);
     assert.deepEqual(resetProbe.result().body.tenants.map(row => row.id), [tenantA]);
     assert.equal((await pool.query('SELECT id FROM public.company')).rowCount, 0);
     assert.equal((await pool.query('SELECT id FROM public.branch')).rowCount, 0);
-    await pool.query('UPDATE public.session SET "expiresAt"=clock_timestamp()+interval \'500 milliseconds\' WHERE id=$1',[probeSession]);
+    await identityPool.query('UPDATE public.session SET "expiresAt"=clock_timestamp()+interval \'500 milliseconds\' WHERE id=$1',[probeSession]);
     const expiringPool={query(...args) {return pool.query(...args);},async connect() {
       const client=await pool.connect();
       return {async query(...args) {const result=await client.query(...args);if (String(args[0]).includes('SELECT id, name FROM public.tenant WHERE')) await delay(800);return result;},release(discard) {client.release(discard);}};
     }};
     const expiredProbe=probe(expiringPool);await expiredProbe.done;
     assert.equal(expiredProbe.result().status,401);
-    await pool.query('UPDATE public.session SET "expiresAt"=clock_timestamp()+interval \'1 hour\' WHERE id=$1',[probeSession]);
+    await identityPool.query('UPDATE public.session SET "expiresAt"=clock_timestamp()+interval \'1 hour\' WHERE id=$1',[probeSession]);
     let checked; let unblock;
     const checkedPromise = new Promise(resolve => { checked = resolve; });
     const unblockPromise = new Promise(resolve => { unblock = resolve; });
@@ -159,7 +176,7 @@ test('contexto autenticado restringe tenants, empresas e unidades e não vaza pe
     assert.deepEqual(new Set([...firstCompanies.companies, ...moreCompanies.companies].map(row => row.id)), new Set([companyA, ...extraCompanies]));
 
     const wrongEnv = { ...env, PORT: '19891', BETTER_AUTH_URL: 'http://127.0.0.1:19891', DATABASE_URL: migrationUrl };
-    await pool.query('DELETE FROM public."rateLimit"');
+    await identityPool.query('DELETE FROM public."rateLimit"');
     const wrongChild = spawn(process.execPath, ['dist/main.js'], { env: wrongEnv, stdio: 'ignore' });
     const wrongCall = (path, body, cookie) => fetch(`http://127.0.0.1:19891${path}`, { method: body ? 'POST' : 'GET', headers: { origin: 'http://127.0.0.1:5173', 'content-type': 'application/json', ...(cookie ? { cookie } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
     try {
@@ -178,7 +195,7 @@ test('contexto autenticado restringe tenants, empresas e unidades e não vaza pe
     const suspended = await pool.connect();
     try {
       await suspended.query('BEGIN');
-      await suspended.query("SELECT set_config('planora.user_id',$1,true), set_config('planora.tenant_id',$2,true)", [a2, tenantB]);
+      await suspended.query("SELECT set_config('planora.user_id',$1,true), set_config('planora.tenant_id',$2,true), set_config('planora.session_id',$3,true)", [a2, tenantB, a2Session]);
       const db = suspended;
       assert.equal((await db.query('SELECT * FROM public.membership_company_scope')).rowCount, 0);
       assert.equal((await db.query('SELECT * FROM public.membership_branch_scope')).rowCount, 0);
@@ -189,7 +206,7 @@ test('contexto autenticado restringe tenants, empresas e unidades e não vaza pe
   } finally {
     child.kill();
     if ((await owner.query("SELECT to_regclass('public.tenant') AS name")).rows[0].name) await owner.query('DELETE FROM public.tenant WHERE id = ANY($1::uuid[])', [[tenantA, tenantB]]);
-    await pool.query('DELETE FROM public."user" WHERE id = ANY($1::text[])', [[a, a2, b]]);
+    await identityPool.query('DELETE FROM public."user" WHERE id = ANY($1::text[])', [[a, a2, b]]);
     await pool.end(); await owner.end();
   }
 });

@@ -11,13 +11,14 @@ import { FoodTableCard, ItemLine, retotalFees } from './FoodTableElements';
 import {FoodTicketPreview} from './FoodTicketPreview';
 import {FoodPrintQueue} from './FoodPrintQueue';
 import {useFoodRealtime} from './useFoodRealtime';
+import {prepareFoodPendingAdd,clearFoodPendingAdd,pendingFoodAddScope} from './food-pending-add.mjs';
 import { FoodSessionCustomerPanel } from './FoodSessionCustomerPanel';
 import type { CompanyPageProps, TableResult, SessionLoad } from './FoodPageShared';
 
 export function MesasPage({ company }: CompanyPageProps) {
   const [data, setData] = useState<TableResult | null>(null); const [branches, setBranches] = useState<FoodBranch[] | null>(null); const [branchId, setBranchId] = useState('');
-  const [loading, setLoading] = useState(true); const [revision, setRevision] = useState(0); const [formOpen, setFormOpen] = useState(false); const [saving, setSaving] = useState(false); const silentRef = useRef(false); const fetchingRef=useRef(false); const nextPollAt=useRef(0); const blockedPoll=useRef(false); const branchesCache=useRef<{key:string;updatedAt:number;items:FoodBranch[]}|null>(null);
-  const refreshSilent = (force=true) => { if(!force&&(fetchingRef.current||blockedPoll.current||Date.now()<nextPollAt.current))return; if(force)blockedPoll.current=false; silentRef.current = true; setRevision(value => value + 1); };
+  const [loading, setLoading] = useState(true); const [revision, setRevision] = useState(0); const [formOpen, setFormOpen] = useState(false); const [saving, setSaving] = useState(false); const silentRef = useRef(false); const fetchingRef=useRef(false); const queuedInvalidate=useRef(false); const addInFlight=useRef(false); const nextPollAt=useRef(0); const blockedPoll=useRef(false); const branchesCache=useRef<{key:string;updatedAt:number;items:FoodBranch[]}|null>(null);
+  const refreshSilent = (force=true) => { if(!force&&(blockedPoll.current||Date.now()<nextPollAt.current))return; if(fetchingRef.current){queuedInvalidate.current=true;return;} if(force)blockedPoll.current=false; silentRef.current = true; setRevision(value => value + 1); };
   const [selected, setSelected] = useState<FoodTable | null>(null); const [tab, setTab] = useState('Todas'); const [view, setView] = useState('grade'); const [showDetail, setShowDetail] = useState(false);
   const [detailTab, setDetailTab] = useState<'pedido' | 'clientes' | 'detalhes'>('pedido');
   const [error, setError] = useState(''); const [notice, setNotice] = useState(''); const [name, setName] = useState(''); const [area, setArea] = useState(''); const [capacity, setCapacity] = useState('');
@@ -50,19 +51,23 @@ export function MesasPage({ company }: CompanyPageProps) {
       if(!reuse)branchesCache.current={key,updatedAt:Date.now(),items:units};
       setBranches(units);
       const { selected, changed } = foodBranchSelection(branchId, units);
-      if (changed) { setData(null); setFormOpen(false); setSelected(null); setName(''); setArea(''); setCapacity(''); setNotice(''); request.current = null; setBranchId(selected); if (selected) return; }
+      if (changed) { queuedInvalidate.current=false; setData(null); setFormOpen(false); setSelected(null); setName(''); setArea(''); setCapacity(''); setNotice(''); request.current = null; setBranchId(selected); if (selected) return; }
       if (!selected) { setData(null); setError(''); if (!silent) setLoading(false); return; }
       const result = await getFoodTables(fetch, company, selected, controller.signal);
       if (!controller.signal.aborted) { blockedPoll.current=false;nextPollAt.current=0;setData({ ...result, context: foodContextKey(company, selected) }); setError(''); if (!silent) setLoading(false); }
     }
     void load().catch(reason => {
       if (controller.signal.aborted) return;
-      if(reason instanceof FoodTablesError&&[401,403,404,428].includes(reason.status))blockedPoll.current=true;
-      else nextPollAt.current=Date.now()+12000;
+      if(reason instanceof FoodTablesError&&[401,403,404,428].includes(reason.status)){
+        blockedPoll.current=true;queuedInvalidate.current=false;
+        setData(null);setSessionLoad(null);setSelected(null);setCatalog(null);setShowDetail(false);
+      }else nextPollAt.current=Date.now()+12000;
       const message = reason instanceof FoodTablesError && reason.status === 401 ? 'Sua sessão expirou. Entre novamente para consultar as mesas.' : reason instanceof FoodTablesError && reason.status === 404 ? 'A empresa ou unidade não está disponível para sua conta.' : 'Não foi possível carregar as mesas. Tente novamente.';
       if (silent) { setError(message); return; }
       setData(null); setLoading(false); setError(message);
-    }).finally(()=>{if(!controller.signal.aborted)fetchingRef.current=false;});
+    }).finally(()=>{if(!controller.signal.aborted){fetchingRef.current=false;
+        if(queuedInvalidate.current&&!blockedPoll.current){queuedInvalidate.current=false;queueMicrotask(()=>refreshSilent(true));}
+      }});
     return () => {controller.abort();fetchingRef.current=false;};
   }, [company, branchId, revision]);
   useEffect(() => {
@@ -130,19 +135,33 @@ export function MesasPage({ company }: CompanyPageProps) {
     } finally { setSessionBusy(null); }
   };
   const addItem = async (product: FoodProduct) => {
-    if (sessionBusy !== null || !session || !selectedFresh || !branchId || !currentData?.canServe) return;
-    setSessionBusy(`add:${product.id}`); setSessionError('');
-    const key = crypto.randomUUID();
-    try {
-      const result = await addSessionItem(fetch, company, branchId, selectedFresh.id, { productId: product.id, quantity: 1, notes: '' }, key);
-      if (activeContext.current !== context) return;
-      setSessionLoad(previous => previous?.context === context && previous.session ? { ...previous, session: { ...previous.session, items: [...previous.session.items.filter(item => item.id !== result.item.id), result.item], ...retotalFees(previous.session, result.item.unitPriceCents * result.item.quantity), itemCount: previous.session.itemCount + 1, quantity: previous.session.quantity + 1 } } : previous);
+    if(addInFlight.current||sessionBusy!==null||!session||!selectedFresh||!branchId||!currentData?.canServe)return;
+    const input={productId:product.id,quantity:1,notes:''};
+    const scope=pendingFoodAddScope(company,branchId,selectedFresh.id,session.id,product.id);
+    let intent:{key:string;replayed:boolean};
+    // Persist the mutation ID before the network request to survive a lost HTTP response.
+    try{intent=prepareFoodPendingAdd(window.localStorage,scope,JSON.stringify(input),()=>crypto.randomUUID());}
+    catch{setSessionError('Não foi possível guardar esta tentativa com segurança. Confira o armazenamento do navegador.');return;}
+    addInFlight.current=true;setSessionBusy('add:'+product.id);setSessionError('');
+    try{
+      const result=await addSessionItem(fetch,company,branchId,selectedFresh.id,input,intent.key);
+      clearFoodPendingAdd(window.localStorage,scope,intent.key);
+      if(activeContext.current!==context)return;
+      // Already committed mutations must not be applied twice to optimistic totals.
+      if(!result.replayed)setSessionLoad(previous=>previous?.context===context&&previous.session
+        ?{...previous,session:{...previous.session,
+          items:[...previous.session.items.filter(item=>item.id!==result.item.id),result.item],
+          ...retotalFees(previous.session,result.item.unitPriceCents*result.item.quantity),
+          itemCount:previous.session.itemCount+1,quantity:previous.session.quantity+1}}:previous);
+      else setNotice('Pedido já registrado anteriormente. Comanda atualizada sem duplicar.');
       refreshSilent();
-    } catch (reason) {
-      if (activeContext.current !== context) return;
-      setSessionError(reason instanceof FoodSessionError && reason.status === 401 ? 'Sua sessão expirou. Entre novamente.' : reason instanceof FoodSessionError && reason.code === 'SESSION_CLOSED' ? 'O atendimento não está mais aberto. Atualizando…' : 'Não foi possível adicionar o item. Tente novamente.');
-      if (reason instanceof FoodSessionError && reason.code === 'SESSION_CLOSED') refreshSilent();
-    } finally { setSessionBusy(null); }
+    }catch(reason){
+      if(activeContext.current!==context)return;
+      setSessionError(reason instanceof FoodSessionError&&reason.status===401?'Sua sessão expirou. Entre novamente.'
+        :reason instanceof FoodSessionError&&reason.code==='SESSION_CLOSED'?'Atendimento encerrado. Atualizando…'
+        :'Envio incerto. Repita a tentativa deste produto para recuperar o pedido sem duplicar.');
+      if(reason instanceof FoodSessionError&&reason.code==='SESSION_CLOSED')refreshSilent();
+    }finally{addInFlight.current=false;setSessionBusy(null);}
   };
   const updateItem = async (itemId: string, patch: { quantity?: number; notes?: string }) => {
     if (sessionBusy !== null || !session || !selectedFresh || !currentData?.canServe) return;
@@ -257,7 +276,7 @@ export function MesasPage({ company }: CompanyPageProps) {
   const filteredItems = orderFilter === 'Todos' ? activeItems : activeItems.filter(item => (item.category ?? 'Outros') === orderFilter);
   const draftCount = session?.items.filter(item => item.state === 'draft').length ?? 0;
   const catalogVisible = catalog && catalog.context === context ? catalog.products.filter(product => (catalogCategory === 'Todos' || product.category === catalogCategory) && `${product.name} ${product.description}`.toLocaleLowerCase('pt-BR').includes(catalogQuery.toLocaleLowerCase('pt-BR'))) : [];
-  return <><FoodHeading title="Mesas" description={`Mesas cadastradas em ${company.name}.`}><span role="status" className="fd-live-status" aria-label="Estado da sincronização">{liveStatus==='live'?'● Tempo real':liveStatus==='offline'?'Sem rede · pedidos não são enviados':liveStatus==='connecting'?'Conectando…':'Reconectando · sincronização de segurança'}</span>{branches && branches.length > 1 ? <label className="fd-real-branch">Unidade<select value={branchId} disabled={saving} onChange={event => { setData(null); setSelected(null); setFormOpen(false); setName(''); setArea(''); setCapacity(''); setError(''); setNotice(''); setFocusedPrintJobId(null); setLoading(true); request.current = null; setBranchId(event.target.value); }}>{branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label> : branches?.length === 1 ? <span className="fd-static-chip">{branches[0].name}</span> : null}{currentData?.canManage && <button className="fd-primary" type="button" onClick={() => { setFormOpen(value => !value); setError(''); setNotice(''); }} aria-expanded={formOpen}><Plus size={17}/> Nova mesa</button>}</FoodHeading>
+  return <><FoodHeading title="Mesas" description={`Mesas cadastradas em ${company.name}.`}><span role="status" className="fd-live-status" aria-label="Estado da sincronização">{liveStatus==='live'?'● Tempo real':liveStatus==='offline'?'Sem rede · pedidos não são enviados':liveStatus==='connecting'?'Conectando…':liveStatus==='unauthorized'?'Acesso revogado · sincronização suspensa':'Reconectando · sincronização de segurança'}</span>{branches && branches.length > 1 ? <label className="fd-real-branch">Unidade<select value={branchId} disabled={saving} onChange={event => { setData(null); setSelected(null); setFormOpen(false); setName(''); setArea(''); setCapacity(''); setError(''); setNotice(''); setFocusedPrintJobId(null); setLoading(true); request.current = null; setBranchId(event.target.value); }}>{branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label> : branches?.length === 1 ? <span className="fd-static-chip">{branches[0].name}</span> : null}{currentData?.canManage && <button className="fd-primary" type="button" onClick={() => { setFormOpen(value => !value); setError(''); setNotice(''); }} aria-expanded={formOpen}><Plus size={17}/> Nova mesa</button>}</FoodHeading>
     <div className="fd-mobile-screen">
       <div className="fd-mobile-title-row"><h1>Mesas</h1><div className="fd-mobile-tools"><button type="button" aria-label="Buscar mesa" aria-pressed={mobileSearch} className={mobileSearch ? 'is-active' : ''} onClick={() => { setMobileSearch(value => !value); }}><MagnifyingGlass size={24}/></button><button type="button" aria-label="Alternar visualização" onClick={() => setView(view === 'grade' ? 'lista' : 'grade')}><SquaresFour size={24}/></button></div></div>
       <p className="fd-mobile-sub">{activeArea === 'Todas' ? 'Todos os ambientes' : activeArea} • {visible.length} {visible.length === 1 ? 'mesa' : 'mesas'}</p>

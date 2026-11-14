@@ -5,6 +5,22 @@ import {ids,type Service,type SessionRequest} from './session-shared';
 
 let streams=0;
 const MAX_STREAMS=48;
+const MAX_USER_STREAMS=6;
+const MAX_BRANCH_STREAMS=32;
+const perUser=new Map<string,number>(),perBranch=new Map<string,number>();
+function reserveStream(user:string,branch:string):(()=>void)|null{
+ const users=perUser.get(user)??0,branches=perBranch.get(branch)??0;
+ if(streams>=MAX_STREAMS||users>=MAX_USER_STREAMS||branches>=MAX_BRANCH_STREAMS)return null;
+ streams++;perUser.set(user,users+1);perBranch.set(branch,branches+1);
+ let active=true;
+ return ()=>{
+  if(!active)return;active=false;streams=Math.max(0,streams-1);
+  for(const [map,key] of [[perUser,user],[perBranch,branch]] as const){
+   const next=(map.get(key)??1)-1;
+   if(next<=0)map.delete(key);else map.set(key,next);
+  }
+ };
+}
 const MAX_CURSOR=9223372036854775807n;
 const PULSE_MS=2400;
 const HEARTBEAT_MS=12000;
@@ -24,12 +40,14 @@ export async function foodEventsSse(req:SessionRequest,res:ServerResponse,servic
   if(suppliedCursor===-1n)return respond(res,400,{code:'INVALID_EVENT_CURSOR'});
   const query=new URL(req.url??'/','http://localhost').searchParams;
   if([...query.keys()].length!==0)return respond(res,400,{code:'INVALID_QUERY'});
-  if(streams>=MAX_STREAMS)return respond(res,429,{code:'SSE_CAPACITY',retryAfterSeconds:15});
   let identity:Awaited<ReturnType<typeof userFor>>;
   try{identity=await userFor(req,res,service);}
   catch{return respond(res,503,{code:'UNAVAILABLE'});}
   if(identity===accessHandled)return;
   if(!identity)return respond(res,401,{code:'UNAUTHENTICATED'});
+  // Reserve capacity atomically before the awaited SQL authorization checks.
+  const release=reserveStream(identity.userId,[scope.tenantId,scope.companyId,scope.branchId].join(':'));
+  if(!release)return respond(res,429,{code:'SSE_CAPACITY',retryAfterSeconds:15});
   const params=[scope.tenantId,scope.companyId,scope.branchId];
   let cursor:bigint;
   const lockSql='SELECT public.food_session_lock($1,$2,$3) AS allowed';
@@ -42,17 +60,17 @@ export async function foodEventsSse(req:SessionRequest,res:ServerResponse,servic
         'SELECT COALESCE(MAX(seq),0)::text AS seq FROM public.food_branch_event WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3',params);
       return BigInt(max.rows[0]?.seq??'0');
     });
-    if(checked===null)return respond(res,404,{code:'NOT_FOUND'});
+    if(checked===null){release();return respond(res,404,{code:'NOT_FOUND'});}
     cursor=suppliedCursor===null?checked:suppliedCursor<=checked?suppliedCursor:checked;
   }catch(error){
+    release();
     if(error instanceof TenantAccessError)return respond(res,error.status,{code:error.code});
     return respond(res,503,{code:'SSE_UNAVAILABLE'});
   }
-  streams++;
   let closed=false,busy=false,heartbeat=Date.now();
   const timerRef:{current:ReturnType<typeof setInterval>|undefined}={current:undefined};
   const close=()=>{
-    if(closed)return;closed=true;streams=Math.max(0,streams-1);
+    if(closed)return;closed=true;release();
     if(timerRef.current)clearInterval(timerRef.current);
     if(!res.writableEnded)res.end();
   };

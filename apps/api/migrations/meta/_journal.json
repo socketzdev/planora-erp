@@ -582,6 +582,83 @@
       "when": 1799200000000,
       "tag": "0082_food_branch_events",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1799300000000,
+      "tag": "0083_food_branch_event_commit_order",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1799400000000,
+      "tag": "0084_food_event_retention_worker",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1799500000000,
+      "tag": "0085_provision_worker_safe_event_retention",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1799600000000,
+      "tag": "0086_identity_runtime_separation",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1799700000000,
+      "tag": "0087_factor_secrecy_boundary",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1799800000000,
+      "tag": "0088_identity_session_read_lock",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1799900000000,
+      "tag": "0089_restrict_session_tokens",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1799960000000,
+      "tag": "0090_dual_control_mfa_recovery",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1800060000000,
+      "tag": "0091_runtime_session_context_gate",
+      "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1800160000000,
+      "tag": "0092_guard_food_definer_authorization",
+      "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1800260000000,
+      "tag": "0093_food_default_branch",
+      "breakpoints": true
     }
   ]
 }

@@ -21,7 +21,7 @@ function throughProxy(address, path, body) {
 }
 
 test('proxy sobrescreve cabeçalho forjado e separa limites de clientes', async () => {
-  const client = new pg.Client({ connectionString: databaseUrl });
+  const client = new pg.Client({ connectionString: process.env.TEST_IDENTITY_DATABASE_URL });
   const admin = new pg.Client({ connectionString: migrationUrl });
   await client.connect(); await admin.connect();
   const env = { ...process.env, PORT:'19887', DATABASE_URL:databaseUrl, BETTER_AUTH_URL:'http://127.0.0.1:19887', WEB_ORIGIN:'http://127.0.0.1:19888', BETTER_AUTH_SECRET:'test-only-secret-at-least-thirty-two-characters', PLANORA_TRUSTED_PROXY_IP:'127.0.0.1' };

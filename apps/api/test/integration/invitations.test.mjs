@@ -5,10 +5,10 @@ import { randomUUID } from 'node:crypto';
 import { verifyPassword } from 'better-auth/crypto';
 import { createInvitation, getInvitation, acceptInvitation } from '../../dist/auth/invitations.js';
 
-const url = process.env.TEST_DATABASE_URL;
+const url = process.env.TEST_IDENTITY_DATABASE_URL;
 if (!url) throw new Error('TEST_DATABASE_URL deve apontar para planora_test local.');
 const parsed = new URL(url);
-if (!['postgres:', 'postgresql:'].includes(parsed.protocol) || parsed.pathname !== '/planora_test' || !['127.0.0.1', 'localhost', '[::1]'].includes(parsed.hostname) || parsed.username !== 'planora_runtime' || parsed.search || parsed.hash) throw new Error('TEST_DATABASE_URL deve apontar para planora_test local com o papel restrito.');
+if (!['postgres:', 'postgresql:'].includes(parsed.protocol) || parsed.pathname !== '/planora_test' || !['127.0.0.1', 'localhost', '[::1]'].includes(parsed.hostname) || parsed.username !== 'planora_identity' || parsed.search || parsed.hash) throw new Error('TEST_DATABASE_URL deve apontar para planora_test local com o papel restrito.');
 const pool = new pg.Pool({ connectionString: url });
 test('convite vincula e-mail e só pode ser consumido uma vez sob concorrência', async () => {
   const email = `${randomUUID()}@example.invalid`;

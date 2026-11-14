@@ -9,3 +9,12 @@ export function provisionWorkerConfig(connectionString: string | undefined, inte
     return {connectionString,intervalMs};
   } catch { return null; }
 }
+
+// Pruning is done only by the dedicated worker, with a minimum 14-day SQL safety window.
+export function foodEventMaintenanceConfig(days:string|undefined,interval:string|undefined):{retentionDays:number;intervalMs:number;batchSize:number}|null{
+ const retentionDays=days===undefined?15:Number(days);
+ const intervalMs=interval===undefined?3600000:Number(interval);
+ if(!Number.isInteger(retentionDays)||retentionDays<15||retentionDays>90||
+    !Number.isInteger(intervalMs)||intervalMs<900000||intervalMs>86400000)return null;
+ return {retentionDays,intervalMs,batchSize:1000};
+}

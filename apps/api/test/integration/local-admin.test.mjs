@@ -12,7 +12,7 @@ const owner = new URL(ownerUrl);
 if (!['127.0.0.1','localhost','[::1]'].includes(runtime.hostname) || runtime.pathname !== '/planora_test' || runtime.username !== 'planora_runtime' || runtime.search || runtime.hash || owner.hostname !== runtime.hostname || owner.port !== runtime.port || owner.pathname !== '/planora_test' || owner.username !== 'planora_migration' || owner.search || owner.hash) throw new Error('Teste exige banco local isolado planora_test.');
 
 test('bootstrap local cria administrador e senha reais sem alterar contas existentes', async () => {
-  const client = new pg.Client({ connectionString: runtimeUrl }); const admin = new pg.Client({ connectionString: ownerUrl }); await client.connect(); await admin.connect();
+  const client = new pg.Client({ connectionString: ownerUrl }); const admin = new pg.Client({ connectionString: ownerUrl }); await client.connect(); await admin.connect();
   let subjectId = '';
   const email = `local-${randomUUID()}@example.test`; const legacyEmail = `legacy-${randomUUID()}@example.test`; const invalidEmail = `bad-${randomUUID()}..name@example.test`; const password = 'Senha-de-teste-9471';
   try {

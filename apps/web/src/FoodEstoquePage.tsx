@@ -5,6 +5,7 @@ import { currentFoodData, foodContextKey, foodRequestPayload } from './food-cont
 import { FoodStockError, adjustFoodStock, createFoodStockItem, getFoodStock, parseStockQuantity, validateStockInput, type FoodStockItem, type FoodStockUnit } from './food-stock-api.mjs';
 import { useBranches, BranchPicker, type CompanyPageProps } from './FoodPeopleShared';
 import {FoodRecipesPanel} from './FoodRecipesPanel';
+import {prepareFoodPendingStockCreate,clearFoodPendingStockCreate,prepareFoodPendingStockAdjust,clearFoodPendingStockAdjust} from './food-pending-add.mjs';
 
 type StockResult = { context: string; items: FoodStockItem[]; canManage: boolean };
 const stockUnits: FoodStockUnit[] = ['un', 'kg', 'g', 'l', 'ml'];
@@ -41,16 +42,22 @@ export function EstoquePage({ company }: CompanyPageProps) {
     event.preventDefault();
     const input = validateStockInput({ name, unit, quantity: initial || '0', minQuantity: min || '0' });
     if (!input) { setError('Informe o nome e quantidades válidas, com até três casas decimais.'); return; }
+    const payload = foodRequestPayload(context, input);
+    const scope=foodRequestPayload(context,{operation:'create-stock-item'});
+    let intent:{key:string;replayed:boolean};
+    try{intent=prepareFoodPendingStockCreate(window.localStorage,scope,payload,()=>crypto.randomUUID());}
+    catch{setError('Existe um cadastro incerto ou o armazenamento está indisponível. Repita exatamente a tentativa anterior para recuperar o resultado, sem duplicar.');return;}
+    request.current={payload,key:intent.key};
     setSaving(true); setError(''); setNotice('');
     try {
-      const payload = foodRequestPayload(context, input);
-      if (!request.current || request.current.payload !== payload) request.current = { payload, key: crypto.randomUUID() };
-      const result = await createFoodStockItem(fetch, company, branchId, input, request.current.key);
+      const result = await createFoodStockItem(fetch, company, branchId, input, intent.key);
+      clearFoodPendingStockCreate(window.localStorage,scope,intent.key);
       if (activeContext.current !== context) return;
       setData(previous => previous?.context === context ? { ...previous, items: previous.items.some(item => item.id === result.item.id) ? previous.items : [...previous.items, result.item] } : previous);
       request.current = null; resetForm(); setNotice(result.replayed ? 'O cadastro anterior foi confirmado.' : 'Item cadastrado.');
     } catch (reason) {
       if (activeContext.current !== context) return;
+      if (reason instanceof FoodStockError && [400,403,404,409,422].includes(reason.status))clearFoodPendingStockCreate(window.localStorage,scope,intent.key);
       if (reason instanceof FoodStockError && reason.status === 401) { setData(null); setError('Sua sessão expirou. Entre novamente.'); }
       else if (reason instanceof FoodStockError && reason.status === 409) setError('Já existe um item com esse nome nesta unidade.');
       else setError(reason instanceof FoodStockError && reason.status === 403 ? 'Você não gerencia esta unidade.' : 'Não foi possível cadastrar o item. Tente novamente.');
@@ -63,15 +70,21 @@ export function EstoquePage({ company }: CompanyPageProps) {
     const magnitude = parseStockQuantity(delta);
     if (!magnitude) { setError('Informe uma quantidade maior que zero.'); return; }
     const signed = reason === 'compra' ? magnitude : -magnitude;
+    const payload = foodRequestPayload(context, { id: adjusting.id, delta: signed, reason, note: adjustNote.trim() });
+    const scope=foodRequestPayload(context,{operation:'adjust-stock',itemId:adjusting.id});
+    let intent:{key:string;replayed:boolean};
+    try{intent=prepareFoodPendingStockAdjust(window.localStorage,scope,payload,()=>crypto.randomUUID());}
+    catch{setError('Há um ajuste incerto deste item. Repita o mesmo valor e motivo para recuperar o registro sem duplicá-lo.');return;}
+    adjustmentRequest.current={payload,key:intent.key};
     setSaving(true); setError(''); setNotice('');
     try {
-      const payload = foodRequestPayload(context, { id: adjusting.id, delta: signed, reason, note: adjustNote.trim() });
-      if (!adjustmentRequest.current || adjustmentRequest.current.payload !== payload) adjustmentRequest.current = { payload, key: crypto.randomUUID() };
-      const item = await adjustFoodStock(fetch, company, branchId, adjusting.id, signed, reason, adjustNote, adjustmentRequest.current.key);
+      const item = await adjustFoodStock(fetch, company, branchId, adjusting.id, signed, reason, adjustNote, intent.key);
+      clearFoodPendingStockAdjust(window.localStorage,scope,intent.key);
       if (activeContext.current !== context) return;
       setData(previous => previous?.context === context ? { ...previous, items: previous.items.map(entry => entry.id === item.id ? item : entry) } : previous);
       adjustmentRequest.current = null; setAdjusting(null); setDelta(''); setAdjustNote(''); setNotice(`Estoque de ${item.name} atualizado.`);
     } catch (reasonError) {
+      if (reasonError instanceof FoodStockError && [400,403,404,409,422].includes(reasonError.status))clearFoodPendingStockAdjust(window.localStorage,scope,intent.key);
       if (activeContext.current !== context) return;
       setError(reasonError instanceof FoodStockError && reasonError.code === 'INSUFFICIENT_STOCK' ? 'A saída é maior que o saldo disponível.' : 'Não foi possível ajustar o estoque. Tente novamente.');
     } finally { setSaving(false); }

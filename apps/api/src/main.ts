@@ -43,7 +43,9 @@ async function bootstrap(): Promise<void> {
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL é obrigatória.');
   const app = await NestFactory.create(AppModule, { bodyParser: false });
   const authService = createAuth(process.env.DATABASE_URL);
-  const controlPool = createControlPool(process.env.DATABASE_URL, process.env.PLATFORM_CONTROL_DATABASE_URL);
+  if(process.env.NODE_ENV==='production'&&!authService) throw new Error('Identidade dedicada e autenticação obrigatórias em produção.');
+  const controlPool = createControlPool(process.env.DATABASE_URL, process.env.PLATFORM_CONTROL_DATABASE_URL, process.env.IDENTITY_DATABASE_URL);
+  if (process.env.NODE_ENV === 'production' && !controlPool) throw new Error('PLATFORM_CONTROL_DATABASE_URL deve usar a credencial administrativa independente em produção.');
   const adapter = app.getHttpAdapter().getInstance();
   // Defesa em profundidade em toda a API, inclusive respostas de autenticação.
   // CSP apenas impede embed: não bloqueia callbacks OAuth que possam servir HTML.
@@ -76,11 +78,11 @@ async function bootstrap(): Promise<void> {
   registerPlatformRoutes(app, authService, controlPool);
   adapter.get('/api/invitations/:token', (req: Parameters<typeof invitationInfo>[0], res: import('http').ServerResponse) => {
     if (!authService) { res.writeHead(503).end(); return; }
-    void invitationInfo(req, res, authService.pool);
+    void invitationInfo(req, res, authService.identityPool);
   });
   adapter.post('/api/invitations/:token/accept', (req: Parameters<typeof invitationAccept>[0], res: import('http').ServerResponse) => {
     if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); return; }
-    void invitationAccept(req, res, authService.pool, process.env.WEB_ORIGIN);
+    void invitationAccept(req, res, authService.identityPool, process.env.WEB_ORIGIN);
   });
   adapter.get('/api/auth/capabilities', (_req: import('http').IncomingMessage, res: import('http').ServerResponse) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ google: Boolean(authService?.googleConfigured) })); });
   adapter.all('/api/auth/*splat', async (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
@@ -97,7 +99,7 @@ async function bootstrap(): Promise<void> {
     if (path.startsWith('/api/auth/two-factor/') && authService && process.env.WEB_ORIGIN && !await guardTwoFactor(req, res, authService, path, process.env.WEB_ORIGIN)) return;
     await handler(req, res);
   });
-  app.getHttpServer().on('close', () => { if (authService) void authService.pool.end(); if (controlPool) void controlPool.end(); });
+  app.getHttpServer().on('close', () => { if (authService){void authService.pool.end();void authService.identityPool.end();} if (controlPool) void controlPool.end(); });
   app.enableShutdownHooks();
   await app.listen(port, '127.0.0.1');
 }

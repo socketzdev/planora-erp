@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { fromNodeHeaders } from 'better-auth/node';
 import { APIError } from 'better-auth/api';
 import { authOriginPolicy, type createAuth } from './auth';
+import {prepareAuthBody} from './request-security';
 
 type Service = NonNullable<ReturnType<typeof createAuth>>;
 type Session = { session: { id: string }; user: { id: string } };
@@ -36,7 +37,7 @@ async function sessionFor(req: IncomingMessage, res: ServerResponse, service: Se
   return result.response;
 }
 async function factorFor(service: Service, userId: string): Promise<Factor | null> {
-  const result = await service.pool.query<Factor>(`SELECT u."twoFactorEnabled" AS enabled, f.secret, f.verified, a.grant_id, u.mfa_generation,
+  const result = await service.identityPool.query<Factor>(`SELECT u."twoFactorEnabled" AS enabled, f.secret, f.verified, a.grant_id, u.mfa_generation,
     ARRAY(SELECT DISTINCT rp.permission_code FROM public.platform_administrator_role ar
       JOIN public.platform_role r ON r.id = ar.role_id AND r.recovery_only = false
       JOIN public.platform_role_permission rp ON rp.role_id = r.id
@@ -72,21 +73,17 @@ function proofExpiration(req: IncomingMessage, secret: string, session: Session,
   const expected = signature(secret, match[1], session, factorSecret, grantId, generation, roleState);
   return provided.length === expected.length && provided.toString('base64url') === match[2] && timingSafeEqual(provided, expected) ? expires : null;
 }
-async function readCode(req: IncomingMessage): Promise<string | null> {
-  if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) return null;
-  let size = 0; const chunks: Buffer[] = [];
-  for await (const chunk of req) {
-    const data = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-    size += data.length;
-    if (size > 1024) return null;
-    chunks.push(data);
-  }
-  try {
-    const value: unknown = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-    if (!value || typeof value !== 'object' || !('code' in value) || typeof value.code !== 'string' || !/^\d{6}$/.test(value.code)) return null;
+// Parsing is pure; the caller MUST first enforce the bounded 10-second HTTP reader.
+export function parsePlatformMfaCode(contentType:string|undefined,body:string):string|null{
+  if(!/^application\/json(?:\s*;|$)/i.test(contentType??'')||Buffer.byteLength(body,'utf8')>1024)return null;
+  try{
+    const value:unknown=JSON.parse(body);
+    if(!value||typeof value!=='object'||Array.isArray(value)||!('code'in value)
+       ||typeof value.code!=='string'||!/^\d{6}$/.test(value.code))return null;
     return value.code;
-  } catch { return null; }
+  }catch{return null;}
 }
+
 
 export async function authorizePlatform(req: IncomingMessage, res: ServerResponse, service: Service, required?: string): Promise<{ session: Session; permissions: string[]; grantId: string; mfaGeneration: string; roleState: string; proofExpiresAt: number } | null> {
   try {
@@ -170,7 +167,9 @@ export async function verifyPlatformMfa(req: IncomingMessage, res: ServerRespons
     const secret = signingSecret();
     if (!secret) return respond(res, 503, 'MFA_NOT_AVAILABLE');
     if (!factor.enabled || !factor.secret || !factor.verified) return respond(res, 428, 'MFA_SETUP_REQUIRED');
-    const code = await readCode(req);
+    // Protect step-up MFA from slow uploads and request-body resource exhaustion.
+    if(!await prepareAuthBody(req,res))return;
+    const code=parsePlatformMfaCode(req.headers['content-type'],(req as IncomingMessage&{body:string}).body);
     if (!code) return respond(res, 400, 'INVALID_REQUEST');
     if (!await allowedAttempt(service, session.user.id)) return respond(res, 429, 'TOO_MANY_ATTEMPTS');
     try { await service.auth.api.verifyTOTP({ headers: fromNodeHeaders(req.headers), body: { code, trustDevice: false } }); }

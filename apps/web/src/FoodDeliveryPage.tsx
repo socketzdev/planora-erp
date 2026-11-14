@@ -5,11 +5,12 @@ import type {FoodCompany} from './food-company-access.mjs';
 import {useBranches,BranchPicker} from './FoodPeopleShared';
 import {getFoodProducts,type FoodProduct} from './food-products-api.mjs';
 import {foodContextKey,foodRequestPayload} from './food-context.mjs';
-import {getFoodDeliveries,createFoodDelivery,advanceFoodDelivery,receiveFoodDelivery,
+import {getFoodDeliveries,createFoodDelivery,advanceFoodDelivery,receiveFoodDelivery,FoodDeliveryError,
   type DeliveryOrder,type DeliveryMethod,type DeliveryState,type DeliveryInput} from './food-delivery-api.mjs';
 import {FoodDeliveryLocalPrintPanel} from './FoodDeliveryLocalPrintPanel';
 import type {FoodPrintJob} from './food-print-jobs-api.mjs';
 import './styles/food/delivery.css';
+import {preparePendingFingerprint,clearPendingFingerprint,hasPendingFingerprint} from './food-pending-fingerprint.mjs';
 
 const stateNames:Record<DeliveryState,string>={
   received:'Recebido',preparing:'Em preparo',ready:'Pronto',out_for_delivery:'Saiu para entrega',
@@ -52,6 +53,7 @@ export function FoodDeliveryPage({company}:{company:FoodCompany}){
   const request=useRef<{payload:string;key:string}|null>(null);
   const context=foodContextKey(company,branchId);
   const active=useRef(context);active.current=context;
+  const creating=useRef(false);
   useEffect(()=>{
     if(!branchId){setLoading(false);return;}
     const controller=new AbortController();
@@ -75,6 +77,14 @@ export function FoodDeliveryPage({company}:{company:FoodCompany}){
     },20000);
     return()=>{controller.abort();window.clearInterval(timer);};
   },[company,branchId,context,revision]);
+  useEffect(()=>{
+    if(!branchId)return;
+    const scope=foodRequestPayload(context,{operation:'delivery-create'});
+    try{
+      if(hasPendingFingerprint(window.localStorage,'delivery',scope))
+        setNotice('Há uma entrega com confirmação incerta neste navegador. Reinsira exatamente os dados originais para recuperar o pedido sem duplicar.');
+    }catch{setError('Não foi possível verificar a tentativa de entrega anterior. Confira os pedidos antes de registrar outro.');}
+  },[context,branchId]);
   function changeBranch(id:string){
     setBranchId(id);setProducts([]);setOrders([]);setCart({});
     setCustomerName('');setPhone('');setAddress('');setNotes('');
@@ -95,22 +105,31 @@ export function FoodDeliveryPage({company}:{company:FoodCompany}){
   const visibleProducts=products.filter(item=>(item.name+' '+item.category).toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR')));
   async function create(event:FormEvent){
     event.preventDefault();
-    if(busy||!canManage||!items.length||!branchId)return;
+    if(busy||creating.current||!canManage||!items.length||!branchId)return;
+    creating.current=true;
     const input:DeliveryInput={customerName,phone,address,notes,items};
     const payload=foodRequestPayload(context,input);
-    if(!request.current||request.current.payload!==payload)request.current={payload,key:crypto.randomUUID()};
+    const scope=foodRequestPayload(context,{operation:'delivery-create'});
     setBusy('create');setError('');setNotice('');
     try{
-      const result=await createFoodDelivery(fetch,company,branchId,input,request.current.key);
+      const intent=await preparePendingFingerprint(window.localStorage,'delivery',scope,payload,()=>crypto.randomUUID());
+      request.current={payload,key:intent.key};
+      const result=await createFoodDelivery(fetch,company,branchId,input,intent.key);
+      clearPendingFingerprint(window.localStorage,'delivery',scope,intent.key);
       if(active.current!==context)return;
       setNotice(result.replayed?'Pedido já cadastrado anteriormente.':'Pedido de entrega registrado, aguardando preparo.');
       request.current=null;setCart({});setCustomerName('');setPhone('');setAddress('');setNotes('');
       setRevision(n=>n+1);
     }catch(reason){
+      if(reason instanceof FoodDeliveryError&&([400,403,404,422].includes(reason.status)
+        ||reason.code==='INSUFFICIENT_STOCK')){
+        const key=request.current?.payload===payload?request.current.key:null;
+        if(key)clearPendingFingerprint(window.localStorage,'delivery',scope,key);
+      }
       if(active.current===context)setError(reason&&typeof reason==='object'&&'code'in reason&&reason.code==='INSUFFICIENT_STOCK'
         ?'Faltam insumos para esta entrega. Nenhum pedido foi registrado. Reponha o estoque ou revise a ficha técnica.'
-        :'Não foi possível confirmar o cadastro. Mantenha os dados e tente novamente, sem criar outro pedido.');
-    }finally{setBusy('');}
+        :'Há uma entrega com confirmação incerta ou dados divergentes. Reenvie os mesmos dados ou confira os pedidos antes de registrar outra.');
+    }finally{creating.current=false;setBusy('');}
   }
   async function advance(order:DeliveryOrder,state:DeliveryState){
     if(busy||!canManage)return;

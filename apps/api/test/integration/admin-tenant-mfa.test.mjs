@@ -7,6 +7,9 @@ import pg from 'pg';
 import { hashPassword } from 'better-auth/crypto';
 import { tenantList } from '../../dist/auth/tenant-context.js';
 
+const identityPool=new pg.Pool({connectionString:process.env.TEST_IDENTITY_DATABASE_URL,max:3});
+test.after(async()=>{await identityPool.end();});
+
 const urls=[process.env.TEST_DATABASE_URL,process.env.TEST_MIGRATION_DATABASE_URL];
 for (const [i,user] of ['planora_runtime','planora_migration'].entries()) {
   const url=new URL(urls[i] || '');
@@ -37,10 +40,10 @@ test('contexto de tenant exige prova MFA para administrador, sem afetar usuário
   delete env.SMTP_HOST;delete env.GOOGLE_CLIENT_ID;delete env.GOOGLE_CLIENT_SECRET;
   const first=browser(),second=browser();let child;
   try {
-    await runtime.query('DELETE FROM public."rateLimit"');
+    await identityPool.query('DELETE FROM public."rateLimit"');
     for (const [id,address] of [[administrator,email],[ordinary,ordinaryEmail]]) {
-      await runtime.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)',[id,'Pessoa de teste',address]);
-      await runtime.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())',[randomUUID(),id,'credential',id,await hashPassword(password)]);
+      await identityPool.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)',[id,'Pessoa de teste',address]);
+      await identityPool.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())',[randomUUID(),id,'credential',id,await hashPassword(password)]);
     }
     await admin.query('INSERT INTO public.platform_administrator (user_id) VALUES ($1)',[administrator]);
     await admin.query('INSERT INTO public.platform_administrator_role (user_id,role_id) VALUES ($1,$2)',[administrator,'platform_admin']);
@@ -86,22 +89,28 @@ test('contexto de tenant exige prova MFA para administrador, sem afetar usuário
     assert.equal((await first.call('/api/tenant-contexts',undefined,{cookie:first.cookieHeader()+'; planora_platform_mfa_v2=invalida'})).status,428);
     await runtime.query('BEGIN');
     try {
-      await runtime.query('SELECT id FROM public."user" WHERE id=$1 FOR SHARE',[administrator]);
+      const adminSessionId=(await identityPool.query('SELECT id FROM public.session WHERE "userId"=$1 ORDER BY "createdAt" DESC LIMIT 1',[administrator])).rows[0]?.id;
+      assert.ok(adminSessionId);
+      assert.equal((await runtime.query('SELECT public.planora_lock_identity_session($1,$2) AS valid',[administrator,adminSessionId])).rows[0].valid,true);
       await admin.query('BEGIN');
       try {await admin.query("SET LOCAL lock_timeout='250ms'");await assert.rejects(admin.query('UPDATE public.platform_administrator SET enabled=false WHERE user_id=$1',[administrator]),error=>error.code==='55P03');}
       finally {await admin.query('ROLLBACK');}
     } finally {await runtime.query('ROLLBACK');}
+    let writer;
     await admin.query('BEGIN');await runtime.query('BEGIN');
     try {
       await admin.query("SET LOCAL statement_timeout='5s'");
       await runtime.query("SET LOCAL statement_timeout='5s'");
       const adminPid=(await admin.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
-      const runtimePid=(await runtime.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+      writer=await identityPool.connect();
+      await writer.query('BEGIN');
+      await writer.query("SET LOCAL statement_timeout='5s'");
+      const writerPid=(await writer.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
       await admin.query('SELECT user_id FROM public.platform_administrator WHERE user_id=$1 FOR UPDATE',[administrator]);
-      const deleting=runtime.query('DELETE FROM public."user" WHERE id=$1',[administrator]).then(()=>null,error=>error);
+      const deleting=writer.query('DELETE FROM public."user" WHERE id=$1',[administrator]).then(()=>null,error=>error);
       let waiting=false;
       for (let attempt=0;attempt<100;attempt++) {
-        waiting=(await admin.query('SELECT $1=ANY(pg_blocking_pids($2)) AS waiting',[adminPid,runtimePid])).rows[0].waiting;
+        waiting=(await admin.query('SELECT $1=ANY(pg_blocking_pids($2)) AS waiting',[adminPid,writerPid])).rows[0].waiting;
         if (waiting) break;
         await delay(20);
       }
@@ -109,14 +118,14 @@ test('contexto de tenant exige prova MFA para administrador, sem afetar usuário
       await assert.rejects(admin.query('UPDATE public.platform_administrator SET enabled=false WHERE user_id=$1',[administrator]),error=>error.code==='55P03');
       await admin.query('ROLLBACK');
       assert.equal(await deleting,null);
-    } finally {await admin.query('ROLLBACK').catch(()=>{});await runtime.query('ROLLBACK').catch(()=>{});}
+    } finally {await admin.query('ROLLBACK').catch(()=>{});await runtime.query('ROLLBACK').catch(()=>{});if(writer){await writer.query('ROLLBACK').catch(()=>{});writer.release();}}
     await admin.query('UPDATE public.platform_administrator SET enabled=false WHERE user_id=$1',[administrator]);
     assert.equal((await first.call('/api/tenant-contexts')).status,403);
     assert.equal((await second.call('/api/tenant-contexts')).status,200);
   } finally {
     child?.kill();
     await admin.query('DELETE FROM public.tenant WHERE id=$1',[tenant]).catch(()=>{});
-    await runtime.query('DELETE FROM public."user" WHERE id=ANY($1::text[])',[[administrator,ordinary]]).catch(()=>{});
+    await identityPool.query('DELETE FROM public."user" WHERE id=ANY($1::text[])',[[administrator,ordinary]]).catch(()=>{});
     await admin.query('DELETE FROM public.platform_access_audit WHERE subject_user_id=ANY($1::text[])',[[administrator,ordinary]]).catch(()=>{});
     await Promise.all([runtime.end(),admin.end()]);
   }

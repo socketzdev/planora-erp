@@ -5,8 +5,12 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
 import { hashPassword } from 'better-auth/crypto';
+import {bindActiveRuntimeSession} from './runtime-session-fixture.mjs';
 import {planSkills} from '../../dist/ai/skills.js';
 import {readFoodAIContext} from '../../dist/ai/context.js';
+
+const identityPool=new pg.Pool({connectionString:process.env.TEST_IDENTITY_DATABASE_URL,max:3});
+test.after(async()=>{await identityPool.end();});
 
 const runtimeUrl = process.env.TEST_DATABASE_URL;
 const migrationUrl = process.env.TEST_MIGRATION_DATABASE_URL;
@@ -37,8 +41,8 @@ test('mesas Food exigem sessão, empresa Food autorizada e permissão para cadas
 
     const hash = await hashPassword(password);
     for (const id of [manager, reader, outsider]) {
-      await runtime.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)', [id, 'Conta de teste', `${id}@example.test`]);
-      await runtime.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())', [randomUUID(), id, 'credential', id, hash]);
+      await identityPool.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)', [id, 'Conta de teste', `${id}@example.test`]);
+      await identityPool.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())', [randomUUID(), id, 'credential', id, hash]);
     }
     await owner.query('INSERT INTO public.tenant (id,name) VALUES ($1,$2),($3,$4)', [tenantA, 'Tenant A', tenantB, 'Tenant B']);
     await owner.query('INSERT INTO public.company (tenant_id,id,name) VALUES ($1,$2,$3),($1,$4,$5),($6,$7,$8)', [tenantA, companyA, 'Pizzaria A', companyBeauty, 'Salão A', tenantB, companyB, 'Pizzaria B']);
@@ -96,7 +100,7 @@ test('mesas Food exigem sessão, empresa Food autorizada e permissão para cadas
     const aiRead=await runtime.connect();
     try{
       await aiRead.query('BEGIN');
-      await aiRead.query("SELECT set_config('planora.user_id',$1,true),set_config('planora.tenant_id',$2,true)",[manager,tenantA]);
+      await bindActiveRuntimeSession(identityPool,aiRead,manager,tenantA);
       const plan=planSkills('Quais mesas estão ocupadas?','food','manager');
       const result=await readFoodAIContext(aiRead,{tenantId:tenantA,companyId:companyA,branchId:branchA},'manager',plan);
       assert.equal(result.snapshot.tables.sample.length,2);
@@ -124,7 +128,7 @@ test('mesas Food exigem sessão, empresa Food autorizada e permissão para cadas
     const readerDb = await runtime.connect();
     try {
       await readerDb.query('BEGIN');
-      await readerDb.query("SELECT set_config('planora.user_id',$1,true),set_config('planora.tenant_id',$2,true)", [reader, tenantA]);
+      await bindActiveRuntimeSession(identityPool,readerDb,reader,tenantA);
       assert.deepEqual(new Set((await readerDb.query('SELECT branch_id FROM public.food_table')).rows.map(row => row.branch_id)), new Set([branchA]));
       await readerDb.query('ROLLBACK');
     } finally { readerDb.release(); }
@@ -132,7 +136,7 @@ test('mesas Food exigem sessão, empresa Food autorizada e permissão para cadas
     const db = await runtime.connect();
     try {
       await db.query('BEGIN');
-      await db.query("SELECT set_config('planora.user_id',$1,true),set_config('planora.tenant_id',$2,true)", [manager, tenantA]);
+      await bindActiveRuntimeSession(identityPool,db,manager,tenantA);
       assert.equal((await db.query('SELECT public.food_lock_table_manage($1,$2,$3) AS allowed', [tenantA, companyA, branchA])).rows[0].allowed, true);
       await owner.query('BEGIN'); await owner.query("SET LOCAL lock_timeout='250ms'");
       await assert.rejects(owner.query('DELETE FROM public.food_table_permission WHERE tenant_id=$1 AND company_id=$2 AND user_id=$3', [tenantA, companyA, manager]), error => error.code === '55P03');
@@ -146,19 +150,19 @@ test('mesas Food exigem sessão, empresa Food autorizada e permissão para cadas
     const aiDb=await runtime.connect();
     try {
       await aiDb.query('BEGIN');
-      await aiDb.query("SELECT set_config('planora.user_id',$1,true),set_config('planora.tenant_id',$2,true)",[manager,tenantA]);
+      await bindActiveRuntimeSession(identityPool,aiDb,manager,tenantA);
       for(let n=0;n<8;n++){
         const quota=await aiDb.query('SELECT public.food_ai_admit($1,$2,$3) AS remaining',[tenantA,companyA,branchA]);
         assert.equal(quota.rows[0].remaining,39-n);
       }
       await aiDb.query('COMMIT');
       await aiDb.query('BEGIN');
-      await aiDb.query("SELECT set_config('planora.user_id',$1,true),set_config('planora.tenant_id',$2,true)",[manager,tenantA]);
+      await bindActiveRuntimeSession(identityPool,aiDb,manager,tenantA);
       await assert.rejects(aiDb.query('SELECT public.food_ai_admit($1,$2,$3)',[tenantA,companyA,branchA]),
         error=>error.code==='P7001');
       await aiDb.query('ROLLBACK');
       await aiDb.query('BEGIN');
-      await aiDb.query("SELECT set_config('planora.user_id',$1,true),set_config('planora.tenant_id',$2,true)",[reader,tenantA]);
+      await bindActiveRuntimeSession(identityPool,aiDb,reader,tenantA);
       await assert.rejects(aiDb.query('SELECT public.food_ai_admit($1,$2,$3)',[tenantA,companyA,branchA]),
         error=>error.code==='42501');
       await aiDb.query('ROLLBACK');
@@ -173,7 +177,7 @@ test('mesas Food exigem sessão, empresa Food autorizada e permissão para cadas
   } finally {
     child.kill();
     await owner.query('DELETE FROM public.tenant WHERE id = ANY($1::uuid[])', [[tenantA, tenantB]]);
-    await runtime.query('DELETE FROM public."user" WHERE id = ANY($1::text[])', [[manager, reader, outsider]]);
+    await identityPool.query('DELETE FROM public."user" WHERE id = ANY($1::text[])', [[manager, reader, outsider]]);
     await runtime.end(); await owner.end();
   }
 });

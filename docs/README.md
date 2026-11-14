@@ -4,10 +4,12 @@ Este índice separa **o que o código já implementa**, **o trabalho pendente** 
 
 ## Estado atual e decisões
 
+- [Estado atual por funcionalidade](progress/CURRENT.md): matriz de funcionalidades implementadas, validadas e não homologadas. **Comece por aqui.**
 - [README principal](../README.md): instalação local, variáveis e operação de desenvolvimento.
 - [Estado](progress/STATE.md): histórico de entregas e resultados observados. Leia as entradas mais recentes primeiro; entradas antigas descrevem o estado daquele momento.
 - [Backlog](progress/BACKLOG.md): próximas tarefas.
 - [Riscos](progress/RISKS.md): riscos conhecidos, pendências de segurança e de produção.
+- [Auditoria sistemática de 14/11/2026](audits/2026-11-14-comprehensive-review.md): correções por risco, evidências CI e bloqueadores de produção.
 - [Arquitetura](architecture/overview.md) e [ADRs](architecture/adr/): organização real e decisões registradas.
 - [Design system](design/design-system.md): direção visual.
 - [Runbooks](runbooks/README.md): limites operacionais atuais.

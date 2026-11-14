@@ -5,6 +5,10 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
 import { hashPassword } from 'better-auth/crypto';
+import {bindActiveRuntimeSession} from './runtime-session-fixture.mjs';
+
+const identityPool=new pg.Pool({connectionString:process.env.TEST_IDENTITY_DATABASE_URL,max:3});
+test.after(async()=>{await identityPool.end();});
 
 const runtimeUrl = process.env.TEST_DATABASE_URL, migrationUrl = process.env.TEST_MIGRATION_DATABASE_URL;
 for (const [value, user] of [[runtimeUrl, 'planora_runtime'], [migrationUrl, 'planora_migration']]) {
@@ -28,8 +32,8 @@ test('catálogo Food persiste preços e restringe escrita e leitura à unidade a
     assert.equal((await call(endpoint(branchA))).status, 401);
     const hash = await hashPassword(password);
     for (const id of [manager, reader]) {
-      await runtime.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)', [id, 'Conta de teste', `${id}@example.test`]);
-      await runtime.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())', [randomUUID(), id, 'credential', id, hash]);
+      await identityPool.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)', [id, 'Conta de teste', `${id}@example.test`]);
+      await identityPool.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())', [randomUUID(), id, 'credential', id, hash]);
     }
     await owner.query('INSERT INTO public.tenant (id,name) VALUES ($1,$2)', [tenant, 'Tenant teste']);
     await owner.query('INSERT INTO public.company (tenant_id,id,name) VALUES ($1,$2,$3)', [tenant, company, 'Pizzaria teste']);
@@ -61,13 +65,23 @@ test('catálogo Food persiste preços e restringe escrita e leitura à unidade a
     assert.equal((await (await call(path, { cookie: managerCookie })).json()).products.length, 2);
     const db = await runtime.connect();
     try {
-      await db.query('BEGIN'); await db.query("SELECT set_config('planora.user_id',$1,true),set_config('planora.tenant_id',$2,true)", [reader, tenant]);
+      await db.query('BEGIN');
+      await db.query("SELECT set_config('planora.user_id',$1,true),set_config('planora.tenant_id',$2,true)",[reader,tenant]);
+      assert.equal((await db.query('SELECT public.food_company_enabled($1,$2) AS allowed',[tenant,company])).rows[0].allowed,false,
+        'SECURITY DEFINER authorization refuses a GUC without identity-session binding');
+      await db.query("SELECT set_config('planora.user_id',$1,true)",[manager]);
+      assert.equal((await db.query('SELECT public.food_lock_product_manage($1,$2,$3) AS allowed',[tenant,company,branchA])).rows[0].allowed,false,
+        'Forged manager identity must not bypass SECURITY DEFINER permission locks');
+      await db.query("SELECT set_config('planora.user_id',$1,true)",[reader]);
+      assert.equal((await db.query('SELECT count(*)::int AS n FROM public.food_product')).rows[0].n,0,
+        'Forged user/tenant GUC without active identity session cannot read Food products');
+      await bindActiveRuntimeSession(identityPool,db,reader,tenant);
       assert.deepEqual(new Set((await db.query('SELECT branch_id FROM public.food_product')).rows.map(row => row.branch_id)), new Set([branchA]));
       await db.query('ROLLBACK');
     } finally { db.release(); }
     const lock = await runtime.connect();
     try {
-      await lock.query('BEGIN'); await lock.query("SELECT set_config('planora.user_id',$1,true),set_config('planora.tenant_id',$2,true)", [manager, tenant]);
+      await lock.query('BEGIN'); await bindActiveRuntimeSession(identityPool,lock,manager,tenant);
       assert.equal((await lock.query('SELECT public.food_lock_product_manage($1,$2,$3) AS allowed', [tenant, company, branchA])).rows[0].allowed, true);
       await owner.query('BEGIN'); await owner.query("SET LOCAL lock_timeout='250ms'");
       await assert.rejects(owner.query('DELETE FROM public.food_product_permission WHERE tenant_id=$1 AND branch_id=$2 AND user_id=$3', [tenant, branchA, manager]), error => error.code === '55P03');
@@ -76,6 +90,6 @@ test('catálogo Food persiste preços e restringe escrita e leitura à unidade a
     assert.equal((await runtime.query('SELECT id FROM public.food_product')).rowCount, 0);
   } finally {
     child.kill(); await owner.query('DELETE FROM public.tenant WHERE id=$1', [tenant]);
-    await runtime.query('DELETE FROM public."user" WHERE id=ANY($1::text[])', [[manager, reader]]); await runtime.end(); await owner.end();
+    await identityPool.query('DELETE FROM public."user" WHERE id=ANY($1::text[])', [[manager, reader]]); await runtime.end(); await owner.end();
   }
 });

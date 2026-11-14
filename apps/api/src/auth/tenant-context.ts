@@ -47,15 +47,18 @@ export async function withContext<T>(pool: Pool, identity: Identity, tenantId: s
   let started = false; let discard = false;
   try {
     // Erase any session-level values left by unrelated code before a local context is installed.
-    await client.query("SELECT set_config('planora.user_id', '', false), set_config('planora.tenant_id', '', false)");
+    await client.query("SELECT set_config('planora.user_id', '', false), set_config('planora.tenant_id', '', false), set_config('planora.session_id', '', false)");
     await client.query('BEGIN ISOLATION LEVEL READ COMMITTED'); started = true;
-    const user=await client.query('SELECT id FROM public."user" WHERE id=$1 FOR SHARE NOWAIT',[identity.userId]);
-    const session=await client.query('SELECT id FROM public.session WHERE id=$1 AND "userId"=$2 AND "expiresAt">clock_timestamp() FOR SHARE NOWAIT',[identity.sessionId,identity.userId]);
-    if (!user.rowCount || !session.rowCount) throw new TenantAccessError(401,'UNAUTHENTICATED');
-    const status=await client.query<{enabled:boolean;grant_id:string;mfa_generation:string;factor_enabled:boolean;verified:boolean | null;roles:string;has_permissions:boolean}>(`SELECT a.enabled,a.grant_id,u.mfa_generation,u."twoFactorEnabled" AS factor_enabled,f.verified,
+    // The runtime has SELECT only; a narrowly scoped SECURITY DEFINER function
+    // acquires row locks without granting it UPDATE on identity/session tables.
+    const active=await client.query<{valid:boolean}>(
+      'SELECT public.planora_lock_identity_session($1,$2) AS valid',
+      [identity.userId,identity.sessionId]);
+    if (active.rows[0]?.valid!==true) throw new TenantAccessError(401,'UNAUTHENTICATED');
+    const status=await client.query<{enabled:boolean;grant_id:string;mfa_generation:string;factor_enabled:boolean;verified:boolean | null;roles:string;has_permissions:boolean}>(`SELECT a.enabled,a.grant_id,u.mfa_generation,u."twoFactorEnabled" AS factor_enabled,public.planora_factor_verified(u.id) AS verified,
       COALESCE((SELECT json_agg(json_build_array(r.id,r.policy_generation::text) ORDER BY r.id)::text FROM public.platform_administrator_role ar JOIN public.platform_role r ON r.id=ar.role_id WHERE ar.user_id=u.id),'[]') AS roles,
       EXISTS (SELECT 1 FROM public.platform_administrator_role ar JOIN public.platform_role r ON r.id=ar.role_id AND NOT r.recovery_only JOIN public.platform_role_permission rp ON rp.role_id=r.id WHERE ar.user_id=u.id) AS has_permissions
-      FROM public.platform_administrator a JOIN public."user" u ON u.id=a.user_id LEFT JOIN public."twoFactor" f ON f."userId"=u.id WHERE a.user_id=$1`,[identity.userId]);
+      FROM public.platform_administrator a JOIN public."user" u ON u.id=a.user_id WHERE a.user_id=$1`,[identity.userId]);
     const administrator=status.rows[0];
     if (administrator) {
       const proof=identity.platform;
@@ -71,13 +74,19 @@ export async function withContext<T>(pool: Pool, identity: Identity, tenantId: s
         WHERE n.nspname='public' AND c.relname = ANY($1::text[])
           AND c.relrowsecurity AND c.relforcerowsecurity
           AND NOT pg_has_role(current_user, c.relowner, 'MEMBER')
-          AND NOT has_table_privilege(current_user, c.oid, 'INSERT, UPDATE, DELETE, TRUNCATE')) = 6 AS safe
+          AND NOT has_table_privilege(current_user, c.oid, 'INSERT, UPDATE, DELETE, TRUNCATE')) = 6
+      AND (SELECT count(*) FROM pg_policy p JOIN pg_class c ON c.oid=p.polrelid
+        JOIN pg_namespace n ON n.oid=c.relnamespace
+        JOIN pg_roles allowed_role ON allowed_role.rolname='planora_runtime'
+        WHERE n.nspname='public' AND c.relname = ANY($1::text[])
+          AND p.polname='runtime_session_gate' AND NOT p.polpermissive
+          AND allowed_role.oid=ANY(p.polroles)) = 6 AS safe
       FROM pg_roles r WHERE r.rolname=current_user`, [['tenant', 'tenant_membership', 'company', 'branch', 'membership_company_scope', 'membership_branch_scope']]);
     if (!check.rows[0]?.safe) throw new Error('A conexão de tenant requer o papel restrito de runtime e RLS ativo.');
-    await client.query("SELECT set_config('planora.user_id', $1, true), set_config('planora.tenant_id', $2, true)", [identity.userId, tenantId]);
+    await client.query("SELECT set_config('planora.user_id', $1, true), set_config('planora.tenant_id', $2, true), set_config('planora.session_id', $3, true)", [identity.userId, tenantId, identity.sessionId]);
     const result = await action(client);
-    const stillActive=await client.query('SELECT 1 FROM public.session WHERE id=$1 AND "userId"=$2 AND "expiresAt">clock_timestamp()',[identity.sessionId,identity.userId]);
-    if (!stillActive.rowCount) throw new TenantAccessError(401,'UNAUTHENTICATED');
+    const stillActive=await client.query<{valid:boolean}>('SELECT public.planora_lock_identity_session($1,$2) AS valid',[identity.userId,identity.sessionId]);
+    if (stillActive.rows[0]?.valid!==true) throw new TenantAccessError(401,'UNAUTHENTICATED');
     if (administrator && identity.platform && identity.platform.proofExpiresAt<=Date.now()) throw new TenantAccessError(428,'MFA_REQUIRED');
     await client.query('COMMIT'); started = false;
     return result;

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type HTMLInputTypeAttribute } from 'react';
 import type { CompanyDetails } from './platform-company-data';
 import { prepareCompanyAttempt, findCompanyAttempt, finishCompanyAttempt } from './company-attempt.mjs';
+import { buildQuickFoodCompany, foodSegmentsFromCatalog } from './platform-company-quick.mjs';
 
 type Catalog = { id: string; name: string; segments: {name: string}[] };
 export type CompanyDraft = {
@@ -20,14 +21,14 @@ function draftFor(company?: CompanyDetails): CompanyDraft {
   return draft;
 }
 
-export default function PlatformCompanyCreate({viewerId, draftStore, catalog, catalogAllowed, catalogError, reloadCatalog, onAccessChange, directoryAllowed, editing}: {
-  viewerId: string; draftStore:CompanyDraftStore; catalog: Catalog[] | null; catalogAllowed: boolean; catalogError: boolean; reloadCatalog: () => void; onAccessChange: () => void; directoryAllowed: boolean; editing?: CompanyDetails;
+export default function PlatformCompanyCreate({viewerId, draftStore, catalog, catalogAllowed, catalogError, reloadCatalog, onAccessChange, directoryAllowed, editing, quick = false, onClose, onCreated}: {
+  viewerId: string; draftStore:CompanyDraftStore; catalog: Catalog[] | null; catalogAllowed: boolean; catalogError: boolean; reloadCatalog: () => void; onAccessChange: () => void; directoryAllowed: boolean; editing?: CompanyDetails; quick?: boolean; onClose?: () => void; onCreated?: () => void;
 }) {
-  const draftKey = companyDraftKey(editing);
+  const draftKey = quick ? 'create:food-quick' : companyDraftKey(editing);
   const savedDraft = draftStore.get(draftKey);
   const expectedVersion = useRef(savedDraft?.version ?? editing?.version ?? null);
   const draftOutdated = Boolean(editing && savedDraft && savedDraft.version !== editing.version);
-  const [draft, setDraft] = useState<CompanyDraft>(() => savedDraft?.draft ?? draftFor(editing));
+  const [draft, setDraft] = useState<CompanyDraft>(() => savedDraft?.draft ?? (quick ? {...draftFor(),ecosystemId:'food',segmentName:''} : draftFor(editing)));
   const [step, setStep] = useState(() => savedDraft?.step ?? 0);
   const draftValue = useRef(draft); const stepValue = useRef(step);
   const [saving, setSaving] = useState(false);
@@ -35,6 +36,10 @@ export default function PlatformCompanyCreate({viewerId, draftStore, catalog, ca
   const [error, setError] = useState(() => draftOutdated ? 'Esta empresa mudou em outra sessão. Seu rascunho foi preservado para consulta; reabra os detalhes para editar a versão atual.' : '');
   const [issues, setIssues] = useState<{field: string; message: string}[]>([]);
   const [created, setCreated] = useState(false);
+  const [createdCompany, setCreatedCompany] = useState<{tenantId:string;companyId:string} | null>(null);
+  const dialogRef = useRef<HTMLElement>(null);
+  const closeRef = useRef(onClose); closeRef.current = onClose;
+  const createdRef = useRef(onCreated); createdRef.current = onCreated;
   const [stale, setStale] = useState(draftOutdated);
   const [duplicateReceipt, setDuplicateReceipt] = useState(false);
   const [recovery, setRecovery] = useState<'checking' | 'unknown' | 'foreign' | 'invalid' | 'unavailable'>('checking');
@@ -48,7 +53,10 @@ export default function PlatformCompanyCreate({viewerId, draftStore, catalog, ca
   const attemptStorageKey = `${attemptScope}:actor:${encodeURIComponent(viewerId)}`;
   const [pendingAttempt, setPendingAttempt] = useState(() => { try { return Boolean(findCompanyAttempt(window.sessionStorage,window.localStorage,attemptStorageKey,viewerId)); } catch { return true; } });
   const detailHref = editing ? `/app/empresas/${encodeURIComponent(editing.tenantId)}/${encodeURIComponent(editing.id)}` : directoryAllowed ? '/app/empresas' : '/app';
-  const ecosystem = catalog?.find(item => item.id === draft.ecosystemId);
+  const availableCatalog = editing ? catalog : catalog?.filter(item => item.id === 'food');
+  const ecosystem = availableCatalog?.find(item => item.id === draft.ecosystemId);
+  const foodSegments = foodSegmentsFromCatalog(catalog);
+  const foodReady = foodSegments.length > 0 && foodSegments.includes(draft.segmentName);
   const keepExistingProduct = Boolean(editing?.ecosystemId && editing.segmentName && draft.ecosystemId === editing.ecosystemId && draft.segmentName === editing.segmentName);
   const catalogUnavailable = !catalogAllowed || catalogError || catalog === null;
   async function reconcileAttempt(action: 'status' | 'cancel', signal?: AbortSignal) {
@@ -74,7 +82,8 @@ export default function PlatformCompanyCreate({viewerId, draftStore, catalog, ca
         if (!result.tenantId || !result.companyId || (editing && (result.tenantId !== editing.tenantId || result.companyId !== editing.id))) throw new Error('resultado incompatível');
         await finishCompanyAttempt(window.sessionStorage, window.localStorage, attemptStorageKey, previous, true);
         if (sequence !== recoverySequence.current) return;
-        draftStore.delete(draftKey); setPendingAttempt(false); setUncertain(false); setCreated(true); return;
+        draftStore.delete(draftKey); setPendingAttempt(false); setUncertain(false);
+        setCreatedCompany({tenantId:result.tenantId,companyId:result.companyId}); setCreated(true); createdRef.current?.(); return;
       }
       if (result.state === 'cancelled') { await finishCompanyAttempt(window.sessionStorage, window.localStorage, attemptStorageKey, previous, false); if (sequence !== recoverySequence.current) return; setPendingAttempt(Boolean(findCompanyAttempt(window.sessionStorage,window.localStorage,attemptStorageKey,viewerId))); setRecovery('unknown'); setUncertain(false); if (!stale) setError(''); return; }
       if (result.state !== 'unknown') throw new Error('resultado inválido');
@@ -89,6 +98,31 @@ export default function PlatformCompanyCreate({viewerId, draftStore, catalog, ca
     return () => { controller.abort(); recoverySequence.current++; recoveryBusy.current = false; };
   }, [pendingAttempt, saving, viewerId, attemptStorageKey]);
   useEffect(() => () => { recoverySequence.current++; submitSequence.current++; }, []);
+  useEffect(() => {
+    if (!quick) return;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const oldOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    dialogRef.current?.querySelector<HTMLInputElement>('input[autocomplete="organization"]')?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        if (submitting.current || recoveryBusy.current) return;
+        event.preventDefault(); event.stopPropagation(); closeRef.current?.();
+      }
+      if (event.key !== 'Tab' || !dialogRef.current) return;
+      const items = Array.from(dialogRef.current.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]'))
+        .filter(item => item.getClientRects().length > 0);
+      if (!items.length) return;
+      if (event.shiftKey && document.activeElement === items[0]) { event.preventDefault(); items.at(-1)?.focus(); }
+      else if (!event.shiftKey && document.activeElement === items.at(-1)) { event.preventDefault(); items[0].focus(); }
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown, true);
+      document.body.style.overflow = oldOverflow;
+      previousFocus?.focus();
+    };
+  }, [quick]);
   function updateValues(values: Partial<CompanyDraft>) {
     const next = {...draftValue.current,...values}; draftValue.current = next; setDraft(next);
     draftStore.set(draftKey,{draft:next,step:stepValue.current,version:expectedVersion.current});
@@ -101,9 +135,13 @@ export default function PlatformCompanyCreate({viewerId, draftStore, catalog, ca
   }
   async function submit(event?: FormEvent<HTMLFormElement>, startNew = false) {
     event?.preventDefault(); if (!stale) setError('');
-    if (step < 2) { changeStep(step + 1); return; }
+    if (!quick && step < 2) { changeStep(step + 1); return; }
+    if (quick && !foodReady) { setError('Selecione um tipo de estabelecimento do Planora Food.'); return; }
+    if (!editing && !quick && (draft.ecosystemId !== 'food' || !foodSegments.includes(draft.segmentName))) {
+      changeStep(1); setError('Por enquanto, apenas estabelecimentos do Planora Food podem ser cadastrados.'); return;
+    }
     if (submitting.current || recoveryBusy.current) return;
-    const payload = JSON.stringify(editing ? {version:expectedVersion.current,data:draft} : draft);
+    const payload = JSON.stringify(editing ? {version:expectedVersion.current,data:draft} : quick ? buildQuickFoodCompany(draft) : draft);
     const sequence = ++submitSequence.current;
     submitting.current = true; setSaving(true);
     try {
@@ -120,7 +158,7 @@ export default function PlatformCompanyCreate({viewerId, draftStore, catalog, ca
       const response = await fetch(url, {method:editing ? 'PATCH' : 'POST', credentials:'include', headers:{'content-type':'application/json','idempotency-key':attempt.key,'x-planora-actor':viewerId}, body:payload});
       if (sequence !== submitSequence.current) return;
       if ([401,403,428].includes(response.status)) { setError('Seu acesso mudou. Verificando novamente…'); onAccessChange(); return; }
-      const data: {code?: string; issues?: {field:string;message:string}[]; status?: string; companyId?: string; version?: number} = await response.json();
+      const data: {code?: string; issues?: {field:string;message:string}[]; status?: string; tenantId?: string; companyId?: string; version?: number} = await response.json();
       if (sequence !== submitSequence.current) return;
       if (response.status === 400) {
         try { await finishCompanyAttempt(window.sessionStorage,window.localStorage,attemptStorageKey,{key:attempt.key,viewerId},false); } catch { /* A resposta já confirmou que não houve alteração. */ }
@@ -129,12 +167,57 @@ export default function PlatformCompanyCreate({viewerId, draftStore, catalog, ca
         setError(data.code === 'INVALID_SEGMENT' ? 'O segmento selecionado não está mais disponível.' : 'Confira os dados informados e tente novamente.'); return;
       }
       if (response.status === 409) { try { await finishCompanyAttempt(window.sessionStorage,window.localStorage,attemptStorageKey,{key:attempt.key,viewerId},false); } catch { /* O conflito já foi confirmado pelo servidor. */ } if (sequence !== submitSequence.current) return; setPendingAttempt(false); setUncertain(false); if (data.code === 'VERSION_CONFLICT') { setStale(true); setError('Esta empresa foi alterada em outra sessão. Reabra o cadastro para trabalhar com a versão atual.'); } else setError('Já existe um cadastro com esse documento ou a solicitação está em conflito. Confira o diretório e os dados.'); return; }
-      if (!response.ok || typeof data.companyId !== 'string' || (editing ? typeof data.version !== 'number' : data.status !== 'pending')) throw new Error('resultado não confirmado');
+      if (!response.ok || typeof data.companyId !== 'string' || (!editing && typeof data.tenantId !== 'string') || (editing ? typeof data.version !== 'number' : data.status !== 'pending')) throw new Error('resultado não confirmado');
       try { await finishCompanyAttempt(window.sessionStorage,window.localStorage,attemptStorageKey,{key:attempt.key,viewerId},true); } catch { /* A operação já foi confirmada; a referência pode ser reconciliada depois. */ }
-      if (sequence !== submitSequence.current) return; draftStore.delete(draftKey); setPendingAttempt(false); setCreated(true); setUncertain(false);
+      if (sequence !== submitSequence.current) return; draftStore.delete(draftKey); setPendingAttempt(false); setCreatedCompany(!editing ? {tenantId:data.tenantId!,companyId:data.companyId} : null); setCreated(true); setUncertain(false); createdRef.current?.();
     } catch { if (sequence === submitSequence.current) { setUncertain(true); setError('Não foi possível confirmar o resultado. Tente novamente com os mesmos dados para evitar duplicidade.'); } }
     finally { if (sequence === submitSequence.current) { submitting.current = false; setSaving(false); } }
   }
+  if (quick) return <div className="company-quick-backdrop" onMouseDown={event => { if (event.currentTarget === event.target && !submitting.current && !recoveryBusy.current) onClose?.(); }}>
+    <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="company-quick-title" aria-describedby="company-quick-description" className="company-quick-dialog">
+      <div className="company-quick-topbar"><div className="company-quick-symbol" aria-hidden="true">✳</div><span>NOVA EMPRESA</span><button type="button" className="company-quick-close" aria-label="Fechar criação de empresa" onClick={onClose} disabled={saving || recovering}>×</button></div>
+      {created ? <div className="company-quick-success" role="status">
+        <span className="company-quick-success-mark" aria-hidden="true">✓</span>
+        <p className="platform-eyebrow">CADASTRO CONFIRMADO</p><h2 id="company-quick-title">Empresa criada.</h2>
+        <p id="company-quick-description">Empresa, unidade Matriz e preparação do Planora Food foram registradas. O ambiente aguarda a configuração do responsável e do plano para ser ativado.</p>
+        <div className="company-quick-success-actions">
+          {directoryAllowed && createdCompany && <a className="company-quick-primary" href={`/app/empresas/${encodeURIComponent(createdCompany.tenantId)}/${encodeURIComponent(createdCompany.companyId)}`}>Ver empresa <span aria-hidden="true">↗</span></a>}
+          <button type="button" className="company-quick-secondary" onClick={onClose}>Concluir</button>
+        </div>
+      </div> : <form className="company-quick-form" onSubmit={event => void submit(event)}>
+        <header className="company-quick-heading"><span className="company-quick-kicker">PLANORA / SUPERADMIN</span><h2 id="company-quick-title">Criar empresa<span>.</span></h2>
+          <p id="company-quick-description">Um cadastro simples. O resto, o Planora organiza.</p></header>
+        <div className="company-quick-product"><span className="company-quick-product-icon" aria-hidden="true">✳</span><div><strong>Planora Food</strong><small>Restaurantes e operações de alimentação</small></div><span className="company-quick-selected">Disponível <span aria-hidden="true">✓</span></span></div>
+        <div className="company-quick-upcoming">Outras plataformas serão adicionadas em breve.</div>
+        {pendingAttempt && <div className="company-form-notice" role="status">
+          {recovery === 'foreign' ? 'Uma tentativa anterior pertence a outro operador.' : recovery === 'invalid' ? 'A referência da tentativa anterior é inválida. Confira o diretório.' : recovery === 'checking' ? 'Verificando tentativa anterior…' : 'Há uma tentativa anterior sem resultado confirmado. Reutilize os mesmos dados ou cancele a tentativa antes de iniciar outra.'}
+          {recovery === 'unavailable' && <button type="button" onClick={()=>void reconcileAttempt('status')} disabled={recovering || saving}> Verificar novamente</button>}
+          {(recovery === 'unknown' || recovery === 'unavailable') && <button type="button" onClick={()=>void reconcileAttempt('cancel')} disabled={recovering || saving}> Cancelar tentativa anterior</button>}
+        </div>}
+        <div className="company-quick-fields">
+          {field('Nome da empresa','name',{required:true,max:200,placeholder:'Ex.: Pizzaria do Centro',autoComplete:'organization'})}
+          {field('E-mail de contato','email',{required:true,type:'email',max:254,placeholder:'contato@empresa.com.br',autoComplete:'email'})}
+          <label className="company-form-field"><span>Tipo de estabelecimento <i aria-hidden="true">*</i></span>
+            <select required value={draft.segmentName} onChange={event=>update('segmentName',event.target.value)} disabled={!foodSegments.length || saving}>
+              <option value="">Selecione a atividade</option>{foodSegments.map(name => <option key={name} value={name}>{name}</option>)}
+            </select>{issues.find(issue=>issue.field==='segmentName') && <small role="alert">{issues.find(issue=>issue.field==='segmentName')?.message}</small>}
+          </label>
+        </div>
+        {(!catalogAllowed || catalogError || !catalog) ? <div className="company-form-notice" role={catalogError ? 'alert' : 'status'}>{catalogError ? 'Não foi possível carregar os tipos de estabelecimento.' : !catalogAllowed ? 'Seu acesso ao cadastro de produtos está indisponível.' : 'Carregando tipos de estabelecimento…'} <button type="button" onClick={reloadCatalog} disabled={saving}>Recarregar</button></div> : !foodSegments.length ? <div className="company-form-notice" role="alert">O Planora Food ainda não tem atividades disponíveis. <button type="button" onClick={reloadCatalog}>Tentar novamente</button></div> : null}
+        <details className="company-quick-extra" open={issues.some(issue=>['phone','document'].includes(issue.field)) || undefined}><summary>Dados adicionais <span>Opcionais</span></summary><div className="company-quick-extra-grid">
+          {field('Telefone','phone',{type:'tel',max:25,placeholder:'(17) 99999-9999',autoComplete:'tel'})}
+          {field('CPF ou CNPJ','document',{max:20,placeholder:'Somente se disponível'})}
+        </div></details>
+        <div className="company-quick-auto"><span aria-hidden="true">✦</span><div><strong>Configuração automática</strong><small>Brasil · Real (BRL) · Português · São Paulo</small><small>Empresa, unidade Matriz e fila de preparação criadas juntas. A ativação exige aprovação.</small></div></div>
+        {error && <p className="company-form-error" role="alert">{error}</p>}
+        {duplicateReceipt && <div className="company-form-notice"><button type="button" disabled={saving || recovering} onClick={()=>void submit(undefined,true)}>Criar outra empresa com os mesmos dados</button></div>}
+        <div className="company-quick-actions"><button type="button" className="company-quick-secondary" onClick={onClose} disabled={saving || recovering}>Cancelar</button>
+          <button type="submit" className="company-quick-primary" disabled={saving || recovering || !foodReady || !catalogAllowed || catalogError || stale}>
+            {saving ? <><span className="company-quick-spinner" aria-hidden="true"/> Criando…</> : uncertain ? 'Verificar e tentar novamente' : 'Criar empresa'}<span aria-hidden="true">{saving ? '' : '→'}</span>
+          </button></div>
+      </form>}
+    </section>
+  </div>;
   if (created) return <section className="company-create-success" role="status"><div className="company-create-success-icon" aria-hidden="true">✓</div><p className="platform-eyebrow">{editing ? 'ALTERAÇÃO REGISTRADA' : 'CADASTRO REGISTRADO'}</p><h1>{editing ? 'Dados atualizados.' : 'Empresa cadastrada.'}</h1><p>{editing ? 'As alterações foram salvas no cadastro da empresa.' : 'Os dados foram salvos. O ambiente permanece pendente até o provisionamento, o plano e o acesso do responsável estarem disponíveis.'}</p><a className="company-primary-link" href={detailHref}>{editing ? 'Voltar aos detalhes' : directoryAllowed ? 'Voltar ao diretório' : 'Voltar ao painel'}</a></section>;
   return <>
     <a className="platform-back" href={detailHref}>← {editing ? 'Voltar aos detalhes' : directoryAllowed ? 'Voltar para empresas' : 'Voltar ao painel'}</a>
@@ -154,7 +237,7 @@ export default function PlatformCompanyCreate({viewerId, draftStore, catalog, ca
           {field('Cidade','city',{max:120,autoComplete:'address-level2'})}{field('Estado','state',{max:80,autoComplete:'address-level1'})}{field('CEP','postalCode',{max:20,autoComplete:'postal-code'})}
         </div></details></> : step === 1 ? <><header><p className="platform-eyebrow">ETAPA 02</p><h2>Produto e segmento</h2><p>Selecione a área em que a empresa atua.</p></header>
           {catalogUnavailable && keepExistingProduct ? <div className="company-form-notice">O produto e o segmento atuais serão mantidos: <strong>{draft.segmentName}</strong>. {catalogError && catalogAllowed && <button type="button" onClick={reloadCatalog}>Tentar carregar catálogo</button>}</div> : !catalogAllowed ? <div className="company-form-notice">Seu perfil precisa de acesso ao catálogo para selecionar um produto.</div> : catalogError ? <div className="company-form-notice" role="alert">Não foi possível carregar os produtos. <button type="button" onClick={reloadCatalog}>Tentar novamente</button></div> : catalog === null ? <div className="company-form-notice" role="status">Carregando produtos…</div> : <div className="company-fields">
-            <label className="company-form-field"><span>Produto <i aria-hidden="true">*</i></span><select required value={draft.ecosystemId} onChange={event => { const value=event.target.value; updateValues({ecosystemId:value,segmentName:''}); }}><option value="">Selecione um produto</option>{catalog.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+            <label className="company-form-field"><span>Produto <i aria-hidden="true">*</i></span><select required value={draft.ecosystemId} onChange={event => { const value=event.target.value; updateValues({ecosystemId:value,segmentName:''}); }}><option value="">Selecione um produto</option>{availableCatalog?.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
             <label className="company-form-field"><span>Segmento <i aria-hidden="true">*</i></span><select required value={draft.segmentName} disabled={!ecosystem} onChange={event=>update('segmentName',event.target.value)}><option value="">Selecione um segmento</option>{ecosystem?.segments.map(segment=><option key={segment.name} value={segment.name}>{segment.name}</option>)}</select></label>
           </div>}
           <div className="company-form-notice">{editing ? 'Alterar o segmento não modifica módulos ou planos automaticamente.' : 'A escolha identifica o segmento. Módulos operacionais serão habilitados somente durante o provisionamento.'}</div>

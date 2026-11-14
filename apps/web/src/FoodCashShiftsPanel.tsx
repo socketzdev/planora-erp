@@ -6,6 +6,8 @@ import {useBranches,BranchPicker} from './FoodPeopleShared';
 import {parseCashCents,getCashShifts,openCashShift,moveCashShift,closeCashShift,
   type CashShift,type FoodCashError} from './food-cash-api.mjs';
 import './styles/food/cash-shifts.css';
+import {foodContextKey,foodRequestPayload} from './food-context.mjs';
+import {prepareFoodPendingCashOpen,clearFoodPendingCashOpen,prepareFoodPendingCashMove,clearFoodPendingCashMove,readFoodPendingCashMove} from './food-pending-add.mjs';
 
 export function FoodCashShiftsPanel({company}:{company:FoodCompany}){
   const {branches,branchId,setBranchId,error:branchError}=useBranches(company);
@@ -43,6 +45,28 @@ export function FoodCashShiftsPanel({company}:{company:FoodCompany}){
   }
   const active=shifts.find(shift=>shift.status==='open');
   const recent=shifts.filter(shift=>shift.status==='closed');
+  useEffect(()=>{
+    if(!branchId||!active)return;
+    const scope=foodRequestPayload(foodContextKey(company,branchId),{operation:'cash-move',shiftId:active.id});
+    try{
+      const pending=readFoodPendingCashMove(window.localStorage,scope);
+      if(!pending)return;
+      const entry:unknown=JSON.parse(pending.payload);
+      if(!entry||typeof entry!=='object'||Array.isArray(entry)
+        ||!('shiftId'in entry)||entry.shiftId!==active.id
+        ||!('kind'in entry)||!['sangria','suprimento'].includes(String(entry.kind))
+        ||!('amountCents'in entry)||typeof entry.amountCents!=='number'||!Number.isSafeInteger(entry.amountCents)
+        ||entry.amountCents<1||entry.amountCents>10000000000
+        ||!('note'in entry)||typeof entry.note!=='string'||entry.note.length>120)
+        throw Error('INVALID_PENDING_CASH');
+      setKind(entry.kind as 'sangria'|'suprimento');
+      setAmount((entry.amountCents/100).toFixed(2).replace('.',','));
+      setNote(entry.note);
+      moveKey.current={key:pending.key,payload:pending.payload};
+      setNotice('Uma movimentação anterior tem confirmação incerta. Revise e envie o mesmo movimento para recuperar o registro sem duplicar.');
+    }catch{setError('Existem dados de uma movimentação anterior que não puderam ser recuperados. Confira o histórico do caixa antes de registrar outra.');}
+  },[company,branchId,active?.id]);
+
   function showError(reason:unknown){
     const code=reason&&typeof reason==='object'&&'code'in reason?String((reason as FoodCashError).code):'';
     if(code==='SHIFT_ALREADY_OPEN')setError('Já existe um turno aberto nesta unidade. Atualize a lista.');
@@ -55,11 +79,16 @@ export function FoodCashShiftsPanel({company}:{company:FoodCompany}){
     event.preventDefault();if(!branchId||busy||active)return;
     const openingCashCents=parseCashCents(opening);
     if(openingCashCents===null){setError('Informe o troco inicial em reais, ex.: 150,00.');return;}
-    if(!openKey.current||openKey.current.amount!==openingCashCents)
-      openKey.current={amount:openingCashCents,key:crypto.randomUUID()};
+    const scope=foodRequestPayload(foodContextKey(company,branchId),{operation:'cash-open'});
+    const payload=JSON.stringify({openingCashCents});
+    let intent:{key:string;replayed:boolean};
+    try{intent=prepareFoodPendingCashOpen(window.localStorage,scope,payload,()=>crypto.randomUUID());}
+    catch{setError('Há uma abertura de caixa sem confirmação. Confira o turno e repita o mesmo valor para recuperar.');return;}
+    openKey.current={amount:openingCashCents,key:intent.key};
     setBusy(true);setError('');setNotice('');
     try{
-      const result=await openCashShift(fetch,company,branchId,openingCashCents,openKey.current.key);
+      const result=await openCashShift(fetch,company,branchId,openingCashCents,intent.key);
+      clearFoodPendingCashOpen(window.localStorage,scope,intent.key);
       if(activeBranch.current!==branchId)return;
       openKey.current=null;
       setNotice(result.replayed?'A tentativa anterior já havia sido registrada.':'Turno aberto. Entradas em dinheiro registradas durante este período serão associadas ao caixa.');
@@ -72,16 +101,25 @@ export function FoodCashShiftsPanel({company}:{company:FoodCompany}){
     const amountCents=parseCashCents(amount);
     if(amountCents===null||amountCents<=0){setError('Informe um valor positivo de caixa.');return;}
     const payload=JSON.stringify({kind,amountCents,note:note.trim(),shiftId:active.id});
-    if(!moveKey.current||moveKey.current.payload!==payload)
-      moveKey.current={payload,key:crypto.randomUUID()};
+    const scope=foodRequestPayload(foodContextKey(company,branchId),{operation:'cash-move',shiftId:active.id});
+    let intent:{key:string;replayed:boolean};
+    try{intent=prepareFoodPendingCashMove(window.localStorage,scope,payload,()=>crypto.randomUUID());}
+    catch{setError('Existe uma movimentação sem confirmação. Repita exatamente o valor, tipo e observação anteriores para recuperar.');return;}
+    moveKey.current={payload,key:intent.key};
     setBusy(true);setError('');setNotice('');
     try{
-      const result=await moveCashShift(fetch,company,branchId,active.id,kind,amountCents,note.trim(),moveKey.current.key);
+      const result=await moveCashShift(fetch,company,branchId,active.id,kind,amountCents,note.trim(),intent.key);
+      clearFoodPendingCashMove(window.localStorage,scope,intent.key);
       if(activeBranch.current!==branchId)return;
       moveKey.current=null;setAmount('');setNote('');
       setNotice(result.replayed?'Movimento anterior recuperado.':'Movimento de '+money(amountCents)+' salvo, com saldo esperado de '+money(result.expectedCashCents)+'.');
       setRevision(v=>v+1);
-    }catch(reason){if(activeBranch.current===branchId)showError(reason);}
+    }catch(reason){
+      const code=reason&&typeof reason==='object'&&'code'in reason?String((reason as FoodCashError).code):'';
+      if(['INSUFFICIENT_CASH','SHIFT_CLOSED','INVALID_CASH_OPERATION'].includes(code))
+        clearFoodPendingCashMove(window.localStorage,scope,intent.key);
+      if(activeBranch.current===branchId)showError(reason);
+    }
     finally{setBusy(false);}
   }
   async function close(event:FormEvent){

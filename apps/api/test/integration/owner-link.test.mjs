@@ -6,6 +6,9 @@ import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
 import { hashPassword } from 'better-auth/crypto';
 
+const identityPool=new pg.Pool({connectionString:process.env.TEST_IDENTITY_DATABASE_URL,max:3});
+test.after(async()=>{await identityPool.end();});
+
 const urls = [process.env.TEST_DATABASE_URL, process.env.TEST_MIGRATION_DATABASE_URL, process.env.TEST_PLATFORM_CONTROL_DATABASE_URL];
 for (const [index, username] of ['planora_runtime','planora_migration','planora_control'].entries()) {
   const parsed = new URL(urls[index]);
@@ -62,9 +65,9 @@ test('indicação de responsável exige aceite da pessoa e libera a etapa owner 
   let child;
   try {
     await admin.query('INSERT INTO public.platform_write_key (id, secret) VALUES ($1,$2)',[keyId,secret]);
-    await runtime.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true),($4,$5,$6,true),($7,$8,$9,true)',[operatorId,'Operador Teste',operatorEmail,designatedId,'Responsável Teste',designatedEmail,outsiderId,'Outra Pessoa',outsiderEmail]);
+    await identityPool.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true),($4,$5,$6,true),($7,$8,$9,true)',[operatorId,'Operador Teste',operatorEmail,designatedId,'Responsável Teste',designatedEmail,outsiderId,'Outra Pessoa',outsiderEmail]);
     for (const userId of [operatorId, designatedId, outsiderId]) {
-      await runtime.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())',[randomUUID(),userId,'credential',userId,await hashPassword(password)]);
+      await identityPool.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())',[randomUUID(),userId,'credential',userId,await hashPassword(password)]);
     }
     await admin.query('INSERT INTO public.platform_administrator (user_id) VALUES ($1)',[operatorId]);
     await admin.query('INSERT INTO public.platform_administrator_role (user_id,role_id) VALUES ($1,$2)',[operatorId,'platform_admin']);
@@ -82,8 +85,11 @@ test('indicação de responsável exige aceite da pessoa e libera a etapa owner 
     if (createdResponse.status!==201) { const body=await createdResponse.text(); throw new Error(`cadastro recusado: ${createdResponse.status} ${body}`); }
     assert.equal(createdResponse.status,201);
     const created=await createdResponse.json(); createdTenants.push(created.tenantId);
-    const branchId=randomUUID();
-    await admin.query('INSERT INTO public.branch (tenant_id,company_id,id,name) VALUES ($1,$2,$3,$4)',[created.tenantId,created.companyId,branchId,'Unidade Teste']);
+    // New Food companies now have a Matriz branch ready without an extra
+    // administrative step; owner acceptance must grant that single unit.
+    const initialBranches=await admin.query('SELECT name FROM public.branch WHERE tenant_id=$1 AND company_id=$2',
+      [created.tenantId,created.companyId]);
+    assert.deepEqual(initialBranches.rows,[{name:'Matriz'}]);
     await admin.query("UPDATE public.platform_provision_job SET state='blocked',blocked_reason='OWNER_AND_PLAN_REQUIRED' WHERE tenant_id=$1",[created.tenantId]);
     const detailPath=`/api/platform/companies/${created.tenantId}/${created.companyId}`;
     const ownerPath=`${detailPath}/owner-link`;
@@ -143,7 +149,7 @@ test('indicação de responsável exige aceite da pessoa e libera a etapa owner 
     await admin.query('DELETE FROM public.platform_company_write_audit WHERE actor_user_id=$1',[operatorId]).catch(()=>{});
     await admin.query('DELETE FROM public.platform_write_nonce WHERE key_id=$1',[keyId]).catch(()=>{});
     await admin.query('DELETE FROM public.platform_write_key WHERE id=$1',[keyId]).catch(()=>{});
-    await runtime.query('DELETE FROM public."user" WHERE id=ANY($1::text[])',[[operatorId,designatedId,outsiderId]]).catch(()=>{});
+    await identityPool.query('DELETE FROM public."user" WHERE id=ANY($1::text[])',[[operatorId,designatedId,outsiderId]]).catch(()=>{});
     await runtime.end(); await admin.end(); await control.end();
   }
 });
@@ -165,9 +171,9 @@ test('recusa do responsável e expiração do prazo impedem o vínculo', async (
   let child;
   try {
     await admin.query('INSERT INTO public.platform_write_key (id, secret) VALUES ($1,$2)',[keyId,secret]);
-    await runtime.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true),($4,$5,$6,true)',[operatorId,'Operador Teste',operatorEmail,designatedId,'Responsável Teste',designatedEmail]);
+    await identityPool.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true),($4,$5,$6,true)',[operatorId,'Operador Teste',operatorEmail,designatedId,'Responsável Teste',designatedEmail]);
     for (const userId of [operatorId, designatedId]) {
-      await runtime.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())',[randomUUID(),userId,'credential',userId,await hashPassword(password)]);
+      await identityPool.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())',[randomUUID(),userId,'credential',userId,await hashPassword(password)]);
     }
     await admin.query('INSERT INTO public.platform_administrator (user_id) VALUES ($1)',[operatorId]);
     await admin.query('INSERT INTO public.platform_administrator_role (user_id,role_id) VALUES ($1,$2)',[operatorId,'platform_admin']);
@@ -208,7 +214,7 @@ test('recusa do responsável e expiração do prazo impedem o vínculo', async (
     await admin.query('DELETE FROM public.platform_company_write_audit WHERE actor_user_id=$1',[operatorId]).catch(()=>{});
     await admin.query('DELETE FROM public.platform_write_nonce WHERE key_id=$1',[keyId]).catch(()=>{});
     await admin.query('DELETE FROM public.platform_write_key WHERE id=$1',[keyId]).catch(()=>{});
-    await runtime.query('DELETE FROM public."user" WHERE id=ANY($1::text[])',[[operatorId,designatedId]]).catch(()=>{});
+    await identityPool.query('DELETE FROM public."user" WHERE id=ANY($1::text[])',[[operatorId,designatedId]]).catch(()=>{});
     await runtime.end(); await admin.end(); await control.end();
   }
 });
