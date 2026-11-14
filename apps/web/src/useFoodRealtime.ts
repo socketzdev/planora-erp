@@ -11,7 +11,7 @@ export function useFoodRealtime(company:FoodCompany,branchId:string,onInvalidate
  useEffect(()=>{
    if(!branchId){setStatus('fallback');return;}
    let closed=false,stream:EventSource|null=null,reconnect:ReturnType<typeof setTimeout>|undefined;
-   let fallback:ReturnType<typeof setInterval>|undefined,attempt=0,lastInvalidate=0;
+   let attempt=0,lastInvalidate=0;
    const scope=foodEventUrl(company,branchId);
    const refresh=()=>{
      if(closed||document.hidden||!navigator.onLine)return;
@@ -55,7 +55,7 @@ export function useFoodRealtime(company:FoodCompany,branchId:string,onInvalidate
      refresh();if(!stream&&!reconnect)start();
    };
    // Enquanto há SSE, não fazer polling. Fallback conservador para rede ruim.
-   fallback=setInterval(()=>{if(!stream)refresh();},20000);
+   const fallback=setInterval(()=>{if(!stream)refresh();},20000);
    document.addEventListener('visibilitychange',focus);
    window.addEventListener('online',focus);window.addEventListener('offline',focus);
    window.addEventListener('focus',focus);
