@@ -1237,7 +1237,20 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     const quotePartial=await partialBill.json();
     assert.ok(quotePartial.totalCents>500);
     const initialStatus=await call(partialUrl+'?sessionId='+partialSession,{cookie:managerCookie});
-    assert.equal(initialStatus.status,200);
+    if(initialStatus.status!==200){
+      let errorDetail='';
+      const probe=await runtime.connect();
+      try{
+        await probe.query('BEGIN');
+        await probe.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",[tenantA,manager]);
+        try{
+          const safe=await probe.query("SELECT c.relname,c.relrowsecurity,c.relforcerowsecurity,has_table_privilege(current_user,c.oid,'SELECT') AS select_ok,has_table_privilege(current_user,c.oid,'INSERT') AS insert_ok FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname=ANY($1::text[])",[['food_session_partial_receipt','food_partial_receipt_event','food_table_session','food_table_permission']]);
+          const sample=await probe.query("SELECT state,bill_item_cents FROM public.food_table_session WHERE tenant_id=$1 AND id=$2",[tenantA,partialSession]);
+          errorDetail='ACCESS '+JSON.stringify(safe.rows)+' SESSION '+JSON.stringify(sample.rows);
+        }catch(err){errorDetail='SQL '+String(err.code)+' '+String(err.message);}
+      }finally{await probe.query('ROLLBACK').catch(()=>{});probe.release();}
+      assert.equal(initialStatus.status,200,errorDetail+' HTTP '+JSON.stringify(await initialStatus.json()));
+    }
     assert.deepEqual((await initialStatus.json()).receipts,[]);
     const firstKey=randomUUID(),firstPayment={sessionId:partialSession,method:'pix',amountCents:200};
     const firstReceived=await call(partialUrl,{body:firstPayment,cookie:managerCookie,key:firstKey});
