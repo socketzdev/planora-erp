@@ -6,6 +6,7 @@ import { normalizeLoginPhone } from './phone-login.mjs';
 import './style.css';
 import './styles/apple-foundation.css';
 import './styles/hig-auth-2026.css';
+import './styles/auth-visual-order.css';
 // Login, console e Food carregam apenas o código necessário para a rota.
 const PlatformDashboard = React.lazy(() => import('./PlatformDashboard'));
 const OwnerLink = React.lazy(() => import('./OwnerLink'));

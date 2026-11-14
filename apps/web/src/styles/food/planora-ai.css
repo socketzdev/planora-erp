@@ -341,3 +341,109 @@
   }
   .pai :is(.pai-branch-label select, .pai-wf-card select) { min-height: 44px; }
 }
+
+/* Shared Agent visual organization: chat first, context secondary.
+   Applies to Food and Superadmin; no changes to Gemini actions or permissions. */
+@media screen {
+  .pai {
+    max-width: 1320px; gap: 18px; min-width: 0;
+    color: #243127;
+  }
+  .pai-hero {
+    padding: clamp(20px,2.6vw,30px);
+    border-radius: 22px; box-shadow: 0 2px 15px rgba(27,55,23,.035);
+  }
+  .pai-hero-head { gap: 15px; align-items: flex-start; min-width: 0; }
+  .pai-hero-head > div { min-width: 0; }
+  .pai-hero h1 { font-size: clamp(25px,2.7vw,34px); }
+  .pai-hero p { font-size: 13px; line-height: 1.55; margin-top: 7px; }
+  .pai-symbol { width: 56px; height: 56px; border-radius: 17px; }
+  .pai-hero-badges { gap: 7px; margin-top: 17px; }
+  .pai-hero-badges span { font-size: 10px; padding: 6px 10px; background: #ffffff; }
+  .pai-layout {
+    display: grid; grid-template-columns: minmax(0,1fr) minmax(235px,280px);
+    gap: 16px; align-items: start; min-width: 0;
+  }
+  .pai-chat {
+    min-width: 0; min-height: 570px;
+    border-radius: 21px; box-shadow: 0 2px 16px rgba(31,55,25,.035);
+  }
+  .pai-chat-header { padding: 17px 20px; gap: 12px; flex-wrap: wrap; }
+  .pai-assistant-name { flex: 1 1 190px; }
+  .pai-header-actions { justify-content: flex-end; flex-wrap: wrap; gap: 9px; }
+  .pai-thread { padding: 23px; gap: 14px; min-width: 0; }
+  .pai-message { max-width: min(90%,760px); }
+  .pai-message-bubble { overflow-wrap: anywhere; line-height: 1.6; }
+  .pai-empty { width: 100%; max-width: 520px; }
+  .pai-suggestions { gap: 9px; }
+  .pai-suggestions button {
+    min-width: 0; min-height: 62px; display: flex; align-items: center;
+    background: #ffffff; line-height: 1.45;
+  }
+  .pai-composer-wrap { padding: 16px 20px; background: #ffffff; }
+  .pai-composer { min-width: 0; border-radius: 16px; }
+  .pai-composer textarea { font-size: 14px; line-height: 1.55; }
+  .pai-side { display: grid; align-content: start; gap: 12px; min-width: 0; }
+  .pai-side-card { padding: 20px; border-radius: 19px; min-width: 0; }
+  .pai-side-card h2 { margin: 12px 0 8px; font-size: 18px; }
+  .pai-capabilities { margin-top: 14px; gap: 0; border: 1px solid #e5ece3; border-radius: 13px; overflow: hidden; }
+  .pai-capabilities span {
+    padding: 11px 13px; background: #ffffff;
+    border: 0; border-radius: 0; color: #506455;
+  }
+  .pai-capabilities span + span { border-top: 1px solid #e5ece3; }
+  .pai-agent-action {
+    background: #ffffff; border: 1px solid #d9e7d5;
+    border-radius: 18px; padding: 18px; box-shadow: none;
+  }
+  .pai-action-preview { background: #ffffff; }
+  .pai-agent-fields { gap: 10px; }
+  @media (max-width: 1020px) {
+    .pai-layout { grid-template-columns: minmax(0,1fr) 240px; }
+    .pai-side-card { padding: 16px; }
+  }
+  @media (max-width: 900px) {
+    .pai-layout { grid-template-columns: 1fr; }
+    .pai-side { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .pai-side-footnote { grid-column: 1 / -1; }
+    .pai-chat { min-height: 520px; }
+  }
+  @media (max-width: 630px) {
+    .pai { gap: 12px; }
+    .pai-hero { padding: 17px; border-radius: 19px; }
+    .pai-hero-head { gap: 11px; }
+    .pai-symbol { width: 44px; height: 44px; border-radius: 14px; }
+    .pai-hero h1 { font-size: 25px; }
+    .pai-hero-badges { margin-top: 14px; }
+    .pai-layout { gap: 12px; }
+    .pai-chat { min-height: 480px; border-radius: 17px; }
+    .pai-chat-header { padding: 13px 14px; }
+    .pai-header-actions { justify-content: flex-start; }
+    .pai-thread { padding: 16px 12px; }
+    .pai-message { max-width: 100%; }
+    .pai-composer-wrap { padding: 13px 12px; }
+    .pai-side { grid-template-columns: 1fr; }
+    .pai-suggestions { grid-template-columns: 1fr; }
+    .pai-suggestions button { min-height: 50px; }
+    .pai-agent-fields { grid-template-columns: 1fr; }
+  }
+  @media (pointer: coarse) {
+    .pai :is(.pai-quiet-button,.pai-send-button,.pai-suggestions button,
+      .pai-agent-buttons button,.pai-action-primary,.pai-action-secondary) {
+      min-width: 44px; min-height: 44px;
+    }
+    .pai :is(textarea,select,input) { font-size: 16px; }
+  }
+}
+/* In the optional Superadmin dark theme, avoid bright-white AI panels. */
+.platform-layout[data-theme="dark"] .pai { color: var(--p-ink); }
+.platform-layout[data-theme="dark"] .pai :is(.pai-hero,.pai-chat,.pai-side-card,
+  .pai-message-bubble,.pai-agent-action,.pai-action-preview,.pai-composer-wrap,
+  .pai-composer,.pai-suggestions button,.pai-capabilities span,.pai-hero-badges span) {
+  background: var(--p-card); color: var(--p-ink); border-color: var(--p-line);
+}
+.platform-layout[data-theme="dark"] .pai :is(.pai-hero p,.pai-side-card p,
+  .pai-composer-note,.pai-assistant-name small) { color: var(--p-muted); }
+.platform-layout[data-theme="dark"] .pai .pai-composer textarea { color: var(--p-ink); }
+.platform-layout[data-theme="dark"] .pai .pai-capabilities { border-color: var(--p-line); }
+.platform-layout[data-theme="dark"] .pai .pai-capabilities span + span { border-color: var(--p-line); }

@@ -1,0 +1,72 @@
+/* Auth / onboarding · tidy Apple White edition. Keeps existing flows untouched. */
+@media screen {
+  .auth-page {
+    min-height: 100dvh; background: #ffffff;
+    padding: clamp(16px,3vw,36px);
+  }
+  .auth-page .auth-shell { max-width: 1180px; border-radius: 26px; overflow: hidden; }
+  .auth-page .hero-shell {
+    grid-template-columns: minmax(0,1.02fr) minmax(410px,.98fr);
+    max-width: 1180px;
+    min-height: min(calc(100dvh - 70px),760px);
+  }
+  .auth-page .form-panel { padding: clamp(30px,4vw,56px); }
+  .auth-page .form-inner { width: min(420px,100%); max-width: 100%; }
+  .auth-page .login-brand { margin-bottom: 30px; }
+  .auth-page :is(.login-panel h2,.form-inner h2,.single-content h1,.verification-content h1) {
+    line-height: 1.12; letter-spacing: -.045em; font-weight: 740;
+  }
+  .auth-page .form-inner .description { margin-top: 9px; font-size: 14px; line-height: 1.55; }
+  .auth-page .form-inner form {
+    display: grid; gap: 12px; margin-top: 27px;
+    min-width: 0;
+  }
+  .auth-page .form-inner form > .input-wrap {
+    margin: 0; min-width: 0; min-height: 52px;
+  }
+  .auth-page .form-inner form > label:not(.sr-only) {
+    font-size: 12px; font-weight: 650; line-height: 1.3; margin-top: 3px;
+  }
+  .auth-page .form-inner .login-options {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 8px 16px; margin: 6px 0 0; min-width: 0;
+  }
+  .auth-page .form-inner :is(.login-forgot,.bottom-link a) { overflow-wrap: anywhere; }
+  .auth-page .form-inner form > .action { min-height: 52px; margin-top: 8px; }
+  .auth-page .form-inner .divider { margin: 22px 0; }
+  .auth-page .form-inner .google-button { min-height: 52px; border-radius: 16px; }
+  .auth-page .form-inner .bottom-link { margin-top: 24px; line-height: 1.55; }
+  .auth-page :is(.single-card,.verification-shell) {
+    width: min(100%,600px); max-width: 100%;
+  }
+  .auth-page .verification-content { min-width: 0; }
+  .auth-page .verification-code-cells {
+    width: 100%; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 9px;
+  }
+  .auth-page .verification-code-cell { min-width: 0; border-radius: 14px; }
+  .auth-page :is(.security-note,.recover-note,.side-note) {
+    background: #ffffff; border: 1px solid #e4ebe2; border-radius: 17px;
+  }
+  @media (max-width: 1020px) {
+    .auth-page .hero-shell { grid-template-columns: 1fr; max-width: 560px; min-height: 0; }
+    .auth-page .auth-hero { display: none; }
+    .auth-page .form-panel { padding: 36px 30px; }
+  }
+  @media (max-width: 700px) {
+    .auth-page { align-items: flex-start; padding: 14px 12px; }
+    .auth-page .auth-shell { width: 100%; border-radius: 20px; }
+    .auth-page .form-panel { padding: 29px 20px; }
+    .auth-page .form-inner { width: 100%; }
+    .auth-page .login-brand { margin-bottom: 24px; }
+    .auth-page .form-inner form { margin-top: 23px; gap: 11px; }
+    .auth-page .form-inner :is(input,select,textarea) { font-size: 16px; }
+    .auth-page .verification-code-cells { gap: 6px; }
+    .auth-page .single-card { padding: 30px 20px; }
+  }
+  @media (max-width: 380px) {
+    .auth-page { padding: 8px; }
+    .auth-page .form-panel { padding: 24px 16px; }
+    .auth-page .verification-code-cells { gap: 4px; }
+    .auth-page .verification-code-cell { border-radius: 11px; }
+  }
+}
