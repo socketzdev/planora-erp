@@ -1196,5 +1196,138 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
 
 
 
+
+    // Segunda prioridade: recibos parciais com estorno, saldo exato e fechamento atômico.
+    const partialTable=randomUUID();
+    const partialTableUrl=branchUrl+'/tables/'+partialTable+'/session';
+    await owner.query("INSERT INTO public.food_table(tenant_id,company_id,branch_id,id,name,area,capacity,created_by,request_key) VALUES($1,$2,$3,$4,'Mesa Parcelas','Salao',2,$5,$6)",
+      [tenantA,companyA,branchA,partialTable,manager,randomUUID()]);
+    const partialOpened=await call(partialTableUrl,{body:{partySize:2,notes:''},
+      cookie:managerCookie,key:randomUUID()});
+    assert.equal(partialOpened.status,201);
+    const partialSession=(await partialOpened.json()).session.id;
+    const partialUrl=partialTableUrl+'/partial-receipts';
+    assert.equal((await call(partialUrl+'?sessionId='+partialSession)).status,401);
+    assert.equal((await call(partialUrl+'?sessionId='+partialSession,{cookie:readerCookie})).status,403);
+    assert.equal((await call(partialUrl+'?sessionId='+partialSession+'&extraneous=1',{cookie:managerCookie})).status,400);
+    assert.equal((await call(partialUrl,{body:{sessionId:partialSession,method:'pix',amountCents:200},
+      cookie:managerCookie,key:randomUUID()})).status,409,'Recebimento parcial exige conta congelada');
+    assert.equal((await call(partialTableUrl+'/items',{body:{productId:product2,quantity:2,notes:''},
+      cookie:managerCookie,key:randomUUID()})).status,201);
+    assert.equal((await call(partialTableUrl+'/send',{body:{},cookie:managerCookie})).status,200);
+    const partialBill=await call(partialTableUrl+'/request-bill',{body:{},cookie:managerCookie});
+    assert.equal(partialBill.status,200);
+    const quotePartial=await partialBill.json();
+    assert.ok(quotePartial.totalCents>500);
+    const initialStatus=await call(partialUrl+'?sessionId='+partialSession,{cookie:managerCookie});
+    assert.equal(initialStatus.status,200);
+    assert.deepEqual((await initialStatus.json()).receipts,[]);
+    const firstKey=randomUUID(),firstPayment={sessionId:partialSession,method:'pix',amountCents:200};
+    const firstReceived=await call(partialUrl,{body:firstPayment,cookie:managerCookie,key:firstKey});
+    assert.equal(firstReceived.status,200);
+    const firstReceipt=await firstReceived.json();
+    assert.equal(firstReceipt.state,'awaiting_bill');
+    assert.equal(firstReceipt.remainingCents,quotePartial.totalCents-200);
+    assert.equal((await (await call(partialUrl,{body:firstPayment,cookie:managerCookie,key:firstKey})).json()).replayed,true);
+    const changedFirst=await call(partialUrl,{body:{...firstPayment,amountCents:201},cookie:managerCookie,key:firstKey});
+    assert.equal(changedFirst.status,409,'Chave de recebimento não pode ser reaproveitada com outro valor');
+    assert.equal((await changedFirst.json()).code,'IDEMPOTENCY_CONFLICT');
+    const closeWithPartial=await call(partialTableUrl+'/close',{body:{sessionId:partialSession,method:'cash'},cookie:managerCookie});
+    assert.equal(closeWithPartial.status,409,'Proibido registrar valor integral quando já existe uma parcela');
+    assert.equal((await closeWithPartial.json()).code,'PARTIAL_PAYMENT_EXISTS');
+    const waiveWithPartial=await call(partialTableUrl+'/service-fee',
+      {body:{waived:true},cookie:managerCookie});
+    assert.equal(waiveWithPartial.status,409,'Valor congelado após receber uma parcela');
+    const reversalUrl=partialUrl+'/'+firstReceipt.id+'/reverse';
+    assert.equal((await call(reversalUrl,{body:{sessionId:partialSession,reason:'curto'},
+      cookie:managerCookie})).status,400);
+    assert.equal((await call(reversalUrl,{body:{sessionId:partialSession,reason:'Devolvi o Pix para o cliente'},
+      cookie:readerCookie})).status,403);
+    const firstReversed=await call(reversalUrl,{body:{sessionId:partialSession,
+      reason:'Devolvi o Pix para o cliente'},cookie:managerCookie});
+    assert.equal(firstReversed.status,200);
+    assert.equal((await firstReversed.json()).remainingCents,quotePartial.totalCents);
+    assert.equal((await (await call(reversalUrl,{body:{sessionId:partialSession,
+      reason:'Devolvi o Pix para o cliente'},cookie:managerCookie})).json()).replayed,true);
+    const conflictReversal=await call(reversalUrl,{body:{sessionId:partialSession,
+      reason:'Justificativa diferente agora'},cookie:managerCookie});
+    assert.equal(conflictReversal.status,409);
+    assert.equal((await conflictReversal.json()).code,'REVERSAL_CONFLICT');
+    const statusAfterReturn=(await (await call(partialUrl+'?sessionId='+partialSession,
+      {cookie:managerCookie})).json());
+    assert.equal(statusAfterReturn.paidCents,0);
+    assert.equal(statusAfterReturn.receipts.length,1);
+    assert.equal(statusAfterReturn.receipts[0].reversalReason,'Devolvi o Pix para o cliente');
+
+    // Cash shift: registro na entrada, movimento de estorno na devolução,
+    // sem receita em duplicidade quando a última parcela fecha a conta.
+    const priorShifts=(await (await call(cashUrl,{cookie:managerCookie})).json()).shifts;
+    let partialCashShift=priorShifts.find(x=>x.status==='open');
+    if(!partialCashShift){
+      const openedNew=await call(cashUrl,{body:{openingCashCents:5000},
+        cookie:managerCookie,key:randomUUID()});
+      assert.equal(openedNew.status,200);
+      partialCashShift=(await (await call(cashUrl,{cookie:managerCookie})).json()).shifts.find(x=>x.status==='open');
+    }
+    assert.ok(partialCashShift);
+    const baselineCash=partialCashShift.recordedCashCents;
+    const baselineRefund=partialCashShift.refundCents;
+    const cashFirst=await call(partialUrl,{body:{sessionId:partialSession,
+      method:'cash',amountCents:300},cookie:managerCookie,key:randomUUID()});
+    assert.equal(cashFirst.status,200);
+    const cashFirstId=(await cashFirst.json()).id;
+    const shiftAfterPartial=(await (await call(cashUrl,{cookie:managerCookie})).json()).shifts
+      .find(x=>x.id===partialCashShift.id);
+    assert.equal(shiftAfterPartial.recordedCashCents,baselineCash+300);
+    const cashReturn=await call(partialUrl+'/'+cashFirstId+'/reverse',
+      {body:{sessionId:partialSession,reason:'Dinheiro devolvido com autorização do caixa'},
+       cookie:managerCookie});
+    assert.equal(cashReturn.status,200);
+    const shiftAfterReturn=(await (await call(cashUrl,{cookie:managerCookie})).json()).shifts
+      .find(x=>x.id===partialCashShift.id);
+    assert.equal(shiftAfterReturn.refundCents,baselineRefund+300);
+    assert.equal(shiftAfterReturn.expectedCashCents,partialCashShift.expectedCashCents);
+    const receiptCashCount=(await owner.query("SELECT count(*)::int AS n FROM public.food_cash_shift_tender WHERE tenant_id=$1 AND source_kind='partial' AND source_id=$2",
+      [tenantA,cashFirstId])).rows[0].n;
+    assert.equal(receiptCashCount,1,'Estorno não apaga a entrada original de dinheiro');
+
+    // Quitação: somente o saldo exato, com uma linha consolidada para relatórios.
+    const installmentA=await call(partialUrl,{body:{sessionId:partialSession,
+      method:'cash',amountCents:400},cookie:managerCookie,key:randomUUID()});
+    assert.equal(installmentA.status,200);
+    const installmentB=await call(partialUrl,{body:{sessionId:partialSession,
+      method:'pix',amountCents:quotePartial.totalCents-400},cookie:managerCookie,key:randomUUID()});
+    assert.equal(installmentB.status,200);
+    const closePartial=await installmentB.json();
+    assert.equal(closePartial.state,'closed');
+    assert.equal(closePartial.remainingCents,0);
+    const dbPayment=(await owner.query('SELECT method,amount_cents,partial_installments FROM public.food_payment WHERE tenant_id=$1 AND session_id=$2',
+      [tenantA,partialSession])).rows;
+    assert.equal(dbPayment.length,1,'Apenas um pagamento consolidado');
+    assert.equal(dbPayment[0].method,'mixed');
+    assert.equal(dbPayment[0].partial_installments,true);
+    assert.equal(Number(dbPayment[0].amount_cents),quotePartial.totalCents);
+    const recordedParts=(await owner.query('SELECT method,amount_cents FROM public.food_payment_split WHERE tenant_id=$1 AND payment_id=(SELECT id FROM public.food_payment WHERE tenant_id=$1 AND session_id=$2) ORDER BY ordinal',
+      [tenantA,partialSession])).rows;
+    assert.deepEqual(recordedParts.map(x=>x.method),['cash','pix']);
+    const shiftAfterClose=(await (await call(cashUrl,{cookie:managerCookie})).json()).shifts
+      .find(x=>x.id===partialCashShift.id);
+    assert.equal(shiftAfterClose.recordedCashCents,baselineCash+300+400,
+      'Fechamento consolidado não lança novamente as parcelas em dinheiro');
+    assert.equal((await call(partialUrl+'/'+(await installmentA.json()).id+'/reverse',
+      {body:{sessionId:partialSession,reason:'Tentativa pós-quitação proibida'},
+       cookie:managerCookie})).status,409,'Conta fechada exige outro fluxo para devolução posterior');
+    const waiterDirectPartial=await runtime.connect();
+    try{
+      await waiterDirectPartial.query('BEGIN');
+      await waiterDirectPartial.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",
+        [tenantA,reader]);
+      const forbidden=await waiterDirectPartial.query(
+       'SELECT public.food_record_partial_receipt($1,$2,$3,$4,$5,$6,$7,$8) AS result',
+        [tenantA,companyA,branchA,partialTable,partialSession,'cash',200,randomUUID()]);
+      assert.equal(forbidden.rows[0].result.error,'forbidden');
+      await waiterDirectPartial.query('ROLLBACK');
+    }finally{waiterDirectPartial.release();}
+
   } finally { await cleanup(); }
 });
