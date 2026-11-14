@@ -64,20 +64,34 @@ export default function PlatformOverview({catalog, catalogAllowed, catalogError,
   useEffect(()=>{
     if(!companiesAllowed){setOperations(null);setOperationsError(false);return;}
     const controller=new AbortController();
+    let inFlight=false;
     const refresh=async()=>{
-      if(document.visibilityState!=='visible')return;
+      if(inFlight || controller.signal.aborted || document.visibilityState!=='visible' || !navigator.onLine)return;
+      inFlight=true;
       try{
         const data=await getPlatformOperations(fetch,controller.signal,50);
         if(!controller.signal.aborted){setOperations(data);setOperationsError(false);}
       }catch(cause){
         if(controller.signal.aborted)return;
-        if(cause instanceof PlatformOperationsError&&[401,403,428].includes(cause.status)){accessChange.current();return;}
+        if(cause instanceof PlatformOperationsError&&[401,403,428].includes(cause.status)){
+          setOperations(null);accessChange.current();return;
+        }
+        // Keep the last verified snapshot visible but mark it as stale.
         setOperationsError(true);
-      }
+      }finally{inFlight=false;}
     };
     void refresh();
-    const timer=window.setInterval(()=>void refresh(),45000);
-    return ()=>{controller.abort();window.clearInterval(timer);};
+    const resume=()=>{void refresh();};
+    const timer=window.setInterval(resume,45000);
+    window.addEventListener('focus',resume);
+    window.addEventListener('online',resume);
+    document.addEventListener('visibilitychange',resume);
+    return ()=>{
+      controller.abort();window.clearInterval(timer);
+      window.removeEventListener('focus',resume);
+      window.removeEventListener('online',resume);
+      document.removeEventListener('visibilitychange',resume);
+    };
   },[companiesAllowed,revision,refreshKey]);
   const liveValues=[
     companyData ? Number(companyData.total) : null,
