@@ -47,7 +47,7 @@ CREATE POLICY food_partial_event_migration ON public.food_partial_receipt_event
 --> statement-breakpoint
 CREATE POLICY food_session_partial_read ON public.food_session_partial_receipt FOR SELECT TO planora_runtime
  USING(public.food_company_enabled(tenant_id,company_id)
-  AND public.food_financial_manager_only(tenant_id,company_id,branch_id)
+  AND public.food_cash_read_allowed(tenant_id,company_id,branch_id)
   AND EXISTS(SELECT 1 FROM public.membership_branch_scope m
   WHERE m.tenant_id=food_session_partial_receipt.tenant_id
     AND m.company_id=food_session_partial_receipt.company_id
@@ -55,7 +55,7 @@ CREATE POLICY food_session_partial_read ON public.food_session_partial_receipt F
     AND m.user_id=NULLIF(current_setting('planora.user_id',true),'')));
 CREATE POLICY food_partial_event_read ON public.food_partial_receipt_event FOR SELECT TO planora_runtime
  USING(public.food_company_enabled(tenant_id,company_id)
-  AND public.food_financial_manager_only(tenant_id,company_id,branch_id)
+  AND public.food_cash_read_allowed(tenant_id,company_id,branch_id)
   AND EXISTS(SELECT 1 FROM public.membership_branch_scope m
   WHERE m.tenant_id=food_partial_receipt_event.tenant_id
     AND m.company_id=food_partial_receipt_event.company_id
