@@ -1,0 +1,21 @@
+.totp-onboard{width:100%;max-width:430px;display:grid;gap:14px}
+.totp-onboard form{display:grid;gap:12px;width:100%}
+.totp-onboard .description{line-height:1.6}
+.totp-qr-box{align-self:center;justify-self:center;padding:18px;background:#fff;border:1px solid #dbe9d7;
+ border-radius:22px;box-shadow:0 12px 35px rgba(31,95,38,.08);max-width:100%}
+.totp-qr-box img{display:block;max-width:100%;height:auto;image-rendering:pixelated}
+.totp-manual-key{display:grid;gap:8px;background:#f7fcf5;border:1px solid #deecd9;border-radius:14px;padding:13px;min-width:0}
+.totp-manual-key span{font-size:10px;letter-spacing:.1em;font-weight:800;color:#56845b}
+.totp-manual-key code{font-size:13px;word-break:break-all;color:#32573b;user-select:all}
+.totp-manual-key a{font-size:12px;color:#39783e}
+.totp-privacy{font-size:11px;color:#7a8c7c;line-height:1.55;margin:0}
+.totp-onboard button:focus-visible,.totp-onboard a:focus-visible{outline:3px solid #8cca87;outline-offset:3px}
+@media(max-width:560px){.totp-qr-box{padding:12px}.totp-onboard input{font-size:16px}}
+@media(prefers-reduced-motion:reduce){.totp-onboard *{animation:none!important;transition:none!important}}
+
+.mfa-skip-option{margin:14px 0 0;min-height:44px;width:100%;border:1px solid #d7e7d1;
+ background:#fff;border-radius:13px;color:#54805b;font-size:12px;font-weight:730;
+ transition:background .18s ease,border-color .18s ease}
+.mfa-skip-option:hover{background:#f1f9ef;border-color:#aed3a6}
+.mfa-skip-option:focus-visible{outline:3px solid #8cca87;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.mfa-skip-option{transition:none}}

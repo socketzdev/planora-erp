@@ -4,6 +4,7 @@ import { fromNodeHeaders } from 'better-auth/node';
 import { APIError } from 'better-auth/api';
 import { authOriginPolicy, type createAuth } from './auth';
 import {prepareAuthBody} from './request-security';
+import {createOptionalMfaProof,readOptionalMfaProof,optionalMfaEligible,limitedPlatformPermissions,optionalMfaCookieName} from './optional-mfa';
 
 type Service = NonNullable<ReturnType<typeof createAuth>>;
 type Session = { session: { id: string }; user: { id: string } };
@@ -85,7 +86,7 @@ export function parsePlatformMfaCode(contentType:string|undefined,body:string):s
 }
 
 
-export async function authorizePlatform(req: IncomingMessage, res: ServerResponse, service: Service, required?: string): Promise<{ session: Session; permissions: string[]; grantId: string; mfaGeneration: string; roleState: string; proofExpiresAt: number } | null> {
+export async function authorizePlatform(req: IncomingMessage, res: ServerResponse, service: Service, required?: string): Promise<{ session: Session; permissions: string[]; grantId: string; mfaGeneration: string; roleState: string; proofExpiresAt: number; limited:boolean } | null> {
   try {
     const session = await sessionFor(req, res, service);
     if (!session) { respond(res, 401, 'UNAUTHENTICATED'); return null; }
@@ -93,10 +94,23 @@ export async function authorizePlatform(req: IncomingMessage, res: ServerRespons
     if (!factor || !factor.permissions.length || (required && !factor.permissions.includes(required))) { respond(res, 403, 'FORBIDDEN'); return null; }
     const secret = signingSecret();
     if (!secret) { respond(res, 503, 'MFA_NOT_AVAILABLE'); return null; }
-    if (!factor.enabled || !factor.secret || !factor.verified) { respond(res, 428, 'MFA_SETUP_REQUIRED'); return null; }
+    if (!factor.enabled || !factor.secret || !factor.verified) {
+      // An explicit skip grants only a small read-only console for one hour.
+      // All write/tenant operations require an enrolled, verified TOTP.
+      if (optionalMfaEligible(factor)) {
+        const expires=readOptionalMfaProof(req.headers.cookie,session,factor,secret);
+        if(expires!==null){
+          const permissions=limitedPlatformPermissions(factor.permissions);
+          if(required && !permissions.includes(required)){respond(res,428,'MFA_SETUP_REQUIRED');return null;}
+          return {session,permissions,grantId:factor.grant_id,mfaGeneration:factor.mfa_generation,
+            roleState:factor.role_state,proofExpiresAt:expires,limited:true};
+        }
+      }
+      respond(res,428,'MFA_SETUP_REQUIRED');return null;
+    }
     const proofExpiresAt=proofExpiration(req, secret, session, factor.secret, factor.grant_id, factor.mfa_generation, factor.role_state);
     if (proofExpiresAt===null) { respond(res, 428, 'MFA_REQUIRED'); return null; }
-    return { session, permissions: factor.permissions, grantId: factor.grant_id, mfaGeneration: factor.mfa_generation, roleState: factor.role_state, proofExpiresAt };
+    return { session, permissions: factor.permissions, grantId: factor.grant_id, mfaGeneration: factor.mfa_generation, roleState: factor.role_state, proofExpiresAt, limited:false };
   } catch { respond(res, 503, 'UNAVAILABLE'); return null; }
 }
 
@@ -104,7 +118,7 @@ export async function platformAccess(req: IncomingMessage, res: ServerResponse, 
   const access = await authorizePlatform(req, res, service);
   if (!access) return;
   res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
-  res.end(JSON.stringify({ code: 'READY', permissions: access.permissions, viewerId: access.session.user.id }));
+  res.end(JSON.stringify({ code: 'READY', permissions: access.permissions, viewerId: access.session.user.id, limited:access.limited }));
 }
 
 export async function platformOverview(req: IncomingMessage, res: ServerResponse, service: Service): Promise<void> {
@@ -206,4 +220,30 @@ export async function guardTwoFactor(req: IncomingMessage, res: ServerResponse, 
     if (!await allowedAttempt(service, session.user.id)) { respond(res, 429, 'TOO_MANY_ATTEMPTS'); return false; }
     return true;
   } catch { respond(res, 503, 'UNAVAILABLE'); return false; }
+}
+
+/** User-initiated postponement of TOTP setup; never grants write permissions. */
+export async function skipOptionalPlatformMfa(req:IncomingMessage,res:ServerResponse,service:Service,trustedOrigin:string):Promise<void>{
+  if(req.headers.origin!==trustedOrigin){req.resume();return respond(res,403,'FORBIDDEN_ORIGIN');}
+  try{
+    const session=await sessionFor(req,res,service);
+    if(!session){req.resume();return respond(res,401,'UNAUTHENTICATED');}
+    const factor=await factorFor(service,session.user.id);
+    if(!factor||!optionalMfaEligible(factor)){req.resume();return respond(res,403,'MFA_SKIP_NOT_ALLOWED');}
+    const secret=signingSecret();
+    if(!secret){req.resume();return respond(res,503,'MFA_NOT_AVAILABLE');}
+    if(!await prepareAuthBody(req,res))return;
+    let body:unknown;
+    try{body=JSON.parse((req as IncomingMessage&{body:string}).body) as unknown;}catch{return respond(res,400,'INVALID_REQUEST');}
+    if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).length!==0)
+      return respond(res,400,'INVALID_REQUEST');
+    const check=await factorFor(service,session.user.id);
+    if(!check||!optionalMfaEligible(check)||check.grant_id!==factor.grant_id||check.mfa_generation!==factor.mfa_generation
+      ||check.role_state!==factor.role_state)return respond(res,403,'MFA_SKIP_NOT_ALLOWED');
+    const proof=createOptionalMfaProof(session,check,secret);
+    const secure=authOriginPolicy(process.env.BETTER_AUTH_URL??'',trustedOrigin,process.env.NODE_ENV==='production')?.secure?'; Secure':'';
+    res.setHeader('Set-Cookie',[...(res.getHeader('Set-Cookie') as string[]|undefined??[]),
+      optionalMfaCookieName+'='+proof+'; Path=/api; HttpOnly; SameSite=Strict; Max-Age=3600'+secure]);
+    return respond(res,200,'READ_ONLY');
+  }catch{return respond(res,503,'UNAVAILABLE');}
 }

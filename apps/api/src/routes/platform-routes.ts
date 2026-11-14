@@ -4,7 +4,7 @@ import { platformAIChat } from '../ai/platform';
 import {activationReadiness} from '../platform/activation-readiness';
 import {approveCompanyActivation} from '../platform/company-activation';
 import { createControlPool } from '../platform/control-database';
-import { platformAccess, platformOverview, platformEcosystems, platformCompanyOptions, platformRoles, verifyPlatformMfa } from '../auth/platform-mfa';
+import { platformAccess, platformOverview, platformEcosystems, platformCompanyOptions, platformRoles, verifyPlatformMfa, skipOptionalPlatformMfa } from '../auth/platform-mfa';
 import { revokePlatformSession } from '../auth/platform-sessions';
 import { companyDirectory, companyMetrics } from '../platform/company-directory';
 import { platformOperations } from '../platform/operations';
@@ -119,6 +119,10 @@ export function registerPlatformRoutes(app: INestApplication, authService: Retur
   adapter.get('/api/platform/roles', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
     if (!authService) { res.writeHead(503).end(); return; }
     void platformRoles(req, res, authService);
+  });
+  adapter.post('/api/platform/skip-mfa', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
+    if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }
+    void skipOptionalPlatformMfa(req, res, authService, process.env.WEB_ORIGIN);
   });
   adapter.post('/api/platform/verify-mfa', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
     if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); return; }

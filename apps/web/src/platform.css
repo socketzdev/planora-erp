@@ -11,3 +11,5 @@
 @import './styles/platform/apple-contracts.css';
 @import './styles/platform/apple-company-quick.css';
 @import './styles/platform/hig-2026.css';
+
+@import './styles/platform/totp-optional.css';
