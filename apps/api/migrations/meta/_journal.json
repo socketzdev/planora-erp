@@ -652,6 +652,13 @@
       "when": 1800160000000,
       "tag": "0092_guard_food_definer_authorization",
       "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1800260000000,
+      "tag": "0093_food_default_branch",
+      "breakpoints": true
     }
   ]
 }
