@@ -85,8 +85,11 @@ test('indicação de responsável exige aceite da pessoa e libera a etapa owner 
     if (createdResponse.status!==201) { const body=await createdResponse.text(); throw new Error(`cadastro recusado: ${createdResponse.status} ${body}`); }
     assert.equal(createdResponse.status,201);
     const created=await createdResponse.json(); createdTenants.push(created.tenantId);
-    const branchId=randomUUID();
-    await admin.query('INSERT INTO public.branch (tenant_id,company_id,id,name) VALUES ($1,$2,$3,$4)',[created.tenantId,created.companyId,branchId,'Unidade Teste']);
+    // New Food companies now have a Matriz branch ready without an extra
+    // administrative step; owner acceptance must grant that single unit.
+    const initialBranches=await admin.query('SELECT name FROM public.branch WHERE tenant_id=$1 AND company_id=$2',
+      [created.tenantId,created.companyId]);
+    assert.deepEqual(initialBranches.rows,[{name:'Matriz'}]);
     await admin.query("UPDATE public.platform_provision_job SET state='blocked',blocked_reason='OWNER_AND_PLAN_REQUIRED' WHERE tenant_id=$1",[created.tenantId]);
     const detailPath=`/api/platform/companies/${created.tenantId}/${created.companyId}`;
     const ownerPath=`${detailPath}/owner-link`;
