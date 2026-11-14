@@ -99,7 +99,7 @@ export default function AIHubSidebar({domain,open,onToggle,chats,activeId,onOpen
          {auditEvents.length===0?<p className="pai-hub-muted">Nenhum evento disponível para este acesso.</p>:<ol className="pai-hub-events">
            {auditEvents.map((event,index)=><li key={event.key+event.event+index} className={event.event==='completed'?'is-completed':'is-approval'}>
              <span className="pai-hub-event-icon">{event.event==='completed'?<CheckCircle size={15}/>:<ShieldCheck size={15}/>}</span>
-             <div><strong>{event.action==='food.table.create'?'Mesa':event.action==='food.stock.create'?'Estoque':'Produto'}: {event.event==='completed'?'cadastrado':'aguardando aprovação'} {event.own?'· você':''}</strong>
+             <div><strong>{event.action==='food.table.create'?'Mesa':event.action==='food.stock.create'?'Estoque':'Produto'}: {event.event==='completed'?'cadastrado':'proposta registrada'} {event.own?'· você':''}</strong>
                <time dateTime={event.occurredAt}>{new Date(event.occurredAt).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</time></div>
            </li>)}
          </ol>}
