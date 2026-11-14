@@ -30,3 +30,7 @@ As alterações da auditoria estão no [PR #65](https://github.com/socketzdev/pl
 A API usa `IDENTITY_DATABASE_URL` dedicado; migração 0086 revoga DML de credenciais/sessões do runtime, migração 0087 remove leitura de segredo TOTP. O CI precisa demonstrar autenticação e acesso tenant intactos, e que o runtime não consegue escrever contas/sessões nem consultar credenciais. Veja [runbook](../runbooks/identity-runtime-isolation.md). Não há prova de implantação real nem solução final de MFA recovery e log externo.
 
 Migrações 0088 e 0089: o runtime valida sessão por uma função SQL com bloqueio de linha sem receber privilégios UPDATE, e não pode consultar tokens de sessão diretamente.
+
+## Auditoria sistemática de 14/11/2026
+
+O PR #69 incorporou reparos de identidade, CLI de convites, tentativas duráveis de estoque/PDV/caixa/delivery/reservas, benchmark SSE fragmentado e alvos de toque. Ver [auditoria com os caminhos e os testes](../audits/2026-11-14-comprehensive-review.md). CI verde no commit `2d1a3e9` em duas execuções. **Ainda não significa produção homologada**: #66, #67 e #68 permanecem abertos. Os planos/manuais não possuem gateway, KDS ou emissão fiscal automática.
