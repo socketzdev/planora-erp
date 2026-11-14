@@ -15,7 +15,7 @@
   --hig-ink: #1b251e;
   --hig-secondary: #637169;
   --hig-tertiary: #66756b;
-  --hig-canvas: #f8faf7;
+  --hig-canvas: #ffffff;
   --hig-surface: #ffffff;
   --hig-group: #f2f5f0;
   --hig-stroke: #e5ebe3;
@@ -80,7 +80,9 @@
   backdrop-filter: blur(8px) saturate(110%);
 }
 .fd-app .fd-main { margin-left: 250px; min-width: 0; }
-.fd-app .fd-brand { padding-inline: 13px; margin-bottom: 10px; }
+.fd-app .fd-brand { padding-inline: 8px; margin-bottom: 8px; }
+.fd-app .fd-mobile-close { display: none; }
+.fd-app .fd-brand .food-wordmark { min-width: 0; }
 .fd-app .fd-brand-star { color: #388747; }
 .fd-app .fd-sidebar nav {
   gap: 3px;
@@ -122,19 +124,22 @@
 .fd-app .fd-sidebar-bottom { border-top: 1px solid var(--hig-stroke); padding-top: 13px; }
 /* Toolbars: the only translucent desktop layer. */
 .fd-app .fd-topbar {
-  height: 68px;
-  gap: 20px;
-  padding: 0 clamp(20px, 2.6vw, 42px);
+  height: 64px;
+  gap: 14px;
+  padding: 0 clamp(18px, 2.2vw, 32px);
   background: rgba(255, 255, 255, .92);
   border-bottom: 1px solid var(--hig-stroke);
   -webkit-backdrop-filter: blur(8px) saturate(110%);
   backdrop-filter: blur(8px) saturate(110%);
   box-shadow: none;
 }
-.fd-app .fd-top-location small { color: var(--hig-tertiary); font-size: 10px; letter-spacing: .08em; }
+.fd-app .fd-top-location small { display: none; }
 .fd-app .fd-top-location strong { color: var(--hig-ink); font-size: 14px; font-weight: 675; }
 .fd-app .fd-global-search {
-  height: 41px;
+  width: clamp(180px, 25vw, 340px);
+  min-width: 0;
+  margin-inline: auto;
+  height: 39px;
   border: 1px solid var(--hig-stroke);
   background: #f4f6f3;
   border-radius: 13px;
@@ -147,18 +152,26 @@
 }
 .fd-app .fd-global-search kbd { color: #738075; background: #fff; }
 .fd-app .fd-company > span { color: #255d2b; background: #e5f2df; }
-.fd-app .fd-company strong { color: var(--hig-ink); }
+.fd-app .fd-company strong { color: var(--hig-ink); max-width: 210px; text-overflow: ellipsis; }
+.fd-app .fd-top-right { flex: none; min-width: 0; }
+.fd-app .fd-company { min-width: 0; gap: 9px; padding-left: 12px; }
+.fd-app .fd-company > div { min-width: 0; }
+@media (max-width: 1180px) and (min-width: 701px) {
+  .fd-app .fd-global-search { width: clamp(160px, 23vw, 260px); }
+  .fd-app .fd-company strong { max-width: 135px; }
+  .fd-app .fd-company small { display: none; }
+}
 /* Reading layer: use spacing and grouped surfaces instead of loud gradients. */
 .fd-app .fd-content {
   width: 100%;
   max-width: 1510px;
   margin-inline: auto;
-  padding: 35px clamp(20px, 2.7vw, 43px) 72px;
+  padding: 28px clamp(20px, 2.7vw, 40px) 64px;
 }
-.fd-app .fd-heading { margin-bottom: 27px; }
+.fd-app .fd-heading { margin-bottom: 22px; }
 .fd-app .fd-heading h1,
 .fd-app .fd-mobile-title-row h1 {
-  font-size: clamp(30px, 2.55vw, 39px);
+  font-size: clamp(29px, 2.4vw, 36px);
   font-weight: 750;
   letter-spacing: -.052em;
   line-height: 1.1;
@@ -178,7 +191,11 @@
   border-radius: 21px;
   box-shadow: var(--hig-card-shadow);
 }
-.fd-app .fd-metric { min-height: 148px; padding: 22px; gap: 15px; }
+.fd-app .fd-metric { min-height: 128px; padding: 18px; gap: 12px; }
+.fd-app .fd-metric-grid { gap: 12px; margin-bottom: 28px; }
+.fd-app .fd-metric-icon { width: 36px; height: 36px; }
+.fd-app .fd-metric-content > strong { font-size: clamp(25px, 2vw, 32px); }
+.fd-app .fd-metric:first-child .fd-metric-content > strong { font-size: clamp(27px, 2.1vw, 34px); }
 .fd-app .fd-metric:first-child {
   background: #edf6e9;
   border-color: #d9ead2;
@@ -289,7 +306,19 @@
 @media (max-width: 700px) {
   .fd-app { background: #fbfcfa; }
   .fd-app .fd-main { margin-left: 0; }
-  .fd-app .fd-sidebar { width: min(326px, 88vw); background: #fcfdfb; }
+  .fd-app .fd-sidebar { width: min(326px, 88vw); background: #fff; }
+  .fd-app .fd-mobile-close {
+    display: grid;
+    place-items: center;
+    margin-left: auto;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--hig-stroke);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--hig-ink);
+  }
   .fd-app .fd-topbar {
     height: calc(59px + env(safe-area-inset-top));
     padding: env(safe-area-inset-top) 16px 0;
