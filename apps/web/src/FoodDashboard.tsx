@@ -16,6 +16,7 @@ const FoodReservationsPage = lazy(() => import('./FoodReservationsPage').then(mo
 const FoodAIPage = lazy(() => import('./FoodAIPage').then(module => ({ default: module.FoodAIPage })));
 import { FoodAccessError, getFoodCompanies, type FoodCompany } from './food-company-access.mjs';
 import { FoodWordmark } from './FoodWordmark';
+import { foodSectionFromSearch, foodSectionHref } from './food-navigation.mjs';
 const FoodStaffPage = lazy(() => import('./FoodStaffPage').then(module => ({ default: module.FoodStaffPage })));
 import {authorizedWorkspaceMode,getFoodWorkspaceRole} from './food-workspace-role.mjs';
 import './food-dashboard.css';
@@ -41,7 +42,12 @@ const navigation: NavItem[] = [
 ];
 
 export function FoodWorkspace({ company, onChangeCompany }: { company: FoodCompany; onChangeCompany?: () => void }) {
-  const [section, setSection] = useState<FoodSection>('overview');
+  const [section, setSection] = useState<FoodSection>(() => foodSectionFromSearch(window.location.search, navigation, 'overview'));
+  useEffect(() => {
+    const syncFromHistory = () => setSection(foodSectionFromSearch(window.location.search, navigation, 'overview'));
+    window.addEventListener('popstate', syncFromHistory);
+    return () => window.removeEventListener('popstate', syncFromHistory);
+  }, []);
   const [mode,setMode]=useState<'loading'|'standard'|'waiter'|'error'>('loading');
   const [validatedScope,setValidatedScope]=useState('');
   const roleScope=`${company.tenantId}:${company.id}`;
@@ -117,7 +123,17 @@ export function FoodWorkspace({ company, onChangeCompany }: { company: FoodCompa
       window.location.assign('/login');
     } catch { setMessage('Não foi possível sair. Tente novamente.'); }
   }
-  function navigate(next: FoodSection) { setSection(next); setSidebar(false); setSearch(''); setMessage(''); window.scrollTo({ top: 0, behavior: 'auto' }); }
+  function navigate(next: FoodSection) {
+    if (next !== section) {
+      const nextUrl = foodSectionHref(window.location.href, next, navigation);
+      window.history.pushState(window.history.state, '', nextUrl);
+    }
+    setSection(next);
+    setSidebar(false);
+    setSearch('');
+    setMessage('');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
   const nav = navigation.find(item => item.key === activeSection)!;
   const matching = search.trim() ? visibleNavigation.filter(item => item.label.toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR'))) : [];
   const companyName = company.name;
