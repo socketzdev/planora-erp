@@ -1,0 +1,15 @@
+export type HubMessage={role:'user'|'model';text:string};
+export type HubEventKind='requested'|'responded'|'approval'|'completed'|'rejected'|'failed'|'cancelled';
+export type HubEvent={kind:HubEventKind;label:string;at:number};
+export type HubConversation={id:string;title:string;createdAt:number;updatedAt:number;messages:HubMessage[];events:HubEvent[]};
+export const HUB_MAX_CONVERSATIONS:number;
+export const HUB_MAX_MESSAGES:number;
+export const HUB_MAX_EVENTS:number;
+export const HUB_EVENT_TYPES:readonly HubEventKind[];
+export function newHubConversation(id:string,now?:number):HubConversation;
+export function hubTitle(message:string):string;
+export function addHubConversation(chats:HubConversation[],conversation:HubConversation):HubConversation[];
+export function addHubMessage(chats:HubConversation[],id:string,message:HubMessage,now?:number):HubConversation[];
+export function addHubEvent(chats:HubConversation[],id:string,event:{kind:HubEventKind;label:string},now?:number):HubConversation[];
+export function clearHubConversation(chats:HubConversation[],id:string,now?:number):HubConversation[];
+export function hubRecent(chats:HubConversation[],query?:string):HubConversation[];

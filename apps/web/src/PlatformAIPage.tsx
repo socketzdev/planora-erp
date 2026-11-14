@@ -1,5 +1,7 @@
 import {tokenUsageLabel} from './ai-token-usage.mjs';
 import {useEffect,useRef,useState} from 'react';
+import AIHubSidebar from './AIHubSidebar';
+import {newHubConversation,addHubConversation,addHubMessage,addHubEvent,clearHubConversation,type HubConversation,type HubEventKind} from './ai-hub-sessions.mjs';
 import {Sparkle,PaperPlaneTilt,ShieldCheck,Lock,Trash,Robot,Lightning,Buildings,ChartBar} from '@phosphor-icons/react';
 import {askPlatformAI,PlatformAIError,type PlatformAIMessage,type PlatformAIReply} from './platform-ai-api.mjs';
 import './styles/food/planora-ai.css';
@@ -11,6 +13,11 @@ const suggestions=[
   'Resuma as prioridades operacionais da plataforma.',
   'Quais métricas do Superadmin precisam de atenção?'
 ];
+const platformTools=[
+  {title:'Empresas',description:'Resumo agregado de estados de empresas autorizadas.',mode:'read'},
+  {title:'Provisionamento',description:'Análise de filas e possíveis falhas de provisionamento.',mode:'read'},
+  {title:'Operações Superadmin',description:'Prévia guiada na tela administrativa, não executada pelo chat.',mode:'guided'}
+] as const;
 function translateError(error:unknown):string{
   if(!(error instanceof PlatformAIError))return 'Não foi possível consultar a inteligência da plataforma.';
   const reasons:Record<string,string>={
@@ -31,7 +38,14 @@ function translateError(error:unknown):string{
 }
 
 export default function PlatformAIPage({onAccessChange}:{onAccessChange:()=>void}){
-  const [messages,setMessages]=useState<PlatformAIMessage[]>([]);
+  const [hub,setHub]=useState<{activeId:string;chats:HubConversation[]}>(()=>{
+    const id=crypto.randomUUID();return {activeId:id,chats:[newHubConversation(id)]};
+  });
+  const [railOpen,setRailOpen]=useState(true);
+  const activeId=hub.activeId;
+  const messages:PlatformAIMessage[]=hub.chats.find(chat=>chat.id===activeId)?.messages??[];
+  const appendMessage=(id:string,message:PlatformAIMessage)=>setHub(prev=>({...prev,chats:addHubMessage(prev.chats,id,message)}));
+  const record=(id:string,kind:HubEventKind,label:string)=>setHub(prev=>({...prev,chats:addHubEvent(prev.chats,id,{kind,label})}));
   const [prompt,setPrompt]=useState('');
   const [consent,setConsent]=useState(false);
   const [busy,setBusy]=useState(false);
@@ -39,27 +53,65 @@ export default function PlatformAIPage({onAccessChange}:{onAccessChange:()=>void
   const [reply,setReply]=useState<PlatformAIReply|null>(null);
   const request=useRef<AbortController|null>(null);
   const bottom=useRef<HTMLDivElement>(null);
+  const composerRef=useRef<HTMLTextAreaElement>(null);
   useEffect(()=>()=>request.current?.abort(),[]);
-  useEffect(()=>bottom.current?.scrollIntoView({behavior:'smooth',block:'end'}),[messages,busy]);
-  function clear(){
+  useEffect(()=>{const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    bottom.current?.scrollIntoView({behavior:reduced?'auto':'smooth',block:'end'});},[messages.length,busy]);
+  useEffect(()=>{
+    const onShortcut=(event:KeyboardEvent)=>{
+      if(event.altKey&&!event.ctrlKey&&!event.metaKey&&event.key.toLowerCase()==='k'){
+        event.preventDefault();composerRef.current?.focus();
+      }
+    };
+    document.addEventListener('keydown',onShortcut);
+    return()=>document.removeEventListener('keydown',onShortcut);
+  },[]);
+  function resetChatView(){
     request.current?.abort();request.current=null;
-    setMessages([]);setPrompt('');setBusy(false);setError('');setReply(null);
+    setPrompt('');setBusy(false);setError('');setReply(null);
+  }
+  function clear(){
+    resetChatView();
+    setHub(prev=>({...prev,chats:clearHubConversation(prev.chats,prev.activeId)}));
+  }
+  function newConversation(){
+    resetChatView();
+    const id=crypto.randomUUID();
+    setHub(prev=>({activeId:id,chats:addHubConversation(prev.chats,newHubConversation(id))}));
+    composerRef.current?.focus();
+  }
+  function openConversation(id:string){
+    if(id===hub.activeId||!hub.chats.some(chat=>chat.id===id))return;
+    resetChatView();
+    setHub(prev=>({...prev,activeId:id}));
+    composerRef.current?.focus();
+  }
+  function pickPrompt(value:string){setPrompt(value);composerRef.current?.focus();}
+  function stop(){
+    const wasRunning=Boolean(request.current);
+    request.current?.abort();request.current=null;
+    if(wasRunning)record(activeId,'cancelled','Análise interrompida pelo usuário');
+    setBusy(false);
   }
   async function send(raw:string){
     const message=raw.trim();
     if(busy||!consent||message.length<1||message.length>2400)return;
     const controller=new AbortController();
+    const chatId=activeId;
     const history=messages.slice(-6).map(entry=>({role:entry.role,text:entry.text.slice(-1200)}));
     request.current=controller;
-    setMessages(current=>[...current,{role:'user',text:message}]);
+    appendMessage(chatId,{role:'user',text:message});
+    record(chatId,'requested','Análise operacional solicitada');
     setPrompt('');setBusy(true);setError('');
     try{
       const data=await askPlatformAI(fetch,message,history,controller.signal);
       if(controller.signal.aborted)return;
-      setMessages(current=>[...current,{role:'model',text:data.answer}]);
+      appendMessage(chatId,{role:'model',text:data.answer});
+      record(chatId,'responded',data.plan.capabilities.map(capability=>capability.label).join(' · ').slice(0,160));
       setReply(data);
     }catch(reason){
       if(controller.signal.aborted)return;
+      record(chatId,'failed','A análise não pôde ser concluída');
       setError(translateError(reason));
       if(reason instanceof PlatformAIError&&[401,403,428].includes(reason.status))onAccessChange();
     }finally{
@@ -70,20 +122,23 @@ export default function PlatformAIPage({onAccessChange}:{onAccessChange:()=>void
     <section className="pai-hero">
       <div className="pai-hero-head">
         <div className="pai-symbol" aria-hidden="true"><Sparkle size={31} weight="fill"/></div>
-        <div><span className="pai-eyebrow">PLANORA INTELLIGENCE · SUPERADMIN</span>
-          <h1>Inteligência da plataforma.</h1>
-          <p>Entenda a operação das empresas, a fila de provisionamento e riscos de continuidade com um assistente contextual.</p></div>
+        <div><span className="pai-eyebrow">PLANORA AGENT · SUPERADMIN</span>
+          <h1>Sua operação, mais clara.</h1>
+          <p>Converse com a plataforma, acompanhe decisões e consulte dados autorizados sem sair do seu espaço de trabalho.</p></div>
       </div>
       <div className="pai-hero-badges"><span><ShieldCheck size={17}/> Sessão MFA validada</span>
         <span><Lock size={17}/> Exclusivamente leitura</span>
         <span><Lightning size={17}/> Dados reais do Superadmin</span></div>
     </section>
-    <div className="pai-layout">
+    <div className={'pai-layout pai-hub-layout '+(railOpen?'':'is-rail-collapsed')}>
+      <AIHubSidebar domain="platform" open={railOpen} onToggle={()=>setRailOpen(v=>!v)}
+        chats={hub.chats} activeId={activeId} onNewChat={newConversation} onOpenChat={openConversation}
+        onPrompt={pickPrompt} disabled={false} prompts={suggestions} tools={platformTools}/>
       <section className="pai-chat" aria-label="Planora AI Superadmin">
         <header className="pai-chat-header">
           <div className="pai-assistant-name">
-            <span className="pai-orb"><Robot size={19}/></span>
-            <div><strong>Planora AI</strong><small>Inteligência operacional da plataforma</small></div>
+            <span className="pai-agent-orbit"><Robot size={19}/></span>
+            <div><strong>Planora Agent</strong><small>Contexto e decisões supervisionadas</small></div>
           </div>
           <button className="pai-quiet-button" type="button" onClick={clear} aria-label="Limpar conversa"><Trash size={18}/></button>
         </header>
@@ -100,7 +155,9 @@ export default function PlatformAIPage({onAccessChange}:{onAccessChange:()=>void
               <small>{message.role==='model'?'Planora AI':'Você'}</small><p>{message.text}</p>
             </div>
           </div>)}
-          {busy&&<div className="pai-thinking" role="status"><span className="pai-spinner"/>Analisando os indicadores permitidos…</div>}
+          {busy&&<div className="pai-thinking pai-agent-thinking" role="status">
+            <span className="pai-agent-pulse"><Sparkle size={15}/></span>
+            <span>Analisando os indicadores autorizados…<span className="pai-agent-dots" aria-hidden="true"><i/><i/><i/></span></span></div>}
           <div ref={bottom}/>
         </div>
         {error&&<p className="pai-error" role="alert">{error}</p>}
@@ -110,13 +167,13 @@ export default function PlatformAIPage({onAccessChange}:{onAccessChange:()=>void
           </label>
           <form className="pai-composer" onSubmit={event=>{event.preventDefault();void send(prompt);}}>
             <label className="pai-sr" htmlFor="pai-admin-question">Perguntar sobre o Superadmin</label>
-            <textarea id="pai-admin-question" maxLength={2400} rows={2} value={prompt} onChange={event=>setPrompt(event.target.value)}
+            <textarea ref={composerRef} id="pai-admin-question" maxLength={2400} rows={2} value={prompt} onChange={event=>setPrompt(event.target.value)}
               disabled={busy} placeholder="Ex.: Por que há empresas pendentes?"
               onKeyDown={event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();void send(prompt);}}}/>
-            {busy?<button className="pai-send-button" type="button" onClick={()=>{request.current?.abort();setBusy(false);}}>Parar</button>
+            {busy?<button className="pai-send-button" type="button" onClick={stop}>Parar</button>
               :<button className="pai-send-button" type="submit" aria-label="Enviar ao Planora AI" disabled={!consent||!prompt.trim()}><PaperPlaneTilt size={20} weight="fill"/></button>}
           </form>
-          <p className="pai-composer-note">Sugestões não executam provisionamento, alterações de contas, permissões ou pagamentos.</p>
+          <p className="pai-composer-note"><kbd>Alt + K</kbd> para escrever. Sugestões não executam provisionamento, alterações de contas, permissões ou pagamentos.</p>
         </div>
       </section>
       <aside className="pai-side">
