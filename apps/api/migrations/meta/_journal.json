@@ -645,6 +645,13 @@
       "when": 1800060000000,
       "tag": "0091_runtime_session_context_gate",
       "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1800160000000,
+      "tag": "0092_guard_food_definer_authorization",
+      "breakpoints": true
     }
   ]
 }
