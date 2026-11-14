@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { ArrowLeft, Bank, CreditCard, Minus, Plus, DeviceMobile, ForkKnife, Receipt } from '@phosphor-icons/react';
 import { money } from './FoodDashboardUI';
+import {FoodPartialReceiptsPanel} from './FoodPartialReceiptsPanel';
 import type { FoodCompany } from './food-company-access.mjs';
 import { closeFoodSession, closeFoodSessionSplit, closeFoodSessionByItems, transferFoodSession, type FoodPaymentMethod, type FoodCloseResult, type FoodSessionItem } from './food-session-api.mjs';
 import type { FoodTable } from './food-tables-api.mjs';
@@ -16,10 +17,12 @@ const methods: { key: FoodPaymentMethod; label: string; icon: ReactNode }[] = [
   { key: 'meal_voucher', label: 'Vale', icon: <Receipt size={22}/> },
 ];
 
-export function PayPanel({ company, branchId, tableId, sessionId, tableName, totalCents, onBack, onDone }: {
+export function PayPanel({ company, branchId, tableId, sessionId, tableName, totalCents, feeCents, sessionState, onBack, onDone, onBillRequested }: {
   company: FoodCompany; branchId: string; tableId: string; sessionId: string; tableName: string; totalCents: number;
+  feeCents:number; sessionState:'open'|'awaiting_bill';onBillRequested:()=>void;
   onBack: () => void; onDone: (result: FoodCloseResult) => void;
 }) {
+  const [paymentMode,setPaymentMode]=useState<'whole'|'partial'>('whole');
   const [method, setMethod] = useState<FoodPaymentMethod | ''>('');
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -30,19 +33,34 @@ export function PayPanel({ company, branchId, tableId, sessionId, tableName, tot
     try {
       const result = await closeFoodSession(fetch, company, branchId, tableId, sessionId, method);
       onDone(result);
-    } catch {
-      setError('Não foi possível confirmar se o pagamento foi registrado. Confira Pedidos ou Financeiro antes de lançar outro recebimento. Uma nova tentativa usa a mesma sessão e não cria um segundo lançamento.');
+    } catch (reason) {
+      const code=reason&&typeof reason==='object'&&'code' in reason?String(reason.code):'';
+      setError(code==='PARTIAL_PAYMENT_EXISTS'
+        ?'Esta conta já tem recebimentos parciais. Continue em Parcelas para pagar apenas o saldo, sem cobrar duas vezes.'
+        :'Não foi possível confirmar se o pagamento foi registrado. Confira Pedidos ou Financeiro antes de lançar outro recebimento. Uma nova tentativa usa a mesma sessão e não cria um segundo lançamento.');
     } finally { setBusy(false); }
   }
   return <div className="fd-flow" role="dialog" aria-label="Finalizar pagamento">
     <button type="button" className="fd-flow-back" onClick={onBack}><ArrowLeft size={17}/> Voltar à comanda</button>
     <div className="fd-pay-total"><small>Total a pagar</small><strong>{money(totalCents)}</strong><p className="fd-demo-note">{tableName}</p></div>
+    <div className="fd-segmented" role="group" aria-label="Modalidade de recebimento">
+      <button type="button" aria-pressed={paymentMode==='whole'} className={paymentMode==='whole'?'is-active':''}
+        disabled={busy} onClick={()=>{setPaymentMode('whole');setError('');}}>Pagamento integral</button>
+      <button type="button" aria-pressed={paymentMode==='partial'} className={paymentMode==='partial'?'is-active':''}
+        disabled={busy} onClick={()=>{setPaymentMode('partial');setError('');}}>Receber em parcelas</button>
+    </div>
+    {paymentMode==='partial'?<FoodPartialReceiptsPanel company={company} branchId={branchId}
+      tableId={tableId} sessionId={sessionId} totalCents={totalCents} feeCents={feeCents}
+      sessionState={sessionState} onBillRequested={onBillRequested} onSettled={onDone}/>
+     :<>
+
     <div className="fd-method-grid" role="radiogroup" aria-label="Forma de pagamento">{methods.map(item => <button key={item.key} type="button" role="radio" aria-checked={method === item.key} className={method === item.key ? 'is-selected' : ''} onClick={() => setMethod(item.key)}>{item.icon}<span>{item.label}</span></button>)}</div>
     {!confirming
       ? <button type="button" className="fd-pay-btn" disabled={!method || busy} onClick={() => setConfirming(true)}><CreditCard size={22}/> Registrar recebimento · {money(totalCents)}</button>
       : <div className="fd-confirm" role="alertdialog" aria-label="Confirmar pagamento"><p><strong>Pagar e liberar {tableName}?</strong></p><p>Será lançado manualmente {money(totalCents)} e o atendimento será encerrado. Confirme que o valor foi recebido fora do Planora antes de continuar. Esta ação não pode ser desfeita.</p><div className="fd-flow-actions"><button type="button" className="fd-secondary" disabled={busy} onClick={() => setConfirming(false)}>Voltar</button><button type="button" className="fd-pay-btn" disabled={busy} onClick={() => void pay()}>{busy ? 'Registrando…' : 'Registrar pagamento manual'}</button></div></div>}
     {error && <p className="fd-inline-error" role="alert">{error}</p>}
     <p className="fd-demo-note">O pagamento é lançado manualmente pelo operador autorizado. Nenhuma cobrança externa é disparada; o comprovante fiscal não é emitido.</p>
+    </>}
   </div>;
 }
 
