@@ -54,3 +54,5 @@ O GitHub Actions roda um smoke test: cria uma tabela-prova no `planora_test`, pr
 - [Despacho automático de comandas](food-auto-print-dispatch.md): reserva por terminal, tentativa auditada, retomada segura e confirmação física.
 
 - [Recebimentos parciais e estornos](food-partial-payments.md): registro por etapas, anti-duplicidade, valores em centavos e caixa.
+
+- [Tempo real por SSE no Planora Food](food-realtime-sse.md): invalidações por filial, ressincronização e segurança mobile.

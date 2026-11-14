@@ -572,3 +572,6 @@
 .fd-item-quantity-grid input{width:100%;min-height:42px;border:1px solid rgba(90,105,80,.22);border-radius:10px;background:#fff;color:var(--apple-label,#242424);padding:8px;font:inherit}
 .fd-item-quantity-grid input:focus-visible{outline:2px solid #77bf65;outline-offset:2px}
 @media(max-width:390px){.fd-item-whole-choice{max-width:45%}.fd-item-quantity-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.fd-live-status{display:inline-flex;align-items:center;min-height:32px;font-size:12px;font-weight:600;color:var(--apple-secondary,#555);white-space:normal}
+@media(max-width:450px){.fd-live-status{font-size:11px}}

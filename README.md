@@ -6,6 +6,10 @@ Monorepo com React/Vite, API NestJS/Express, PostgreSQL e migrações Drizzle/SQ
 
 **Estado:** projeto em desenvolvimento, **não homologado para produção**. O PDV de balcão e contratos comerciais manuais já existem. **Decisão: sem Asaas, gateway ou processamento de cobranças externas.** Pix/cartão/dinheiro são registros de recebimento feitos pelo operador. Homologação de delivery no mundo real, emissão fiscal, inventário avançado, custos, reposição após cancelamentos, impressão física homologada, provisionamento completo e procedimentos de produção permanecem pendentes. A nova fila de comandas mantém trabalhos no PostgreSQL até a conferência humana do papel. O fechamento igualitário dividido por até 30 pessoas permite combinar meios de recebimento manuais, registrando todos os valores de forma atômica. Divisão por itens com cálculo proporcional da taxa já está disponível no backend e no painel do caixa, atribuindo cada linha inteira a uma pessoa; recebimentos parciais em momentos diferentes ainda não são suportados; este recurso não processa dinheiro, Pix nem cartão. Veja [escopo financeiro](docs/product/manual-finance.md).
 
+## Planora Food: mesas em tempo real e mobile
+
+O painel de **Mesas** recebe invalidações SSE autenticadas por tenant/empresa/filial e reconsulta snapshots REST autorizados. Há reconexão com backoff, atualização ao voltar à aba e revisão de segurança periódica. Sem rede, a interface informa o problema, **não aceita vendas offline** e não presume que um pedido foi enviado. Esse fluxo web responsivo não é um aplicativo nativo Expo. Consulte [o runbook SSE](docs/runbooks/food-realtime-sse.md). A operação real em iOS/Safari, redes móveis e proxy exige homologação.
+
 ## Despacho automático ESC/POS no caixa
 
 O terminal de impressão automática reserva cada comanda de modo exclusivo no PostgreSQL e a envia ao agente local ESC/POS enquanto uma aba autenticada está visível. Falhas geram estado incerto, sem retry silencioso; reimpressão exige justificativa e conferência do papel. **Não é serviço headless nem prova de impressão física**. Veja [runbook de despacho térmico](docs/runbooks/food-auto-print-dispatch.md).
