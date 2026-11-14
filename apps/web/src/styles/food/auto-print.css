@@ -1,0 +1,8 @@
+.fd-auto-print{padding:14px;border:1px solid rgba(109,157,101,.18);border-radius:14px;background:rgba(119,191,101,.06);margin:14px 0}
+.fd-auto-print-title{display:flex;align-items:center;gap:8px;font-size:14px}
+.fd-auto-print p{font-size:12px;line-height:1.5}
+.fd-auto-print-fields{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+.fd-auto-print-fields label{display:grid;gap:5px;font-size:12px;flex:1 1 170px}
+.fd-auto-print-fields input{width:100%;padding:9px;border:1px solid rgba(70,100,70,.22);border-radius:10px;min-height:42px;background:white}
+.fd-auto-print-fields button{min-height:42px}
+@media(max-width:510px){.fd-auto-print-fields{display:grid;grid-template-columns:1fr}.fd-auto-print-fields label{min-width:0}}

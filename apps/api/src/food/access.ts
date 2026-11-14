@@ -10,7 +10,7 @@ const resources: Record<FoodResource, { tables: string[]; permission: string; ta
   // As tabelas de atendimento são escritas somente pelas funções; o runtime não tem INSERT.
   session: { tables: ['food_table_session', 'food_session_item', 'food_session_event', 'food_customer'], permission: 'food_table_permission', tablesWithInsert: ['food_customer'], expectRecords: 5 },
   // Comandas enviadas têm snapshot e pendência de impressão persistentes.
-  print: { tables: ['food_print_job'], permission: 'food_table_permission', tablesWithInsert: [], expectRecords: 2 },
+  print: { tables: ['food_print_job','food_print_dispatch','food_print_dispatch_event'], permission: 'food_table_permission', tablesWithInsert: [], expectRecords: 4 },
   // Agregados da empresa: mesas e pagamentos, sem restrição a uma unidade.
   company: { tables: ['food_table', 'food_payment', 'food_pos_sale'], permission: 'food_table_permission', tablesWithInsert: ['food_table'], expectRecords: 4 },
   // Pedidos, financeiro e relatórios leem o histórico inteiro, somente leitura.

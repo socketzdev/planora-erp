@@ -114,6 +114,71 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     assert.equal((await call(`${printQueueUrl}/${firstPrintJobId}/confirm`,{
       body:{},cookie:readerCookie})).status,403);
 
+    // Terminal automático: somente gestor autorizado reserva uma via, uma tentativa por vez.
+    const dispatchUrl=printQueueUrl+'/'+firstPrintJobId+'/dispatch';
+    const reportUrl=printQueueUrl+'/'+firstPrintJobId+'/report';
+    const printAttempt=randomUUID(),printTerminal=randomUUID();
+    const dispatchBody={attemptId:printAttempt,terminalId:printTerminal,manualRetry:false,reason:''};
+    assert.equal((await call(dispatchUrl,{body:dispatchBody,cookie:readerCookie})).status,403);
+    assert.equal((await call(dispatchUrl,{body:dispatchBody,cookie:managerCookie,
+      requestOrigin:'https://evil.example'})).status,403);
+    const claimed=await call(dispatchUrl,{body:dispatchBody,cookie:managerCookie});
+    if(claimed.status!==200){
+      let debugMessage='';
+      const debug=await runtime.connect();
+      try{
+        await debug.query('BEGIN');
+        await debug.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",[tenantA,manager]);
+        const tried=await debug.query('SELECT public.food_print_dispatch_claim($1,$2,$3,$4,$5,$6,$7,$8) AS result',
+          [tenantA,companyA,branchA,firstPrintJobId,printAttempt,printTerminal,false,'']);
+        debugMessage='SQL '+JSON.stringify(tried.rows);
+      }catch(error){debugMessage='SQL '+String(error.code)+' '+String(error.message);}
+      finally{await debug.query('ROLLBACK').catch(()=>{});debug.release();}
+      assert.equal(claimed.status,200,debugMessage+' HTTP '+JSON.stringify(await claimed.json()));
+    }
+    assert.equal((await claimed.json()).state,'claimed');
+    const sameClaim=await call(dispatchUrl,{body:dispatchBody,cookie:managerCookie});
+    assert.equal((await sameClaim.json()).replayed,true);
+    const rivalClaim=await call(dispatchUrl,{body:{...dispatchBody,attemptId:randomUUID(),
+      terminalId:randomUUID()},cookie:managerCookie});
+    assert.equal(rivalClaim.status,409,'Segundo terminal não recebe a mesma via');
+    assert.equal((await rivalClaim.json()).code,'ALREADY_DISPATCHED');
+    const listClaimed=(await (await call(printQueueUrl,{cookie:managerCookie})).json()).jobs[0];
+    assert.equal(listClaimed.dispatchStatus,'claimed');
+    assert.equal(listClaimed.dispatchAttemptId,printAttempt);
+    const falseReport=await call(reportUrl,{body:{attemptId:randomUUID(),state:'sent_to_socket'},
+      cookie:managerCookie});
+    assert.equal(falseReport.status,409,'Tentativa diferente não consegue mudar o despacho');
+    assert.equal((await falseReport.json()).code,'ATTEMPT_CONFLICT');
+    const socketReport=await call(reportUrl,{body:{attemptId:printAttempt,state:'sent_to_socket'},
+      cookie:managerCookie});
+    assert.equal(socketReport.status,200);
+    assert.equal((await socketReport.json()).state,'sent_to_socket');
+    assert.equal((await (await call(reportUrl,{body:{attemptId:printAttempt,
+      state:'sent_to_socket'},cookie:managerCookie})).json()).replayed,true);
+    assert.equal((await call(reportUrl,{body:{attemptId:printAttempt,state:'unknown'},
+      cookie:managerCookie})).status,409,'Não alterar história de envio já reportada');
+    const afterSocket=(await (await call(printQueueUrl,{cookie:managerCookie})).json()).jobs[0];
+    assert.equal(afterSocket.dispatchStatus,'sent_to_socket');
+    assert.equal(afterSocket.dispatchAttemptId,printAttempt);
+    assert.equal((await owner.query('SELECT confirmed_at FROM public.food_print_job WHERE tenant_id=$1 AND id=$2',
+      [tenantA,firstPrintJobId])).rows[0].confirmed_at,null,
+      'Enviar ao socket não significa que o papel saiu');
+    const manualRetryAttempt=randomUUID();
+    assert.equal((await call(dispatchUrl,{body:{attemptId:manualRetryAttempt,terminalId:printTerminal,
+      manualRetry:true,reason:'curto'},cookie:managerCookie})).status,400);
+    const manualRetry=await call(dispatchUrl,{body:{attemptId:manualRetryAttempt,
+      terminalId:printTerminal,manualRetry:true,reason:'Faltou papel na impressora'},
+      cookie:managerCookie});
+    assert.equal(manualRetry.status,200);
+    assert.equal((await manualRetry.json()).state,'claimed');
+    assert.equal((await call(reportUrl,{body:{attemptId:manualRetryAttempt,state:'unknown'},
+      cookie:managerCookie})).status,200);
+    const auditPrint=(await owner.query(
+      'SELECT event FROM public.food_print_dispatch_event WHERE tenant_id=$1 AND job_id=$2 ORDER BY at,id',
+      [tenantA,firstPrintJobId])).rows.map(x=>x.event);
+    assert.deepEqual(auditPrint,['claimed','sent_to_socket','manual_retry','unknown']);
+
     const sentAgain = await call(`${endpoint()}/session/send`, { method: 'POST', body: {}, cookie: managerCookie });
     const sendRetryBody=await sentAgain.json();
     assert.equal(sendRetryBody.sent,0);

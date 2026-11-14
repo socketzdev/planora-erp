@@ -7,7 +7,7 @@ import {getFoodProducts,type FoodProduct} from './food-products-api.mjs';
 import {foodContextKey,foodRequestPayload} from './food-context.mjs';
 import {getFoodDeliveries,createFoodDelivery,advanceFoodDelivery,receiveFoodDelivery,
   type DeliveryOrder,type DeliveryMethod,type DeliveryState,type DeliveryInput} from './food-delivery-api.mjs';
-import {FoodLocalPrintPanel} from './FoodLocalPrintPanel';
+import {FoodDeliveryLocalPrintPanel} from './FoodDeliveryLocalPrintPanel';
 import type {FoodPrintJob} from './food-print-jobs-api.mjs';
 import './styles/food/delivery.css';
 
@@ -196,7 +196,7 @@ export function FoodDeliveryPage({company}:{company:FoodCompany}){
           </div>
           {printId===order.id&&<div className="fd-delivery-print">
             <label>Bobina <select value={paper} onChange={e=>setPaper(e.target.value as '58'|'80')}><option value="58">58 mm</option><option value="80">80 mm</option></select></label>
-            <FoodLocalPrintPanel job={deliveryPrintJob(order)} paperSize={paper}/>
+            <FoodDeliveryLocalPrintPanel job={deliveryPrintJob(order)} paperSize={paper}/>
           </div>}
           {confirmId===order.id&&order.state==='delivered'&&!order.paidAt&&<div className="fd-delivery-confirm" role="group" aria-label="Confirmar recebimento manual">
             <p>Confirme que os {money(order.totalCents)} foram recebidos fora do Planora. O registro não pode ser desfeito automaticamente.</p>
