@@ -1286,7 +1286,19 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
       cookie:readerCookie})).status,403);
     const firstReversed=await call(reversalUrl,{body:{sessionId:partialSession,
       reason:'Devolvi o Pix para o cliente'},cookie:managerCookie});
-    assert.equal(firstReversed.status,200);
+    if(firstReversed.status!==200){
+      const diagnostic=await runtime.connect();let details='';
+      try{
+        await diagnostic.query('BEGIN');
+        await diagnostic.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",[tenantA,manager]);
+        try{
+          const sql=await diagnostic.query('SELECT public.food_reverse_partial_receipt($1,$2,$3,$4,$5,$6,$7) AS result',
+            [tenantA,companyA,branchA,partialTable,partialSession,firstReceipt.id,'Devolvi o Pix para o cliente']);
+          details=JSON.stringify(sql.rows);
+        }catch(error){details=String(error.code)+' '+String(error.message);}
+      }finally{await diagnostic.query('ROLLBACK').catch(()=>{});diagnostic.release();}
+      assert.equal(firstReversed.status,200,'SQL '+details+' HTTP '+JSON.stringify(await firstReversed.json()));
+    }
     assert.equal((await firstReversed.json()).remainingCents,quotePartial.totalCents);
     assert.equal((await (await call(reversalUrl,{body:{sessionId:partialSession,
       reason:'Devolvi o Pix para o cliente'},cookie:managerCookie})).json()).replayed,true);
