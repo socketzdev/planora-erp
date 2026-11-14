@@ -1,0 +1,23 @@
+# Run only on the same developer machine. Replace __ABSOLUTE_REPOSITORY_PATH__
+# with the absolute path to your planora-erp checkout. Requires "caddy" and
+# the OS/browser to trust Caddy's local CA (never turn off TLS verification).
+localhost:8443 {
+    bind 127.0.0.1
+    tls internal
+
+    @api path /api/* /health /ready
+    handle @api {
+        reverse_proxy 127.0.0.1:3000 {
+            # CRITICAL: overwrite the untrusted client header. API only trusts
+            # connections from 127.0.0.1 (PLANORA_TRUSTED_PROXY_IP).
+            header_up X-Planora-Client-IP {remote_host}
+            header_up X-Forwarded-Proto https
+        }
+    }
+
+    handle {
+        root * __ABSOLUTE_REPOSITORY_PATH__/apps/web/dist
+        try_files {path} /index.html
+        file_server
+    }
+}
