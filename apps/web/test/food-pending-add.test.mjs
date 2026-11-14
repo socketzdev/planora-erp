@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {prepareFoodPendingAdd,clearFoodPendingAdd,pendingFoodAddScope,prepareFoodPendingPartial,clearFoodPendingPartial} from '../src/food-pending-add.mjs';
+import {prepareFoodPendingAdd,clearFoodPendingAdd,pendingFoodAddScope,prepareFoodPendingPartial,clearFoodPendingPartial,prepareFoodPendingStockCreate,clearFoodPendingStockCreate,prepareFoodPendingStockAdjust,clearFoodPendingStockAdjust} from '../src/food-pending-add.mjs';
 const scope=pendingFoodAddScope({tenantId:'tenant',id:'company'},'branch','table','session','product');
 const k1='11111111-1111-4111-8111-111111111111',k2='22222222-2222-4222-8222-222222222222';
 const memory=()=>{
@@ -41,4 +41,15 @@ test('a partial payment intent is durable, conflict-safe and independent of food
  assert.equal(clearFoodPendingPartial(storage,scope,k1),true);
  assert.equal(prepareFoodPendingPartial(storage,scope,payload,()=>k2).key,k2);
  assert.equal(prepareFoodPendingAdd(storage,scope,payload,()=>k1).key,k1);
+});
+
+test('stock creation and stock adjustment both survive reload and use separate durable namespaces',()=>{
+ const store=memory(),payload=JSON.stringify({quantity:3,reason:'compra'});
+ assert.deepEqual(prepareFoodPendingStockAdjust(store,scope,payload,()=>k1),{key:k1,replayed:false});
+ assert.deepEqual(prepareFoodPendingStockAdjust(store,scope,payload,()=>k2),{key:k1,replayed:true});
+ assert.throws(()=>prepareFoodPendingStockAdjust(store,scope,JSON.stringify({quantity:4}),()=>k2),/PENDING_ADD_CONFLICT/);
+ assert.equal(prepareFoodPendingStockCreate(store,scope,payload,()=>k2).key,k2);
+ assert.equal(clearFoodPendingStockAdjust(store,scope,k1),true);
+ assert.equal(prepareFoodPendingStockAdjust(store,scope,payload,()=>k2).key,k2);
+ assert.equal(clearFoodPendingStockCreate(store,scope,k2),true);
 });

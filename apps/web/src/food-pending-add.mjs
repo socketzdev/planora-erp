@@ -3,7 +3,10 @@ const prefix='planora.food.pending-add.v1:';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const pendingFoodAddScope=(company,branchId,tableId,sessionId,productId)=>
   JSON.stringify([company.tenantId,company.id,branchId,tableId,sessionId,productId]);
-const slot=(scope,namespace='add')=>namespace==='partial'?'planora.food.pending-partial.v1:'+encodeURIComponent(scope):prefix+encodeURIComponent(scope);
+const slot=(scope,namespace='add')=>{
+ if(!['add','partial','stock-create','stock-adjust'].includes(namespace))throw Error('INVALID_PENDING_NAMESPACE');
+ return (namespace==='add'?prefix:'planora.food.pending-'+namespace+'.v1:')+encodeURIComponent(scope);
+};
 export function prepareFoodPendingAdd(storage,scope,payload,newKey,namespace='add'){
   if(typeof scope!=='string'||!scope||typeof payload!=='string'||!payload)throw Error('INVALID_PENDING_ADD');
   const saved=storage.getItem(slot(scope,namespace));
@@ -31,3 +34,9 @@ export function clearFoodPendingAdd(storage,scope,key,namespace='add'){
 // Financial receipts are isolated from food-item pending intentions.
 export const prepareFoodPendingPartial=(storage,scope,payload,newKey)=>prepareFoodPendingAdd(storage,scope,payload,newKey,'partial');
 export const clearFoodPendingPartial=(storage,scope,key)=>clearFoodPendingAdd(storage,scope,key,'partial');
+
+// Stock adjustments and creations must be retried with their original intent after a lost response.
+export const prepareFoodPendingStockCreate=(storage,scope,payload,newKey)=>prepareFoodPendingAdd(storage,scope,payload,newKey,'stock-create');
+export const clearFoodPendingStockCreate=(storage,scope,key)=>clearFoodPendingAdd(storage,scope,key,'stock-create');
+export const prepareFoodPendingStockAdjust=(storage,scope,payload,newKey)=>prepareFoodPendingAdd(storage,scope,payload,newKey,'stock-adjust');
+export const clearFoodPendingStockAdjust=(storage,scope,key)=>clearFoodPendingAdd(storage,scope,key,'stock-adjust');
