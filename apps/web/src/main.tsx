@@ -4,6 +4,7 @@ import { validateName, validatePassword, validateInvitePassword } from './valida
 import { cleanVerificationCode, pasteVerificationCode } from './verification-code.mjs';
 import './style.css';
 import './styles/apple-foundation.css';
+import './styles/hig-auth-2026.css';
 // Login, console e Food carregam apenas o código necessário para a rota.
 const PlatformDashboard = React.lazy(() => import('./PlatformDashboard'));
 const OwnerLink = React.lazy(() => import('./OwnerLink'));
