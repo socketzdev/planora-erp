@@ -272,3 +272,10 @@
  .pai-hub-brand-icon,.pai-hub-rail-section{animation:none!important}
  .pai-hub-collapse,.pai-hub-new,.pai-hub-tabs button,.pai-hub-chat-item,.pai-hub-quick button{transition:none!important;transform:none!important}
 }
+
+/* Prazo visível e verificável para aprovações temporárias. */
+.pai-agent-expiry{display:inline-flex;align-items:center;gap:7px;color:#5b845e!important;font-size:11px!important;
+  background:#ecf7e8;border:1px solid #d6e9ce;padding:8px 10px;border-radius:10px;width:fit-content}
+.pai-agent-expiry.is-expired{color:#a65f38!important;background:#fff3e7;border-color:#f2dcc3}
+.pai-agent-action-pill.is-expired{color:#985735;background:#fff4e8;border-color:#eed8bc}
+.pai-hub-chat-item:disabled,.pai-hub-quick button:disabled{opacity:.5}

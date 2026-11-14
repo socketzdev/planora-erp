@@ -53,7 +53,7 @@ export function FoodAIPage({company}:{company:FoodCompany}){
   const [hub,setHub]=useState<{activeId:string;chats:HubConversation[]}>(()=>{
     const id=crypto.randomUUID();return {activeId:id,chats:[newHubConversation(id)]};
   });
-  const [railOpen,setRailOpen]=useState(true);
+  const [railOpen,setRailOpen]=useState(()=>window.matchMedia('(min-width:761px)').matches);
   const activeId=hub.activeId;
   const messages:AIMessage[]=hub.chats.find(chat=>chat.id===activeId)?.messages??[];
   const appendMessage=(id:string,message:AIMessage)=>setHub(prev=>({...prev,chats:addHubMessage(prev.chats,id,message)}));
