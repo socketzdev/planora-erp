@@ -21,7 +21,7 @@ const digest=text=>createHash('sha256').update(text).digest('hex');
 const approve=(db,id,target,evidence,expires)=>db.query(
  'SELECT public.platform_mfa_recovery_approve($1,$2,$3,$4::timestamptz) AS state',
  [id,target,evidence,expires]).then(x=>x.rows[0].state);
-const cancel=(db,id)=>db.query('SELECT public.platform_mfa_recovery_cancel($1) AS state',[id]).then(x=>x.rows[0].state);
+const cancel=(db,id,user,evidence,expires)=>db.query('SELECT public.platform_mfa_recovery_cancel($1,$2,$3,$4::timestamptz) AS state',[id,user,evidence,expires]).then(x=>x.rows[0].state);
 test('MFA recovery requires two separate custodians, blocks replay, revokes sessions, and invalidates factors',async()=>{
  const identity=new pg.Client({connectionString:identityUrl});
  const admin=new pg.Client({connectionString:migrationUrl});
@@ -55,7 +55,8 @@ test('MFA recovery requires two separate custodians, blocks replay, revokes sess
    assert.equal((await db.query('SELECT current_user=SESSION_USER AS same')).rows[0].same,true);
   }
   assert.equal(await approve(a,cancelledCase,user,digest('cancelled'),expiry),'pending_second_approver');
-  assert.equal(await cancel(b,cancelledCase),'cancelled');
+  await assert.rejects(cancel(b,cancelledCase,user,evidence,expiry),e=>e.code==='42501');
+  assert.equal(await cancel(b,cancelledCase,user,digest('cancelled'),expiry),'cancelled');
   await assert.rejects(approve(b,cancelledCase,user,digest('cancelled'),expiry),e=>e.code==='42501');
   assert.equal(await approve(a,caseId,user,evidence,expiry),'pending_second_approver');
   assert.equal(await approve(a,caseId,user,evidence,expiry),'pending_second_approver');

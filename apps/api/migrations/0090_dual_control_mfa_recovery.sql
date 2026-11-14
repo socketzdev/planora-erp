@@ -50,6 +50,17 @@ BEGIN
     OR p_expires > clock_timestamp()+interval '20 minutes' THEN
    RAISE EXCEPTION 'recovery denied' USING ERRCODE='42501';
  END IF;
+ -- Retry of a completed incident is safe and does not re-enable any factor.
+ SELECT * INTO recovery FROM public.platform_mfa_recovery_request WHERE id=p_case FOR UPDATE NOWAIT;
+ IF FOUND THEN
+  IF recovery.target_user_id IS DISTINCT FROM p_target
+     OR recovery.evidence_sha256 IS DISTINCT FROM p_evidence_sha256
+     OR recovery.request_expires_at IS DISTINCT FROM p_expires THEN
+    RAISE EXCEPTION 'recovery denied' USING ERRCODE='42501';
+  END IF;
+  IF recovery.state='completed' THEN RETURN 'already_completed'; END IF;
+  IF recovery.state='cancelled' THEN RAISE EXCEPTION 'recovery cancelled' USING ERRCODE='42501'; END IF;
+ END IF;
  SELECT EXISTS(
    SELECT 1 FROM public.platform_administrator a JOIN public."user" u ON u.id=a.user_id
    JOIN public."twoFactor" f ON f."userId"=u.id
@@ -75,9 +86,7 @@ BEGIN
    RAISE EXCEPTION 'recovery expired' USING ERRCODE='42501';
  END IF;
  IF recovery.first_approver=session_user THEN
-   IF recovery.created_at=(
-      SELECT max(created_at) FROM public.platform_mfa_recovery_request WHERE id=p_case
-   ) AND NOT EXISTS(
+   IF NOT EXISTS(
       SELECT 1 FROM public.platform_mfa_recovery_event
        WHERE request_id=p_case AND event='first_approval'
    ) THEN
@@ -111,11 +120,35 @@ REVOKE ALL ON FUNCTION public.platform_mfa_recovery_approve(uuid,text,text,times
 GRANT EXECUTE ON FUNCTION public.platform_mfa_recovery_approve(uuid,text,text,timestamptz)
  TO planora_recovery_a,planora_recovery_b;
 --> statement-breakpoint
-CREATE FUNCTION public.platform_mfa_recovery_cancel(p_case uuid)
+CREATE FUNCTION public.platform_mfa_recovery_cancel(p_case uuid,p_target text,p_evidence_sha256 text,p_expires timestamptz)
 RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE r public.platform_mfa_recovery_request%ROWTYPE;
 BEGIN
- IF session_user NOT IN ('planora_recovery_a','planora_recovery_b') OR p_case IS NULL THEN
+ IF session_user NOT IN ('planora_recovery_a','planora_recovery_b')
+   OR p_case IS NULL OR p_target IS NULL OR p_evidence_sha256 IS NULL OR p_expires IS NULL
+   OR p_target !~ '^[A-Za-z0-9_-]{1,128}
+   RAISE EXCEPTION 'recovery denied' USING ERRCODE='42501';
+ END IF;
+ SELECT * INTO r FROM public.platform_mfa_recovery_request WHERE id=p_case FOR UPDATE NOWAIT;
+ IF NOT FOUND THEN RETURN 'not_found'; END IF;
+ IF r.target_user_id IS DISTINCT FROM p_target OR r.evidence_sha256 IS DISTINCT FROM p_evidence_sha256
+    OR r.request_expires_at IS DISTINCT FROM p_expires THEN
+    RAISE EXCEPTION 'recovery denied' USING ERRCODE='42501';
+ END IF;
+ IF r.state='completed' THEN RETURN 'already_completed'; END IF;
+ IF r.state='cancelled' THEN RETURN 'cancelled'; END IF;
+ UPDATE public.platform_mfa_recovery_request SET state='cancelled',finished_at=clock_timestamp() WHERE id=p_case;
+ INSERT INTO public.platform_mfa_recovery_event(request_id,actor_role,event)
+ VALUES(p_case,session_user,'cancelled');
+ RETURN 'cancelled';
+END;
+$$;
+--> statement-breakpoint
+REVOKE ALL ON FUNCTION public.platform_mfa_recovery_cancel(uuid,text,text,timestamptz)
+ FROM PUBLIC,planora_runtime,planora_identity,planora_control,planora_worker;
+GRANT EXECUTE ON FUNCTION public.platform_mfa_recovery_cancel(uuid,text,text,timestamptz)
+ TO planora_recovery_a,planora_recovery_b;
+ OR p_evidence_sha256 !~ '^[0-9a-f]{64}
    RAISE EXCEPTION 'recovery denied' USING ERRCODE='42501';
  END IF;
  SELECT * INTO r FROM public.platform_mfa_recovery_request WHERE id=p_case FOR UPDATE NOWAIT;
@@ -129,7 +162,25 @@ BEGIN
 END;
 $$;
 --> statement-breakpoint
-REVOKE ALL ON FUNCTION public.platform_mfa_recovery_cancel(uuid)
+REVOKE ALL ON FUNCTION public.platform_mfa_recovery_cancel(uuid,text,text,timestamptz)
  FROM PUBLIC,planora_runtime,planora_identity,planora_control,planora_worker;
-GRANT EXECUTE ON FUNCTION public.platform_mfa_recovery_cancel(uuid)
+GRANT EXECUTE ON FUNCTION public.platform_mfa_recovery_cancel(uuid,text,text,timestamptz)
+ TO planora_recovery_a,planora_recovery_b;
+ THEN
+   RAISE EXCEPTION 'recovery denied' USING ERRCODE='42501';
+ END IF;
+ SELECT * INTO r FROM public.platform_mfa_recovery_request WHERE id=p_case FOR UPDATE NOWAIT;
+ IF NOT FOUND THEN RETURN 'not_found'; END IF;
+ IF r.state='completed' THEN RETURN 'already_completed'; END IF;
+ IF r.state='cancelled' THEN RETURN 'cancelled'; END IF;
+ UPDATE public.platform_mfa_recovery_request SET state='cancelled',finished_at=clock_timestamp() WHERE id=p_case;
+ INSERT INTO public.platform_mfa_recovery_event(request_id,actor_role,event)
+ VALUES(p_case,session_user,'cancelled');
+ RETURN 'cancelled';
+END;
+$$;
+--> statement-breakpoint
+REVOKE ALL ON FUNCTION public.platform_mfa_recovery_cancel(uuid,text,text,timestamptz)
+ FROM PUBLIC,planora_runtime,planora_identity,planora_control,planora_worker;
+GRANT EXECUTE ON FUNCTION public.platform_mfa_recovery_cancel(uuid,text,text,timestamptz)
  TO planora_recovery_a,planora_recovery_b;
