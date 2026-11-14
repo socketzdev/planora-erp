@@ -1245,8 +1245,19 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
         await probe.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",[tenantA,manager]);
         try{
           const safe=await probe.query("SELECT c.relname,c.relrowsecurity,c.relforcerowsecurity,has_table_privilege(current_user,c.oid,'SELECT') AS select_ok,has_table_privilege(current_user,c.oid,'INSERT') AS insert_ok FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname=ANY($1::text[])",[['food_session_partial_receipt','food_partial_receipt_event','food_table_session','food_table_permission']]);
-          const sample=await probe.query("SELECT state,bill_item_cents FROM public.food_table_session WHERE tenant_id=$1 AND id=$2",[tenantA,partialSession]);
-          errorDetail='ACCESS '+JSON.stringify(safe.rows)+' SESSION '+JSON.stringify(sample.rows);
+          const sample=await probe.query("SELECT state,bill_item_cents,bill_fee_percent,fee_waived FROM public.food_table_session WHERE tenant_id=$1 AND id=$2",[tenantA,partialSession]);
+          let partialQuery='NOT_RUN';
+          try{
+            const exact=await probe.query(`SELECT r.id,r.method,r.amount_cents AS "amountCents",r.created_at AS "createdAt",
+              u.name AS "receivedBy",r.reversed_at AS "reversedAt",r.reversal_reason AS "reversalReason",
+              a.name AS "reversedBy"
+              FROM public.food_session_partial_receipt r JOIN public."user" u ON u.id=r.actor
+              LEFT JOIN public."user" a ON a.id=r.reversed_by
+              WHERE r.tenant_id=$1 AND r.company_id=$2 AND r.branch_id=$3 AND r.session_id=$4
+              ORDER BY r.created_at,r.id LIMIT 100`,[tenantA,companyA,branchA,partialSession]);
+            partialQuery='OK '+JSON.stringify(exact.rows);
+          }catch(err){partialQuery='FAIL '+String(err.code)+' '+String(err.message);}
+          errorDetail='ACCESS '+JSON.stringify(safe.rows)+' SESSION '+JSON.stringify(sample.rows)+' PARTIAL '+partialQuery;
         }catch(err){errorDetail='SQL '+String(err.code)+' '+String(err.message);}
       }finally{await probe.query('ROLLBACK').catch(()=>{});probe.release();}
       assert.equal(initialStatus.status,200,errorDetail+' HTTP '+JSON.stringify(await initialStatus.json()));
