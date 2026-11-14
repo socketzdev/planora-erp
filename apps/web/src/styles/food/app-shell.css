@@ -9,7 +9,8 @@
    - Alvos de toque táteis (mínimo 44x44pt no mobile, 28x28pt no desktop)
    ========================================================================== */
 
-:root {
+.fd-app,
+.fd-access {
   /* Dynamic System Colors (Light Appearance) */
   --apple-bg: #f2f2f7;                  /* systemGroupedBackground */
   --apple-bg-secondary: #ffffff;        /* secondarySystemGroupedBackground */
@@ -146,8 +147,8 @@
   width: 248px;
   padding: 18px 14px 18px;
   background: rgba(246, 246, 248, 0.88);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(120%) blur(9px);
+  backdrop-filter: saturate(120%) blur(9px);
   border-right: .5px solid var(--apple-separator);
 }
 
@@ -308,8 +309,8 @@
   height: 54px;
   padding: 0 24px;
   background: rgba(249, 249, 251, 0.85);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(120%) blur(9px);
+  backdrop-filter: saturate(120%) blur(9px);
   border-bottom: .5px solid var(--apple-separator);
 }
 
