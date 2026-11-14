@@ -11,3 +11,6 @@ dist/
 # Artefatos temporários e relatórios locais
 coverage/
 *.log
+
+# Proxy local gerado a partir do template; não versionar caminhos do computador
+/.localprod.Caddyfile
