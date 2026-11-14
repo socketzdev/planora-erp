@@ -3,7 +3,7 @@ import { useEffect,useRef,useState } from 'react';
 import AIHubSidebar from './AIHubSidebar';
 import FoodAgentWorkflows from './FoodAgentWorkflows';
 import {newHubConversation,addHubConversation,addHubMessage,addHubEvent,clearHubConversation,type HubConversation,type HubEventKind} from './ai-hub-sessions.mjs';
-import { Sparkle,PaperPlaneTilt,ShieldCheck,Lock,Trash,Robot,ArrowClockwise,Lightning } from '@phosphor-icons/react';
+import { Sparkle,PaperPlaneTilt,ShieldCheck,Trash,Robot,ArrowClockwise } from '@phosphor-icons/react';
 import type {FoodCompany} from './food-company-access.mjs';
 import {getFoodBranches,type FoodBranch} from './food-tables-api.mjs';
 import {askPlanoraAI,PlanoraAIError,type AIMessage,type AIReply} from './planora-ai-api.mjs';
@@ -233,14 +233,10 @@ export function FoodAIPage({company}:{company:FoodCompany}){
     appendMessage(activeId,{role:'model',text:'Proposta descartada. Nenhum cadastro foi executado.'});
   }
   return <div className="pai">
-    <section className="pai-hero">
-      <div className="pai-hero-head">
-        <div className="pai-symbol" aria-hidden="true"><Sparkle size={31} weight="fill"/></div>
-        <div><span className="pai-eyebrow">PLANORA AGENT · GEMINI</span><h1>Uma ideia. Uma ação.</h1>
-          <p>Consulte dados, prepare tarefas e aprove ações sem sair da conversa.</p></div>
-      </div>
-      <div className="pai-hero-badges"><span><ShieldCheck size={17}/> Permissões por unidade</span><span><Lock size={17}/> Ações só com confirmação</span><span><Lightning size={17}/> Ferramentas protegidas no backend</span></div>
-    </section>
+    <header className="pai-page-heading">
+      <h1>Planora AI</h1>
+      <p>Converse com os dados da empresa e aprove ações com segurança.</p>
+    </header>
 
     <div className={'pai-layout pai-hub-layout '+(railOpen?'':'is-rail-collapsed')}>
       <AIHubSidebar domain="food" open={railOpen} onToggle={()=>setRailOpen(v=>!v)}
@@ -294,7 +290,8 @@ export function FoodAIPage({company}:{company:FoodCompany}){
           </form>
           <p className="pai-composer-note"><kbd>Alt + K</kbd> para escrever. O Agent cria produtos, mesas e insumos somente após sua confirmação. Pagamentos e ajustes de saldo não são executados.</p>
         </div>
-      </section>
+        <details className="pai-context-disclosure">
+          <summary><ShieldCheck size={16}/> Recursos, privacidade e detalhes da execução</summary>
       <aside className="pai-side" aria-label="Capacidades e segurança">
         <section className="pai-side-card"><span className="pai-side-kicker"><Sparkle size={16}/> Inteligência contextual</span>
           <h2>Seu ERP, em movimento.</h2>
@@ -319,6 +316,9 @@ export function FoodAIPage({company}:{company:FoodCompany}){
         </section>
         <p className="pai-side-footnote">Chat temporário em memória. Cadastros aprovados ficam no banco com autor e chave de idempotência. Auditoria de operações e monitores automáticos na lateral.</p>
       </aside>
+        </details>
+      </section>
+
     </div>
   </div>;
 }
