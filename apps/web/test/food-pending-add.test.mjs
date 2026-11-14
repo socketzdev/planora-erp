@@ -1,0 +1,34 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {prepareFoodPendingAdd,clearFoodPendingAdd,pendingFoodAddScope} from '../src/food-pending-add.mjs';
+const scope=pendingFoodAddScope({tenantId:'tenant',id:'company'},'branch','table','session','product');
+const k1='11111111-1111-4111-8111-111111111111',k2='22222222-2222-4222-8222-222222222222';
+const memory=()=>{
+ const map=new Map();
+ return {getItem:k=>map.has(k)?map.get(k):null,setItem:(k,v)=>{map.set(k,v);},removeItem:k=>{map.delete(k);}};
+};
+test('a lost response reuses the durable key after a reload',()=>{
+ const storage=memory(),payload=JSON.stringify({productId:'product',quantity:1,notes:''});
+ assert.deepEqual(prepareFoodPendingAdd(storage,scope,payload,()=>k1),{key:k1,replayed:false});
+ assert.deepEqual(prepareFoodPendingAdd(storage,scope,payload,()=>k2),{key:k1,replayed:true});
+ assert.equal(clearFoodPendingAdd(storage,scope,k2),false);
+ assert.equal(clearFoodPendingAdd(storage,scope,k1),true);
+ assert.deepEqual(prepareFoodPendingAdd(storage,scope,payload,()=>k2),{key:k2,replayed:false});
+});
+test('a different payload cannot replace an uncertain intent',()=>{
+ const storage=memory();
+ prepareFoodPendingAdd(storage,scope,'{"quantity":1}',()=>k1);
+ assert.throws(()=>prepareFoodPendingAdd(storage,scope,'{"quantity":2}',()=>k2),/PENDING_ADD_CONFLICT/);
+});
+test('intent keys are isolated by session and product',()=>{
+ const storage=memory(),other=pendingFoodAddScope({tenantId:'tenant',id:'company'},'branch','table','session2','product');
+ assert.equal(prepareFoodPendingAdd(storage,scope,'{}',()=>k1).key,k1);
+ assert.equal(prepareFoodPendingAdd(storage,other,'{}',()=>k2).key,k2);
+});
+test('storage errors fail closed instead of dispatching an unsafe request',()=>{
+ assert.throws(()=>prepareFoodPendingAdd({getItem:()=>null,setItem:()=>{throw Error('quota');}},scope,'{}',()=>k1),/quota/);
+});
+test('damaged persisted attempts do not silently become new ones',()=>{
+ const storage=memory();storage.setItem('planora.food.pending-add.v1:'+encodeURIComponent(scope),'{');
+ assert.throws(()=>prepareFoodPendingAdd(storage,scope,'{}',()=>k1),/PENDING_ADD_INVALID/);
+});
