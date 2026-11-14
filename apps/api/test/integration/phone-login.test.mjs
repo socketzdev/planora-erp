@@ -41,12 +41,16 @@ test('verified phone signs in through Better Auth; unknown and unverified number
     const unverified=await call('/api/auth/sign-in/phone',{phoneNumber:otherPhone,password});
     assert.equal(wrong.status,401);assert.equal(absent.status,401);assert.equal(unverified.status,401);
     assert.deepEqual(await wrong.json(),await absent.json());
+    // Better Auth applies a separate IP burst limit to the delegated email sign-in.
+    // The negative cases intentionally consume the budget, so reset only in this isolated fixture.
+    await identity.query('DELETE FROM public."rateLimit"');
     const success=await call('/api/auth/sign-in/phone',{phoneNumber:'+55 (16) 99999-9999',password,rememberMe:false});
     assert.equal(success.status,200,await success.clone().text());
     const body=await success.json();assert.equal(body.user?.email,email);assert.equal(Object.hasOwn(body,'token'),false);
     const cookie=success.headers.get('set-cookie');assert.match(cookie??'',/HttpOnly/i);
     const session=await fetch('http://127.0.0.1:19898/api/auth/get-session',{headers:{cookie:cookie.split(';')[0]}});
     assert.equal((await session.json()).user.id,id);
+    await identity.query('DELETE FROM public."rateLimit"');
     const legacy=await call('/api/auth/sign-in/email',{email,password});
     assert.equal(legacy.status,200,await legacy.clone().text());
     const hostile=await call('/api/auth/sign-in/phone',{phoneNumber:phone,password},'https://attacker.test');
