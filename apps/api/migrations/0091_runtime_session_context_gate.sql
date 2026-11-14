@@ -39,3 +39,25 @@ BEGIN
   END LOOP;
 END;
 $$;
+--> statement-breakpoint
+-- Apply the same session gate to tenant-facing Food RLS tables (including future
+-- additions already present at migration time), without granting any new SELECT.
+-- Worker, control, identity and migration roles are unaffected by TO runtime.
+DO $$
+DECLARE table_name text;
+BEGIN
+  FOR table_name IN
+    SELECT c.relname
+    FROM pg_catalog.pg_class c
+    JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='public' AND c.relkind IN ('r','p')
+      AND c.relrowsecurity
+      AND (left(c.relname,5)='food_' OR c.relname='company_profile')
+  LOOP
+    EXECUTE format(
+      'CREATE POLICY runtime_session_gate ON public.%I AS RESTRICTIVE FOR SELECT TO planora_runtime USING (public.planora_runtime_session_valid())',
+      table_name
+    );
+  END LOOP;
+END;
+$$;
