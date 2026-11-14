@@ -3,7 +3,7 @@ import { useEffect,useRef,useState } from 'react';
 import AIHubSidebar from './AIHubSidebar';
 import FoodAgentWorkflows from './FoodAgentWorkflows';
 import {newHubConversation,addHubConversation,addHubMessage,addHubEvent,clearHubConversation,type HubConversation,type HubEventKind} from './ai-hub-sessions.mjs';
-import { Sparkle,PaperPlaneTilt,ShieldCheck,Trash,Robot,ArrowClockwise } from '@phosphor-icons/react';
+import { List, Sparkle,PaperPlaneTilt,ShieldCheck,Trash,Robot,ArrowClockwise } from '@phosphor-icons/react';
 import type {FoodCompany} from './food-company-access.mjs';
 import {getFoodBranches,type FoodBranch} from './food-tables-api.mjs';
 import {askPlanoraAI,PlanoraAIError,type AIMessage,type AIReply} from './planora-ai-api.mjs';
@@ -246,7 +246,7 @@ export function FoodAIPage({company,compact=false}:{company:FoodCompany;compact?
         workflowPanel={<FoodAgentWorkflows company={company} branchId={branchId}/>}/>
       <section className="pai-chat" aria-label="Conversa com Planora AI">
         <header className="pai-chat-header">
-          <div className="pai-assistant-name"><span className="pai-agent-orbit"><Robot size={19}/></span><div><strong>Planora Agent</strong><small>Consulta, planeja e executa com aprovação</small></div></div>
+          {compact&&<button className="pai-panel-tools-trigger" type="button" onClick={()=>setRailOpen(open=>!open)} aria-label="Conversas e ferramentas" aria-expanded={railOpen} title="Conversas e ferramentas"><List size={19}/></button>}<div className="pai-assistant-name"><span className="pai-agent-orbit"><Robot size={19}/></span><div><strong>Planora Agent</strong><small>Consulta, planeja e executa com aprovação</small></div></div>
           <div className="pai-header-actions">
             <label className="pai-branch-label">Unidade
               <select value={branchId} disabled={loadingBranches||busy||branches.length===0}
