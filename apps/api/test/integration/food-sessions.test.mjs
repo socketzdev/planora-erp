@@ -6,6 +6,9 @@ import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
 import { hashPassword } from 'better-auth/crypto';
 
+const identityPool=new pg.Pool({connectionString:process.env.TEST_IDENTITY_DATABASE_URL,max:3});
+test.after(async()=>{await identityPool.end();});
+
 const runtimeUrl = process.env.TEST_DATABASE_URL;
 const migrationUrl = process.env.TEST_MIGRATION_DATABASE_URL;
 for (const [value, user] of [[runtimeUrl, 'planora_runtime'], [migrationUrl, 'planora_migration']]) {
@@ -32,16 +35,16 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
   const cleanup = async () => {
     child.kill();
     await owner.query('DELETE FROM public.tenant WHERE id = $1', [tenantA]).catch(() => {});
-    await runtime.query('DELETE FROM public."user" WHERE id = ANY($1::text[])', [[manager, reader]]).catch(() => {});
+    await identityPool.query('DELETE FROM public."user" WHERE id = ANY($1::text[])', [[manager, reader]]).catch(() => {});
     await runtime.end(); await owner.end();
   };
   try {
     await owner.connect();
     for (let i = 0; i < 80; i++) { if (child.exitCode !== null) throw new Error('API não iniciou'); try { await call('/health'); break; } catch { await delay(100); } }
-    await runtime.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true),($4,$5,$6,true)', [manager, 'Garçom Teste', `manager-${manager}@example.test`, reader, 'Leitor Teste', `reader-${reader}@example.test`]);
+    await identityPool.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true),($4,$5,$6,true)', [manager, 'Garçom Teste', `manager-${manager}@example.test`, reader, 'Leitor Teste', `reader-${reader}@example.test`]);
     const hash = await hashPassword(password);
     for (const [id] of [[manager], [reader]]) {
-      await runtime.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())', [randomUUID(), id, 'credential', id, hash]);
+      await identityPool.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())', [randomUUID(), id, 'credential', id, hash]);
     }
     await owner.query('INSERT INTO public.tenant (id,name) VALUES ($1,$2)', [tenantA, 'Pizzaria Teste']);
     await owner.query('INSERT INTO public.company (tenant_id,id,name) VALUES ($1,$2,$3)', [tenantA, companyA, 'Pizzaria Teste']);

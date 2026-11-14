@@ -8,6 +8,9 @@ import { hashPassword } from 'better-auth/crypto';
 import { validateCompany } from '../../dist/platform/company-validation.js';
 import { createCompanyWriteProof } from '../../dist/platform/company-write-proof.js';
 
+const identityPool=new pg.Pool({connectionString:process.env.TEST_IDENTITY_DATABASE_URL,max:3});
+test.after(async()=>{await identityPool.end();});
+
 const urls = [process.env.TEST_DATABASE_URL, process.env.TEST_MIGRATION_DATABASE_URL, process.env.TEST_PLATFORM_CONTROL_DATABASE_URL];
 for (const [index, username] of ['planora_runtime','planora_migration','planora_control'].entries()) {
   const parsed = new URL(urls[index]);
@@ -54,8 +57,8 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
     stateRegistration:'',municipalRegistration:'',address:'',city:'São Paulo',state:'SP',postalCode:'01001-000',country:'BR',timezone:'America/Sao_Paulo',currency:'BRL',locale:'pt-BR',ecosystemId:'food',segmentName:'Pizzarias'};
   try {
     await admin.query('INSERT INTO public.platform_write_key (id, secret) VALUES ($1,$2)',[keyId,secret]);
-    await runtime.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)',[id,'Teste',email]);
-    await runtime.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())',[randomUUID(),id,'credential',id,await hashPassword(password)]);
+    await identityPool.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)',[id,'Teste',email]);
+    await identityPool.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())',[randomUUID(),id,'credential',id,await hashPassword(password)]);
     await admin.query('INSERT INTO public.platform_administrator (user_id) VALUES ($1)',[id]);
     await admin.query('INSERT INTO public.platform_administrator_role (user_id,role_id) VALUES ($1,$2)',[id,'platform_admin']);
     child=spawn(process.execPath,['dist/main.js'],{env,stdio:'ignore'});
@@ -561,7 +564,7 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
     await admin.query('DELETE FROM public.platform_company_request WHERE actor_user_id=$1',[id]).catch(()=>{});
     await admin.query('DELETE FROM public.platform_company_update_request WHERE actor_user_id=$1',[id]).catch(()=>{});
     await admin.query('DELETE FROM public.tenant WHERE id=ANY($1::uuid[])',[createdTenants]).catch(()=>{});
-    await runtime.query('DELETE FROM public."user" WHERE id=$1',[id]).catch(()=>{});
+    await identityPool.query('DELETE FROM public."user" WHERE id=$1',[id]).catch(()=>{});
     await admin.query('DELETE FROM public.platform_role_permission WHERE role_id=$1',[limitedRole]).catch(()=>{});
     await admin.query('DELETE FROM public.platform_role WHERE id=$1',[limitedRole]).catch(()=>{});
     await admin.query('DELETE FROM public.platform_access_audit WHERE subject_user_id=$1 OR role_id=$2',[id,limitedRole]).catch(()=>{});

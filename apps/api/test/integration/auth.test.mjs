@@ -6,6 +6,9 @@ import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
 import { hashPassword } from 'better-auth/crypto';
 
+const identityPool=new pg.Pool({connectionString:process.env.TEST_IDENTITY_DATABASE_URL,max:3});
+test.after(async()=>{await identityPool.end();});
+
 const databaseUrl = process.env.TEST_DATABASE_URL;
 if (!databaseUrl) throw new Error('TEST_DATABASE_URL é obrigatória.');
 const parsed = new URL(databaseUrl);
@@ -17,9 +20,9 @@ test('login real, bloqueio de cadastro público e revogação de sessão', async
   await client.connect();
   const access = await client.query("SELECT has_table_privilege(current_user, 'public.platform_administrator', 'SELECT') AS can_read, has_table_privilege(current_user, 'public.platform_administrator', 'INSERT') AS can_insert, has_table_privilege(current_user, 'public.platform_administrator', 'UPDATE') AS can_update, has_table_privilege(current_user, 'public.platform_administrator', 'DELETE') AS can_delete, has_table_privilege(current_user, 'public.platform_administrator', 'TRUNCATE') AS can_truncate, has_table_privilege(current_user, 'public.platform_administrator', 'SELECT WITH GRANT OPTION') AS can_grant, has_column_privilege(current_user, 'public.platform_administrator', 'enabled', 'UPDATE') AS can_update_column");
   assert.deepEqual(access.rows[0], {can_read: true, can_insert: false, can_update: false, can_delete: false, can_truncate: false, can_grant: false, can_update_column: false});
-  await client.query('DELETE FROM public."rateLimit"');
-  await client.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)',[id,'Teste',email]);
-  await client.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())',[randomUUID(),id,'credential',id,await hashPassword(password)]);
+  await identityPool.query('DELETE FROM public."rateLimit"');
+  await identityPool.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)',[id,'Teste',email]);
+  await identityPool.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())',[randomUUID(),id,'credential',id,await hashPassword(password)]);
   const env = { ...process.env, PORT:'19880', DATABASE_URL:databaseUrl, BETTER_AUTH_URL:'http://127.0.0.1:19880', WEB_ORIGIN:'http://127.0.0.1:5173', BETTER_AUTH_SECRET:'test-only-secret-at-least-thirty-two-characters' };
   delete env.SMTP_HOST; delete env.GOOGLE_CLIENT_ID; delete env.GOOGLE_CLIENT_SECRET;
   const child = spawn(process.execPath, ['dist/main.js'], { env, stdio:'ignore' });
@@ -37,7 +40,7 @@ test('login real, bloqueio de cadastro público e revogação de sessão', async
     assert.equal(Object.hasOwn(await login.clone().json(),'token'),false);
     const header=login.headers.get('set-cookie'); assert.ok(header); assert.match(header,/HttpOnly/i); assert.match(header,/SameSite=Lax/i);
     let cookie=header.split(';')[0];
-    await client.query("UPDATE public.session SET \"updatedAt\" = now() - interval '2 days' WHERE \"userId\" = $1", [id]);
+    await identityPool.query("UPDATE public.session SET \"updatedAt\" = now() - interval '2 days' WHERE \"userId\" = $1", [id]);
     const forbidden = await call('/api/platform/overview',null,cookie);
     assert.equal(forbidden.status,403);
     assert.match(forbidden.headers.get('set-cookie') || '', /session_token/i);
@@ -72,5 +75,5 @@ test('login real, bloqueio de cadastro público e revogação de sessão', async
     const evil=await call('/api/auth/sign-out',{},cookie,'https://evil.example'); assert.equal(evil.status,403);
     assert.equal((await call('/api/auth/sign-out',{},cookie)).status,200);
     assert.equal(await (await call('/api/auth/get-session',null,cookie)).json(),null);
-  } finally { child.kill(); await client.query('DELETE FROM public."user" WHERE id=$1',[id]); await client.query('DELETE FROM public."rateLimit"'); const cleanup = new pg.Client({connectionString: process.env.TEST_MIGRATION_DATABASE_URL}); await cleanup.connect(); try { await cleanup.query('DELETE FROM public.platform_access_audit WHERE subject_user_id=$1', [id]); } finally { await cleanup.end(); } await client.end(); }
+  } finally { child.kill(); await identityPool.query('DELETE FROM public."user" WHERE id=$1',[id]); await identityPool.query('DELETE FROM public."rateLimit"'); const cleanup = new pg.Client({connectionString: process.env.TEST_MIGRATION_DATABASE_URL}); await cleanup.connect(); try { await cleanup.query('DELETE FROM public.platform_access_audit WHERE subject_user_id=$1', [id]); } finally { await cleanup.end(); } await client.end(); }
 });

@@ -8,6 +8,9 @@ import pg from 'pg';
 import { hashPassword } from 'better-auth/crypto';
 import { createCompanyWriteProof } from '../../dist/platform/company-write-proof.js';
 
+const identityPool=new pg.Pool({connectionString:process.env.TEST_IDENTITY_DATABASE_URL,max:3});
+test.after(async()=>{await identityPool.end();});
+
 const urls=[process.env.TEST_DATABASE_URL,process.env.TEST_MIGRATION_DATABASE_URL,process.env.TEST_PLATFORM_CONTROL_DATABASE_URL];
 for (const [i,user] of ['planora_runtime','planora_migration','planora_control'].entries()) {
   const url=new URL(urls[i] || '');
@@ -38,11 +41,11 @@ test('superadmin encerra sessões próprias por ID com MFA e auditoria',async()=
   delete env.SMTP_HOST; delete env.GOOGLE_CLIENT_ID; delete env.GOOGLE_CLIENT_SECRET;
   const first=browser(id),second=browser(id),other=browser(otherId),anonymous=browser(); let child;
   try {
-    await runtime.query('DELETE FROM public."rateLimit"');
+    await identityPool.query('DELETE FROM public."rateLimit"');
     await admin.query('INSERT INTO public.platform_write_key (id,secret) VALUES ($1,$2)',[keyId,key]);
     for (const [user,address] of [[id,email],[otherId,otherEmail]]) {
-      await runtime.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)',[user,'Pessoa de teste',address]);
-      await runtime.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())',[randomUUID(),user,'credential',user,await hashPassword(password)]);
+      await identityPool.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)',[user,'Pessoa de teste',address]);
+      await identityPool.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())',[randomUUID(),user,'credential',user,await hashPassword(password)]);
     }
     await admin.query('INSERT INTO public.platform_administrator (user_id) VALUES ($1)',[id]);
     await admin.query('INSERT INTO public.platform_administrator_role (user_id,role_id) VALUES ($1,$2)',[id,'platform_admin']);
@@ -115,7 +118,7 @@ test('superadmin encerra sessões próprias por ID com MFA e auditoria',async()=
   } finally {
     child?.kill();
     await admin.query('DELETE FROM public.platform_session_audit WHERE actor_user_id=$1',[id]).catch(()=>{});
-    await runtime.query('DELETE FROM public."user" WHERE id=ANY($1::text[])',[[id,otherId]]).catch(()=>{});
+    await identityPool.query('DELETE FROM public."user" WHERE id=ANY($1::text[])',[[id,otherId]]).catch(()=>{});
     await admin.query('DELETE FROM public.platform_access_audit WHERE subject_user_id=$1',[id]).catch(()=>{});
     await admin.query('DELETE FROM public.platform_write_nonce WHERE key_id=$1',[keyId]).catch(()=>{});
     await admin.query('DELETE FROM public.platform_write_key WHERE id=$1',[keyId]).catch(()=>{});

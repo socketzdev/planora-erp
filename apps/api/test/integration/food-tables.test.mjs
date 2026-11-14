@@ -8,6 +8,9 @@ import { hashPassword } from 'better-auth/crypto';
 import {planSkills} from '../../dist/ai/skills.js';
 import {readFoodAIContext} from '../../dist/ai/context.js';
 
+const identityPool=new pg.Pool({connectionString:process.env.TEST_IDENTITY_DATABASE_URL,max:3});
+test.after(async()=>{await identityPool.end();});
+
 const runtimeUrl = process.env.TEST_DATABASE_URL;
 const migrationUrl = process.env.TEST_MIGRATION_DATABASE_URL;
 for (const [value, user] of [[runtimeUrl, 'planora_runtime'], [migrationUrl, 'planora_migration']]) {
@@ -37,8 +40,8 @@ test('mesas Food exigem sessão, empresa Food autorizada e permissão para cadas
 
     const hash = await hashPassword(password);
     for (const id of [manager, reader, outsider]) {
-      await runtime.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)', [id, 'Conta de teste', `${id}@example.test`]);
-      await runtime.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())', [randomUUID(), id, 'credential', id, hash]);
+      await identityPool.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)', [id, 'Conta de teste', `${id}@example.test`]);
+      await identityPool.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())', [randomUUID(), id, 'credential', id, hash]);
     }
     await owner.query('INSERT INTO public.tenant (id,name) VALUES ($1,$2),($3,$4)', [tenantA, 'Tenant A', tenantB, 'Tenant B']);
     await owner.query('INSERT INTO public.company (tenant_id,id,name) VALUES ($1,$2,$3),($1,$4,$5),($6,$7,$8)', [tenantA, companyA, 'Pizzaria A', companyBeauty, 'Salão A', tenantB, companyB, 'Pizzaria B']);
@@ -173,7 +176,7 @@ test('mesas Food exigem sessão, empresa Food autorizada e permissão para cadas
   } finally {
     child.kill();
     await owner.query('DELETE FROM public.tenant WHERE id = ANY($1::uuid[])', [[tenantA, tenantB]]);
-    await runtime.query('DELETE FROM public."user" WHERE id = ANY($1::text[])', [[manager, reader, outsider]]);
+    await identityPool.query('DELETE FROM public."user" WHERE id = ANY($1::text[])', [[manager, reader, outsider]]);
     await runtime.end(); await owner.end();
   }
 });

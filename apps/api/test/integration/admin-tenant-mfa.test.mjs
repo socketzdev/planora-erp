@@ -7,6 +7,9 @@ import pg from 'pg';
 import { hashPassword } from 'better-auth/crypto';
 import { tenantList } from '../../dist/auth/tenant-context.js';
 
+const identityPool=new pg.Pool({connectionString:process.env.TEST_IDENTITY_DATABASE_URL,max:3});
+test.after(async()=>{await identityPool.end();});
+
 const urls=[process.env.TEST_DATABASE_URL,process.env.TEST_MIGRATION_DATABASE_URL];
 for (const [i,user] of ['planora_runtime','planora_migration'].entries()) {
   const url=new URL(urls[i] || '');
@@ -37,10 +40,10 @@ test('contexto de tenant exige prova MFA para administrador, sem afetar usuário
   delete env.SMTP_HOST;delete env.GOOGLE_CLIENT_ID;delete env.GOOGLE_CLIENT_SECRET;
   const first=browser(),second=browser();let child;
   try {
-    await runtime.query('DELETE FROM public."rateLimit"');
+    await identityPool.query('DELETE FROM public."rateLimit"');
     for (const [id,address] of [[administrator,email],[ordinary,ordinaryEmail]]) {
-      await runtime.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)',[id,'Pessoa de teste',address]);
-      await runtime.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())',[randomUUID(),id,'credential',id,await hashPassword(password)]);
+      await identityPool.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)',[id,'Pessoa de teste',address]);
+      await identityPool.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())',[randomUUID(),id,'credential',id,await hashPassword(password)]);
     }
     await admin.query('INSERT INTO public.platform_administrator (user_id) VALUES ($1)',[administrator]);
     await admin.query('INSERT INTO public.platform_administrator_role (user_id,role_id) VALUES ($1,$2)',[administrator,'platform_admin']);
@@ -98,7 +101,7 @@ test('contexto de tenant exige prova MFA para administrador, sem afetar usuário
       const adminPid=(await admin.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
       const runtimePid=(await runtime.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
       await admin.query('SELECT user_id FROM public.platform_administrator WHERE user_id=$1 FOR UPDATE',[administrator]);
-      const deleting=runtime.query('DELETE FROM public."user" WHERE id=$1',[administrator]).then(()=>null,error=>error);
+      const deleting=identityPool.query('DELETE FROM public."user" WHERE id=$1',[administrator]).then(()=>null,error=>error);
       let waiting=false;
       for (let attempt=0;attempt<100;attempt++) {
         waiting=(await admin.query('SELECT $1=ANY(pg_blocking_pids($2)) AS waiting',[adminPid,runtimePid])).rows[0].waiting;
@@ -116,7 +119,7 @@ test('contexto de tenant exige prova MFA para administrador, sem afetar usuário
   } finally {
     child?.kill();
     await admin.query('DELETE FROM public.tenant WHERE id=$1',[tenant]).catch(()=>{});
-    await runtime.query('DELETE FROM public."user" WHERE id=ANY($1::text[])',[[administrator,ordinary]]).catch(()=>{});
+    await identityPool.query('DELETE FROM public."user" WHERE id=ANY($1::text[])',[[administrator,ordinary]]).catch(()=>{});
     await admin.query('DELETE FROM public.platform_access_audit WHERE subject_user_id=ANY($1::text[])',[[administrator,ordinary]]).catch(()=>{});
     await Promise.all([runtime.end(),admin.end()]);
   }

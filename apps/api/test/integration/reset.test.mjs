@@ -10,6 +10,9 @@ import pg from 'pg';
 import { hashPassword } from 'better-auth/crypto';
 import { SMTPServer } from 'smtp-server';
 
+const identityPool=new pg.Pool({connectionString:process.env.TEST_IDENTITY_DATABASE_URL,max:3});
+test.after(async()=>{await identityPool.end();});
+
 const databaseUrl=process.env.TEST_DATABASE_URL;
 if (!databaseUrl) throw new Error('TEST_DATABASE_URL é obrigatória.');
 const parsed=new URL(databaseUrl);
@@ -22,10 +25,10 @@ test('link SMTP real é de uso único e revoga sessão anterior', async () => {
   const smtp=new SMTPServer({secure:false,key:await readFile(key),cert:await readFile(cert),onAuth(_auth,_session,callback){callback(null,{user:'test'});},onData(stream,_session,callback){stream.on('data',chunk=>{message+=chunk.toString();});stream.on('end',()=>callback());}});
   await new Promise((resolve,reject)=>{smtp.once('error',reject);smtp.listen(19881,'127.0.0.1',resolve);});
   const client=new pg.Client({connectionString:databaseUrl}); await client.connect();
-  await client.query('DELETE FROM public."rateLimit"');
+  await identityPool.query('DELETE FROM public."rateLimit"');
   const id=randomUUID(), email=`reset-${id}@example.test`, password='Senha-antiga-583';
-  await client.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)',[id,'Teste',email]);
-  await client.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())',[randomUUID(),id,'credential',id,await hashPassword(password)]);
+  await identityPool.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)',[id,'Teste',email]);
+  await identityPool.query('INSERT INTO public.account (id,"accountId","providerId","userId",password,"updatedAt") VALUES ($1,$2,$3,$4,$5,now())',[randomUUID(),id,'credential',id,await hashPassword(password)]);
   const env={...process.env,PORT:'19882',DATABASE_URL:databaseUrl,BETTER_AUTH_URL:'http://127.0.0.1:19882',WEB_ORIGIN:'http://127.0.0.1:5173',BETTER_AUTH_SECRET:'test-only-secret-at-least-thirty-two-characters',SMTP_HOST:'localhost',SMTP_PORT:'19881',SMTP_FROM:'test@example.test',SMTP_USER:'test',SMTP_PASSWORD:'test',NODE_EXTRA_CA_CERTS:cert};
   const child=spawn(process.execPath,['dist/main.js'],{env,stdio:'ignore'});
   const call=(path,body,cookie)=>fetch('http://127.0.0.1:19882'+path,{method:body?'POST':'GET',headers:{origin:'http://127.0.0.1:5173','content-type':'application/json',...(cookie?{cookie}:{})},...(body?{body:JSON.stringify(body)}:{})});
@@ -41,5 +44,5 @@ test('link SMTP real é de uso único e revoga sessão anterior', async () => {
     assert.notEqual((await call('/api/auth/reset-password',{token,newPassword:'Outra-senha-123'})).status,200);
     assert.notEqual((await call('/api/auth/sign-in/email',{email,password})).status,200);
     assert.equal((await call('/api/auth/sign-in/email',{email,password:'Nova-senha-685'})).status,200);
-  } finally { child.kill(); await client.query('DELETE FROM public."user" WHERE id=$1',[id]); await client.end(); await new Promise(resolve=>smtp.close(resolve)); await rm(temp,{recursive:true,force:true}); }
+  } finally { child.kill(); await identityPool.query('DELETE FROM public."user" WHERE id=$1',[id]); await client.end(); await new Promise(resolve=>smtp.close(resolve)); await rm(temp,{recursive:true,force:true}); }
 });
