@@ -47,3 +47,50 @@ test('falha de socket nunca reimprime; reporta UNKNOWN',async()=>{
   assert.deepEqual(states,['unknown']);
  }finally{await rm(dir,{recursive:true,force:true});}
 });
+
+test('bloqueio de claim NÃO aciona o socket ESC/POS e não faz retry',async()=>{
+ const dir=await mkdtemp(path.join(os.tmpdir(),'planora-print-claim-test-'));
+ try{
+  let sends=0,calls=0;
+  const fetcher=async()=>{calls++;return {ok:false,status:409,json:async()=>({code:'ALREADY_DISPATCHED'})};};
+  await assert.rejects(processHeadlessJob({...parseHeadlessConfig(env),stateDir:dir},job,
+   {fetcher,sender:async()=>{sends++;}}),/DEVICE_API_ERROR_409/);
+  assert.equal(calls,1);assert.equal(sends,0);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test('falha de reporte pós-envio preserva envio único, nunca reenvia sozinha',async()=>{
+ const dir=await mkdtemp(path.join(os.tmpdir(),'planora-print-report-test-'));
+ try{
+  let sends=0;
+  const fetcher=async(url)=>String(url).endsWith('/claim')
+   ? {ok:true,status:200,json:async()=>({state:'claimed',replayed:false})}
+   : {ok:false,status:503,json:async()=>({code:'UNAVAILABLE'})};
+  await assert.rejects(processHeadlessJob({...parseHeadlessConfig(env),stateDir:dir},job,
+   {fetcher,sender:async()=>{sends++;}}),/DEVICE_API_ERROR_503/);
+  assert.equal(sends,1);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test('configuração rejeita URL de API com credenciais e impressora pública',()=>{
+ for(const bad of [
+  'https://user:pass@planora.example/',
+  'https://planora.example/?token=abc',
+  'https://planora.example/private',
+  'ftp://planora.example/',
+ ])assert.throws(()=>parseHeadlessConfig({...env,PLANORA_PRINT_API_URL:bad}),/INVALID_API_URL/);
+ assert.throws(()=>parseHeadlessConfig({...env,PLANORA_PRINT_TARGET:'169.254.169.254'}),/INVALID_PRINT_CONFIG/);
+ assert.throws(()=>parseHeadlessConfig({...env,PLANORA_PRINT_TARGET_PORT:'0'}),/INVALID_PRINT_CONFIG/);
+ assert.throws(()=>parseHeadlessConfig({...env,PLANORA_PRINT_POLL_MS:'200'}),/INVALID_PRINT_CONFIG/);
+});
+
+test('daemon não imprime payload inválido, mesmo com uma credencial configurada',async()=>{
+ let called=0;
+ const dir=await mkdtemp(path.join(os.tmpdir(),'planora-print-invalid-test-'));
+ try{
+  await assert.rejects(processHeadlessJob({...parseHeadlessConfig(env),stateDir:dir},
+   {...job,payload:{...job.payload,items:[{...job.payload.items[0],quantity:-1}]}},
+   {fetcher:async()=>{called++;},sender:async()=>{called++;}}),/INVALID_PRINT_JOB/);
+  assert.equal(called,0);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
