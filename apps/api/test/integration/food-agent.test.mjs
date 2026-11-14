@@ -105,7 +105,75 @@ test('agent executes product once after signed session-bound approval; enforces 
   assert.ok(audits.rows.every(e=>e.actor===user&&e.event==='completed'));
   assert.equal((await owner.query('SELECT count(*)::int AS n FROM public.food_table WHERE tenant_id=$1 AND branch_id=$2 AND name=$3',[tenant,branch,tableData.name])).rows[0].n,1);
   assert.equal((await owner.query('SELECT count(*)::int AS n FROM public.food_stock_item WHERE tenant_id=$1 AND branch_id=$2 AND name=$3',[tenant,branch,stockData.name])).rows[0].n,1);
-  assert.equal((await call(endpoint(branch)+'plan',{message:'Cadastre uma pizza',consent:true},cookie)).status,503,'no Gemini key means no hidden fake tool');
+
+  // Durable, opt-in, read-only Agent workflows.
+  const workflowUrl=endpoint(branch).replace(/agent\/$/,'')+'workflows';
+  const otherWorkflow=endpoint(otherBranch).replace(/agent\/$/,'')+'workflows';
+  assert.equal((await call(workflowUrl,undefined)).status,401);
+  assert.equal((await call(otherWorkflow,undefined,cookie)).status,404);
+  assert.equal((await call(workflowUrl,{kind:'low_stock',intervalMinutes:60,enabled:true},cookie,'https://attacker.invalid')).status,403);
+  assert.equal((await call(workflowUrl,{kind:'low_stock',intervalMinutes:1,enabled:true},cookie)).status,400);
+  assert.equal((await call(workflowUrl,{kind:'payment.execute',intervalMinutes:60,enabled:true},cookie)).status,400);
+  assert.equal((await call(workflowUrl,{kind:'low_stock',intervalMinutes:60,enabled:true,token:'evil'},cookie)).status,400);
+  const lowCfg=await call(workflowUrl,{kind:'low_stock',intervalMinutes:60,enabled:true},cookie);
+  assert.equal(lowCfg.status,200,await lowCfg.clone().text());
+  const low=(await lowCfg.json()).workflow;
+  assert.equal(low.enabled,true);assert.equal(low.kind,'low_stock');
+  const tableCfg=await call(workflowUrl,{kind:'table_attention',intervalMinutes:15,enabled:true},cookie);
+  assert.equal(tableCfg.status,200,await tableCfg.clone().text());
+  const tableFlow=(await tableCfg.json()).workflow;
+  assert.equal(tableFlow.enabled,true);
+  const initial=await call(workflowUrl,undefined,cookie);
+  assert.equal(initial.status,200,await initial.clone().text());
+  assert.equal((await initial.json()).workflows.length,2);
+  const worker=new pg.Client({connectionString:process.env.TEST_PROVISION_DATABASE_URL});
+  await worker.connect();
+  try{
+    assert.equal((await worker.query("SELECT has_table_privilege(current_user,'public.food_ai_workflow','SELECT,UPDATE,DELETE,INSERT') AS allowed")).rows[0].allowed,false);
+    await assert.rejects(worker.query('SELECT * FROM public.food_ai_workflow'),e=>e.code==='42501');
+    await assert.rejects(worker.query('SELECT public.food_ai_workflow_tick($1)',[21]),e=>e.code==='42501');
+    const unauthRuntime=new pg.Client({connectionString:u[0]});await unauthRuntime.connect();
+    try{await assert.rejects(unauthRuntime.query('SELECT public.food_ai_workflow_tick($1)',[12]),e=>e.code==='42501');}
+    finally{await unauthRuntime.end();}
+    // Artificially make the configured workflows due in this isolated database.
+    await owner.query('UPDATE public.food_stock_item SET quantity=2 WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND id=$4',
+      [tenant,company,branch,item.item.id]);
+    await owner.query("UPDATE public.food_table SET status='blocked' WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND id=$4",
+      [tenant,company,branch,table.table.id]);
+    await owner.query("UPDATE public.food_ai_workflow SET next_run_at=clock_timestamp()-interval '1 minute' WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3",
+      [tenant,company,branch]);
+    assert.equal((await worker.query('SELECT public.food_ai_workflow_tick($1) AS count',[12])).rows[0].count,2);
+    assert.equal((await worker.query('SELECT public.food_ai_workflow_tick($1) AS count',[12])).rows[0].count,0,'no duplicate execution');
+    const runs=await owner.query('SELECT kind,signal_count FROM public.food_ai_workflow_run WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3',
+      [tenant,company,branch]);
+    assert.equal(runs.rowCount,2);
+    assert.deepEqual(new Map(runs.rows.map(r=>[r.kind,r.signal_count])),new Map([['low_stock',1],['table_attention',1]]));
+    const after=await call(workflowUrl,undefined,cookie);
+    assert.equal(after.status,200,await after.clone().text());
+    const listed=await after.json();
+    assert.equal(listed.runs.length,2);
+    assert.ok(listed.runs.every(e=>e.count===1&&typeof e.evaluatedAt==='string'));
+    // Managers can pause a monitor; it must no longer be due.
+    const paused=await call(workflowUrl,{kind:'table_attention',intervalMinutes:15,enabled:false},cookie);
+    assert.equal(paused.status,200);
+    assert.equal((await paused.json()).workflow.nextRunAt,null);
+    await owner.query("UPDATE public.food_ai_workflow SET next_run_at=clock_timestamp()-interval '1 minute' WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND kind='low_stock'",
+      [tenant,company,branch]);
+    assert.equal((await worker.query('SELECT public.food_ai_workflow_tick($1) AS count',[12])).rows[0].count,1);
+    // Still authorized: no Gemini key must never produce a pretend tool result.
+    assert.equal((await call(endpoint(branch)+'plan',{message:'Cadastre uma pizza',consent:true},cookie)).status,503,'no Gemini key means no hidden fake tool');
+    // When the creator loses manage permission, scheduled checks are auto-disabled.
+    await owner.query("DELETE FROM public.food_table_permission WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND user_id=$4",
+      [tenant,company,branch,user]);
+    await owner.query("UPDATE public.food_ai_workflow SET next_run_at=clock_timestamp()-interval '1 minute' WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND kind='low_stock'",
+      [tenant,company,branch]);
+    assert.equal((await worker.query('SELECT public.food_ai_workflow_tick($1) AS count',[12])).rows[0].count,1);
+    const disabled=(await owner.query("SELECT enabled,next_run_at FROM public.food_ai_workflow WHERE tenant_id=$1 AND branch_id=$2 AND kind='low_stock'",
+      [tenant,branch])).rows[0];
+    assert.equal(disabled.enabled,false);
+    assert.equal(disabled.next_run_at,null);
+  }finally{await worker.end();}
+
  } finally{
   child?.kill();
   await owner.query('DELETE FROM public.tenant WHERE id=$1',[tenant]).catch(()=>{});

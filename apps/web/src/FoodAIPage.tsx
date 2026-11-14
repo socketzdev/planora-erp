@@ -1,6 +1,7 @@
 import {tokenUsageLabel} from './ai-token-usage.mjs';
 import { useEffect,useRef,useState } from 'react';
 import AIHubSidebar from './AIHubSidebar';
+import FoodAgentWorkflows from './FoodAgentWorkflows';
 import {newHubConversation,addHubConversation,addHubMessage,addHubEvent,clearHubConversation,type HubConversation,type HubEventKind} from './ai-hub-sessions.mjs';
 import { Sparkle,PaperPlaneTilt,ShieldCheck,Lock,Trash,Robot,ArrowClockwise,Lightning } from '@phosphor-icons/react';
 import type {FoodCompany} from './food-company-access.mjs';
@@ -245,7 +246,8 @@ export function FoodAIPage({company}:{company:FoodCompany}){
       <AIHubSidebar domain="food" open={railOpen} onToggle={()=>setRailOpen(v=>!v)}
         chats={hub.chats} activeId={activeId} onNewChat={newConversation} onOpenChat={openConversation}
         onPrompt={pickPrompt} disabled={busy&&agentStage==='executing'}
-        prompts={starterQuestions} tools={foodTools} auditEvents={auditEvents} onAuditRefresh={()=>void reloadAudit()}/>
+        prompts={starterQuestions} tools={foodTools} auditEvents={auditEvents} onAuditRefresh={()=>void reloadAudit()}
+        workflowPanel={<FoodAgentWorkflows company={company} branchId={branchId}/>}/>
       <section className="pai-chat" aria-label="Conversa com Planora AI">
         <header className="pai-chat-header">
           <div className="pai-assistant-name"><span className="pai-agent-orbit"><Robot size={19}/></span><div><strong>Planora Agent</strong><small>Consulta, planeja e executa com aprovação</small></div></div>
@@ -315,7 +317,7 @@ export function FoodAIPage({company}:{company:FoodCompany}){
             </div>
           </div>}
         </section>
-        <p className="pai-side-footnote">Chat temporário em memória. Cadastros aprovados ficam no banco com autor e chave de idempotência. Auditoria de operações disponível na lateral.</p>
+        <p className="pai-side-footnote">Chat temporário em memória. Cadastros aprovados ficam no banco com autor e chave de idempotência. Auditoria de operações e monitores automáticos na lateral.</p>
       </aside>
     </div>
   </div>;

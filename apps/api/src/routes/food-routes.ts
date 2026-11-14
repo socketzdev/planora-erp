@@ -6,6 +6,7 @@ import type { INestApplication } from '@nestjs/common';
 import { createAuth } from '../auth/auth';
 import { planoraFoodAI } from '../ai/food';
 import {planFoodAgent,executeFoodAgent,foodAgentAuditHistory} from '../ai/agent-food';
+import {listFoodAgentWorkflows,setFoodAgentWorkflow} from '../ai/agent-workflows';
 import { listFoodPrintJobs, confirmFoodPrintJob } from '../food/print-jobs';
 import {claimFoodPrintDispatch,reportFoodPrintDispatch} from '../food/print-dispatch';
 import { createFoodTable, listFoodTables, foodSummary } from '../food/tables';
@@ -87,6 +88,14 @@ export function registerFoodRoutes(app: INestApplication, authService: ReturnTyp
   adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/print-jobs/:jobId/confirm', (req: Parameters<typeof confirmFoodPrintJob>[0], res: import('http').ServerResponse) => {
     if(!authService||!process.env.WEB_ORIGIN){res.writeHead(503).end();req.resume();return;}
     void confirmFoodPrintJob(req,res,authService,process.env.WEB_ORIGIN);
+  });
+  adapter.get('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/ai/workflows',(req:Parameters<typeof listFoodAgentWorkflows>[0],res:import('http').ServerResponse)=>{
+    if(!authService){res.writeHead(503).end();return;}
+    void listFoodAgentWorkflows(req,res,authService);
+  });
+  adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/ai/workflows',(req:Parameters<typeof setFoodAgentWorkflow>[0],res:import('http').ServerResponse)=>{
+    if(!authService||!process.env.WEB_ORIGIN){res.writeHead(503).end();req.resume();return;}
+    void setFoodAgentWorkflow(req,res,authService,process.env.WEB_ORIGIN);
   });
   adapter.get('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/ai/agent/audit', (req: Parameters<typeof foodAgentAuditHistory>[0],res:import('http').ServerResponse)=>{
     if(!authService){res.writeHead(503).end();return;}

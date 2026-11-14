@@ -1,11 +1,11 @@
-import {useState} from 'react';
+import {useState,type ReactNode} from 'react';
 import {ChatCircleDots,Plus,MagnifyingGlass,ClockCounterClockwise,Wrench,ChartBar,
   ShieldCheck,CheckCircle,WarningCircle,ArrowCounterClockwise,CaretLeft,CaretRight,
-  Sparkle,Lock} from '@phosphor-icons/react';
+  Sparkle,Lock,Clock} from '@phosphor-icons/react';
 import {hubRecent,type HubConversation,type HubEvent} from './ai-hub-sessions.mjs';
 import type {AgentAuditEvent} from './food-agent-api.mjs';
 
-type Tab='chats'|'tools'|'activity';
+type Tab='chats'|'tools'|'activity'|'workflows';
 type Tool={title:string;description:string;mode:'read'|'approval'|'guided'};
 type Props={
  domain:'food'|'platform';open:boolean;onToggle:()=>void;
@@ -13,6 +13,7 @@ type Props={
  onPrompt:(prompt:string)=>void;disabled:boolean;
  prompts:readonly string[];tools:readonly Tool[];
  auditEvents?:readonly AgentAuditEvent[];onAuditRefresh?:()=>void;
+ workflowPanel?:ReactNode;
 };
 
 function EventIcon({event}:{event:HubEvent}){
@@ -25,7 +26,7 @@ function EventIcon({event}:{event:HubEvent}){
  }
 }
 export default function AIHubSidebar({domain,open,onToggle,chats,activeId,onOpenChat,onNewChat,onPrompt,
- disabled,prompts,tools,auditEvents,onAuditRefresh}:Props){
+ disabled,prompts,tools,auditEvents,onAuditRefresh,workflowPanel}:Props){
  const [tab,setTab]=useState<Tab>('chats');
  const [filter,setFilter]=useState('');
  const active=chats.find(item=>item.id===activeId);
@@ -41,14 +42,17 @@ export default function AIHubSidebar({domain,open,onToggle,chats,activeId,onOpen
    {open&&<>
      <button className="pai-hub-new" type="button" onClick={onNewChat} disabled={disabled}>
        <Plus size={17} weight="bold"/> Nova conversa</button>
-     <div className="pai-hub-tabs" role="tablist" aria-label="Área da inteligência">
+     <div className={"pai-hub-tabs "+(workflowPanel?"has-workflows":"")} role="tablist" aria-label="Área da inteligência">
        <button type="button" role="tab" aria-selected={tab==='chats'} className={tab==='chats'?'is-selected':''} onClick={()=>setTab('chats')}>
          <ChatCircleDots size={17}/> <span>Chats</span></button>
        <button type="button" role="tab" aria-selected={tab==='tools'} className={tab==='tools'?'is-selected':''} onClick={()=>setTab('tools')}>
          <Wrench size={17}/> <span>Ferramentas</span></button>
        <button type="button" role="tab" aria-selected={tab==='activity'} className={tab==='activity'?'is-selected':''} onClick={()=>setTab('activity')}>
          <ChartBar size={17}/> <span>Atividade</span></button>
+       {workflowPanel&&<button type="button" role="tab" aria-selected={tab==='workflows'} className={tab==='workflows'?'is-selected':''} onClick={()=>setTab('workflows')}>
+         <Clock size={17}/> <span>Fluxos</span></button>}
      </div>
+     {tab==='workflows'&&workflowPanel&&<div role="tabpanel" aria-label="Workflows automáticos">{workflowPanel}</div>}
      {tab==='chats'&&<section className="pai-hub-rail-section" role="tabpanel" aria-label="Conversas recentes">
        <label className="pai-hub-search"><MagnifyingGlass size={17} aria-hidden="true"/>
          <span className="pai-sr">Buscar conversas desta sessão</span>
@@ -95,7 +99,7 @@ export default function AIHubSidebar({domain,open,onToggle,chats,activeId,onOpen
          {auditEvents.length===0?<p className="pai-hub-muted">Nenhum evento disponível para este acesso.</p>:<ol className="pai-hub-events">
            {auditEvents.map((event,index)=><li key={event.key+event.event+index} className={event.event==='completed'?'is-completed':'is-approval'}>
              <span className="pai-hub-event-icon">{event.event==='completed'?<CheckCircle size={15}/>:<ShieldCheck size={15}/>}</span>
-             <div><strong>{event.action==='food.table.create'?'Mesa':event.action==='food.stock.create'?'Estoque':'Produto'}: {event.event==='completed'?'cadastrado':'aguardando aprovação'} {event.own?'· você':''}</strong>
+             <div><strong>{event.action==='food.table.create'?'Mesa':event.action==='food.stock.create'?'Estoque':'Produto'}: {event.event==='completed'?'cadastrado':'proposta registrada'} {event.own?'· você':''}</strong>
                <time dateTime={event.occurredAt}>{new Date(event.occurredAt).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</time></div>
            </li>)}
          </ol>}
