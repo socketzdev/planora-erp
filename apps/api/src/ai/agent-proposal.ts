@@ -36,9 +36,10 @@ function mac(data:string,secret:string):Buffer{
   return createHmac('sha256',secret).update('planora-agent-food-v1\0').update(data).digest();
 }
 export function signFoodAgentProposal(scope:AIScope,identity:Identity,product:DraftProduct,secret:string,now=Date.now()){
-  if(secret.length<32||!validateAgentProduct(product))throw Error('INVALID_AGENT_SIGNING_CONFIG');
+  const normalized=validateAgentProduct(product);
+  if(secret.length<32||!normalized)throw Error('INVALID_AGENT_SIGNING_CONFIG');
   const proposal:SignedFoodAgentProposal={version:1,action:'food.product.create',scope,
-    userId:identity.userId,sessionBinding:sessionBinding(identity,secret),key:randomUUID(),expiresAt:now+lifetime,product};
+    userId:identity.userId,sessionBinding:sessionBinding(identity,secret),key:randomUUID(),expiresAt:now+lifetime,product:normalized};
   const payload=Buffer.from(JSON.stringify(proposal)).toString('base64url');
   const token=payload+'.'+mac(payload,secret).toString('base64url');
   return {token,proposal};
