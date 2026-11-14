@@ -6,6 +6,26 @@ import nodemailer from 'nodemailer';
 import { browserSessionPrivacy } from './browser-session-privacy';
 import {identityDatabaseUrlAllowed} from './identity-database';
 
+// Never turn a failed SMTP delivery into a successful password-reset request.
+// Do not log the provider error: SMTP failures may contain credentials or reset links.
+export async function deliverPasswordResetEmail(
+  send: (mail: { from: string; to: string; subject: string; text: string }) => Promise<unknown>,
+  from: string,
+  to: string,
+  resetUrl: string,
+): Promise<void> {
+  try {
+    await send({
+      from, to,
+      subject: 'Redefinição de senha — Planora',
+      text: `Use o link para redefinir sua senha: ${resetUrl}\nSe não foi você, ignore esta mensagem.`,
+    });
+  } catch {
+    console.error('Falha no envio de mensagem de recuperação.');
+    throw new Error('PASSWORD_RESET_DELIVERY_FAILED');
+  }
+}
+
 export function authOriginPolicy(baseURL: string, webOrigin: string, production: boolean): { secure: boolean } | null {
   let url: URL; let origin: URL;
   try { url = new URL(baseURL); origin = new URL(webOrigin); } catch { return null; }
@@ -41,7 +61,7 @@ export function createAuth(connectionString: string, identityConnectionString=pr
       revokeSessionsOnPasswordReset: true, resetPasswordTokenExpiresIn: 3600,
       sendResetPassword: async ({ user, url: resetUrl }) => {
         if (!transporter) throw new Error('SMTP não configurado');
-        try { await transporter.sendMail({ from: process.env.SMTP_FROM, to: user.email, subject: 'Redefinição de senha — Planora', text: `Use o link para redefinir sua senha: ${resetUrl}\nSe não foi você, ignore esta mensagem.` }); } catch { console.error('Falha no envio de mensagem de recuperação.'); }
+        await deliverPasswordResetEmail(mail => transporter.sendMail(mail), process.env.SMTP_FROM!, user.email, resetUrl);
       },
     },
     session: { expiresIn: 60 * 60 * 24 * 7, updateAge: 60 * 60 * 24, cookieCache: { enabled: false } },
