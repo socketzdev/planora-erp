@@ -2,7 +2,7 @@ import {tokenUsageLabel} from './ai-token-usage.mjs';
 import {useEffect,useRef,useState} from 'react';
 import AIHubSidebar from './AIHubSidebar';
 import {newHubConversation,addHubConversation,addHubMessage,addHubEvent,clearHubConversation,type HubConversation,type HubEventKind} from './ai-hub-sessions.mjs';
-import {Sparkle,PaperPlaneTilt,ShieldCheck,Lock,Trash,Robot,Lightning,Buildings,ChartBar} from '@phosphor-icons/react';
+import {Sparkle,PaperPlaneTilt,ShieldCheck,Trash,Robot,Buildings,ChartBar} from '@phosphor-icons/react';
 import {askPlatformAI,PlatformAIError,type PlatformAIMessage,type PlatformAIReply} from './platform-ai-api.mjs';
 import './styles/food/planora-ai.css';
 import PlatformAIHandoff from './PlatformAIHandoff';
@@ -37,11 +37,11 @@ function translateError(error:unknown):string{
   return reasons[error.code]??'Falha na conexão com o Gemini. Os dados da plataforma não foram alterados.';
 }
 
-export default function PlatformAIPage({onAccessChange}:{onAccessChange:()=>void}){
+export default function PlatformAIPage({onAccessChange,compact=false}:{onAccessChange:()=>void;compact?:boolean}){
   const [hub,setHub]=useState<{activeId:string;chats:HubConversation[]}>(()=>{
     const id=crypto.randomUUID();return {activeId:id,chats:[newHubConversation(id)]};
   });
-  const [railOpen,setRailOpen]=useState(()=>window.matchMedia('(min-width:761px)').matches);
+  const [railOpen,setRailOpen]=useState(()=>!compact&&window.matchMedia('(min-width:761px)').matches);
   const activeId=hub.activeId;
   const messages:PlatformAIMessage[]=hub.chats.find(chat=>chat.id===activeId)?.messages??[];
   const appendMessage=(id:string,message:PlatformAIMessage)=>setHub(prev=>({...prev,chats:addHubMessage(prev.chats,id,message)}));
@@ -118,18 +118,8 @@ export default function PlatformAIPage({onAccessChange}:{onAccessChange:()=>void
       if(request.current===controller){request.current=null;setBusy(false);}
     }
   }
-  return <div className="pai">
-    <section className="pai-hero">
-      <div className="pai-hero-head">
-        <div className="pai-symbol" aria-hidden="true"><Sparkle size={31} weight="fill"/></div>
-        <div><span className="pai-eyebrow">PLANORA AGENT · SUPERADMIN</span>
-          <h1>Sua operação, mais clara.</h1>
-          <p>Converse com a plataforma, acompanhe decisões e consulte dados autorizados sem sair do seu espaço de trabalho.</p></div>
-      </div>
-      <div className="pai-hero-badges"><span><ShieldCheck size={17}/> Sessão MFA validada</span>
-        <span><Lock size={17}/> Exclusivamente leitura</span>
-        <span><Lightning size={17}/> Dados reais do Superadmin</span></div>
-    </section>
+  return <div className={`pai${compact?' is-compact':''}`}>
+    <header className="pai-page-heading"><h1>Planora AI</h1><p>Informações da plataforma, com acesso controlado.</p></header>
     <div className={'pai-layout pai-hub-layout '+(railOpen?'':'is-rail-collapsed')}>
       <AIHubSidebar domain="platform" open={railOpen} onToggle={()=>setRailOpen(v=>!v)}
         chats={hub.chats} activeId={activeId} onNewChat={newConversation} onOpenChat={openConversation}
@@ -175,7 +165,7 @@ export default function PlatformAIPage({onAccessChange}:{onAccessChange:()=>void
           </form>
           <p className="pai-composer-note"><kbd>Alt + K</kbd> para escrever. Sugestões não executam provisionamento, alterações de contas, permissões ou pagamentos.</p>
         </div>
-      </section>
+        <details className="pai-context-disclosure"><summary><ShieldCheck size={16}/> Contexto e segurança</summary>
       <aside className="pai-side">
         <section className="pai-side-card">
           <span className="pai-side-kicker"><Buildings size={16}/> Visão de operações</span>
@@ -201,6 +191,9 @@ export default function PlatformAIPage({onAccessChange}:{onAccessChange:()=>void
         <PlatformAIHandoff onAccessChange={onAccessChange}/>
         <div className="pai-side-footnote"><ChartBar size={16}/> O contexto é um recorte, não uma auditoria completa ou saldo financeiro.</div>
       </aside>
+        </details>
+      </section>
+
     </div>
   </div>;
 }
