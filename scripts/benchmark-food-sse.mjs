@@ -22,6 +22,8 @@ const percentile=(values,p)=>values.length?values[Math.min(values.length-1,Math.
 export async function benchmarkFoodSse(config,{fetcher=fetch,sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}){
  const controls=Array.from({length:config.clients},()=>new AbortController());
  const samples=[],statuses=[],consumers=[];let invalidations=0;
+ // A silent proxy or a never-ending handshake must not hang the load test.
+ const startDeadline=setTimeout(()=>controls.forEach(c=>c.abort()),15000);
  try{
   await Promise.all(controls.map(async controller=>{
    const started=performance.now();
@@ -31,25 +33,46 @@ export async function benchmarkFoodSse(config,{fetcher=fetch,sleep=ms=>new Promi
     });
     statuses.push(response.status);
     if(response.status!==200||!response.body){controller.abort();return;}
-    const reader=response.body.getReader();
-    const first=await reader.read();
-    if(first.done||!new TextDecoder().decode(first.value).includes('event: ready')){statuses.push('NOT_READY');controller.abort();return;}
-    samples.push(performance.now()-started);
-    consumers.push((async()=>{
-      try{let buffer='';const decoder=new TextDecoder();while(!controller.signal.aborted){
-        const x=await reader.read();if(x.done)break;buffer+=decoder.decode(x.value,{stream:true});
-        let end;while((end=buffer.indexOf('\n'))!==-1){const line=buffer.slice(0,end).trim();buffer=buffer.slice(end+1);
-          if(line==='event: invalidate')invalidations++;
-        }
-        if(buffer.length>8192)buffer=buffer.slice(-512);
-      }}
-      catch{/* Connection interrupted. This is captured by the initial status and load metrics. */}
-      finally{try{reader.releaseLock();}catch{/* aborted */}}
-    })());
+    const reader=response.body.getReader(),decoder=new TextDecoder();
+    let buffer='',ready=false;
+    const consume=chunk=>{
+      buffer+=decoder.decode(chunk,{stream:true});
+      // SSE is framed by blank lines; neither a ready event nor a line is
+      // guaranteed to arrive in a single TCP/ReadableStream chunk.
+      buffer=buffer.replace(/\r\n/g,'\n');
+      let end;
+      while((end=buffer.indexOf('\n\n'))!==-1){
+        const frame=buffer.slice(0,end),match=/(?:^|\n)event:\\s*([^\n]+)/.exec(frame);
+        buffer=buffer.slice(end+2);
+        const name=match?.[1]?.trim();
+        if(name==='ready')ready=true;
+        else if(name==='invalidate'&&ready)invalidations++;
+      }
+      if(buffer.length>8192)throw Error('INVALID_SSE_FRAME');
+    };
+    try{
+      while(!ready&&!controller.signal.aborted){
+        const x=await reader.read();
+        if(x.done)break;
+        consume(x.value);
+      }
+      if(!ready){statuses.push('NOT_READY');controller.abort();return;}
+      samples.push(performance.now()-started);
+      consumers.push((async()=>{
+        try{
+          while(!controller.signal.aborted){
+            const x=await reader.read();if(x.done)break;
+            consume(x.value);
+          }
+        }catch{/* Stream interruption is represented by the initial status and readiness. */}
+        finally{try{reader.releaseLock();}catch{/* aborted */}}
+      })());
+    }catch{statuses.push('NOT_READY');controller.abort();}
    }catch{statuses.push('NETWORK_ERROR');}
   }));
+  clearTimeout(startDeadline);
   await sleep(config.seconds*1000);
- }finally{controls.forEach(c=>c.abort());await Promise.allSettled(consumers);}
+ }finally{clearTimeout(startDeadline);controls.forEach(c=>c.abort());await Promise.allSettled(consumers);}
  samples.sort((a,b)=>a-b);
  const occurrences=Object.fromEntries([...new Set(statuses)].map(k=>[String(k),statuses.filter(x=>x===k).length]));
  return {requested:config.clients,ready:samples.length,seconds:config.seconds,

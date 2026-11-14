@@ -19,3 +19,15 @@ test('SSE harness returns deterministic success and failure metrics without leak
  assert.equal(r.ready,2);assert.equal(r.statuses['200'],2);assert.equal(r.invalidations,2);
  assert.equal(JSON.stringify(r).includes('super-secret'),false);
 });
+
+test('SSE fragmented ready and invalidate frames are counted correctly',async()=>{
+ const enc=new TextEncoder();
+ const fake=async()=>new Response(new ReadableStream({start(c){
+   for(const text of ['retry: 5000\\neve','nt: rea','dy\\ndata: {}\\n\\nid: 1\\nevent: inv','alidate\\ndata: {}\\n\\n'])
+     c.enqueue(enc.encode(text.replaceAll('\\\\n','\\n')));
+   c.close();
+ }}),{status:200});
+ const r=await benchmarkFoodSse({url:endpoint,cookie:'test',clients:2,seconds:2},{fetcher:fake,sleep:async()=>{}});
+ assert.equal(r.ready,2);
+ assert.equal(r.invalidations,2);
+});
