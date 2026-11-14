@@ -52,3 +52,5 @@ O GitHub Actions roda um smoke test: cria uma tabela-prova no `planora_test`, pr
 - [Reservas internas de mesas](food-reservations.md): horários, conflitos, histórico, segurança e operação humana.
 
 - [Despacho automático de comandas](food-auto-print-dispatch.md): reserva por terminal, tentativa auditada, retomada segura e confirmação física.
+
+- [Recebimentos parciais e estornos](food-partial-payments.md): registro por etapas, anti-duplicidade, valores em centavos e caixa.
