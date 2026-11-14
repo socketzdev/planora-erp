@@ -5,6 +5,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
 import { hashPassword } from 'better-auth/crypto';
+import {bindActiveRuntimeSession} from './runtime-session-fixture.mjs';
 
 const identityPool=new pg.Pool({connectionString:process.env.TEST_IDENTITY_DATABASE_URL,max:3});
 test.after(async()=>{await identityPool.end();});
@@ -64,13 +65,13 @@ test('catálogo Food persiste preços e restringe escrita e leitura à unidade a
     assert.equal((await (await call(path, { cookie: managerCookie })).json()).products.length, 2);
     const db = await runtime.connect();
     try {
-      await db.query('BEGIN'); await db.query("SELECT set_config('planora.user_id',$1,true),set_config('planora.tenant_id',$2,true)", [reader, tenant]);
+      await db.query('BEGIN'); await bindActiveRuntimeSession(identityPool,db,reader,tenant);
       assert.deepEqual(new Set((await db.query('SELECT branch_id FROM public.food_product')).rows.map(row => row.branch_id)), new Set([branchA]));
       await db.query('ROLLBACK');
     } finally { db.release(); }
     const lock = await runtime.connect();
     try {
-      await lock.query('BEGIN'); await lock.query("SELECT set_config('planora.user_id',$1,true),set_config('planora.tenant_id',$2,true)", [manager, tenant]);
+      await lock.query('BEGIN'); await bindActiveRuntimeSession(identityPool,lock,manager,tenant);
       assert.equal((await lock.query('SELECT public.food_lock_product_manage($1,$2,$3) AS allowed', [tenant, company, branchA])).rows[0].allowed, true);
       await owner.query('BEGIN'); await owner.query("SET LOCAL lock_timeout='250ms'");
       await assert.rejects(owner.query('DELETE FROM public.food_product_permission WHERE tenant_id=$1 AND branch_id=$2 AND user_id=$3', [tenant, branchA, manager]), error => error.code === '55P03');
