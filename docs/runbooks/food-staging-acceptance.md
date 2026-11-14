@@ -29,3 +29,9 @@ Executar em aparelhos Android Chrome e iOS Safari, com orientação vertical, te
 ## 5. Critério de liberação
 
 Bloquear piloto até cada cenário ter resultado, evidência, operador, revisor e data. Só dizer `homologado` quando os dados de hardware, carga e segurança forem realmente medidos e assinados pelo responsável técnico. A CI cobre contratos e simulações, não substitui esta validação.
+
+## Contas independentes para o teste SSE
+
+Para medir dezenas de usuários sem exceder artificialmente o limite de seis SSE por usuário, a versão do benchmark do PR #71 aceita `PLANORA_SSE_BENCH_COOKIES_FILE=/caminho/absoluto/cookies.json` no lugar de `PLANORA_SSE_BENCH_COOKIE`. O arquivo é um array JSON de strings de cabeçalho Cookie, uma por sessão de teste, com permissão `0600` e proprietário do processo; o script recusa links simbólicos, permissões abertas e valores repetidos. Não guardar esse arquivo no Git ou em artefatos do CI, nem incluir tokens de cliente real. As conexões são distribuídas circularmente entre as credenciais fornecidas; usar **identidades de usuário distintas**, não apenas múltiplas sessões da mesma pessoa, para medir limites por usuário. O relatório contém somente agregados.
+
+Esse recurso **não remove** o limite de conexões por filial por processo. Para 48/100 clientes, distribuir requisições entre instâncias controladas em staging e comparar limites de aceite com a arquitetura efetiva. Dados de benchmark real continuam pendentes.
