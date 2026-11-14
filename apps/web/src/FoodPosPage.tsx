@@ -4,7 +4,7 @@ import { FoodHeading, FoodSearch, money } from './FoodDashboardUI';
 import type { FoodCompany } from './food-company-access.mjs';
 import { getFoodBranches, type FoodBranch } from './food-tables-api.mjs';
 import { getFoodProducts, type FoodProduct } from './food-products-api.mjs';
-import { createFoodPosSale, getFoodPosSales, FoodPosError, type FoodPosMethod, type FoodPosSale } from './food-pos-api.mjs';
+import { createFoodPosSale, getFoodPosSales, FoodPosError, type FoodPosMethod, type FoodPosSale, type FoodPosLine } from './food-pos-api.mjs';
 import { foodBranchSelection, foodContextKey, foodRequestPayload } from './food-context.mjs';
 import './food-pos.css';
 import {prepareFoodPendingPos,clearFoodPendingPos,readFoodPendingPos} from './food-pending-add.mjs';
@@ -76,8 +76,8 @@ export function FoodPosPage({ company }: { company: FoodCompany }) {
       const saved:unknown=JSON.parse(pending.payload);
       if(!saved||typeof saved!=='object'||Array.isArray(saved)||!('items' in saved)||!('method' in saved)
         ||!Array.isArray(saved.items)||typeof saved.method!=='string'
-        ||!validatePosCart(saved.items,saved.method))throw Error('INVALID_PENDING_POS');
-      const items=validatePosCart(saved.items,saved.method)!;
+        ||!validatePosCart(saved.items as FoodPosLine[],saved.method as FoodPosMethod))throw Error('INVALID_PENDING_POS');
+      const items=validatePosCart(saved.items as FoodPosLine[],saved.method as FoodPosMethod)!;
       setCart(Object.fromEntries(items.map(x=>[x.productId,x.quantity])));
       setMethod(saved.method as FoodPosMethod);
       request.current={payload:pending.payload,key:pending.key};
