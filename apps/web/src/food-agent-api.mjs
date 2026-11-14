@@ -38,7 +38,7 @@ export function validFoodAgentPlan(data){
     ||!Number.isInteger(data.remainingToday)||data.remainingToday<0||data.remainingToday>40)return false;
  if(data.status==='clarification')return typeof data.message==='string'&&data.message.length>0&&data.message.length<=600;
  return (data.action==='food.product.create'?validProduct(data.product):resourceActions.has(data.action)&&validResource(data.action,data.resource))
-  &&typeof data.token='string'&&data.token.length>50&&data.token.length<2200
+  &&typeof data.token==='string'&&data.token.length>50&&data.token.length<2200
   &&typeof data.expiresAt==='string'&&Number.isFinite(Date.parse(data.expiresAt));
 }
 async function parseResponse(response){
