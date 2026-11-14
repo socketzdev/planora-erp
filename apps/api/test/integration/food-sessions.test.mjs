@@ -1198,8 +1198,10 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
 
 
     // Segunda prioridade: recibos parciais com estorno, saldo exato e fechamento atômico.
-    const partialTable=randomUUID();
+    const partialTable=randomUUID(),partialProduct=randomUUID();
     const partialTableUrl=branchUrl+'/tables/'+partialTable+'/session';
+    await owner.query("INSERT INTO public.food_product(tenant_id,company_id,branch_id,id,name,description,category,price_cents,created_by,request_key) VALUES($1,$2,$3,$4,'Combo Parcelado','Venda de teste','Outros',2500,$5,$6)",
+      [tenantA,companyA,branchA,partialProduct,manager,randomUUID()]);
     await owner.query("INSERT INTO public.food_table(tenant_id,company_id,branch_id,id,name,area,capacity,created_by,request_key) VALUES($1,$2,$3,$4,'Mesa Parcelas','Salao',2,$5,$6)",
       [tenantA,companyA,branchA,partialTable,manager,randomUUID()]);
     const partialOpened=await call(partialTableUrl,{body:{partySize:2,notes:''},
@@ -1227,7 +1229,7 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
       assert.equal(earlyPartial.status,409,failure+' HTTP '+JSON.stringify(await earlyPartial.json()));
     }
 
-    assert.equal((await call(partialTableUrl+'/items',{body:{productId:product2,quantity:2,notes:''},
+    assert.equal((await call(partialTableUrl+'/items',{body:{productId:partialProduct,quantity:2,notes:''},
       cookie:managerCookie,key:randomUUID()})).status,201);
     assert.equal((await call(partialTableUrl+'/send',{body:{},cookie:managerCookie})).status,200);
     const partialBill=await call(partialTableUrl+'/request-bill',{body:{},cookie:managerCookie});
