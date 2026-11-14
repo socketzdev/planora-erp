@@ -7,6 +7,8 @@ import { getFoodProducts, type FoodProduct } from './food-products-api.mjs';
 import { createFoodPosSale, getFoodPosSales, FoodPosError, type FoodPosMethod, type FoodPosSale } from './food-pos-api.mjs';
 import { foodBranchSelection, foodContextKey, foodRequestPayload } from './food-context.mjs';
 import './food-pos.css';
+import {prepareFoodPendingPos,clearFoodPendingPos,readFoodPendingPos} from './food-pending-add.mjs';
+import {validatePosCart} from './food-pos-api.mjs';
 
 const methods: { value: FoodPosMethod; label: string }[] = [
   {value:'cash',label:'Dinheiro'}, {value:'pix',label:'Pix'},
@@ -65,6 +67,24 @@ export function FoodPosPage({ company }: { company: FoodCompany }) {
     return ()=>controller.abort();
   },[company,branchId,revision]);
 
+  useEffect(()=>{
+    if(!branchId)return;
+    const scope=foodRequestPayload(context,{operation:'pos-sale'});
+    try{
+      const pending=readFoodPendingPos(window.localStorage,scope);
+      if(!pending)return;
+      const saved:unknown=JSON.parse(pending.payload);
+      if(!saved||typeof saved!=='object'||Array.isArray(saved)||!('items' in saved)||!('method' in saved)
+        ||!Array.isArray(saved.items)||typeof saved.method!=='string'
+        ||!validatePosCart(saved.items,saved.method))throw Error('INVALID_PENDING_POS');
+      const items=validatePosCart(saved.items,saved.method)!;
+      setCart(Object.fromEntries(items.map(x=>[x.productId,x.quantity])));
+      setMethod(saved.method as FoodPosMethod);
+      request.current={payload:pending.payload,key:pending.key};
+      setNotice('Encontramos uma venda com confirmação incerta. Confira o carrinho e envie a mesma venda novamente para recuperar o recibo sem duplicar.');
+    }catch{setError('Existe uma tentativa anterior inválida ou o armazenamento está indisponível. Não registre outra venda sem conferir o caixa.');}
+  },[branchId,context]);
+
   function changeBranch(id:string) {
     setBranchId(id);setProducts([]);setSales([]);setCart({});
     setLastSale(null);setNotice('');setError('');request.current=null;
@@ -86,16 +106,24 @@ export function FoodPosPage({ company }: { company: FoodCompany }) {
   async function checkout(event:FormEvent) {
     event.preventDefault();
     if (saving || !canManage || !branchId || !lines.length) return;
+    const payload=foodRequestPayload(context,{items:lines,method});
+    const scope=foodRequestPayload(context,{operation:'pos-sale'});
+    let intent:{key:string;replayed:boolean};
+    try{intent=prepareFoodPendingPos(window.localStorage,scope,payload,()=>crypto.randomUUID());}
+    catch{setError('Há uma venda anterior sem confirmação. Reconstitua exatamente o carrinho e método anteriores antes de repetir, ou confira o histórico do caixa.');return;}
+    request.current={payload,key:intent.key};
     setSaving(true);setError('');setNotice('');
     try {
-      const payload=foodRequestPayload(context,{items:lines,method});
-      if (!request.current || request.current.payload!==payload) request.current={payload,key:crypto.randomUUID()};
-      const result=await createFoodPosSale(fetch,company,branchId,lines,method,request.current.key);
+      const result=await createFoodPosSale(fetch,company,branchId,lines,method,intent.key);
+      clearFoodPendingPos(window.localStorage,scope,intent.key);
       if (activeContext.current!==context) return;
       setLastSale(result.sale);setCart({});request.current=null;
       setNotice(result.replayed ? 'Venda já registrada anteriormente. Recibo recuperado.' : 'Venda de balcão registrada com sucesso.');
       setRevision(value=>value+1);
     } catch(reason) {
+      if(reason instanceof FoodPosError&&([400,403,404,422].includes(reason.status)
+        ||['PRODUCT_NOT_FOUND','INSUFFICIENT_STOCK'].includes(reason.code)))
+        clearFoodPendingPos(window.localStorage,scope,intent.key);
       if (activeContext.current!==context) return;
       if (reason instanceof FoodPosError && reason.code==='IDEMPOTENCY_CONFLICT')
         setError('A chave desta tentativa já foi usada em outra venda. Revise o carrinho.');

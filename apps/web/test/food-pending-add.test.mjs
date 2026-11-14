@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {prepareFoodPendingAdd,clearFoodPendingAdd,pendingFoodAddScope,prepareFoodPendingPartial,clearFoodPendingPartial,prepareFoodPendingStockCreate,clearFoodPendingStockCreate,prepareFoodPendingStockAdjust,clearFoodPendingStockAdjust} from '../src/food-pending-add.mjs';
+import {prepareFoodPendingAdd,clearFoodPendingAdd,pendingFoodAddScope,prepareFoodPendingPartial,clearFoodPendingPartial,prepareFoodPendingStockCreate,clearFoodPendingStockCreate,prepareFoodPendingStockAdjust,clearFoodPendingStockAdjust,prepareFoodPendingPos,clearFoodPendingPos,readFoodPendingPos} from '../src/food-pending-add.mjs';
 const scope=pendingFoodAddScope({tenantId:'tenant',id:'company'},'branch','table','session','product');
 const k1='11111111-1111-4111-8111-111111111111',k2='22222222-2222-4222-8222-222222222222';
 const memory=()=>{
@@ -52,4 +52,15 @@ test('stock creation and stock adjustment both survive reload and use separate d
  assert.equal(clearFoodPendingStockAdjust(store,scope,k1),true);
  assert.equal(prepareFoodPendingStockAdjust(store,scope,payload,()=>k2).key,k2);
  assert.equal(clearFoodPendingStockCreate(store,scope,k2),true);
+});
+
+test('POS sale pending payload can reconstruct checkout after reload, without recharging under a new key',()=>{
+ const storage=memory(),payload=JSON.stringify({items:[{productId:'pizza',quantity:2}],method:'cash'});
+ assert.equal(readFoodPendingPos(storage,scope),null);
+ assert.deepEqual(prepareFoodPendingPos(storage,scope,payload,()=>k1),{key:k1,replayed:false});
+ assert.deepEqual(readFoodPendingPos(storage,scope),{key:k1,payload});
+ assert.throws(()=>prepareFoodPendingPos(storage,scope,JSON.stringify({items:[],method:'cash'}),()=>k2),/PENDING_ADD_CONFLICT/);
+ assert.equal(clearFoodPendingPos(storage,scope,k2),false);
+ assert.equal(clearFoodPendingPos(storage,scope,k1),true);
+ assert.equal(readFoodPendingPos(storage,scope),null);
 });

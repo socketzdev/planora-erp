@@ -7,3 +7,6 @@ export function prepareFoodPendingStockCreate(storage:Pick<Storage,'getItem'|'se
 export function clearFoodPendingStockCreate(storage:Pick<Storage,'getItem'|'removeItem'>,scope:string,key:string):boolean;
 export function prepareFoodPendingStockAdjust(storage:Pick<Storage,'getItem'|'setItem'>,scope:string,payload:string,newKey:()=>string):{key:string;replayed:boolean};
 export function clearFoodPendingStockAdjust(storage:Pick<Storage,'getItem'|'removeItem'>,scope:string,key:string):boolean;
+export function prepareFoodPendingPos(storage:Pick<Storage,'getItem'|'setItem'>,scope:string,payload:string,newKey:()=>string):{key:string;replayed:boolean};
+export function clearFoodPendingPos(storage:Pick<Storage,'getItem'|'removeItem'>,scope:string,key:string):boolean;
+export function readFoodPendingPos(storage:Pick<Storage,'getItem'>,scope:string):{key:string;payload:string}|null;
