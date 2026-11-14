@@ -21,7 +21,7 @@ export function benchmarkConfig(env){
 const percentile=(values,p)=>values.length?values[Math.min(values.length-1,Math.ceil(values.length*p)-1)]:null;
 export async function benchmarkFoodSse(config,{fetcher=fetch,sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}){
  const controls=Array.from({length:config.clients},()=>new AbortController());
- const samples=[],statuses=[],consumers=[];
+ const samples=[],statuses=[],consumers=[];let invalidations=0;
  try{
   await Promise.all(controls.map(async controller=>{
    const started=performance.now();
@@ -36,7 +36,13 @@ export async function benchmarkFoodSse(config,{fetcher=fetch,sleep=ms=>new Promi
     if(first.done||!new TextDecoder().decode(first.value).includes('event: ready')){statuses.push('NOT_READY');controller.abort();return;}
     samples.push(performance.now()-started);
     consumers.push((async()=>{
-      try{while(!controller.signal.aborted){const x=await reader.read();if(x.done)break;}}
+      try{let buffer='';const decoder=new TextDecoder();while(!controller.signal.aborted){
+        const x=await reader.read();if(x.done)break;buffer+=decoder.decode(x.value,{stream:true});
+        let end;while((end=buffer.indexOf('\n'))!==-1){const line=buffer.slice(0,end).trim();buffer=buffer.slice(end+1);
+          if(line==='event: invalidate')invalidations++;
+        }
+        if(buffer.length>8192)buffer=buffer.slice(-512);
+      }}
       catch{/* Connection interrupted. This is captured by the initial status and load metrics. */}
       finally{try{reader.releaseLock();}catch{/* aborted */}}
     })());
@@ -48,7 +54,7 @@ export async function benchmarkFoodSse(config,{fetcher=fetch,sleep=ms=>new Promi
  const occurrences=Object.fromEntries([...new Set(statuses)].map(k=>[String(k),statuses.filter(x=>x===k).length]));
  return {requested:config.clients,ready:samples.length,seconds:config.seconds,
   p50Ms:percentile(samples,.5),p95Ms:percentile(samples,.95),p99Ms:percentile(samples,.99),
-  statuses:occurrences};
+  statuses:occurrences,invalidations};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{

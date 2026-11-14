@@ -20,7 +20,7 @@ O processo da API consulta seu banco a cada ~2,4s por conexão SSE. O cliente ev
 
 No proxy reverso, desabilite o buffering do endpoint de eventos, permita conexões longas e não faça cache. Em Nginx, configure `proxy_buffering off` para essa rota, mantenha timeout de leitura acima de 30s e nunca permita acesso direto à API fora do proxy. O endpoint retorna `X-Accel-Buffering: no`.
 
-O período de retenção dos eventos é **operacional** e deve ser definido com a equipe: a função `food_prune_branch_events(p_before, p_limit)` é restrita a credencial migradora e pode ser executada em tarefa agendada supervisionada. Não dê essa credencial à aplicação web.
+A migração **0084** autoriza o worker restrito `planora_worker` a remover somente eventos SSE antigos, em lotes de 1.000 (até quatro por ciclo). O padrão é reter **15 dias**, verificando a cada hora. `FOOD_EVENT_RETENTION_DAYS` aceita 15–90 e `FOOD_EVENT_PRUNE_INTERVAL_MS` aceita 15 minutos–24 horas. A função SQL proíbe remoção dos últimos 14 dias e a API web não recebe `DELETE`. A limpeza depende de o worker estar ativo: monitore sua saúde e o crescimento do outbox; após uma desconexão superior à retenção, recarregue o snapshot REST.
 
 ## Critérios antes de produção
 
@@ -30,6 +30,6 @@ A migração 0083 complementa `0082_food_branch_events` sem alterar o formato do
 
 ## Benchmark reproduzível de conexões e recuperação
 
-Em homologação/local, utilize o script `node scripts/benchmark-food-sse.mjs` com `PLANORA_SSE_BENCH_URL` (endpoint absoluto de eventos), `PLANORA_SSE_BENCH_COOKIE` (cookie de um usuário de teste), `PLANORA_SSE_BENCH_CLIENTS` (1..120) e `PLANORA_SSE_BENCH_SECONDS` (2..120). O script não grava cookies em logs, mede tempo para o evento ready, taxas de 429/503, eventos observados e conexões fechadas. Ele não emite requisições de escrita. Para host remoto exige `PLANORA_SSE_BENCH_ALLOW_REMOTE=staging-only` e apenas credenciais de homologação. Não usar em produção.
+Em homologação/local, utilize o script `node scripts/benchmark-food-sse.mjs` com `PLANORA_SSE_BENCH_URL` (endpoint absoluto de eventos), `PLANORA_SSE_BENCH_COOKIE` (cookie de um usuário de teste), `PLANORA_SSE_BENCH_CLIENTS` (1..120) e `PLANORA_SSE_BENCH_SECONDS` (2..120). O script não grava cookies em logs, mede tempo para o evento ready, rejeições HTTP e invalidações recebidas. Ele não emite requisições de escrita. Para host remoto exige `PLANORA_SSE_BENCH_ALLOW_REMOTE=staging-only` e apenas credenciais de homologação. Não usar em produção.
 
 Critérios de liberação: avaliar P95 de abertura, saturação do pool, impacto sobre operações de mesa, comportamento na conexão 49+ (limite por processo) e capacidade de reconexão após interrupção. Não há orçamento de P95 comprovado no repositório; fixar após medir no ambiente real.

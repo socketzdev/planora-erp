@@ -13,9 +13,9 @@ test('SSE benchmark is read-only and local by default',()=>{
 });
 test('SSE harness returns deterministic success and failure metrics without leaking credentials',async()=>{
  const encoder=new TextEncoder();
- const fake=async()=>new Response(new ReadableStream({start(controller){controller.enqueue(encoder.encode('retry: 5000\nevent: ready\ndata: {}\n\n'));controller.close();}}),
+ const fake=async()=>new Response(new ReadableStream({start(controller){controller.enqueue(encoder.encode('retry: 5000\nevent: ready\ndata: {}\n\n'));controller.enqueue(encoder.encode('id: 1\nevent: invalidate\ndata: {}\n\n'));controller.close();}}),
  {status:200,headers:{'content-type':'text/event-stream'}});
  const r=await benchmarkFoodSse({url:endpoint,cookie:'super-secret',clients:2,seconds:2},{fetcher:fake,sleep:async()=>{}});
- assert.equal(r.ready,2);assert.equal(r.statuses['200'],2);
+ assert.equal(r.ready,2);assert.equal(r.statuses['200'],2);assert.equal(r.invalidations,2);
  assert.equal(JSON.stringify(r).includes('super-secret'),false);
 });

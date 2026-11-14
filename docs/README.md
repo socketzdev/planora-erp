@@ -4,6 +4,7 @@ Este índice separa **o que o código já implementa**, **o trabalho pendente** 
 
 ## Estado atual e decisões
 
+- [Estado atual por funcionalidade](progress/CURRENT.md): matriz de funcionalidades implementadas, validadas e não homologadas. **Comece por aqui.**
 - [README principal](../README.md): instalação local, variáveis e operação de desenvolvimento.
 - [Estado](progress/STATE.md): histórico de entregas e resultados observados. Leia as entradas mais recentes primeiro; entradas antigas descrevem o estado daquele momento.
 - [Backlog](progress/BACKLOG.md): próximas tarefas.

@@ -128,6 +128,19 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
       await Promise.all([txA.end(),txB.end()]);
     }
 
+    // Dedicated worker may delete expired SSE events, never recent ones.
+    const pruningWorker=new pg.Client({connectionString:process.env.TEST_PROVISION_DATABASE_URL});
+    await pruningWorker.connect();
+    try{
+      const old=(await owner.query("INSERT INTO public.food_branch_event(tenant_id,company_id,branch_id,kind,created_at) VALUES($1,$2,$3,'table',clock_timestamp()-interval '16 days') RETURNING seq",
+        [tenantA,companyA,branchA])).rows[0];
+      const pruned=await pruningWorker.query("SELECT public.food_prune_branch_events(clock_timestamp()-interval '15 days',100) AS deleted");
+      assert.equal(pruned.rows[0].deleted,1,'Worker prunes an expired event');
+      assert.equal((await owner.query('SELECT COUNT(*)::int AS n FROM public.food_branch_event WHERE seq=$1',[old.seq])).rows[0].n,0);
+      await assert.rejects(()=>pruningWorker.query('SELECT public.food_prune_branch_events(clock_timestamp(),100)'),
+        error=>error.code==='42501','Outbox retention cannot delete recent events');
+    }finally{await pruningWorker.end();}
+
     // Sem sessão: 401. Origem errada: 403. Empresa de outra unidade: 404.
     assert.equal((await call(`/api/tenant-contexts/${tenantA}/companies/${companyA}/branches/${branchA}/food/kitchen`)).status, 401);
     assert.equal((await call(`${endpoint()}/session`, { method: 'POST', body: {}, requestOrigin: 'https://evil.example' })).status, 403);
