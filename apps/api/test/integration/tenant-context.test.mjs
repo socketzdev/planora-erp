@@ -89,6 +89,13 @@ test('contexto autenticado restringe tenants, empresas e unidades e não vaza pe
       assert.deepEqual((await db.query('SELECT company_id FROM public.membership_company_scope')).rows.map(row => row.company_id), [companyA2]);
       assert.deepEqual((await db.query('SELECT branch_id FROM public.membership_branch_scope')).rows.map(row => row.branch_id), [branchA2]);
       await db.query('ROLLBACK');
+      // Revoked sessions cannot continue authorizing a SQL context.
+      await identityPool.query("UPDATE public.session SET \"expiresAt\"=clock_timestamp()-interval '1 second' WHERE id=$1",[bSession]);
+      await db.query('BEGIN');
+      await db.query("SELECT set_config('planora.user_id',$1,true), set_config('planora.tenant_id',$2,true), set_config('planora.session_id',$3,true)",[b,tenantB,bSession]);
+      assert.equal((await db.query('SELECT public.planora_runtime_session_valid() AS valid')).rows[0].valid,false);
+      assert.equal((await db.query('SELECT id FROM public.company')).rowCount,0);
+      await db.query('ROLLBACK');
     } finally { db.release(); }
     await pool.query("SELECT set_config('planora.user_id',$1,false), set_config('planora.tenant_id',$2,false), set_config('planora.session_id',$3,false)", [b, tenantB, bSession]);
     const resetProbe = probe(pool); await resetProbe.done;
