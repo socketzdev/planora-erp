@@ -8,20 +8,26 @@ import {getFoodBranches,type FoodBranch} from './food-tables-api.mjs';
 import {askPlanoraAI,PlanoraAIError,type AIMessage,type AIReply} from './planora-ai-api.mjs';
 import {planFoodAgent,executeFoodAgent,isFoodAgentIntent,FoodAgentError,type AgentPlan} from './food-agent-api.mjs';
 import FoodAgentActionCard from './FoodAgentActionCard';
+import FoodAgentWorkflowPanel from './FoodAgentWorkflowPanel';
 import './styles/food/planora-ai.css';
 
 const starterQuestions=[
   'Quais mesas precisam de atenção agora?',
   'Resuma o cardápio desta unidade.',
   'Quais são as prioridades da operação?',
-  'Cadastre uma pizza Margherita por R$ 49,90 na categoria Pizzas'
+  'Cadastre uma pizza Margherita por R$ 49,90 na categoria Pizzas',
+  'Cadastre Mesa 12 na área Salão para 4 pessoas',
+  'Cadastre estoque de Farinha de trigo com 10 kg e mínimo de 2 kg'
 ];
 const foodTools=[
   {title:'Mesas e atendimento',description:'Consulta estados das mesas nesta unidade.',mode:'read'},
   {title:'Cardápio e preços',description:'Consulta uma amostra do cardápio autorizado.',mode:'read'},
   {title:'Estoque mínimo',description:'Leitura disponível somente para gestores.',mode:'read'},
   {title:'Caixa manual',description:'Consulta agregados financeiros para gestores.',mode:'read'},
-  {title:'Cadastrar produto',description:'Cria apenas após aprovação, com permissões e idempotência.',mode:'approval'}
+  {title:'Cadastrar produto',description:'Cria apenas após aprovação, com permissões e idempotência.',mode:'approval'},
+  {title:'Cadastrar mesa',description:'Cadastre mesas na unidade após revisar os campos.',mode:'approval'},
+  {title:'Cadastrar estoque',description:'Crie itens de estoque com unidade, quantidade e mínimo explícitos.',mode:'approval'},
+  {title:'Alertas de estoque baixo',description:'Fluxo opcional e sem ações financeiras.',mode:'guided'}
 ] as const;
 const formatDate=(value:string)=>{
   const date=new Date(value);
@@ -187,10 +193,12 @@ export function FoodAIPage({company}:{company:FoodCompany}){
     try{
       const result=await executeFoodAgent(fetch,company,branchId,proposal.token,controller.signal);
       if(controller.signal.aborted)return;
+      const name=result.action==='food.product.create'?result.product.name:result.resource.name;
+      const label=result.action==='food.product.create'?'Produto':result.action==='food.stock.create'?'Insumo':'Mesa';
       appendMessage(chatId,{role:'model',text:result.replayed
-        ? 'Essa aprovação já foi executada. Nenhum produto duplicado foi criado.'
-        : 'Produto '+result.product.name+' cadastrado com sucesso no cardápio desta unidade.'});
-      record(chatId,'completed',result.replayed?'Aprovação repetida: produto existente':'Produto cadastrado no cardápio');
+        ? 'Essa aprovação já foi executada. Nenhum cadastro duplicado foi criado.'
+        : label+' '+name+' cadastrado com sucesso nesta unidade.'});
+      record(chatId,'completed',result.replayed?'Aprovação repetida: cadastro existente':'Cadastro concluído e auditado no servidor');
       setProposal(null);
     }catch(reason){
       if(controller.signal.aborted)return;
@@ -241,7 +249,7 @@ export function FoodAIPage({company}:{company:FoodCompany}){
           {messages.length===0&&<div className="pai-empty">
             <div className="pai-empty-logo"><Sparkle size={28} weight="fill"/></div>
             <h2>O que vamos resolver?</h2>
-            <p>Consulte mesas e indicadores ou peça para cadastrar um produto. O agente prepara uma prévia para você aprovar.</p>
+            <p>Consulte indicadores ou peça para cadastrar produtos, mesas e insumos. O agente prepara uma prévia para você aprovar.</p>
             <div className="pai-suggestions">{starterQuestions.map(question=>
               <button key={question} type="button" onClick={()=>setPrompt(question)} disabled={!branchId||busy}>{question}</button>)}</div>
           </div>}
@@ -266,14 +274,14 @@ export function FoodAIPage({company}:{company:FoodCompany}){
             {busy&&agentStage==='executing'?<button className="pai-send-button" type="button" disabled>Confirmando…</button>:busy?<button className="pai-send-button" type="button" onClick={stop} aria-label="Cancelar resposta">Parar</button>:
               <button className="pai-send-button" type="submit" disabled={!consent||!branchId||!prompt.trim()} aria-label="Enviar pergunta"><PaperPlaneTilt size={20} weight="fill"/></button>}
           </form>
-          <p className="pai-composer-note"><kbd>Alt + K</kbd> para escrever. O Agent sugere e cadastra produtos após sua confirmação. Pagamentos e alterações administrativas não são executados.</p>
+          <p className="pai-composer-note"><kbd>Alt + K</kbd> para escrever. O Agent prepara produtos, mesas e itens de estoque, sempre com sua aprovação. Pagamentos e alterações administrativas não são executados.</p>
         </div>
       </section>
       <aside className="pai-side" aria-label="Capacidades e segurança">
         <section className="pai-side-card"><span className="pai-side-kicker"><Sparkle size={16}/> Inteligência contextual</span>
           <h2>Seu ERP, em movimento.</h2>
           <p>As consultas respeitam seu acesso. O cadastro de produtos usa prévia assinada, aprovação humana e revalidação das permissões.</p>
-          <div className="pai-capabilities"><span>Cadastro de produto supervisionado</span><span>Mesas e atendimento</span><span>Cardápio e preços</span><span>Estoque mínimo para gestores</span><span>Caixa manual para gestores</span></div>
+          <div className="pai-capabilities"><span>Cadastro de mesas e estoque com aprovação</span><span>Cadastro de produto supervisionado</span><span>Mesas e atendimento</span><span>Cardápio e preços</span><span>Estoque mínimo para gestores</span><span>Caixa manual para gestores</span></div>
         </section>
         <section className="pai-side-card is-security"><span className="pai-side-kicker"><ShieldCheck size={16}/> Segurança primeiro</span>
           <h2>Você continua no controle.</h2>
@@ -291,6 +299,7 @@ export function FoodAIPage({company}:{company:FoodCompany}){
             </div>
           </div>}
         </section>
+        {branchId&&<FoodAgentWorkflowPanel company={company} branchId={branchId}/>}
         <p className="pai-side-footnote">Chat temporário em memória. Produtos aprovados ficam registrados com autor e chave de idempotência no banco.</p>
       </aside>
     </div>
