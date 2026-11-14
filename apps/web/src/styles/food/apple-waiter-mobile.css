@@ -3,8 +3,8 @@
   .fd-waiter-mode .fd-topbar{
     background:rgba(255,255,255,.97);
     border-bottom:1px solid #e4eee0;
-    -webkit-backdrop-filter:blur(9px) saturate(118%);
-    backdrop-filter:blur(9px) saturate(118%);
+    -webkit-backdrop-filter:blur(7px) saturate(118%);
+    backdrop-filter:blur(7px) saturate(118%);
   }
   .fd-waiter-mode .fd-mobile-title-row h1{
     font-size:clamp(27px,7.5vw,33px);

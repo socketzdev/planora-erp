@@ -8,8 +8,8 @@
     border-radius:0 25px 25px 0;
     background:var(--p-material-strong);
     box-shadow:18px 0 65px rgba(15,37,17,.19);
-    -webkit-backdrop-filter:saturate(125%) blur(15px);
-    backdrop-filter:saturate(125%) blur(15px);
+    -webkit-backdrop-filter:saturate(115%) blur(8px);
+    backdrop-filter:saturate(115%) blur(8px);
     overflow-y:auto;
   }
   .platform-layout .platform-sidebar.is-open{display:flex}

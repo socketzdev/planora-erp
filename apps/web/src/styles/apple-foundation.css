@@ -87,19 +87,19 @@ body { background: #ffffff; }
 .auth-page .login-panel .action,
 .auth-page .verification-content .action {
   min-height: 52px;
-  background: #fff;
-  color: #277c30;
-  border: 1.5px solid #77bf65;
+  background: #a7df91;
+  color: #173b1d;
+  border: 1px solid #8ac979;
   border-radius: 16px;
-  box-shadow: 0 3px 10px rgba(47,123,43,.04);
-  font-weight: 650;
+  box-shadow: 0 3px 12px rgba(47,123,43,.085);
+  font-weight: 700;
 }
 .auth-page .action:hover:not(:disabled),
 .auth-page .login-panel .action:hover:not(:disabled),
 .auth-page .verification-content .action:hover:not(:disabled) {
-  background: #eff9ea;
-  border-color: #54a745;
-  box-shadow: 0 6px 16px rgba(47,123,43,.07);
+  background: #99d985;
+  border-color: #78bb68;
+  box-shadow: 0 5px 16px rgba(47,123,43,.13);
 }
 .auth-page .action:active:not(:disabled) { transform: scale(.985); }
 .auth-page .google-button {
@@ -133,4 +133,68 @@ body { background: #ffffff; }
 }
 @media(prefers-reduced-motion:reduce){
   .auth-page :is(.action,.google-button,.back-link){animation:none;transition:none;}
+}
+
+/* Shared application chrome: only visible to keyboard navigation. */
+.planora-skip-link {
+  position: fixed;
+  z-index: 1000;
+  top: calc(12px + env(safe-area-inset-top));
+  left: max(14px, env(safe-area-inset-left));
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: calc(100vw - 28px);
+  padding: 10px 16px;
+  border: 2px solid #68b75b;
+  border-radius: 14px;
+  background: #f4fdf0;
+  color: #1b5127;
+  font: 650 14px/1.35 var(--font-ui);
+  box-shadow: 0 8px 25px rgba(28,71,30,.18);
+  opacity: 0;
+  transform: translateY(calc(-100% - 24px));
+  pointer-events: none;
+  text-decoration: none;
+}
+.planora-skip-link:focus-visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+  outline: 3px solid #285c2d;
+  outline-offset: 2px;
+}
+.auth-page .input-wrap input::placeholder {
+  color: #6b756b;
+  opacity: 1;
+}
+/* Prefer native tap targets for critical navigation, even in dense workspaces. */
+@media (pointer: coarse) {
+  .platform-layout :is(.platform-icon-button,.platform-collapse,.platform-mobile-menu) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .fd-app :is(.fd-mobile-close,.fd-company-change,.fd-flow-back,.fd-icon-btn),
+  .fd-app .fd-mobile-areas button,
+  .auth-page .eye-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .fd-app :is(.fd-segmented button,.fd-mobile-cats button,.fd-fee-toggle,
+    .fd-stepper-buttons button,.fd-item-quantity-details summary,.fd-method-grid button),
+  .platform-layout :is(.platform-nav-link,.platform-nav-current,.platform-group-toggle,
+    .platform-search-trigger,.company-primary-button,.company-secondary-button) {
+    min-height: 44px;
+  }
+}
+/* Reduced motion should apply across login, Superadmin AND Food, including lazy modules. */
+@media (prefers-reduced-motion: reduce) {
+  :is(.auth-page,.platform-layout,.fd-app,.fd-access) *,
+  :is(.auth-page,.platform-layout,.fd-app,.fd-access) *::before,
+  :is(.auth-page,.platform-layout,.fd-app,.fd-access) *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
 }
