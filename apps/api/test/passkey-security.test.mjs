@@ -13,7 +13,7 @@ test('passkey enrollment authorization is signed, session-scoped and short-lived
   assert.equal(validPasskeyProof(proof,{...actor,sessionId:'other-session'},secret,now),false);
   assert.equal(validPasskeyProof(proof,{...actor,userId:'other-user'},secret,now),false);
   assert.equal(validPasskeyProof(proof,actor,'different-secret-over-thirty-two-chars',now),false);
-  assert.equal(validPasskeyProof(proof.slice(0,-1)+'x',actor,secret,now),false);
+  assert.equal(validPasskeyProof(proof.slice(0,-1)+(proof.endsWith('A')?'B':'A'),actor,secret,now),false);
   assert.equal(validPasskeyProof('garbage',actor,secret,now),false);
   assert.equal(validPasskeyProof(null,actor,secret,now),false);
 });

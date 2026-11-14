@@ -59,7 +59,7 @@ test('passkeys require session-bound password step-up; public authentication is 
   assert.equal(options.status,200,await options.clone().text());
   const data=await options.json();
   assert.ok(typeof data.challenge==='string' && data.challenge.length>16);
-  const tampered=cookie+'; '+proofCookie.slice(0,-1)+'0';
+  const tampered=cookie+'; '+proofCookie.slice(0,-1)+(proofCookie.endsWith('A')?'B':'A');
   assert.equal((await call('/api/auth/passkey/generate-register-options',undefined,tampered)).status,403);
   await assert.rejects(runtime.query('SELECT * FROM public.passkey'),e=>e.code==='42501');
   assert.equal((await identity.query('SELECT count(*)::int AS n FROM public.passkey')).rows[0].n,0);
