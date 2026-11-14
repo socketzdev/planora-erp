@@ -53,7 +53,7 @@
  body.fd-qr-printing .fd-qr-print-overlay{position:static!important;overflow:visible!important;display:block!important;background:transparent!important;padding:0!important}
  body.fd-qr-printing .fd-qr-print-dialog{position:static!important;overflow:visible!important;max-height:none!important;width:auto!important;min-height:0!important;border:0!important;box-shadow:none!important;background:transparent!important}
  body.fd-qr-printing .fd-qr-print-toolbar,body.fd-qr-printing .fd-qr-print-preview-warning{display:none!important}
- body.fd-qr-printing .fd-qr-print-sheet{position:absolute!important;top:0!important;left:0!important;width:186mm!important;height:273mm!important;min-height:0!important;margin:0!important;padding:0!important;max-width:none!important;box-shadow:none!important;border:0!important;background:#fff!important}
+ body.fd-qr-printing .fd-qr-print-sheet{position:fixed!important;top:0!important;left:0!important;width:186mm!important;height:273mm!important;min-height:0!important;margin:0!important;padding:0!important;max-width:none!important;box-shadow:none!important;border:0!important;background:#fff!important}
  body.fd-qr-printing .fd-qr-print-card{background:#fff!important;border-color:#d1d8d1!important;color:#000!important}
  body.fd-qr-printing .fd-qr-print-card .fd-qr-vector{display:block!important}
  body.fd-qr-printing .fd-qr-print-sheet--cards{gap:5mm!important}
