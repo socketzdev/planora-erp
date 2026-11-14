@@ -1,7 +1,7 @@
 import type { PoolClient } from 'pg';
 import { TenantAccessError } from '../auth/tenant-context';
 
-type FoodResource = 'table' | 'product' | 'session' | 'print' | 'company' | 'report' | 'customer' | 'stock' | 'pos' | 'delivery' | 'cash' | 'reservation';
+type FoodResource = 'table' | 'product' | 'session' | 'print' | 'company' | 'report' | 'customer' | 'stock' | 'pos' | 'delivery' | 'cash' | 'reservation' | 'events';
 
 // Names come exclusively from the closed union below, never from the request.
 const resources: Record<FoodResource, { tables: string[]; permission: string; tablesWithInsert: string[]; expectRecords: number }> = {
@@ -22,6 +22,7 @@ const resources: Record<FoodResource, { tables: string[]; permission: string; ta
   delivery: { tables: ['food_delivery_order','food_delivery_item','food_delivery_event'], permission: 'food_table_permission', tablesWithInsert: [], expectRecords: 4 },
   cash: { tables: ['food_cash_shift','food_cash_shift_movement','food_cash_shift_tender'], permission: 'food_table_permission', tablesWithInsert: [], expectRecords: 4 },
   reservation: { tables: ['food_reservation','food_reservation_event'], permission: 'food_table_permission', tablesWithInsert: [], expectRecords: 3 },
+  events: { tables: ['food_branch_event'], permission: 'food_table_permission', tablesWithInsert: [], expectRecords: 2 },
   // Vendas de balcão são gravadas somente por função SECURITY DEFINER; runtime apenas SELECT.
   pos: { tables: ['food_pos_sale', 'food_pos_item', 'food_product'], permission: 'food_table_permission', tablesWithInsert: ['food_product'], expectRecords: 4 },
 };
