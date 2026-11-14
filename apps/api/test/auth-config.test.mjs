@@ -25,6 +25,12 @@ test('produção não inicia autenticação sem proxy confiável explícito', ()
 test('conexão administrativa usa papel distinto no mesmo banco e mesmas opções', () => {
   const runtime = 'postgresql://planora_runtime:senha@127.0.0.1:5432/planora_test?sslmode=require';
   assert.equal(controlDatabaseUrlAllowed(runtime, 'postgresql://planora_control:outra@127.0.0.1:5432/planora_test?sslmode=require'), true);
+  assert.equal(controlDatabaseUrlAllowed(runtime,
+    'postgresql://planora_control:outra@127.0.0.1:5432/planora_test?sslmode=require',
+    'postgresql://planora_identity:identidade@127.0.0.1:5432/planora_test?sslmode=require'), true);
+  assert.equal(controlDatabaseUrlAllowed(runtime,
+    'postgresql://planora_control:outra@127.0.0.1:5432/planora_test?sslmode=require',
+    'postgresql://planora_identity:outra@127.0.0.1:5432/planora_test?sslmode=require'), false);
   // A leaked runtime password must not also unlock the control-plane role.
   assert.equal(controlDatabaseUrlAllowed(runtime, 'postgresql://planora_control:senha@127.0.0.1:5432/planora_test?sslmode=require'), false);
   assert.equal(controlDatabaseUrlAllowed(runtime, 'postgresql://planora_control@127.0.0.1:5432/planora_test?sslmode=require'), false);
@@ -46,8 +52,11 @@ test('produção recusa inicialização com senha administrativa reaproveitada',
     IDENTITY_DATABASE_URL: 'postgresql://planora_identity:identity-only@127.0.0.1:5432/planora_test',
     PLATFORM_CONTROL_DATABASE_URL: 'postgresql://planora_control:runtime-only@127.0.0.1:5432/planora_test',
   };
-  const result = spawnSync(process.execPath, ['dist/main.js'], { env, encoding: 'utf8', timeout: 8000 });
-  assert.equal(result.status, 1, 'a API não pode iniciar com credenciais compartilhadas');
-  assert.match(result.stderr, /PLATFORM_CONTROL_DATABASE_URL/);
-  assert.doesNotMatch(result.stderr, /runtime-only|identity-only|test-only-secret/);
+  for (const unsafePassword of ['runtime-only', 'identity-only']) {
+    env.PLATFORM_CONTROL_DATABASE_URL = `postgresql://planora_control:${unsafePassword}@127.0.0.1:5432/planora_test`;
+    const result = spawnSync(process.execPath, ['dist/main.js'], { env, encoding: 'utf8', timeout: 8000 });
+    assert.equal(result.status, 1, 'a API não pode iniciar com credenciais compartilhadas');
+    assert.match(result.stderr, /PLATFORM_CONTROL_DATABASE_URL/);
+    assert.doesNotMatch(result.stderr, /runtime-only|identity-only|test-only-secret/);
+  }
 });
