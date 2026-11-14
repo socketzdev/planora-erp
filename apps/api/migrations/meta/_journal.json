@@ -568,6 +568,13 @@
       "when": 1799000000000,
       "tag": "0080_food_print_dispatch",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1799100000000,
+      "tag": "0081_food_partial_receipts",
+      "breakpoints": true
     }
   ]
 }
