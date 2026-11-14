@@ -89,6 +89,17 @@
   margin-top: 14px;
   padding-inline: 2px;
 }
+.fd-app .fd-nav-section {
+  display: block;
+  padding: 16px 12px 5px;
+  font-size: 10px;
+  font-weight: 720;
+  letter-spacing: .10em;
+  color: #758176;
+  line-height: 1.3;
+  user-select: none;
+}
+.fd-app .fd-sidebar nav .fd-nav-section:first-child { padding-top: 4px; }
 .fd-app .fd-sidebar nav button {
   position: relative;
   min-height: 42px;
