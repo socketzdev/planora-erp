@@ -6,6 +6,7 @@ import type { INestApplication } from '@nestjs/common';
 import { createAuth } from '../auth/auth';
 import { planoraFoodAI } from '../ai/food';
 import {planFoodAgent,executeFoodAgent} from '../ai/agent-food';
+import {agentActionHistory,agentStockWorkflow} from '../ai/agent-governance';
 import { listFoodPrintJobs, confirmFoodPrintJob } from '../food/print-jobs';
 import {claimFoodPrintDispatch,reportFoodPrintDispatch} from '../food/print-dispatch';
 import { createFoodTable, listFoodTables, foodSummary } from '../food/tables';
@@ -87,6 +88,18 @@ export function registerFoodRoutes(app: INestApplication, authService: ReturnTyp
   adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/print-jobs/:jobId/confirm', (req: Parameters<typeof confirmFoodPrintJob>[0], res: import('http').ServerResponse) => {
     if(!authService||!process.env.WEB_ORIGIN){res.writeHead(503).end();req.resume();return;}
     void confirmFoodPrintJob(req,res,authService,process.env.WEB_ORIGIN);
+  });
+  adapter.get('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/ai/agent/activity',(req:Parameters<typeof agentActionHistory>[0],res:import('http').ServerResponse)=>{
+    if(!authService){res.writeHead(503).end();return;}
+    void agentActionHistory(req,res,authService);
+  });
+  adapter.get('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/ai/agent/workflow',(req:Parameters<typeof agentStockWorkflow>[0],res:import('http').ServerResponse)=>{
+    if(!authService){res.writeHead(503).end();return;}
+    void agentStockWorkflow(req,res,authService,process.env.WEB_ORIGIN??'');
+  });
+  adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/ai/agent/workflow',(req:Parameters<typeof agentStockWorkflow>[0],res:import('http').ServerResponse)=>{
+    if(!authService||!process.env.WEB_ORIGIN){res.writeHead(503).end();req.resume();return;}
+    void agentStockWorkflow(req,res,authService,process.env.WEB_ORIGIN);
   });
   adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/ai/agent/plan', (req:Parameters<typeof planFoodAgent>[0],res:import('http').ServerResponse)=>{
     if(!authService||!process.env.WEB_ORIGIN){res.writeHead(503).end();req.resume();return;}

@@ -701,6 +701,13 @@
       "when": 1800560000003,
       "tag": "0099_passkeys",
       "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1800560000004,
+      "tag": "0100_agent_audit_stock_workflow",
+      "breakpoints": true
     }
   ]
 }
