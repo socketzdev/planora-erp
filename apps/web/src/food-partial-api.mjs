@@ -1,7 +1,7 @@
 export class FoodPartialError extends Error{
  constructor(status,code='UNAVAILABLE'){super('Não foi possível consultar os recibos de pagamento.');this.status=status;this.code=code;}
 }
-const id=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const id=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const methods=new Set(['cash','pix','card_credit','card_debit','meal_voucher']);
 const endpoint=(company,branchId,tableId)=>
  '/api/tenant-contexts/'+encodeURIComponent(company.tenantId)+
