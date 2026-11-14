@@ -88,12 +88,14 @@ export function verifyAgentOperation(token:unknown,scope:AIScope,identity:Identi
  }catch{return null;}
 }
 export function explicitNumbersMatch(action:AgentOperationAction,message:string,data:AgentOperationData):boolean{
- const lowered=message.toLowerCase();
+ const lowered=message.normalize('NFKC').toLocaleLowerCase('pt-BR');
+ const normalized=(value:string)=>value.normalize('NFKC').toLocaleLowerCase('pt-BR').trim();
  if(action==='food.table.create'){
   const t=data as AgentCreateTable;
-  return t.capacity===null||new RegExp('\\b'+t.capacity+'\\s*(?:pessoas?|lugares?|assentos?|cadeiras?)\\b','i').test(lowered);
+  return lowered.includes(normalized(t.name))&&lowered.includes(normalized(t.area))
+    &&(t.capacity===null||new RegExp('\\b'+t.capacity+'\\s*(?:pessoas?|lugares?|assentos?|cadeiras?)\\b','i').test(lowered));
  }
  const stock=data as AgentCreateStock;
  const expressed=[...message.matchAll(/(?:\b\d{1,7}(?:[.,]\d{1,3})?\b)/g)].map(m=>Number(m[0].replace(',','.')));
- return expressed.includes(stock.quantity)&&expressed.includes(stock.minQuantity);
+ return lowered.includes(normalized(stock.name))&&expressed.includes(stock.quantity)&&expressed.includes(stock.minQuantity);
 }
