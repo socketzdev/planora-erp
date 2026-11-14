@@ -582,6 +582,13 @@
       "when": 1799200000000,
       "tag": "0082_food_partial_receipts",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1799300000000,
+      "tag": "0083_food_manual_refunds",
+      "breakpoints": true
     }
   ]
 }
