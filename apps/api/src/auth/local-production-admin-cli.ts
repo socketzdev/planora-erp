@@ -36,8 +36,8 @@ async function main():Promise<void>{
   const rl=createInterface({input:process.stdin,output:process.stdout});
   let name:string,email:string;
   try{
-    name=await new Promise(ok=>rl.question('Nome do primeiro administrador: ',ok));
-    email=await new Promise(ok=>rl.question('E-mail do primeiro administrador: ',ok));
+    name=await new Promise<string>(ok=>rl.question('Nome do primeiro administrador: ',ok));
+    email=await new Promise<string>(ok=>rl.question('E-mail do primeiro administrador: ',ok));
   }finally{rl.close();}
   const password=await hiddenInput('Senha forte (12-128 caracteres, letras e números): ');
   const confirm=await hiddenInput('Confirmar senha: ');
