@@ -67,6 +67,12 @@ test('catálogo Food persiste preços e restringe escrita e leitura à unidade a
     try {
       await db.query('BEGIN');
       await db.query("SELECT set_config('planora.user_id',$1,true),set_config('planora.tenant_id',$2,true)",[reader,tenant]);
+      assert.equal((await db.query('SELECT public.food_company_enabled($1,$2) AS allowed',[tenant,company])).rows[0].allowed,false,
+        'SECURITY DEFINER authorization refuses a GUC without identity-session binding');
+      await db.query("SELECT set_config('planora.user_id',$1,true)",[manager]);
+      assert.equal((await db.query('SELECT public.food_lock_product_manage($1,$2,$3) AS allowed',[tenant,company,branchA])).rows[0].allowed,false,
+        'Forged manager identity must not bypass SECURITY DEFINER permission locks');
+      await db.query("SELECT set_config('planora.user_id',$1,true)",[reader]);
       assert.equal((await db.query('SELECT count(*)::int AS n FROM public.food_product')).rows[0].n,0,
         'Forged user/tenant GUC without active identity session cannot read Food products');
       await bindActiveRuntimeSession(identityPool,db,reader,tenant);
