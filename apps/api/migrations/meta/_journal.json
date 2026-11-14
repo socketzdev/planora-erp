@@ -589,6 +589,13 @@
       "when": 1799300000000,
       "tag": "0083_food_branch_event_commit_order",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1799400000000,
+      "tag": "0084_food_event_retention_worker",
+      "breakpoints": true
     }
   ]
 }
