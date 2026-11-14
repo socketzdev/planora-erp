@@ -10,6 +10,7 @@ import { menuCategories, tableStateLabel, byFirst, activeItemsSafe, elapsedMinut
 import { FoodTableCard, ItemLine, retotalFees } from './FoodTableElements';
 import {FoodTicketPreview} from './FoodTicketPreview';
 import {FoodPrintQueue} from './FoodPrintQueue';
+import {useFoodRealtime} from './useFoodRealtime';
 import { FoodSessionCustomerPanel } from './FoodSessionCustomerPanel';
 import type { CompanyPageProps, TableResult, SessionLoad } from './FoodPageShared';
 
@@ -33,13 +34,7 @@ export function MesasPage({ company }: CompanyPageProps) {
   activeContext.current = context;
   const currentData = currentFoodData(data, context, loading);
   const session = sessionLoad?.context === context && sessionLoad.tableId === selected?.id ? sessionLoad.session : null;
-  useEffect(() => {
-    const timer = window.setInterval(() => { if (!document.hidden && navigator.onLine) refreshSilent(false); }, 3500);
-    const onFocus=()=>{if(!document.hidden&&navigator.onLine)refreshSilent(false);};
-    window.addEventListener('focus',onFocus);
-    document.addEventListener('visibilitychange',onFocus);
-    return ()=>{window.clearInterval(timer);window.removeEventListener('focus',onFocus);document.removeEventListener('visibilitychange',onFocus);};
-  }, []);
+  const liveStatus=useFoodRealtime(company,branchId,()=>refreshSilent(true));
   useEffect(() => {
     const controller = new AbortController();
     fetchingRef.current=true;
@@ -262,7 +257,7 @@ export function MesasPage({ company }: CompanyPageProps) {
   const filteredItems = orderFilter === 'Todos' ? activeItems : activeItems.filter(item => (item.category ?? 'Outros') === orderFilter);
   const draftCount = session?.items.filter(item => item.state === 'draft').length ?? 0;
   const catalogVisible = catalog && catalog.context === context ? catalog.products.filter(product => (catalogCategory === 'Todos' || product.category === catalogCategory) && `${product.name} ${product.description}`.toLocaleLowerCase('pt-BR').includes(catalogQuery.toLocaleLowerCase('pt-BR'))) : [];
-  return <><FoodHeading title="Mesas" description={`Mesas cadastradas em ${company.name}.`}>{branches && branches.length > 1 ? <label className="fd-real-branch">Unidade<select value={branchId} disabled={saving} onChange={event => { setData(null); setSelected(null); setFormOpen(false); setName(''); setArea(''); setCapacity(''); setError(''); setNotice(''); setFocusedPrintJobId(null); setLoading(true); request.current = null; setBranchId(event.target.value); }}>{branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label> : branches?.length === 1 ? <span className="fd-static-chip">{branches[0].name}</span> : null}{currentData?.canManage && <button className="fd-primary" type="button" onClick={() => { setFormOpen(value => !value); setError(''); setNotice(''); }} aria-expanded={formOpen}><Plus size={17}/> Nova mesa</button>}</FoodHeading>
+  return <><FoodHeading title="Mesas" description={`Mesas cadastradas em ${company.name}.`}><span role="status" className="fd-live-status" aria-label="Atualização das mesas">{liveStatus==='live'?'● Tempo real':liveStatus==='offline'?'Sem rede · alterações não são enviadas':'Atualização de segurança ativa'}</span>{branches && branches.length > 1 ? <label className="fd-real-branch">Unidade<select value={branchId} disabled={saving} onChange={event => { setData(null); setSelected(null); setFormOpen(false); setName(''); setArea(''); setCapacity(''); setError(''); setNotice(''); setFocusedPrintJobId(null); setLoading(true); request.current = null; setBranchId(event.target.value); }}>{branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label> : branches?.length === 1 ? <span className="fd-static-chip">{branches[0].name}</span> : null}{currentData?.canManage && <button className="fd-primary" type="button" onClick={() => { setFormOpen(value => !value); setError(''); setNotice(''); }} aria-expanded={formOpen}><Plus size={17}/> Nova mesa</button>}</FoodHeading>
     <div className="fd-mobile-screen">
       <div className="fd-mobile-title-row"><h1>Mesas</h1><div className="fd-mobile-tools"><button type="button" aria-label="Buscar mesa" aria-pressed={mobileSearch} className={mobileSearch ? 'is-active' : ''} onClick={() => { setMobileSearch(value => !value); }}><MagnifyingGlass size={24}/></button><button type="button" aria-label="Alternar visualização" onClick={() => setView(view === 'grade' ? 'lista' : 'grade')}><SquaresFour size={24}/></button></div></div>
       <p className="fd-mobile-sub">{activeArea === 'Todas' ? 'Todos os ambientes' : activeArea} • {visible.length} {visible.length === 1 ? 'mesa' : 'mesas'}</p>

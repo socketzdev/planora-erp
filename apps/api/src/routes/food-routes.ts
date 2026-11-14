@@ -14,6 +14,7 @@ import { adjustFoodStock, createFoodStockItem, listFoodStock } from '../food/sto
 import {getFoodRecipe,replaceFoodRecipe} from '../food/recipes';
 import {listCashShifts,openCashShift,moveCashShift,closeCashShift} from '../food/cash-shifts';
 import {listReservations,createReservation,rescheduleReservation,transitionReservation} from '../food/reservations';
+import {foodEventsSse} from '../food/realtime-events';
 import { getFoodConfig, setFoodConfig } from '../food/config';
 import { linkSessionCustomer } from '../food/session-customer';
 import { createPosSale, listPosSales } from '../food/pos';
@@ -29,6 +30,10 @@ export function registerFoodRoutes(app: INestApplication, authService: ReturnTyp
   adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/staff', (req: Parameters<typeof assignFoodStaff>[0], res: import('http').ServerResponse)=>{
     if(!authService||!process.env.WEB_ORIGIN){res.writeHead(503).end();req.resume();return;}
     void assignFoodStaff(req,res,authService,process.env.WEB_ORIGIN);
+  });
+  adapter.get('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/events', (req: Parameters<typeof foodEventsSse>[0],res:import('http').ServerResponse)=>{
+    if(!authService){res.writeHead(503).end();return;}
+    void foodEventsSse(req,res,authService);
   });
   adapter.get('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/print-jobs', (req: Parameters<typeof listFoodPrintJobs>[0], res: import('http').ServerResponse) => {
     if(!authService){res.writeHead(503).end();return;}
