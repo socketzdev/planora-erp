@@ -159,8 +159,10 @@ test('adversarial catalog: sensitive SECURITY DEFINER functions retain a pinned 
       'public.platform_mfa_recovery_approve(uuid,text,text,timestamptz)',
       'public.platform_mfa_recovery_cancel(uuid,text,text,timestamptz)'
     ]){
-      const result=await db.query('SELECT has_function_privilege(\'public\',$1,\'EXECUTE\') AS allowed',[signature]);
-      assert.equal(result.rows[0].allowed,false,'PUBLIC EXECUTE leak: '+signature);
+      const result=await db.query(`SELECT EXISTS(SELECT 1 FROM pg_proc p
+        CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl,acldefault('f',p.proowner))) acl
+        WHERE p.oid=$1::regprocedure AND acl.grantee=0 AND acl.privilege_type='EXECUTE') AS exposed`,[signature]);
+      assert.equal(result.rows[0].exposed,false,'PUBLIC EXECUTE leak: '+signature);
     }
   }finally{await db.end();}
 });
