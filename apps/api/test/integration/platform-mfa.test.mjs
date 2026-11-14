@@ -214,7 +214,7 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
     assert.equal(limitedData.permissions.includes('platform.sessions.manage'),false);
     assert.equal((await first.call('/api/platform/overview')).status,200);
     assert.equal((await first.call('/api/platform/companies')).status,428);
-    assert.equal((await first.call('/api/platform/sessions/0123456789/revoke',{})).status,403);
+    assert.equal((await first.call('/api/platform/sessions/0123456789/revoke',{})).status,428,'privileged session changes still require TOTP');
     // A second browser with a different session never inherits the skip grant.
     second.cookies.set('planora_platform_mfa_skip_v1',first.cookies.get('planora_platform_mfa_skip_v1'));
     assert.equal((await second.call('/api/platform/access')).status,401);
@@ -246,6 +246,7 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
     assert.match(proofHeader, /HttpOnly/i);
     assert.match(proofHeader, /SameSite=Strict/i);
     assert.match(proofHeader, /Max-Age=900/i);
+    assert.equal((await first.call('/api/platform/skip-mfa',{})).status,403,'activated TOTP cannot be skipped');
     assert.equal((await first.call('/api/auth/two-factor/disable', { password })).status, 404);
     response = await first.call('/api/platform/overview');
     assert.equal(response.status, 200);
