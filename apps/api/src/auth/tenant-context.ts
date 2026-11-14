@@ -52,10 +52,10 @@ export async function withContext<T>(pool: Pool, identity: Identity, tenantId: s
     const user=await client.query('SELECT id FROM public."user" WHERE id=$1 FOR SHARE NOWAIT',[identity.userId]);
     const session=await client.query('SELECT id FROM public.session WHERE id=$1 AND "userId"=$2 AND "expiresAt">clock_timestamp() FOR SHARE NOWAIT',[identity.sessionId,identity.userId]);
     if (!user.rowCount || !session.rowCount) throw new TenantAccessError(401,'UNAUTHENTICATED');
-    const status=await client.query<{enabled:boolean;grant_id:string;mfa_generation:string;factor_enabled:boolean;verified:boolean | null;roles:string;has_permissions:boolean}>(`SELECT a.enabled,a.grant_id,u.mfa_generation,u."twoFactorEnabled" AS factor_enabled,f.verified,
+    const status=await client.query<{enabled:boolean;grant_id:string;mfa_generation:string;factor_enabled:boolean;verified:boolean | null;roles:string;has_permissions:boolean}>(`SELECT a.enabled,a.grant_id,u.mfa_generation,u."twoFactorEnabled" AS factor_enabled,public.planora_factor_verified(u.id) AS verified,
       COALESCE((SELECT json_agg(json_build_array(r.id,r.policy_generation::text) ORDER BY r.id)::text FROM public.platform_administrator_role ar JOIN public.platform_role r ON r.id=ar.role_id WHERE ar.user_id=u.id),'[]') AS roles,
       EXISTS (SELECT 1 FROM public.platform_administrator_role ar JOIN public.platform_role r ON r.id=ar.role_id AND NOT r.recovery_only JOIN public.platform_role_permission rp ON rp.role_id=r.id WHERE ar.user_id=u.id) AS has_permissions
-      FROM public.platform_administrator a JOIN public."user" u ON u.id=a.user_id LEFT JOIN public."twoFactor" f ON f."userId"=u.id WHERE a.user_id=$1`,[identity.userId]);
+      FROM public.platform_administrator a JOIN public."user" u ON u.id=a.user_id WHERE a.user_id=$1`,[identity.userId]);
     const administrator=status.rows[0];
     if (administrator) {
       const proof=identity.platform;

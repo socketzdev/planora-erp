@@ -37,7 +37,7 @@ async function sessionFor(req: IncomingMessage, res: ServerResponse, service: Se
   return result.response;
 }
 async function factorFor(service: Service, userId: string): Promise<Factor | null> {
-  const result = await service.pool.query<Factor>(`SELECT u."twoFactorEnabled" AS enabled, f.secret, f.verified, a.grant_id, u.mfa_generation,
+  const result = await service.identityPool.query<Factor>(`SELECT u."twoFactorEnabled" AS enabled, f.secret, f.verified, a.grant_id, u.mfa_generation,
     ARRAY(SELECT DISTINCT rp.permission_code FROM public.platform_administrator_role ar
       JOIN public.platform_role r ON r.id = ar.role_id AND r.recovery_only = false
       JOIN public.platform_role_permission rp ON rp.role_id = r.id

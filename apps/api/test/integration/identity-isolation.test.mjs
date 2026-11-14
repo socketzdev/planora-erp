@@ -23,11 +23,13 @@ test('database login separation: runtime cannot mutate users, sessions, factors 
     assert.equal(result.rows[0].allowed,false,'runtime must not have '+privilege+' on '+table);
    }
   }
-  for(const table of ['account','verification','rateLimit','planora_invitation','planora_invitation_rate']){
+  for(const table of ['account','verification','rateLimit','twoFactor','planora_invitation','planora_invitation_rate']){
    const result=await runtime.query('SELECT has_table_privilege(current_user,$1,$2) AS allowed',['public."'+table+'"','SELECT']);
    assert.equal(result.rows[0].allowed,false,'runtime must not read '+table);
   }
   await assert.rejects(runtime.query('SELECT password FROM public.account'),error=>error.code==='42501');
+  await assert.rejects(runtime.query('SELECT secret FROM public."twoFactor"'),error=>error.code==='42501');
+  assert.equal((await runtime.query('SELECT public.planora_factor_verified($1) AS verified',[id])).rows[0].verified,null);
   await assert.rejects(runtime.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)',
    [id,'bad',id+'@example.test']),error=>error.code==='42501');
   await identity.query('INSERT INTO public."user" (id,name,email,"emailVerified") VALUES ($1,$2,$3,true)',
