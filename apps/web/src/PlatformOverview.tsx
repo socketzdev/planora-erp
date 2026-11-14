@@ -114,24 +114,12 @@ export default function PlatformOverview({catalog, catalogAllowed, catalogError,
       </article>)}
     </section>
 
+    {/* Priorize operational data. The unconnected finance preview belongs in secondary content. */}
     <div className="overview-primary-grid">
-      <section className="overview-panel overview-finance" aria-labelledby="overview-finance-title">
-        <div className="overview-panel-heading"><div><span className="overview-section-label">FINANCEIRO</span><h2 id="overview-finance-title">Receita ao longo do tempo</h2><p>Acompanhe a evolução financeira da plataforma.</p></div><span className="overview-state">Aguardando dados</span></div>
-        <div className="overview-finance-empty"><div className="overview-empty-icon"><EmptyIcon type="chart"/></div><strong>Seu gráfico aparecerá aqui</strong><p>As informações financeiras serão exibidas quando a fonte de dados estiver conectada.</p></div>
-      </section>
-
-      <section className="overview-panel overview-products" aria-labelledby="overview-products-title">
-        <div className="overview-panel-heading"><div><span className="overview-section-label">PRODUTOS</span><h2 id="overview-products-title">Ecossistemas</h2><p>As soluções que fazem parte do Planora.</p></div></div>
-        {!catalogAllowed ? <div className="overview-inline-empty">Seu perfil não tem acesso ao catálogo.</div> : catalogError ? <div className="overview-inline-empty" role="alert">Não foi possível carregar o catálogo. <button type="button" onClick={reloadCatalog}>Tentar novamente</button></div> : catalog === null ? <div className="overview-inline-empty" role="status">Carregando produtos…</div> : catalog.length === 0 ? <div className="overview-inline-empty">Nenhum produto cadastrado.</div> : <div className="overview-product-list">{catalog.map(item=><a href={`/app/ecossistemas?ecossistema=${encodeURIComponent(item.id)}`} key={item.id}><span className={`overview-product-icon symbol-${item.id}`}>{item.name.split(' ').at(-1)?.slice(0, 1)}</span><span><strong>{item.name}</strong><small>{item.description}</small></span><Arrow/></a>)}</div>}
-      </section>
-    </div>
-
-    <div className="overview-secondary-grid">
       <section className="overview-panel overview-recent" aria-labelledby="overview-recent-title">
         <div className="overview-panel-heading"><div><span className="overview-section-label">CLIENTES</span><h2 id="overview-recent-title">Empresas recentes</h2><p>As empresas adicionadas à sua plataforma.</p></div>{companiesAllowed && <a className="overview-state overview-directory-link" href="/app/empresas">Ver diretório</a>}</div>
         {!companiesAllowed ? <div className="overview-small-empty"><div className="overview-empty-icon"><EmptyIcon type="company"/></div><div><strong>Consulta restrita</strong><p>Seu perfil não tem acesso ao diretório de empresas.</p></div></div> : companyLoading ? <div className="overview-inline-empty" role="status">Carregando empresas…</div> : companyError ? <div className="overview-inline-empty" role="alert">Não foi possível carregar as empresas. <button type="button" onClick={() => setRevision(value => value + 1)}>Tentar novamente</button></div> : !companyData?.page.companies.length ? <div className="overview-small-empty"><div className="overview-empty-icon"><EmptyIcon type="company"/></div><div><strong>Nenhuma empresa cadastrada</strong><p>As empresas cadastradas aparecerão aqui.</p></div></div> : <div className="overview-company-list">{companyData.page.companies.map(company => <div className="overview-company-row" key={`${company.tenantId}:${company.id}`}><strong>{company.name}</strong><span>{tenantStatus(company.tenantStatus)}</span><span>{companyDate(company.createdAt)}</span></div>)}</div>}
       </section>
-
       <section className="overview-panel overview-attention" aria-labelledby="overview-attention-title">
         <div className="overview-panel-heading"><div><span className="overview-section-label">ACOMPANHAMENTO</span><h2 id="overview-attention-title">Central de atenção</h2><p>O que precisa da sua equipe.</p></div></div>
         {!companiesAllowed ? <div className="overview-small-empty"><div className="overview-empty-icon"><EmptyIcon type="attention"/></div><div><strong>Acesso restrito</strong><p>Seu perfil não possui acesso aos eventos operacionais.</p></div></div>
@@ -143,6 +131,17 @@ export default function PlatformOverview({catalog, catalogAllowed, catalogError,
           : <div className="overview-small-empty"><div className="overview-empty-icon"><EmptyIcon type="attention"/></div><div><strong>Nenhuma falha ou bloqueio na amostra</strong><p>As situações que exigem acompanhamento aparecem automaticamente aqui.</p></div></div>}
         {companiesAllowed&&<a className="overview-text-link" href="/app/operacoes">Abrir centro de operações <Arrow/></a>}
         {securityAllowed&&<a className="overview-text-link" href="/app/seguranca">Consultar segurança <Arrow/></a>}
+      </section>
+    </div>
+
+    <div className="overview-secondary-grid">
+      <section className="overview-panel overview-products" aria-labelledby="overview-products-title">
+        <div className="overview-panel-heading"><div><span className="overview-section-label">PRODUTOS</span><h2 id="overview-products-title">Ecossistemas</h2><p>As soluções que fazem parte do Planora.</p></div></div>
+        {!catalogAllowed ? <div className="overview-inline-empty">Seu perfil não tem acesso ao catálogo.</div> : catalogError ? <div className="overview-inline-empty" role="alert">Não foi possível carregar o catálogo. <button type="button" onClick={reloadCatalog}>Tentar novamente</button></div> : catalog === null ? <div className="overview-inline-empty" role="status">Carregando produtos…</div> : catalog.length === 0 ? <div className="overview-inline-empty">Nenhum produto cadastrado.</div> : <div className="overview-product-list">{catalog.map(item=><a href={`/app/ecossistemas?ecossistema=${encodeURIComponent(item.id)}`} key={item.id}><span className={`overview-product-icon symbol-${item.id}`}>{item.name.split(' ').at(-1)?.slice(0, 1)}</span><span><strong>{item.name}</strong><small>{item.description}</small></span><Arrow/></a>)}</div>}
+      </section>
+      <section className="overview-panel overview-finance" aria-labelledby="overview-finance-title">
+        <div className="overview-panel-heading"><div><span className="overview-section-label">FINANCEIRO</span><h2 id="overview-finance-title">Receita ao longo do tempo</h2><p>Acompanhe a evolução financeira da plataforma.</p></div><span className="overview-state">Aguardando dados</span></div>
+        <div className="overview-finance-empty"><div className="overview-empty-icon"><EmptyIcon type="chart"/></div><strong>Seu gráfico aparecerá aqui</strong><p>As informações financeiras serão exibidas quando a fonte de dados estiver conectada.</p></div>
       </section>
     </div>
   </>;

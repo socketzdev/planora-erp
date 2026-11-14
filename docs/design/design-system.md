@@ -86,3 +86,16 @@ O hero do Agent, a lista de conversas, a lateral de auditoria, as bolhas de chat
 - Áreas de risco continuam comunicando o estado por texto, borda ou ícone; o tema escuro segue isolado e não recebe sobrescritas claras.
 - Alvos móveis sensíveis recebem pelo menos 44 px e entradas de reserva recebem 48 px / fonte de 16 px para evitar zoom involuntário no Safari iOS.
 - A aprovação visual final ainda exige testes com navegador real e capturas responsivas, além dos testes automatizados do repositório.
+
+
+### Hierarquia e distribuição visual (passagem de organização)
+
+O layout final prioriza **título, descrição, ação principal, indicadores e conteúdo detalhado**, com um ritmo consistente de 8/12/16/24/32 px. Os módulos Food e Superadmin incluem uma camada final e escopada de composição visual: `styles/food/visual-order.css` e `styles/platform/visual-order.css`. A intenção é eliminar layouts apertados e não acrescentar efeitos desnecessários.
+
+- **Food:** visão geral organizada em Operação / Desempenho / Acompanhamento, quatro indicadores legíveis em desktop, dois até 380 px e um em telas menores; cards, grades de mesas, PDV, cardápio, delivery, reservas, caixa, formulários e configurações alinhados. O fluxo do garçom permanece com navegação nativa mobile e prioridade para a mesa e comanda.
+- **Superadmin:** primeiro indicadores, depois empresas recentes e central de atenção (dados operacionais), seguidos por ecossistemas e prévia financeira ainda sem dados. Diretório, cadastro, provisionamento, operações, planos e contratos passam a seguir margens, gaps e grids coerentes.
+- **Breakpoints de composição:** desktop amplo, intermediário (aprox. 900–1190 px), mobile até 700 px e aparelho compacto até 380 px. A grade deixa de tentar encaixar colunas demais; formulários passam de duas para uma coluna.
+- **Cores:** branco puro no canvas e nos painéis em tema claro; verde restrito a foco, ícones, ações e status. As regras de Superadmin usam variáveis para respeitar o tema escuro.
+- **Acessibilidade:** controles móveis com alvos de 44 px ou mais e entradas de 16 px; foco por teclado preservado; fluxo e dados reais não alterados.
+
+A homologação visual precisa de screenshots e revisão por fluxo com 320, 375, 390, 430, 768, 1024 e 1440 px em navegador real; testes estáticos de CSS/JSX não substituem QA visual.

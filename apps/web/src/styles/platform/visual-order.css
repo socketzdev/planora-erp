@@ -1,0 +1,331 @@
+/* Planora Superadmin · hierarquia visual organizada
+   Reorganiza telas e espaços sem alterar permissões, APIs ou estados.
+   Sempre após os estilos dos componentes. Escuro usa somente tokens temáticos. */
+
+@media screen {
+  .platform-layout {
+    --p-v-space: 24px;
+    --p-v-section: 32px;
+    --p-v-card-radius: 20px;
+    --p-v-shadow: 0 2px 14px rgba(21,41,24,.035);
+  }
+  .platform-layout :is(.platform-content,.platform-main,.platform-intro,.overview-header,
+    .overview-panel,.overview-indicator,.company-directory,.company-table-wrap,
+    .company-create-layout,.company-create-form,.company-fields,.company-details-panel,
+    .platform-ops-board,.platform-plans-board,.platform-plans-editor,.platform-contracts-board) {
+    min-width: 0;
+  }
+
+  /* 01. Cabeçalhos e área de leitura: título sempre alinhado à ação. */
+  .platform-layout .platform-main {
+    width: 100%; max-width: 1450px; margin-inline: auto;
+    padding: 36px clamp(22px,3vw,48px) 76px;
+  }
+  .platform-layout :is(.platform-intro,.overview-header) {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 16px 28px; flex-wrap: wrap; margin: 0 0 30px;
+  }
+  .platform-layout :is(.platform-intro,.overview-header) > div:first-child { flex: 1 1 280px; min-width: 0; }
+  .platform-layout :is(.platform-intro h1,.overview-header h1) {
+    margin: 6px 0 0; font-size: clamp(30px,2.7vw,39px);
+    letter-spacing: -.05em; line-height: 1.1; font-weight: 750;
+  }
+  .platform-layout :is(.platform-intro,.overview-header) > div:first-child > p:last-child {
+    max-width: 62ch; margin: 9px 0 0; color: var(--p-muted);
+    font-size: 14px; line-height: 1.55;
+  }
+  .platform-layout :is(.overview-header-actions,.platform-ops-heading-actions,
+    .platform-plans-actions,.platform-contracts-actions) {
+    display: flex; justify-content: flex-end; align-items: center;
+    gap: 10px; flex-wrap: wrap; min-width: 0;
+  }
+  .platform-layout :is(.overview-session,.platform-version) {
+    color: var(--p-muted); border-color: var(--p-line);
+    background: var(--p-card); white-space: nowrap;
+  }
+  .platform-layout .platform-caption {
+    margin-top: 22px; max-width: 78ch;
+    line-height: 1.55; color: var(--p-muted);
+  }
+
+  /* 02. Cards do Dashboard: números consistentes; dados reais primeiro. */
+  .platform-layout .overview-indicators {
+    display: grid; grid-template-columns: repeat(4,minmax(0,1fr));
+    align-items: stretch; gap: 14px;
+  }
+  .platform-layout .overview-indicator {
+    display: flex; flex-direction: column; gap: 12px;
+    min-height: 148px; padding: 20px;
+  }
+  .platform-layout .overview-indicator-top {
+    gap: 10px; align-items: flex-start; line-height: 1.45;
+  }
+  .platform-layout .overview-indicator strong {
+    font-size: clamp(27px,2.4vw,35px); line-height: 1.1;
+    letter-spacing: -.046em; overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+  .platform-layout .overview-indicator p { margin: 0; line-height: 1.4; }
+  .platform-layout .overview-indicator small { margin-top: auto; line-height: 1.4; }
+  .platform-layout :is(.overview-primary-grid,.overview-secondary-grid) {
+    display: grid; grid-template-columns: minmax(0,1.18fr) minmax(0,1fr);
+    gap: 16px; margin-top: 20px; align-items: stretch;
+  }
+  .platform-layout .overview-secondary-grid {
+    grid-template-columns: minmax(0,1.1fr) minmax(0,.9fr);
+  }
+  .platform-layout .overview-panel {
+    min-width: 0; border-radius: var(--p-v-card-radius);
+    padding: clamp(20px,2.2vw,28px);
+  }
+  .platform-layout .overview-panel-heading {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px; margin: 0 0 20px;
+    padding-bottom: 14px; border-bottom: 1px solid var(--p-line);
+  }
+  .platform-layout .overview-panel-heading h2 {
+    margin: 5px 0 0; font-size: 18px; line-height: 1.25;
+    letter-spacing: -.03em; font-weight: 730;
+  }
+  .platform-layout .overview-panel-heading p { margin-top: 7px; line-height: 1.5; }
+  .platform-layout .overview-product-list { min-width: 0; }
+  .platform-layout .overview-product-list a { min-width: 0; gap: 12px; padding-block: 15px; }
+  .platform-layout .overview-product-list a > span:nth-child(2) { min-width: 0; flex: 1; }
+  .platform-layout .overview-product-list small { overflow-wrap: anywhere; line-height: 1.45; }
+  .platform-layout .overview-company-row {
+    align-items: center; column-gap: 14px; row-gap: 7px;
+    padding: 15px 0; min-width: 0;
+  }
+  .platform-layout .overview-company-row strong { min-width: 0; overflow-wrap: anywhere; }
+  .platform-layout .overview-ops-attention { gap: 9px; }
+  .platform-layout .overview-ops-attention-row { min-width: 0; padding: 13px; border-radius: 14px; }
+  .platform-layout .overview-finance-empty { min-height: 160px; padding: 16px 10px; }
+
+  /* 03. Diretório: busca agrupada, linha de tabela respirando. */
+  .platform-layout .company-directory { border-radius: var(--p-v-card-radius); overflow: hidden; }
+  .platform-layout .company-directory-top {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 16px 24px; padding: 24px;
+    border-bottom: 1px solid var(--p-line);
+  }
+  .platform-layout .company-directory-top > div:first-child { flex: 1 1 220px; min-width: 0; }
+  .platform-layout .company-directory-top h2 { margin: 0; font-size: 18px; letter-spacing: -.03em; }
+  .platform-layout .company-directory-top p { margin-top: 6px; line-height: 1.45; }
+  .platform-layout .company-search { display: flex; align-items: center; gap: 10px; flex: 0 1 420px; min-width: 0; }
+  .platform-layout .company-search .platform-filter { flex: 1; width: auto; min-width: 0; }
+  .platform-layout .company-search input { min-width: 0; width: 100%; }
+  .platform-layout .company-table-wrap { width: 100%; overflow-x: auto; }
+  .platform-layout .company-table { width: 100%; border-collapse: collapse; table-layout: auto; }
+  .platform-layout .company-table th {
+    padding: 14px 22px; font-size: 10px;
+    letter-spacing: .07em; white-space: nowrap; text-align: left;
+  }
+  .platform-layout .company-table td {
+    padding: 17px 22px; line-height: 1.45; vertical-align: middle;
+  }
+  .platform-layout .company-table td:first-child {
+    min-width: 240px; overflow-wrap: anywhere;
+  }
+  .platform-layout .company-table td:first-child .company-name-mark { flex: none; }
+  .platform-layout .company-name-link { overflow-wrap: anywhere; }
+  .platform-layout .company-table td:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .platform-layout .company-pagination {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px; padding: 16px 22px;
+  }
+  .platform-layout .company-pagination > div { display: flex; align-items: center; gap: 8px; }
+
+  /* 04. Cadastro e detalhes: dois campos por linha e revisão fácil de escanear. */
+  .platform-layout .company-create-layout {
+    display: grid; grid-template-columns: minmax(205px,240px) minmax(0,1fr);
+    align-items: start; gap: 20px;
+  }
+  .platform-layout .company-steps {
+    position: sticky; top: 90px; padding: 22px 17px;
+    border-radius: var(--p-v-card-radius);
+  }
+  .platform-layout .company-steps li { min-width: 0; padding: 12px; gap: 10px; }
+  .platform-layout .company-steps li strong { line-height: 1.35; }
+  .platform-layout .company-create-form { min-width: 0; padding: clamp(20px,2.7vw,32px); }
+  .platform-layout .company-create-form header { margin-bottom: 24px; }
+  .platform-layout .company-create-form header h2 { font-size: 22px; font-weight: 730; letter-spacing: -.035em; }
+  .platform-layout .company-create-form header p:last-child { line-height: 1.5; }
+  .platform-layout .company-fields {
+    display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 18px 16px;
+  }
+  .platform-layout .company-form-field { min-width: 0; gap: 7px; line-height: 1.4; }
+  .platform-layout .company-form-field > span { font-size: 12px; font-weight: 650; }
+  .platform-layout .company-form-field :is(input,select) { width: 100%; min-width: 0; min-height: 48px; }
+  .platform-layout .company-optional { border-radius: 16px; overflow: hidden; }
+  .platform-layout .company-optional summary { padding: 16px 18px; }
+  .platform-layout .company-review {
+    display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 0 22px; margin: 0;
+  }
+  .platform-layout .company-review > div { padding: 14px 0; min-width: 0; }
+  .platform-layout .company-review dt { margin-bottom: 6px; }
+  .platform-layout .company-review dd { overflow-wrap: anywhere; line-height: 1.4; }
+  .platform-layout .company-create-actions {
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 12px; margin-top: 30px; padding-top: 20px;
+  }
+  .platform-layout .company-details-panel { padding: clamp(20px,2.4vw,28px); margin-bottom: 18px; }
+  .platform-layout .company-details-heading { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 12px 18px; }
+  .platform-layout .company-details-heading > div { min-width: 0; }
+  .platform-layout .company-details-panel .company-provision-steps { gap: 12px; }
+  .platform-layout .company-quick-dialog { width: min(100%,620px); }
+  .platform-layout .company-quick-form { padding: clamp(20px,3vw,32px); }
+  .platform-layout .company-quick-heading { margin-bottom: 22px; }
+  .platform-layout .company-quick-fields { gap: 16px; }
+  .platform-layout .company-quick-product { gap: 14px; align-items: center; }
+  .platform-layout .company-quick-product > div { flex: 1; min-width: 0; }
+  .platform-layout .company-quick-product small { line-height: 1.45; }
+  .platform-layout .company-quick-backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+  /* 05. Operações e comercial: indicadores, filtros e linhas previsíveis. */
+  .platform-layout :is(.platform-ops-metrics,.platform-plans-stats,.platform-contracts-metrics) {
+    display: grid; grid-template-columns: repeat(4,minmax(0,1fr));
+    align-items: stretch; gap: 14px; margin-bottom: 22px;
+  }
+  .platform-layout :is(.platform-ops-metric,.platform-plans-stat,.platform-contracts-metric) {
+    min-width: 0; min-height: 138px; padding: 20px;
+    border-radius: var(--p-v-card-radius);
+  }
+  .platform-layout :is(.platform-ops-metric,.platform-plans-stat,.platform-contracts-metric) strong {
+    overflow-wrap: anywhere; line-height: 1.12;
+    font-variant-numeric: tabular-nums;
+  }
+  .platform-layout .platform-ops-strip { gap: 10px; margin-bottom: 20px; }
+  .platform-layout .platform-ops-strip > div { min-width: 0; gap: 10px; }
+  .platform-layout .platform-ops-board,
+  .platform-layout .platform-plans-board,
+  .platform-layout .platform-plans-editor,
+  .platform-layout .platform-contracts-board {
+    min-width: 0; border-radius: var(--p-v-card-radius);
+    overflow: hidden;
+  }
+  .platform-layout :is(.platform-ops-board-head,.platform-plans-board-heading,.platform-plans-editor-heading) {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 14px 20px; padding: 23px 24px 18px;
+  }
+  .platform-layout :is(.platform-ops-controls,.platform-plans-filters) {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 10px; min-width: 0;
+  }
+  .platform-layout .platform-ops-search,.platform-layout .platform-plans-search {
+    width: min(100%,300px); min-width: 0; min-height: 44px; flex: 1 1 200px;
+  }
+  .platform-layout :is(.platform-ops-search input,.platform-plans-search input) {
+    min-width: 0; width: 100%;
+  }
+  .platform-layout .platform-ops-filters { gap: 7px; padding: 0 24px 18px; }
+  .platform-layout .platform-ops-filters button { min-height: 40px; }
+  .platform-layout .platform-ops-job { min-width: 0; padding: 20px 24px; }
+  .platform-layout .platform-ops-job-summary { min-width: 0; gap: 12px; }
+  .platform-layout .platform-ops-job-title { min-width: 0; overflow-wrap: anywhere; }
+  .platform-layout .platform-ops-job-footer { align-items: flex-end; gap: 12px; }
+  .platform-layout .platform-plans-grid,.platform-layout .platform-contracts-grid {
+    display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,260px),1fr));
+    align-items: stretch; gap: 15px; padding: 0 24px 24px;
+  }
+  .platform-layout .platform-plan-card,
+  .platform-layout .platform-contract-card { min-width: 0; padding: 22px; border-radius: 18px; }
+  .platform-layout .platform-plan-card :is(strong,p,small),
+  .platform-layout .platform-contract-card :is(strong,p,small) { overflow-wrap: anywhere; }
+  .platform-layout .platform-plan-card-footer,
+  .platform-layout .platform-contract-footer { margin-top: auto; gap: 10px; padding-top: 16px; }
+  .platform-layout .platform-plans-form {
+    display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
+    align-items: start; gap: 16px; padding: 0 24px 24px;
+  }
+  .platform-layout .platform-plans-form :is(input,select,textarea) { min-width: 0; width: 100%; min-height: 48px; }
+  .platform-layout .platform-plans-form label { min-width: 0; line-height: 1.4; }
+  .platform-layout .platform-plans-footnote { padding: 16px 24px; line-height: 1.55; }
+
+  /* 06. Responsive: conforto em telas estreitas e nenhum controle esmagado. */
+  @media (max-width: 1190px) {
+    .platform-layout :is(.overview-indicators,.platform-ops-metrics,.platform-plans-stats,.platform-contracts-metrics) {
+      grid-template-columns: repeat(2,minmax(0,1fr));
+    }
+    .platform-layout :is(.overview-primary-grid,.overview-secondary-grid) {
+      grid-template-columns: 1fr;
+    }
+    .platform-layout .company-create-layout { grid-template-columns: minmax(180px,220px) minmax(0,1fr); }
+  }
+  @media (max-width: 900px) {
+    .platform-layout .company-create-layout { grid-template-columns: 1fr; }
+    .platform-layout .company-steps { position: static; }
+    .platform-layout .company-steps ol { display: flex; gap: 8px; }
+    .platform-layout .company-steps li { flex: 1; min-width: 0; }
+    .platform-layout .company-steps-note { display: none; }
+    .platform-layout .company-directory-top { align-items: flex-start; }
+    .platform-layout .company-search { flex: 1 1 100%; width: 100%; }
+  }
+  @media (max-width: 700px) {
+    .platform-layout .platform-main { max-width: 100%; padding: 25px 16px calc(56px + env(safe-area-inset-bottom)); }
+    .platform-layout :is(.platform-intro,.overview-header) {
+      align-items: flex-start; flex-direction: column; gap: 16px; margin-bottom: 24px;
+    }
+    .platform-layout :is(.platform-intro,.overview-header) > div:first-child { flex: auto; width: 100%; }
+    .platform-layout :is(.platform-intro h1,.overview-header h1) { font-size: clamp(27px,7vw,33px); }
+    .platform-layout :is(.overview-header-actions,.platform-ops-heading-actions,.platform-plans-actions,.platform-contracts-actions) {
+      width: 100%; justify-content: flex-start; gap: 9px;
+    }
+    .platform-layout .overview-session { font-size: 12px; }
+    .platform-layout .overview-indicators { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+    .platform-layout .overview-indicator { padding: 16px; min-height: 136px; border-radius: 18px; }
+    .platform-layout .overview-indicator strong { font-size: 27px; }
+    .platform-layout :is(.overview-primary-grid,.overview-secondary-grid) { gap: 12px; margin-top: 14px; }
+    .platform-layout .overview-panel { padding: 19px; }
+    .platform-layout .overview-panel-heading { margin-bottom: 15px; padding-bottom: 12px; }
+    .platform-layout .company-directory-top { padding: 18px; }
+    .platform-layout .company-search { flex: 1 1 100%; }
+    .platform-layout .company-table { width: 100%; }
+    .platform-layout .company-table tbody tr {
+      display: grid; grid-template-columns: minmax(0,1fr) auto;
+      gap: 10px 12px; padding: 15px 17px;
+    }
+    .platform-layout .company-table td { padding: 0; }
+    .platform-layout .company-table td:first-child { min-width: 0; grid-column: 1 / -1; }
+    .platform-layout .company-table td:last-child { white-space: normal; text-align: right; font-size: 11px; }
+    .platform-layout .company-pagination { padding: 14px 17px; }
+    .platform-layout .company-create-form { padding: 20px; }
+    .platform-layout .company-fields,
+    .platform-layout .company-review,
+    .platform-layout .platform-plans-form { grid-template-columns: 1fr; }
+    .platform-layout .company-steps { padding: 13px; }
+    .platform-layout .company-steps li { padding: 9px 6px; gap: 7px; }
+    .platform-layout .company-steps li strong { font-size: 11px; }
+    .platform-layout .company-details-panel { padding: 18px; }
+    .platform-layout :is(.platform-ops-metrics,.platform-plans-stats,.platform-contracts-metrics) { gap: 10px; }
+    .platform-layout :is(.platform-ops-metric,.platform-plans-stat,.platform-contracts-metric) { min-height: 122px; padding: 15px; border-radius: 18px; }
+    .platform-layout :is(.platform-ops-board-head,.platform-plans-board-heading,.platform-plans-editor-heading) { padding: 18px 16px; }
+    .platform-layout .platform-ops-controls { width: 100%; }
+    .platform-layout .platform-ops-search,.platform-layout .platform-plans-search { flex: 1 1 100%; width: 100%; }
+    .platform-layout .platform-ops-filters { padding: 0 16px 13px; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; }
+    .platform-layout .platform-ops-filters button { flex: none; white-space: nowrap; }
+    .platform-layout .platform-ops-job { padding: 18px 16px; }
+    .platform-layout .platform-ops-job-summary { gap: 9px; }
+    .platform-layout .platform-ops-status { margin-left: 0; }
+    .platform-layout .platform-plans-grid,.platform-layout .platform-contracts-grid { padding: 0 16px 18px; grid-template-columns: 1fr; }
+    .platform-layout .platform-plan-card,.platform-layout .platform-contract-card { padding: 18px; }
+    .platform-layout .platform-plans-form { padding: 0 16px 20px; }
+    .platform-layout .company-quick-dialog { width: min(100%,620px); }
+    .platform-layout .company-quick-form { padding: 20px 18px 23px; }
+  }
+  @media (max-width: 380px) {
+    .platform-layout .platform-main { padding-inline: 12px; }
+    .platform-layout .overview-indicators { grid-template-columns: 1fr; }
+    .platform-layout .overview-indicator { min-height: 112px; }
+    .platform-layout .company-search { flex-wrap: wrap; }
+    .platform-layout .company-search .platform-filter { flex-basis: 100%; }
+    .platform-layout .company-search button { flex: 1; }
+  }
+  @media (pointer: coarse) {
+    .platform-layout :is(.company-pagination button,.platform-plans-filters button,
+      .platform-plan-card-footer button,.platform-contract-footer button,
+      .platform-ops-controls button,.platform-ops-filters button,.company-create-actions button) {
+      min-height: 44px;
+    }
+  }
+}
