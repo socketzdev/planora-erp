@@ -45,7 +45,7 @@ psql -h 127.0.0.1 -p 55440 -U postgres -d postgres \
   -v ON_ERROR_STOP=1 -f scripts/init-localprod.sql
 ```
 
-O script cria `planora_localprod` e os papéis `planora_runtime`, `planora_identity`, `planora_control`, `planora_worker`, `planora_migration`, dois papéis de recuperação offline e `planora_backup`. Oito prompts `\\password` exigem senhas fortes **diferentes**. O papel de backup tem leitura elevada e `BYPASSRLS`, portanto sua senha deve ser guardada **fora da API**. Não execute `init-localprod.sql` novamente no mesmo cluster.
+Execute-o em um **terminal interativo**: não use redirecionamento de stdin para esse script. O script cria `planora_localprod` e os papéis `planora_runtime`, `planora_identity`, `planora_control`, `planora_worker`, `planora_migration`, dois papéis de recuperação offline e `planora_backup`. Oito prompts do comando `psql` (`\password`) exigem senhas fortes **diferentes**. O papel de backup tem leitura elevada e `BYPASSRLS`, portanto sua senha deve ser guardada **fora da API**. Não execute `init-localprod.sql` novamente no mesmo cluster.
 
 ## 3. Variáveis separadas por processo
 
