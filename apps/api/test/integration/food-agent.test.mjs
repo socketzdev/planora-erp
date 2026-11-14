@@ -132,7 +132,9 @@ test('agent executes product once after signed session-bound approval; enforces 
     assert.equal((await worker.query("SELECT has_table_privilege(current_user,'public.food_ai_workflow','SELECT,UPDATE,DELETE,INSERT') AS allowed")).rows[0].allowed,false);
     await assert.rejects(worker.query('SELECT * FROM public.food_ai_workflow'),e=>e.code==='42501');
     await assert.rejects(worker.query('SELECT public.food_ai_workflow_tick($1)',[21]),e=>e.code==='42501');
-    await assert.rejects(runtime.query('SELECT public.food_ai_workflow_tick($1)',[12]),e=>e.code==='42501');
+    const unauthRuntime=new pg.Client({connectionString:u[0]});await unauthRuntime.connect();
+    try{await assert.rejects(unauthRuntime.query('SELECT public.food_ai_workflow_tick($1)',[12]),e=>e.code==='42501');}
+    finally{await unauthRuntime.end();}
     // Artificially make the configured workflows due in this isolated database.
     await owner.query('UPDATE public.food_stock_item SET quantity=2 WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND id=$4',
       [tenant,company,branch,item.item.id]);
