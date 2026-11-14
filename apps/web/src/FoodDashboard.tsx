@@ -62,9 +62,12 @@ export function FoodWorkspace({ company, onChangeCompany }: { company: FoodCompa
   const roleCheckAt=useRef(0);
   useEffect(()=>{
     const controller=new AbortController();
-    // Na revalidação, não renderizar menus com permissões antigas.
-    setMode('loading');
-    setValidatedScope('');
+    // O escopo novo é fail-closed; revalidações periódicas do MESMO escopo
+    // não desmontam a página nem apagam formulários enquanto aguardam resposta.
+    if(validatedScope!==roleScope){
+      setMode('loading');
+      setValidatedScope('');
+    }
     getFoodWorkspaceRole(fetch,company,controller.signal)
       .then(role=>{if(!controller.signal.aborted){setMode(role);setValidatedScope(roleScope);}})
       .catch(()=>{if(!controller.signal.aborted){setMode('error');setValidatedScope(roleScope);}});
@@ -78,9 +81,7 @@ export function FoodWorkspace({ company, onChangeCompany }: { company: FoodCompa
       if(document.visibilityState!=='visible'||!navigator.onLine)return;
       if(Date.now()-roleCheckAt.current<30000)return;
       roleCheckAt.current=Date.now();
-      setSidebar(false);
-      setMode('loading');
-      setValidatedScope('');
+      // Checagem em segundo plano. O servidor continua validando cada ação.
       setRoleRevision(value=>value+1);
     };
     const timer=window.setInterval(recheck,10000);
