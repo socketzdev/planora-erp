@@ -390,3 +390,20 @@
   .fd-app .fd-content { padding: 0; max-width: none; }
   .fd-app :is(.fd-panel,.fd-metric,.fd-real-form) { box-shadow: none; }
 }
+
+/* Permission refresh keeps the current screen mounted, but conceals and inerts it.
+   Every operation still requires server authorization. */
+.fd-app .fd-role-recheck {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 28px;
+  background: #ffffff;
+  color: var(--hig-ink);
+  text-align: center;
+}
+.fd-app .fd-role-recheck p { margin: 0; color: var(--hig-secondary); font-size: 14px; }

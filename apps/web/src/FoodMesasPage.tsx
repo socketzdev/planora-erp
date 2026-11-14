@@ -31,6 +31,13 @@ export function MesasPage({ company }: CompanyPageProps) {
   const [mobileSearch, setMobileSearch] = useState(false); const [mobileQuery, setMobileQuery] = useState(''); const [orderFilter, setOrderFilter] = useState<'Todos' | string>('Todos'); const [flow, setFlow] = useState<null | 'pay' | 'transfer' | 'split' | 'done'>(null); const [doneMsg, setDoneMsg] = useState('');
   const request = useRef<{ payload: string; key: string } | null>(null); const sessionRequest = useRef<{ payload: string; key: string } | null>(null);
   const detail = useRef<HTMLElement>(null); const closeDetail = useRef<HTMLButtonElement>(null); const trigger = useRef<HTMLButtonElement>(null);
+  const closeDetails = () => {
+    setShowDetail(false);
+    setFlow(null);
+    setDoneMsg('');
+    setCatalogOpen(false);
+    setTicketOpen(false);
+  };
   const context = foodContextKey(company, branchId); const activeContext = useRef(context);
   activeContext.current = context;
   const currentData = currentFoodData(data, context, loading);
@@ -88,7 +95,9 @@ export function MesasPage({ company }: CompanyPageProps) {
     if (!showDetail) return;
     const previousOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden'; closeDetail.current?.focus();
     const handle = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { event.preventDefault(); setShowDetail(false); return; }
+      // A nested print dialog must own Escape and Tab while open.
+      if (document.querySelector('.fd-ticket-dialog')) return;
+      if (event.key === 'Escape') { event.preventDefault(); closeDetails(); return; }
       if (event.key !== 'Tab') return;
       const controls = Array.from(detail.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]') ?? []);
       if (!controls.length) return;
@@ -98,7 +107,7 @@ export function MesasPage({ company }: CompanyPageProps) {
     window.addEventListener('keydown', handle); return () => { document.body.style.overflow = previousOverflow; window.removeEventListener('keydown', handle); trigger.current?.focus(); };
   }, [showDetail]);
   useEffect(() => { if (currentData && selected && !currentData.tables.some(table => table.id === selected.id)) setSelected(null); }, [currentData, selected]);
-  useEffect(() => { setDetailTab('pedido'); setCatalogOpen(false); setCatalogQuery(''); setCatalogCategory('Todos'); setSessionError(''); setPartySize(''); setOpeningNotes(''); }, [selected?.id]);
+  useEffect(() => { setFlow(null); setDoneMsg(''); setDetailTab('pedido'); setCatalogOpen(false); setCatalogQuery(''); setCatalogCategory('Todos'); setSessionError(''); setPartySize(''); setOpeningNotes(''); }, [selected?.id]);
   // Ordem natural por nome (Mesa 02 antes de Mesa 10), independente do UUID da API.
   const tables = [...(currentData?.tables ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { numeric: true, sensitivity: 'base' }) || a.area.localeCompare(b.area, 'pt-BR'));
   const areas = byFirst(tables, 'area');
@@ -294,17 +303,17 @@ export function MesasPage({ company }: CompanyPageProps) {
       <div className="fd-tables-layout"><div className={`fd-table-grid ${view === 'lista' ? 'is-list' : ''}`}>{visible.map(table => {
         const live = currentData?.tables.find(entry => entry.id === table.id) ?? table;
         return <FoodTableCard key={table.id} table={live} selected={selected?.id === table.id} now={now}
-          onSelect={element => { setSelected(live); trigger.current = element; setShowDetail(true); }}/>;
+          onSelect={element => { setFlow(null); setDoneMsg(''); setSelected(live); trigger.current = element; setShowDetail(true); }}/>;
       })}</div>
       {!tables.length && <section className="fd-panel fd-real-empty"><span className="fd-metric-icon"><Table size={22}/></span><h2>Nenhuma mesa cadastrada</h2><p>{currentData.canManage ? 'Cadastre as mesas para organizar os ambientes da sua empresa.' : 'O cadastro de mesas depende da permissão de gerenciamento.'}</p></section>}
-      {showDetail && <button type="button" className="fd-modal-backdrop" aria-label="Fechar detalhes" onClick={() => setShowDetail(false)}/>}
+      {showDetail && <button type="button" className="fd-modal-backdrop" aria-label="Fechar detalhes" onClick={closeDetails}/>}
       {showDetail && <aside ref={detail} role="dialog" aria-modal="true" aria-labelledby="fd-table-detail-title" className="fd-panel fd-table-detail is-open"><div className="fd-handles" aria-hidden="true"><span/></div>
         {selectedFresh ? <>
           {flow === 'pay' && session && <PayPanel company={company} branchId={branchId} tableId={selectedFresh.id} sessionId={session.id} tableName={selectedFresh.name} totalCents={session.totalCents} feeCents={session.feeCents} sessionState={session.state} onBillRequested={()=>refreshSilent()} onBack={() => setFlow(null)} onDone={result => { setFlow('done'); setDoneMsg(result.replayed ? `Pagamento manual de ${money(result.amountCents)} já registrado anteriormente. Nenhum novo lançamento foi criado.` : `Pagamento manual de ${money(result.amountCents)} lançado no caixa. A mesa foi liberada.`); refreshSilent(); }}/>}
           {flow === 'transfer' && <TransferPanel company={company} branchId={branchId} tableId={selectedFresh.id} tableName={selectedFresh.name} tables={currentData?.tables ?? []} onBack={() => setFlow(null)} onDone={name => { setFlow('done'); setDoneMsg(`Atendimento transferido para ${name}.`); refreshSilent(); }}/>}
           {flow === 'split' && session && <SplitPanel company={company} branchId={branchId} tableId={selectedFresh.id} sessionId={session.id} canSettle={currentData.canManage} items={session.items} itemCents={session.itemCents} feeCents={session.feeCents} sessionState={session.state} totalCents={session.totalCents} tableName={selectedFresh.name} onBack={() => setFlow(null)} onDone={result => { setFlow('done'); setDoneMsg(result.replayed ? `O recebimento dividido de ${money(result.amountCents)} já estava registrado. Nenhuma duplicidade foi criada.` : `Recebimentos divididos de ${money(result.amountCents)} registrados no caixa. Mesa liberada.`); refreshSilent(); }}/>}
-          {flow === 'done' && <DonePanel title="Tudo certo" message={doneMsg} onClose={() => { setFlow(null); setShowDetail(false); }}/>}
-          {flow === null && <><div className="fd-detail-header"><span className={`fd-table-detail-icon is-${selectedFresh.status}`}><UsersThree size={26}/></span><div><h2 id="fd-table-detail-title">{selectedFresh.name}</h2><p><span className="fd-occupied-pill"><Clock size={13}/> {`${tableStateLabel[selectedFresh.status]}${selectedFresh.session ? ` · há ${elapsedMinutes(selectedFresh.session.openedAt, now)} min` : ''}`}</span></p></div><div className="fd-detail-actions"><button type="button" className="fd-icon-btn" aria-label="Mais opções do atendimento" onClick={() => setDetailTab(detailTab === 'detalhes' ? 'pedido' : 'detalhes')}><DotsThree size={23}/></button><button ref={closeDetail} type="button" className="fd-icon-btn" aria-label="Fechar detalhes" onClick={() => setShowDetail(false)}><X size={22}/></button></div></div>
+          {flow === 'done' && <DonePanel title="Tudo certo" message={doneMsg} onClose={closeDetails}/>}
+          {flow === null && <><div className="fd-detail-header"><span className={`fd-table-detail-icon is-${selectedFresh.status}`}><UsersThree size={26}/></span><div><h2 id="fd-table-detail-title">{selectedFresh.name}</h2><p><span className="fd-occupied-pill"><Clock size={13}/> {`${tableStateLabel[selectedFresh.status]}${selectedFresh.session ? ` · há ${elapsedMinutes(selectedFresh.session.openedAt, now)} min` : ''}`}</span></p></div><div className="fd-detail-actions"><button type="button" className="fd-icon-btn" aria-label="Mais opções do atendimento" onClick={() => setDetailTab(detailTab === 'detalhes' ? 'pedido' : 'detalhes')}><DotsThree size={23}/></button><button ref={closeDetail} type="button" className="fd-icon-btn" aria-label="Fechar detalhes" onClick={closeDetails}><X size={22}/></button></div></div>
           {selectedFresh.status === 'free' && currentData.canServe && <form className="fd-panel fd-real-form fd-open-form" onSubmit={event => void openSession(event)}><h2>Iniciar atendimento</h2><div><label>Pessoas na mesa <span>(opcional)</span><input type="number" min="1" max="30" step="1" inputMode="numeric" value={partySize} onChange={event => setPartySize(event.target.value)} disabled={sessionBusy !== null} placeholder="Ex.: 4"/></label><label>Observações <span>(opcional)</span><input value={openingNotes} onChange={event => setOpeningNotes(event.target.value)} maxLength={300} disabled={sessionBusy !== null} placeholder="Ex.: aniversário, cadeirão, preferência por mesa perto da janela"/></label></div><div className="fd-real-form-actions"><button className="fd-primary" type="submit" disabled={sessionBusy !== null}>{sessionBusy === 'open' ? 'Abrindo…' : 'Iniciar atendimento'}</button></div>{sessionError && <p className="fd-inline-error" role="alert">{sessionError}</p>}<p className="fd-demo-note">O garçom autenticado será vinculado ao atendimento e a comanda será aberta.</p></form>}
           {selectedFresh.status === 'free' && !currentData.canServe && <p className="fd-inline-empty">Seu perfil não tem permissão para abrir mesas.</p>}
           {(selectedFresh.status === 'occupied' || selectedFresh.status === 'awaiting_bill') && sessionError && !session && <div className="fd-real-feedback is-error" role="alert">{sessionError}<button type="button" className="fd-secondary" onClick={() => setRevision(value => value + 1)}>Tentar novamente</button></div>}
