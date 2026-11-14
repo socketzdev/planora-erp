@@ -28,3 +28,5 @@ As alterações da auditoria estão no [PR #65](https://github.com/socketzdev/pl
 ## Fronteira de autenticação proposta (PR #69)
 
 A API usa `IDENTITY_DATABASE_URL` dedicado; migração 0086 revoga DML de credenciais/sessões do runtime, migração 0087 remove leitura de segredo TOTP. O CI precisa demonstrar autenticação e acesso tenant intactos, e que o runtime não consegue escrever contas/sessões nem consultar credenciais. Veja [runbook](../runbooks/identity-runtime-isolation.md). Não há prova de implantação real nem solução final de MFA recovery e log externo.
+
+Migrações 0088 e 0089: o runtime valida sessão por uma função SQL com bloqueio de linha sem receber privilégios UPDATE, e não pode consultar tokens de sessão diretamente.
