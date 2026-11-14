@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {Icon} from './PlatformNavigation';
 import {exportOperationsCsv,getPlatformOperations,PlatformOperationsError,type PlatformJob,type PlatformJobState,type PlatformOperationsSnapshot} from './platform-operations.mjs';
 import {prepareProvisionRetry,finishProvisionRetry} from './provision-retry.mjs';
+import {safePlatformRefresh} from './platform-auto-refresh.mjs';
 
 const labels:Record<PlatformJobState,string>={
   queued:'Na fila',running:'Processando',retry_wait:'Nova tentativa agendada',
@@ -61,15 +62,22 @@ export default function PlatformOperations({viewerId,onAccessChange,canViewDetai
   const [confirm,setConfirm]=useState<PlatformJob|null>(null);
   const [retryFeedback,setRetryFeedback]=useState<{tenantId:string;kind:'completed'|'pending'}|null>(null);
   const action=useRef<AbortController|null>(null);
+  const refreshInFlight=useRef(true);
+  const [updatedAt,setUpdatedAt]=useState<number|null>(null);
   const accessChange=useRef(onAccessChange);accessChange.current=onAccessChange;
 
   useEffect(()=>{
     const controller=new AbortController();
-    setRefreshing(true);setError('');
+    refreshInFlight.current=true;
+    setRefreshing(true);
     void (async()=>{
       try {
         const data=await getPlatformOperations(fetch,controller.signal,100);
-        if (!controller.signal.aborted) setSnapshot(data);
+        if (!controller.signal.aborted) {
+          setSnapshot(data);
+          setUpdatedAt(Date.now());
+          setError('');
+        }
       } catch(reason) {
         if(controller.signal.aborted) return;
         if(reason instanceof PlatformOperationsError&&[401,403,428].includes(reason.status)){
@@ -77,18 +85,39 @@ export default function PlatformOperations({viewerId,onAccessChange,canViewDetai
         }
         setError('Não foi possível atualizar os dados da operação. Verifique a conexão e tente novamente.');
       } finally {
-        if(!controller.signal.aborted)setRefreshing(false);
+        if(!controller.signal.aborted){setRefreshing(false);refreshInFlight.current=false;}
       }
     })();
-    return ()=>controller.abort();
+    return ()=>{controller.abort();refreshInFlight.current=false;};
   },[viewerId,revision]);
 
   useEffect(()=>{
     if(!auto)return;
-    const refresh=()=>{if(document.visibilityState==='visible'&&!action.current)setRevision(value=>value+1);};
+    // The request lock is synchronous, so focus + visibility + timer cannot
+    // start overlapping snapshots or abort an in-flight fetch unnecessarily.
+    let lastTriggered=Date.now();
+    const refresh=()=>{
+      if(Date.now()-lastTriggered<5000)return;
+      safePlatformRefresh(()=>{
+        lastTriggered=Date.now();
+        setRevision(value=>value+1);
+      },{
+        visible:document.visibilityState==='visible',
+        online:navigator.onLine,
+        inFlight:refreshInFlight.current,
+        writing:Boolean(action.current)
+      });
+    };
     const timer=window.setInterval(refresh,45000);
     window.addEventListener('focus',refresh);
-    return ()=>{window.clearInterval(timer);window.removeEventListener('focus',refresh);};
+    window.addEventListener('online',refresh);
+    document.addEventListener('visibilitychange',refresh);
+    return ()=>{
+      window.clearInterval(timer);
+      window.removeEventListener('focus',refresh);
+      window.removeEventListener('online',refresh);
+      document.removeEventListener('visibilitychange',refresh);
+    };
   },[auto]);
 
   useEffect(()=>()=>{action.current?.abort();action.current=null;},[viewerId]);
@@ -153,7 +182,7 @@ export default function PlatformOperations({viewerId,onAccessChange,canViewDetai
       <div className="platform-ops-heading-actions">
         <label className="platform-ops-auto"><input type="checkbox" checked={auto} onChange={event=>setAuto(event.target.checked)}/>
           Atualizar automaticamente</label>
-        <button type="button" className="company-secondary-button" onClick={()=>setRevision(value=>value+1)} disabled={refreshing}>
+        <button type="button" className="company-secondary-button" onClick={()=>setRevision(value=>value+1)} disabled={refreshing || busy}>
           <Icon name="activity"/>{refreshing?'Atualizando…':'Atualizar'}
         </button>
       </div>
@@ -223,7 +252,7 @@ export default function PlatformOperations({viewerId,onAccessChange,canViewDetai
         </article>)}</div>}
       {snapshot&&<footer className="platform-ops-board-footer">
         <span>Mostrando {visible.length} de até {snapshot.jobs.length} preparações prioritárias. Total na fila: {number(snapshot.summary.jobs)}.</span>
-        <span>Servidor: {time(snapshot.serverTime)} · {auto?'Atualiza a cada 45 s':'Atualização pausada'}{refreshing?' · Sincronizando…':''}</span>
+        <span>Servidor: {time(snapshot.serverTime)} · {updatedAt ? `Recebido às ${new Date(updatedAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}` : 'Ainda sem consulta confirmada'} · {auto?'Atualiza a cada 45 s, quando visível e conectado':'Atualização pausada'}{refreshing?' · Sincronizando…':''}</span>
       </footer>}
     </section>
     {snapshot&&<section className="platform-ops-board platform-ops-timeline" id="eventos" aria-label="Eventos recentes da preparação">
