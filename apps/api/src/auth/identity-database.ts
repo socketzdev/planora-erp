@@ -9,7 +9,7 @@ export function identityDatabaseUrlAllowed(runtimeUrl:string,identityUrl:string)
   return ['postgres:','postgresql:'].includes(a.protocol)&&a.protocol===b.protocol
     &&a.username==='planora_runtime'&&b.username==='planora_identity'
     &&a.password.length>0&&b.password.length>0&&a.password!==b.password
-    &&a.hostname===b.hostname&&port(a)===port(b)&&a.pathname===b.pathname&&a.pathname!=='/'
+    &&a.hostname.length>0&&a.hostname===b.hostname&&port(a)===port(b)&&a.pathname===b.pathname&&a.pathname!=='/'
     &&a.search===b.search&&!a.hash&&!b.hash;
  }catch{return false;}
 }
