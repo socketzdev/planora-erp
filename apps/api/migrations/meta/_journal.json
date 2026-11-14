@@ -631,6 +631,13 @@
       "when": 1799900000000,
       "tag": "0089_restrict_session_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1799960000000,
+      "tag": "0090_dual_control_mfa_recovery",
+      "breakpoints": true
     }
   ]
 }
