@@ -6,6 +6,7 @@ import { sql } from 'drizzle-orm';
 import { Pool } from 'pg';
 import { toNodeHandler } from 'better-auth/node';
 import { createAuth } from './auth/auth';
+import { phoneProofStart, phoneProofStatus, phoneProofFinish, phoneWebhookReceive, phoneWebhookChallenge } from './auth/phone-verification';
 import { invitationInfo, invitationAccept } from './auth/invitation-http';
 import { guardTwoFactor } from './auth/platform-mfa';
 import { clientIp, prepareAuthBody } from './auth/request-security';
@@ -78,6 +79,14 @@ async function bootstrap(): Promise<void> {
   });
   registerFoodRoutes(app, authService);
   registerPlatformRoutes(app, authService, controlPool);
+
+  adapter.get('/api/phone-verification/status', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => { void phoneProofStatus(req,res,authService); });
+  adapter.post('/api/phone-verification/start', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => { void phoneProofStart(req,res,authService); });
+  adapter.post('/api/phone-verification/finish', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => { void phoneProofFinish(req,res,authService,'finish'); });
+  adapter.post('/api/phone-verification/cancel', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => { void phoneProofFinish(req,res,authService,'cancel'); });
+  // Public Meta callback: signed, bounded, inbound-only. No API admin credentials.
+  adapter.get('/api/whatsapp/webhook', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => { phoneWebhookChallenge(req,res); });
+  adapter.post('/api/whatsapp/webhook', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => { void phoneWebhookReceive(req,res,authService); });
   adapter.get('/api/invitations/:token', (req: Parameters<typeof invitationInfo>[0], res: import('http').ServerResponse) => {
     if (!authService) { res.writeHead(503).end(); return; }
     void invitationInfo(req, res, authService.identityPool);

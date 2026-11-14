@@ -29,7 +29,7 @@ function settings(): Settings | null {
   return {businessPhone,numberId,appSecret,verifyToken,challengeKey};
 }
 function hmac(key:string,domain:string,value:string):string{
-  return createHmac('sha256',key).update(domain+'\\0'+value).digest('hex');
+  return createHmac('sha256',key).update(domain+'\0'+value).digest('hex');
 }
 function sameSecret(a:string,b:string):boolean{
   const x=Buffer.from(a),y=Buffer.from(b);
@@ -43,7 +43,7 @@ async function signedIn(req:IncomingMessage,res:ServerResponse,service:Service):
 }
 async function body(req:IncomingMessage,res:ServerResponse):Promise<Record<string,unknown>|null>{
   if(req.headers.origin!==process.env.WEB_ORIGIN){json(res,403,{code:'ORIGIN_DENIED'});return null;}
-  if(!/^application\\/json(?:\\s*;|$)/i.test(req.headers['content-type']??'')){json(res,415,{code:'INVALID_CONTENT_TYPE'});return null;}
+  if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']??'')){json(res,415,{code:'INVALID_CONTENT_TYPE'});return null;}
   if(!await prepareAuthBody(req,res))return null;
   try{
     const obj:unknown=JSON.parse((req as IncomingMessage&{body:string}).body);
@@ -186,7 +186,7 @@ export function phoneWebhookChallenge(req:IncomingMessage,res:ServerResponse):vo
   res.writeHead(200,{'content-type':'text/plain; charset=utf-8','cache-control':'no-store'}).end(challenge);
 }
 async function rawBody(req:IncomingMessage,res:ServerResponse):Promise<Buffer|null>{
-  if(!/^application\\/json(?:\\s*;|$)/i.test(req.headers['content-type']??'')){res.writeHead(415).end();return null;}
+  if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']??'')){res.writeHead(415).end();return null;}
   const n=Number(req.headers['content-length']??0);
   if(n>65536){res.writeHead(413).end();req.resume();return null;}
   return new Promise(resolve=>{
