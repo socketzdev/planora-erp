@@ -38,6 +38,9 @@ export function FoodPrintQueue({company,branchId,focusedJobId,onFocusConsumed}:{
         const result=await getFoodPrintJobs(fetch,company,branchId,controller.signal);
         if(!controller.signal.aborted){setSnapshot({scope,jobs:result.jobs,pendingCount:result.pendingCount});setError('');}
       }catch(reason){
+        if(!controller.signal.aborted&&reason instanceof FoodPrintError&&[401,403,404,428].includes(reason.status)){
+          setSnapshot({scope:'',jobs:[],pendingCount:0});setSelected(null);
+        }
         if(!controller.signal.aborted)setError(reason instanceof FoodPrintError&&reason.status===401
           ?'Sua sessão expirou. Entre novamente para consultar as impressões.'
           :'Não foi possível consultar as impressões. A fila permanece guardada no banco.');

@@ -34,6 +34,9 @@ export function FoodPartialReceiptsPanel({company,branchId,tableId,sessionId,tot
   listFoodPartialReceipts(fetch,company,branchId,tableId,sessionId,controller.signal)
    .then(x=>{if(!controller.signal.aborted){setReceiptRecord({scope,value:x});setProblem('');}})
    .catch((err:unknown)=>{if(!controller.signal.aborted){
+     if(err instanceof FoodPartialError&&[401,403,404,428].includes(err.status)){
+       setReceiptRecord(null);setAmount('');setReceived(false);setReverseId(null);pending.current=null;
+     }
      setProblem(err instanceof FoodPartialError&&err.status===403
       ?'Perfil sem permissão financeira para consultar este atendimento.'
       :'Não foi possível carregar o histórico; confira a conexão antes de cobrar.');

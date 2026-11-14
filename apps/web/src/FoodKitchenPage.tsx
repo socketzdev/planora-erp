@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Clock } from '@phosphor-icons/react';
 import { FoodHeading } from './FoodDashboardUI';
 import { getFoodBranches, type FoodBranch } from './food-tables-api.mjs';
-import { advanceSessionItem, getKitchen, type FoodKitchenItem } from './food-session-api.mjs';
+import { advanceSessionItem, getKitchen, FoodSessionError, type FoodKitchenItem } from './food-session-api.mjs';
 import { foodBranchSelection, foodContextKey } from './food-context.mjs';
 import type { CompanyPageProps } from './FoodPageShared';
 
@@ -31,7 +31,11 @@ export function KitchenPage({ company }: CompanyPageProps) {
       const result = await getKitchen(fetch, company, selected, controller.signal);
       if (!controller.signal.aborted) { setItems(result.items); setError(''); if (!silent) setLoading(false); }
     }
-    void load().catch(() => { if (!controller.signal.aborted) { if (!silent) { setItems(null); setLoading(false); } setError('Não foi possível carregar a cozinha. Tente novamente.'); } });
+    void load().catch((reason:unknown) => { if (!controller.signal.aborted) {
+      if(!silent||(reason instanceof FoodSessionError&&[401,403,404,428].includes(reason.status)))setItems(null);
+      if(!silent)setLoading(false);
+      setError('Não foi possível carregar a cozinha. Tente novamente.');
+    } });
     return () => controller.abort();
   }, [company, branchId, revision]);
   const groups: { state: FoodKitchenItem['state']; title: string }[] = [{ state: 'sent', title: 'Aguardando preparo' }, { state: 'preparing', title: 'Em preparo' }, { state: 'ready', title: 'Prontos para servir' }];

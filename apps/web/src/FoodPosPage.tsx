@@ -56,6 +56,9 @@ export function FoodPosPage({ company }: { company: FoodCompany }) {
       }).catch(reason=>{
         if (controller.signal.aborted) return;
         setProducts([]);setCanManage(false);setLoading(false);
+        if(reason instanceof FoodPosError&&[401,403,404,428].includes(reason.status)){
+          setSales([]);setCart({});setLastSale(null);request.current=null;
+        }
         setError(reason instanceof FoodPosError && reason.status===401
           ? 'Sua sessão expirou. Entre novamente.' : 'Não foi possível carregar o PDV. Tente novamente.');
       });
