@@ -114,8 +114,8 @@
     padding: env(safe-area-inset-top) 16px 0;
     background: rgba(249, 249, 251, 0.85);
     border-bottom: .5px solid var(--apple-separator);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
-    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(115%) blur(8px);
+    backdrop-filter: saturate(115%) blur(8px);
   }
   .fd-menu-toggle, .fd-global-search, .fd-demo-label, .fd-help-icon { display: none; }
   .fd-brand-toggle {
