@@ -43,10 +43,14 @@
   margin:10px 12px 0;border-radius:13px;background:#fafcf9;
   border:1px solid #e5ece2;box-shadow:none;
 }
-.fd-agent-dialog .pai.is-compact .pai-hub-rail.is-collapsed{
-  max-height:55px;min-height:55px;overflow:hidden;flex-direction:row;
-  align-items:center;padding:8px 11px;
+.fd-agent-dialog .pai.is-compact .pai-hub-rail.is-collapsed{display:none}
+.fd-agent-dialog .pai.is-compact .pai-panel-tools-trigger{
+  display:grid;place-items:center;flex:none;width:36px;height:36px;
+  border:1px solid #e5ece2;border-radius:11px;background:#fff;color:#627668;cursor:pointer;
 }
+.fd-agent-dialog .pai.is-compact .pai-panel-tools-trigger:hover,
+.fd-agent-dialog .pai.is-compact .pai-panel-tools-trigger[aria-expanded="true"]{background:#e9f8e4;color:#2c723b}
+.fd-agent-dialog .pai.is-compact .pai-panel-tools-trigger:focus-visible{outline:3px solid #96cc87;outline-offset:2px}
 .fd-agent-dialog .pai.is-compact .pai-hub-layout>.pai-chat{
   min-height:0;max-height:none;height:auto;flex:1;border:0;border-radius:0;
   box-shadow:none;overflow:hidden;
