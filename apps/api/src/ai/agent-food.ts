@@ -6,7 +6,7 @@ import { authorizeFoodAI } from './context';
 import { containsSensitiveInput,parseAIInput } from './contract';
 import { GeminiError } from './gemini';
 import { proposeProductWithGemini } from './agent-gemini';
-import { productCreationIntent,signFoodAgentProposal,verifyFoodAgentProposal } from './agent-proposal';
+import { productCreationIntent,inputContainsExactPrice,signFoodAgentProposal,verifyFoodAgentProposal } from './agent-proposal';
 
 type ProductResult={id:string;name:string;description:string;category:string;priceCents:number};
 const active=new Set<string>();
@@ -34,6 +34,7 @@ function handle(error:unknown,res:ServerResponse):void{
 export async function planFoodAgent(req:SessionRequest,res:ServerResponse,service:Service,trustedOrigin:string):Promise<void>{
   if(req.headers.origin!==trustedOrigin){req.resume();return respond(res,403,{code:'FORBIDDEN_ORIGIN'});}
   let key:string|null=null;
+  let acquired=false;
   try{
     const identity=await userFor(req,res,service);
     if(identity===accessHandled){req.resume();return;}
@@ -59,6 +60,7 @@ export async function planFoodAgent(req:SessionRequest,res:ServerResponse,servic
     key=[scope.tenantId,scope.companyId,identity.userId].join(':');
     if(active.has(key)||active.size>=4)return respond(res,429,{code:'AI_BUSY'});
     active.add(key);
+    acquired=true;
     const usage=await withContext(service.pool,identity,scope.tenantId,async client=>{
       await verifyManager(client,scope);
       const admission=await client.query<{remaining:number}>('SELECT public.food_ai_admit($1,$2,$3) AS remaining',
@@ -69,6 +71,8 @@ export async function planFoodAgent(req:SessionRequest,res:ServerResponse,servic
     await withContext(service.pool,identity,scope.tenantId,async client=>{
       await verifyManager(client,scope);
     });
+    if(result.product&&!inputContainsExactPrice(input.message,result.product.priceCents))
+      return respond(res,200,{status:'clarification',message:'Preciso de um preço explícito em reais. Por exemplo: por R$ 49,90.',model:result.model,remainingToday:usage,tokenUsage:result.tokenUsage});
     if(!result.product)
       return respond(res,200,{status:'clarification',message:result.clarification,model:result.model,remainingToday:usage,tokenUsage:result.tokenUsage});
     const signed=signFoodAgentProposal(scope,identity,result.product,secret);
@@ -76,7 +80,7 @@ export async function planFoodAgent(req:SessionRequest,res:ServerResponse,servic
       product:signed.proposal.product,expiresAt:new Date(signed.proposal.expiresAt).toISOString(),
       token:signed.token,model:result.model,remainingToday:usage,tokenUsage:result.tokenUsage});
   }catch(error){return handle(error,res);}
-  finally{if(key)active.delete(key);}
+  finally{if(acquired&&key)active.delete(key);}
 }
 
 export async function executeFoodAgent(req:SessionRequest,res:ServerResponse,service:Service,trustedOrigin:string):Promise<void>{

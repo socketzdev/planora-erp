@@ -62,3 +62,19 @@ export function verifyFoodAgentProposal(token:unknown,scope:AIScope,identity:Ide
     return p as unknown as SignedFoodAgentProposal;
   }catch{return null;}
 }
+
+export function inputContainsExactPrice(message:string,expectedCents:number):boolean{
+  const prices:number[]=[];
+  const formats=[
+    /R\$\s*(\d{1,6}(?:\.\d{3})*(?:,\d{1,2})?)/gi,
+    /\b(?:por|pre[cç]o(?:\s+de)?|custa)\s+(?:R\$\s*)?(\d{1,6}(?:,\d{1,2})?)/gi
+  ];
+  for(const pattern of formats){
+    for(const match of message.matchAll(pattern)){
+      const [whole,decimal='']=(match[1]??'').replaceAll('.','').split(',');
+      const cents=Number(whole)*100+Number(decimal.padEnd(2,'0'));
+      if(Number.isSafeInteger(cents))prices.push(cents);
+    }
+  }
+  return prices.includes(expectedCents);
+}

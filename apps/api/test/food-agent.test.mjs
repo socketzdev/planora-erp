@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {productCreationIntent,validateAgentProduct,signFoodAgentProposal,verifyFoodAgentProposal} from '../dist/ai/agent-proposal.js';
+import {productCreationIntent,inputContainsExactPrice,validateAgentProduct,signFoodAgentProposal,verifyFoodAgentProposal} from '../dist/ai/agent-proposal.js';
 import {proposeProductWithGemini} from '../dist/ai/agent-gemini.js';
 
 const secret='testing-only-secret-with-at-least-thirty-two-bytes';
@@ -70,4 +70,19 @@ test('Gemini returns clarification when data is missing or refuses malformed too
  await assert.rejects(request(async()=>ok([{functionCall:{name:'draft_food_product',args:good}},{functionCall:{name:'draft_food_product',args:good}}])),e=>e.code==='AI_INVALID_RESPONSE');
  await assert.rejects(request(async()=>ok([{text:'Cadastro feito!'}],'MAX_TOKENS')),e=>e.code==='AI_INCOMPLETE_RESPONSE');
  await assert.rejects(request(async()=>new Response('x'.repeat(33000),{status:200})),e=>e.code==='AI_PROVIDER_UNAVAILABLE');
+});
+
+test('agent requires explicitly quoted BRL price matching model proposal, never invented value',()=>{
+ for(const [prompt,cents] of [
+   ['Cadastre pizza por R$ 49,90',4990],
+   ['Criar bebida com preço de 12,50',1250],
+   ['Cadastre produto por 50',5000],
+   ['Produto com preço de R$ 1.234,56',123456],
+ ])assert.equal(inputContainsExactPrice(prompt,cents),true,prompt);
+ for(const [prompt,cents] of [
+   ['Cadastre pizza sem preço',4990],
+   ['Crie produto por R$ 49,90',4991],
+   ['Um número de mesa 49',4900],
+   ['Informe o preço depois',1000],
+ ])assert.equal(inputContainsExactPrice(prompt,cents),false,prompt);
 });

@@ -184,7 +184,7 @@ export function FoodAIPage({company}:{company:FoodCompany}){
               onKeyDown={event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();void send(prompt);}}}
               rows={2} maxLength={2400} placeholder="Pergunte ao Planora AI…"
               disabled={!branchId||loadingBranches||busy}/>
-            {busy?<button className="pai-send-button" type="button" onClick={()=>{requestRef.current?.abort();setBusy(false);}} aria-label="Cancelar resposta">Parar</button>:
+            {busy&&agentStage==='executing'?<button className="pai-send-button" type="button" disabled>Confirmando…</button>:busy?<button className="pai-send-button" type="button" onClick={()=>{requestRef.current?.abort();setBusy(false);}} aria-label="Cancelar resposta">Parar</button>:
               <button className="pai-send-button" type="submit" disabled={!consent||!branchId||!prompt.trim()} aria-label="Enviar pergunta"><PaperPlaneTilt size={20} weight="fill"/></button>}
           </form>
           <p className="pai-composer-note">O Agent sugere e cadastra produtos após sua confirmação. Pagamentos e alterações administrativas não são executados.</p>
