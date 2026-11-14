@@ -1,5 +1,13 @@
 # Planora — ERP SaaS em desenvolvimento
 
+## 🖥️ Executar localmente em modo de produção (sem hospedagem)
+
+O Planora pode rodar em **localhost com frontend compilado, API Node em `NODE_ENV=production`, PostgreSQL dedicado e HTTPS local**. Isso não é publicação comercial e não exige adquirir domínio ou servidor.
+
+Consulte o [manual completo de produção local no Fedora/Linux](docs/runbooks/localhost-production.md) para inicialização do banco `planora_localprod`, três arquivos privados de ambiente, migrações, primeiro Superadmin, Caddy HTTPS, worker, preflight de segurança e backup/restauração. **Não use `vite dev`, `scripts/init-local.sql` nem credenciais de teste nessa configuração.**
+
+
+
 Monorepo com React/Vite, API NestJS/Express, PostgreSQL e migrações Drizzle/SQL. O console Superadmin oferece login, MFA TOTP, gestão inicial de empresas e responsáveis, sessões administrativas e catálogo de segmentos planejados. O Planora Food possui mesas, comandas, cozinha, produtos, clientes, estoque com ajustes manuais e fichas técnicas para baixas por venda, registro manual de pagamentos, financeiro e relatórios básicos. A arquitetura usa escopos de empresa/unidade e políticas RLS no PostgreSQL.
 
 **Planora AI:** chat contextual via Gemini (se configurado) em **Planora Food e Superadmin** com dados restritos por papel, empresa, unidade e MFA, **somente leitura**, sem operação automática. Saiba como configurar em [docs/ai](docs/ai/README.md).

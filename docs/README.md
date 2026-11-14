@@ -13,6 +13,7 @@ Este índice separa **o que o código já implementa**, **o trabalho pendente** 
 - [Arquitetura](architecture/overview.md) e [ADRs](architecture/adr/): organização real e decisões registradas.
 - [Design system](design/design-system.md): direção visual.
 - [Runbooks](runbooks/README.md): limites operacionais atuais.
+- [Produção local (localhost HTTPS)](runbooks/localhost-production.md): instalação, banco dedicado, bootstrap, execução e evidências automatizadas.
 
 ## Planejamento e referências (não são implementação comprovada)
 

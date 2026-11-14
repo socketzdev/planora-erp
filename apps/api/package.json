@@ -12,6 +12,7 @@
     "test:integration": "node test/check-test-database.mjs && MIGRATION_DATABASE_URL=\"$TEST_MIGRATION_DATABASE_URL\" node dist/database/migrate.js && node --test --test-concurrency=1 test/integration/*.test.mjs",
     "invite": "node dist/auth/invite-cli.js",
     "admin:local": "node dist/auth/local-admin-cli.js",
+    "admin:localhost-production": "node dist/auth/local-production-admin-cli.js",
     "mfa:recover": "node scripts/planora-mfa-recovery.mjs"
   },
   "dependencies": {
