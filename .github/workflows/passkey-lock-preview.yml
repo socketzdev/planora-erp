@@ -1,0 +1,27 @@
+name: Temporary passkey lockfile generation
+on:
+  push:
+    branches: ['feat/passkeys-secure-20261114']
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Resolve pinned passkey dependencies without running scripts
+        run: pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts
+      - name: Emit generated lockfile for review
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import base64
+          b=Path('pnpm-lock.yaml').read_bytes()
+          print('LOCK_TOTAL_BYTES='+str(len(b)))
+          for i in range(0,len(b),12000):
+              print('LOCK_CHUNK='+base64.b64encode(b[i:i+12000]).decode('ascii'))
+          PY
