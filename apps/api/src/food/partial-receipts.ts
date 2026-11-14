@@ -20,6 +20,7 @@ function errorMapping(v:Record<string,unknown>|null){
   case 'receipt_limit':return [409,'RECEIPT_LIMIT'] as const;
   case 'overpayment':return [409,'OVERPAYMENT'] as const;
   case 'cash_shift_required':return [409,'CASH_SHIFT_REQUIRED'] as const;
+  case 'insufficient_cash':return [409,'INSUFFICIENT_CASH'] as const;
   case 'reversal_conflict':return [409,'REVERSAL_CONFLICT'] as const;
   case 'receipt_reversed':return [409,'RECEIPT_REVERSED'] as const;
   case 'session_closed':return [409,'SESSION_CLOSED'] as const;
