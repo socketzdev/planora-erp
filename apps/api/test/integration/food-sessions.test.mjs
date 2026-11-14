@@ -78,7 +78,6 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
       const ready=await readerSse.read();
       frames+=new TextDecoder().decode(ready.value);
       assert.ok(frames.includes('event: ready'),'Abrir canal produz ready');
-      const eventTable=randomUUID();
       const eventCreated=await call('/api/tenant-contexts/'+tenantA+'/companies/'+companyA+
         '/branches/'+branchA+'/food/tables',{body:{name:'Mesa Eventos',area:'Salao',capacity:2},
           cookie:managerCookie,key:randomUUID()});
