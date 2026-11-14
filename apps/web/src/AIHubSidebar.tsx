@@ -3,6 +3,7 @@ import {ChatCircleDots,Plus,MagnifyingGlass,ClockCounterClockwise,Wrench,ChartBa
   ShieldCheck,CheckCircle,WarningCircle,ArrowCounterClockwise,CaretLeft,CaretRight,
   Sparkle,Lock} from '@phosphor-icons/react';
 import {hubRecent,type HubConversation,type HubEvent} from './ai-hub-sessions.mjs';
+import type {AgentAuditEvent} from './food-agent-api.mjs';
 
 type Tab='chats'|'tools'|'activity';
 type Tool={title:string;description:string;mode:'read'|'approval'|'guided'};
@@ -11,6 +12,7 @@ type Props={
  chats:HubConversation[];activeId:string;onOpenChat:(id:string)=>void;onNewChat:()=>void;
  onPrompt:(prompt:string)=>void;disabled:boolean;
  prompts:readonly string[];tools:readonly Tool[];
+ auditEvents?:readonly AgentAuditEvent[];onAuditRefresh?:()=>void;
 };
 
 function EventIcon({event}:{event:HubEvent}){
@@ -23,7 +25,7 @@ function EventIcon({event}:{event:HubEvent}){
  }
 }
 export default function AIHubSidebar({domain,open,onToggle,chats,activeId,onOpenChat,onNewChat,onPrompt,
- disabled,prompts,tools}:Props){
+ disabled,prompts,tools,auditEvents,onAuditRefresh}:Props){
  const [tab,setTab]=useState<Tab>('chats');
  const [filter,setFilter]=useState('');
  const active=chats.find(item=>item.id===activeId);
@@ -84,6 +86,20 @@ export default function AIHubSidebar({domain,open,onToggle,chats,activeId,onOpen
              {new Date(event.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</time></div>
          </li>)}
        </ol>
+       {auditEvents&&<div className="pai-hub-server-audit" aria-label="Auditoria persistente do servidor">
+         <div className="pai-hub-server-audit-head">
+           <strong><ShieldCheck size={15}/> Histórico confirmado pelo servidor</strong>
+           <button type="button" onClick={onAuditRefresh} aria-label="Atualizar auditoria" disabled={!onAuditRefresh}>Atualizar</button>
+         </div>
+         <p>Operações de cadastro desta unidade. Sem conteúdo de conversas.</p>
+         {auditEvents.length===0?<p className="pai-hub-muted">Nenhum evento disponível para este acesso.</p>:<ol className="pai-hub-events">
+           {auditEvents.map((event,index)=><li key={event.key+event.event+index} className={event.event==='completed'?'is-completed':'is-approval'}>
+             <span className="pai-hub-event-icon">{event.event==='completed'?<CheckCircle size={15}/>:<ShieldCheck size={15}/>}</span>
+             <div><strong>{event.action==='food.table.create'?'Mesa':event.action==='food.stock.create'?'Estoque':'Produto'}: {event.event==='completed'?'cadastrado':'aguardando aprovação'} {event.own?'· você':''}</strong>
+               <time dateTime={event.occurredAt}>{new Date(event.occurredAt).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</time></div>
+           </li>)}
+         </ol>}
+       </div>}
      </section>}
      <footer className="pai-hub-rail-footer"><ShieldCheck size={15}/> Conversas temporárias nesta página, sem salvamento permanente.</footer>
    </>}
