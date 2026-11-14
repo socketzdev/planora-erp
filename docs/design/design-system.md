@@ -1,5 +1,7 @@
 # Design system do Planora — Apple-inspired, verde e funcional
 
+**Atualização HIG 14/11/2026:** leia a [adaptação prática do Apple Design Skill](apple-hig-2026.md), implementada para autenticação, Superadmin e Food. O design atual usa três folhas de estilo HIG importadas por último, com acento verde e suporte a mobile. Esta documentação descreve a direção; não substitui QA com screenshots.
+
 **Direção em 14/11/2026.** O Planora é um produto próprio inspirado na clareza e nos padrões de interação da Apple, **não um clone**. O estilo combina superfícies brancas, hierarquia tipográfica, materiais leves exclusivamente na navegação, sombras sutis, cantos arredondados e verde claro da marca.
 
 **Referência de engenharia:** [auditoria detalhada do frontend](../audits/2026-11-14-apple-frontend-review.md). Ela separa evidência de código e CI da validação visual em aparelho, ainda pendente.
