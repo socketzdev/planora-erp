@@ -149,39 +149,3 @@ REVOKE ALL ON FUNCTION public.platform_mfa_recovery_cancel(uuid,text,text,timest
  FROM PUBLIC,planora_runtime,planora_identity,planora_control,planora_worker;
 GRANT EXECUTE ON FUNCTION public.platform_mfa_recovery_cancel(uuid,text,text,timestamptz)
  TO planora_recovery_a,planora_recovery_b;
- OR p_evidence_sha256 !~ '^[0-9a-f]{64}
-   RAISE EXCEPTION 'recovery denied' USING ERRCODE='42501';
- END IF;
- SELECT * INTO r FROM public.platform_mfa_recovery_request WHERE id=p_case FOR UPDATE NOWAIT;
- IF NOT FOUND THEN RETURN 'not_found'; END IF;
- IF r.state='completed' THEN RETURN 'already_completed'; END IF;
- IF r.state='cancelled' THEN RETURN 'cancelled'; END IF;
- UPDATE public.platform_mfa_recovery_request SET state='cancelled',finished_at=clock_timestamp() WHERE id=p_case;
- INSERT INTO public.platform_mfa_recovery_event(request_id,actor_role,event)
- VALUES(p_case,session_user,'cancelled');
- RETURN 'cancelled';
-END;
-$$;
---> statement-breakpoint
-REVOKE ALL ON FUNCTION public.platform_mfa_recovery_cancel(uuid,text,text,timestamptz)
- FROM PUBLIC,planora_runtime,planora_identity,planora_control,planora_worker;
-GRANT EXECUTE ON FUNCTION public.platform_mfa_recovery_cancel(uuid,text,text,timestamptz)
- TO planora_recovery_a,planora_recovery_b;
- THEN
-   RAISE EXCEPTION 'recovery denied' USING ERRCODE='42501';
- END IF;
- SELECT * INTO r FROM public.platform_mfa_recovery_request WHERE id=p_case FOR UPDATE NOWAIT;
- IF NOT FOUND THEN RETURN 'not_found'; END IF;
- IF r.state='completed' THEN RETURN 'already_completed'; END IF;
- IF r.state='cancelled' THEN RETURN 'cancelled'; END IF;
- UPDATE public.platform_mfa_recovery_request SET state='cancelled',finished_at=clock_timestamp() WHERE id=p_case;
- INSERT INTO public.platform_mfa_recovery_event(request_id,actor_role,event)
- VALUES(p_case,session_user,'cancelled');
- RETURN 'cancelled';
-END;
-$$;
---> statement-breakpoint
-REVOKE ALL ON FUNCTION public.platform_mfa_recovery_cancel(uuid,text,text,timestamptz)
- FROM PUBLIC,planora_runtime,planora_identity,planora_control,planora_worker;
-GRANT EXECUTE ON FUNCTION public.platform_mfa_recovery_cancel(uuid,text,text,timestamptz)
- TO planora_recovery_a,planora_recovery_b;
