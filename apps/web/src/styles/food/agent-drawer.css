@@ -1,0 +1,84 @@
+/* Planora Agent: contextual ClickUp-style side panel across Food pages.
+   Keeps the actual Agent mounted after first open so draft/chat are not reset. */
+.fd-app .fd-agent-trigger{
+  display:grid;place-items:center;flex:none;width:40px;height:40px;
+  border:1px solid #deebd8;border-radius:12px;
+  background:#e9f8e4;color:#357743;cursor:pointer;
+  transition:background .16s ease,transform .16s ease;
+}
+.fd-app .fd-agent-trigger:hover,.fd-app .fd-agent-trigger[aria-expanded="true"]{background:#d6efcd;color:#245b31}
+.fd-app .fd-agent-trigger:active{transform:scale(.96)}
+.fd-app .fd-agent-trigger:focus-visible,.fd-agent-dialog-close:focus-visible{outline:3px solid #87bf74;outline-offset:3px}
+.fd-agent-layer{position:fixed;inset:0;z-index:150;pointer-events:none;visibility:hidden}
+.fd-agent-layer.is-open{visibility:visible;pointer-events:auto}
+.fd-agent-scrim{position:fixed;inset:0;border:0;padding:0;background:rgba(20,36,24,.25);cursor:default}
+.fd-agent-dialog{
+  position:fixed;inset:0 0 0 auto;display:flex;flex-direction:column;
+  height:100vh;height:100dvh;width:min(540px,100vw);max-width:100vw;
+  min-width:0;background:#fff;color:#182019;border-left:1px solid #e1e9de;
+  box-shadow:-20px 0 54px rgba(14,32,20,.12);
+  transform:translateX(102%);transition:transform .3s cubic-bezier(.2,.8,.2,1);
+  overflow:hidden;outline:none;pointer-events:auto;
+}
+.fd-agent-layer.is-open .fd-agent-dialog{transform:translateX(0)}
+.fd-agent-dialog-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 16px;min-height:62px;flex:none;
+  background:#fff;border-bottom:1px solid #edf1eb;
+}
+.fd-agent-dialog-brand{display:flex;gap:10px;align-items:center;font-weight:740;font-size:16px;color:#223528;letter-spacing:-.025em}
+.fd-agent-dialog-brand svg{color:#48984b}
+.fd-agent-dialog-close{display:grid;place-items:center;min-width:38px;min-height:38px;
+  border:1px solid #e4ebe2;border-radius:12px;color:#53695a;background:#fff;cursor:pointer}
+.fd-agent-dialog-close:hover{background:#f4f7f3}
+.fd-agent-loading{padding:24px;color:#687b6a}
+.fd-agent-dialog .pai.is-compact{display:flex;flex-direction:column;flex:1;min-height:0;max-width:none;gap:0;width:100%;height:100%;overflow:hidden}
+.fd-agent-dialog .pai.is-compact .pai-page-heading{display:none}
+.fd-agent-dialog .pai.is-compact .pai-layout.pai-hub-layout,
+.fd-agent-dialog .pai.is-compact .pai-layout.pai-hub-layout.is-rail-collapsed{
+  display:flex;flex-direction:column;gap:0;flex:1;min-height:0;
+}
+.fd-agent-dialog .pai.is-compact .pai-hub-rail{
+  flex:none;align-self:stretch;max-height:260px;min-height:0;overflow:auto;
+  margin:10px 12px 0;border-radius:13px;background:#fafcf9;
+  border:1px solid #e5ece2;box-shadow:none;
+}
+.fd-agent-dialog .pai.is-compact .pai-hub-rail.is-collapsed{
+  max-height:55px;min-height:55px;overflow:hidden;flex-direction:row;
+  align-items:center;padding:8px 11px;
+}
+.fd-agent-dialog .pai.is-compact .pai-hub-layout>.pai-chat{
+  min-height:0;max-height:none;height:auto;flex:1;border:0;border-radius:0;
+  box-shadow:none;overflow:hidden;
+}
+.fd-agent-dialog .pai.is-compact .pai-chat-header{padding:13px 18px;background:#fff}
+.fd-agent-dialog .pai.is-compact .pai-assistant-name small{font-size:11px}
+.fd-agent-dialog .pai.is-compact .pai-thread{
+  min-height:0;max-height:none;flex:1;padding:22px 19px;
+  scrollbar-color:#d4e0d1 transparent;
+}
+.fd-agent-dialog .pai.is-compact .pai-empty{max-width:420px;padding:12px 0}
+.fd-agent-dialog .pai.is-compact .pai-empty-logo{height:47px;width:47px;border-radius:14px;margin-bottom:12px}
+.fd-agent-dialog .pai.is-compact .pai-empty h2{font-size:21px}
+.fd-agent-dialog .pai.is-compact .pai-empty p{font-size:12px}
+.fd-agent-dialog .pai.is-compact .pai-suggestions{grid-template-columns:1fr 1fr;gap:8px}
+.fd-agent-dialog .pai.is-compact .pai-suggestions button{font-size:11px;min-height:53px}
+.fd-agent-dialog .pai.is-compact .pai-composer-wrap{padding:13px 15px 12px;background:#fff}
+.fd-agent-dialog .pai.is-compact .pai-composer-note{font-size:10px;line-height:1.5}
+.fd-agent-dialog .pai.is-compact .pai-context-disclosure{flex:none;max-height:42vh;overflow-y:auto}
+.fd-agent-dialog .pai.is-compact .pai-context-disclosure .pai-side{grid-template-columns:1fr}
+@media (max-width:700px){
+  .fd-app .fd-agent-trigger{min-width:44px;min-height:44px;width:44px;height:44px}
+  .fd-agent-dialog{width:100vw;border-left:0;box-shadow:none}
+  .fd-agent-dialog-head{padding-top:calc(12px + env(safe-area-inset-top,0px))}
+  .fd-agent-dialog .pai.is-compact .pai-thread{padding:14px 14px}
+  .fd-agent-dialog .pai.is-compact .pai-composer-wrap{padding-bottom:calc(13px + env(safe-area-inset-bottom,0px))}
+}
+@media (max-width:400px){
+  .fd-agent-dialog .pai.is-compact .pai-suggestions{grid-template-columns:1fr}
+  .fd-agent-dialog .pai.is-compact .pai-chat-header{flex-wrap:wrap}
+  .fd-agent-dialog .pai.is-compact .pai-header-actions{width:100%;justify-content:space-between}
+}
+@media (prefers-reduced-motion:reduce){
+  .fd-agent-dialog,.fd-app .fd-agent-trigger{transition:none}
+}
