@@ -65,7 +65,11 @@ test('catálogo Food persiste preços e restringe escrita e leitura à unidade a
     assert.equal((await (await call(path, { cookie: managerCookie })).json()).products.length, 2);
     const db = await runtime.connect();
     try {
-      await db.query('BEGIN'); await bindActiveRuntimeSession(identityPool,db,reader,tenant);
+      await db.query('BEGIN');
+      await db.query("SELECT set_config('planora.user_id',$1,true),set_config('planora.tenant_id',$2,true)",[reader,tenant]);
+      assert.equal((await db.query('SELECT count(*)::int AS n FROM public.food_product')).rows[0].n,0,
+        'Forged user/tenant GUC without active identity session cannot read Food products');
+      await bindActiveRuntimeSession(identityPool,db,reader,tenant);
       assert.deepEqual(new Set((await db.query('SELECT branch_id FROM public.food_product')).rows.map(row => row.branch_id)), new Set([branchA]));
       await db.query('ROLLBACK');
     } finally { db.release(); }
