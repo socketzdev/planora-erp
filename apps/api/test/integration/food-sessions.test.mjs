@@ -123,7 +123,19 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     assert.equal((await call(dispatchUrl,{body:dispatchBody,cookie:managerCookie,
       requestOrigin:'https://evil.example'})).status,403);
     const claimed=await call(dispatchUrl,{body:dispatchBody,cookie:managerCookie});
-    assert.equal(claimed.status,200);
+    if(claimed.status!==200){
+      let debugMessage='';
+      const debug=await runtime.connect();
+      try{
+        await debug.query('BEGIN');
+        await debug.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",[tenantA,manager]);
+        const tried=await debug.query('SELECT public.food_print_dispatch_claim($1,$2,$3,$4,$5,$6,$7,$8) AS result',
+          [tenantA,companyA,branchA,firstPrintJobId,printAttempt,printTerminal,false,'']);
+        debugMessage='SQL '+JSON.stringify(tried.rows);
+      }catch(error){debugMessage='SQL '+String(error.code)+' '+String(error.message);}
+      finally{await debug.query('ROLLBACK').catch(()=>{});debug.release();}
+      assert.equal(claimed.status,200,debugMessage+' HTTP '+JSON.stringify(await claimed.json()));
+    }
     assert.equal((await claimed.json()).state,'claimed');
     const sameClaim=await call(dispatchUrl,{body:dispatchBody,cookie:managerCookie});
     assert.equal((await sameClaim.json()).replayed,true);
