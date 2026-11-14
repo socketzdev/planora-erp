@@ -3,10 +3,10 @@ const prefix='planora.food.pending-add.v1:';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const pendingFoodAddScope=(company,branchId,tableId,sessionId,productId)=>
   JSON.stringify([company.tenantId,company.id,branchId,tableId,sessionId,productId]);
-const slot=scope=>prefix+encodeURIComponent(scope);
-export function prepareFoodPendingAdd(storage,scope,payload,newKey){
+const slot=(scope,namespace='add')=>namespace==='partial'?'planora.food.pending-partial.v1:'+encodeURIComponent(scope):prefix+encodeURIComponent(scope);
+export function prepareFoodPendingAdd(storage,scope,payload,newKey,namespace='add'){
   if(typeof scope!=='string'||!scope||typeof payload!=='string'||!payload)throw Error('INVALID_PENDING_ADD');
-  const saved=storage.getItem(slot(scope));
+  const saved=storage.getItem(slot(scope,namespace));
   if(saved!==null){
     let existing;
     try{existing=JSON.parse(saved);}catch{throw Error('PENDING_ADD_INVALID');}
@@ -17,13 +17,17 @@ export function prepareFoodPendingAdd(storage,scope,payload,newKey){
   }
   const key=newKey();
   if(!uuid.test(key))throw Error('INVALID_PENDING_ADD_KEY');
-  storage.setItem(slot(scope),JSON.stringify({payload,key}));
+  storage.setItem(slot(scope,namespace),JSON.stringify({payload,key}));
   return {key,replayed:false};
 }
-export function clearFoodPendingAdd(storage,scope,key){
+export function clearFoodPendingAdd(storage,scope,key,namespace='add'){
   try{
-    const name=slot(scope),saved=storage.getItem(name);
+    const name=slot(scope,namespace),saved=storage.getItem(name);
     if(saved&&JSON.parse(saved)?.key===key){storage.removeItem(name);return true;}
   }catch{/* A failed cleanup results in a safe replay, not a duplicated sale. */}
   return false;
 }
+
+// Financial receipts are isolated from food-item pending intentions.
+export const prepareFoodPendingPartial=(storage,scope,payload,newKey)=>prepareFoodPendingAdd(storage,scope,payload,newKey,'partial');
+export const clearFoodPendingPartial=(storage,scope,key)=>clearFoodPendingAdd(storage,scope,key,'partial');

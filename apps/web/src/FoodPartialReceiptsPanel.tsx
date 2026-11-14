@@ -6,6 +6,7 @@ import {requestSessionBill} from './food-session-api.mjs';
 import {FoodPartialError,listFoodPartialReceipts,recordFoodPartialReceipt,reverseFoodPartialReceipt,
  type FoodPartialState} from './food-partial-api.mjs';
 import {decimalBRLToCents} from './food-partial-money.mjs';
+import {prepareFoodPendingPartial,clearFoodPendingPartial} from './food-pending-add.mjs';
 import {money} from './FoodDashboardUI';
 import './styles/food/partial-receipts.css';
 const methods:{value:FoodPaymentMethod;name:string}[]=[
@@ -59,11 +60,16 @@ export function FoodPartialReceiptsPanel({company,branchId,tableId,sessionId,tot
  async function record(){
   if(!canReceive||cents===null)return;
   const payload=JSON.stringify({sessionId,method,amountCents:cents});
-  if(pending.current?.payload!==payload)pending.current={payload,key:crypto.randomUUID()};
+  const intentScope=scope;
+  let intent:{key:string;replayed:boolean};
+  try{intent=prepareFoodPendingPartial(window.localStorage,intentScope,payload,()=>crypto.randomUUID());}
+  catch{setProblem('Há um recebimento incerto anterior ou o armazenamento está indisponível. Recupere o mesmo valor e método antes de iniciar outro.');return;}
+  pending.current={payload,key:intent.key};
   setBusy(true);setProblem('');setNotice('');
   try{
    const result=await recordFoodPartialReceipt(fetch,company,branchId,tableId,sessionId,
-     method,cents,pending.current.key);
+     method,cents,intent.key);
+   clearFoodPendingPartial(window.localStorage,intentScope,intent.key);
    setAmount('');setReceived(false);pending.current=null;refresh();
    if(result.state==='closed')onSettled({state:'closed',amountCents:result.totalCents,
      feeCents,method:result.amountCents===result.totalCents?method:'mixed',replayed:result.replayed});
@@ -71,6 +77,9 @@ export function FoodPartialReceiptsPanel({company,branchId,tableId,sessionId,tot
       :'Parcela de '+money(result.amountCents)+' lançada. Restam '+money(result.remainingCents)+'.');
   }catch(e){
    const code=e instanceof FoodPartialError?e.code:'UNAVAILABLE';
+   if(e instanceof FoodPartialError&&[400,403,404,409].includes(e.status)){
+     clearFoodPendingPartial(window.localStorage,intentScope,intent.key);pending.current=null;
+   }
    setProblem(code==='OVERPAYMENT'?'Valor excede o saldo. Atualize a conta.'
      :code==='BILL_REQUIRED'?'Solicite a conta antes de receber parcelas.'
      :code==='RECEIPT_LIMIT'?'Limite de parcelas ou de histórico atingido. Consulte o gestor.'
