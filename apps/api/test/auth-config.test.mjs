@@ -24,6 +24,10 @@ test('produção não inicia autenticação sem proxy confiável explícito', ()
 test('conexão administrativa usa papel distinto no mesmo banco e mesmas opções', () => {
   const runtime = 'postgresql://planora_runtime:senha@127.0.0.1:5432/planora_test?sslmode=require';
   assert.equal(controlDatabaseUrlAllowed(runtime, 'postgresql://planora_control:outra@127.0.0.1:5432/planora_test?sslmode=require'), true);
+  // A leaked runtime password must not also unlock the control-plane role.
+  assert.equal(controlDatabaseUrlAllowed(runtime, 'postgresql://planora_control:senha@127.0.0.1:5432/planora_test?sslmode=require'), false);
+  assert.equal(controlDatabaseUrlAllowed(runtime, 'postgresql://planora_control@127.0.0.1:5432/planora_test?sslmode=require'), false);
+  assert.equal(controlDatabaseUrlAllowed('postgresql://planora_runtime@127.0.0.1:5432/planora_test?sslmode=require', 'postgresql://planora_control:outra@127.0.0.1:5432/planora_test?sslmode=require'), false);
   for (const invalid of ['postgresql://planora_runtime:senha@127.0.0.1:5432/planora_test?sslmode=require', 'postgresql://planora_control:senha@remote.example:5432/planora_test?sslmode=require', 'postgresql://planora_control:senha@127.0.0.1:5432/outro?sslmode=require', 'postgresql://planora_control:senha@127.0.0.1:5432/planora_test']) assert.equal(controlDatabaseUrlAllowed(runtime, invalid), false);
   assert.equal(controlDatabaseUrlAllowed('postgresql://planora_runtime:senha@127.0.0.1:5432/planora_test?user=planora_migration', 'postgresql://planora_control:senha@127.0.0.1:5432/planora_test?user=planora_migration'), false);
 });
