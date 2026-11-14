@@ -1210,8 +1210,23 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     assert.equal((await call(partialUrl+'?sessionId='+partialSession)).status,401);
     assert.equal((await call(partialUrl+'?sessionId='+partialSession,{cookie:readerCookie})).status,403);
     assert.equal((await call(partialUrl+'?sessionId='+partialSession+'&extraneous=1',{cookie:managerCookie})).status,400);
-    assert.equal((await call(partialUrl,{body:{sessionId:partialSession,method:'pix',amountCents:200},
-      cookie:managerCookie,key:randomUUID()})).status,409,'Recebimento parcial exige conta congelada');
+    const earlyPartial=await call(partialUrl,{body:{sessionId:partialSession,method:'pix',amountCents:200},
+      cookie:managerCookie,key:randomUUID()});
+    if(earlyPartial.status!==409){
+      const diagnostic=await runtime.connect();let failure='';
+      try{
+        await diagnostic.query('BEGIN');
+        await diagnostic.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",
+          [tenantA,manager]);
+        try{
+          const sql=await diagnostic.query('SELECT public.food_record_partial_receipt($1,$2,$3,$4,$5,$6,$7,$8) AS result',
+            [tenantA,companyA,branchA,partialTable,partialSession,'pix',200,randomUUID()]);
+          failure='SQL '+JSON.stringify(sql.rows);
+        }catch(err){failure='SQL '+String(err.code)+' '+String(err.message);}
+      }finally{await diagnostic.query('ROLLBACK').catch(()=>{});diagnostic.release();}
+      assert.equal(earlyPartial.status,409,failure+' HTTP '+JSON.stringify(await earlyPartial.json()));
+    }
+
     assert.equal((await call(partialTableUrl+'/items',{body:{productId:product2,quantity:2,notes:''},
       cookie:managerCookie,key:randomUUID()})).status,201);
     assert.equal((await call(partialTableUrl+'/send',{body:{},cookie:managerCookie})).status,200);
