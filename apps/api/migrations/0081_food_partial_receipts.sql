@@ -310,7 +310,7 @@ BEGIN
   END IF;
  END IF;
  UPDATE public.food_session_partial_receipt
-  SET reversed_at=clock_timestamp(),reversed_by=actor,reversal_reason=btrim(p_reason)
+  SET reversed_at=clock_timestamp(),reversed_by=NULLIF(current_setting('planora.user_id',true),''),reversal_reason=btrim(p_reason)
   WHERE tenant_id=p_tenant AND company_id=p_company AND branch_id=p_branch AND id=p_receipt;
  INSERT INTO public.food_partial_receipt_event(tenant_id,company_id,branch_id,
   receipt_id,actor,event,reason)
