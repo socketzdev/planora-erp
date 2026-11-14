@@ -153,7 +153,7 @@ export async function executeFoodAgent(req:SessionRequest,res:ServerResponse,ser
         const params=[scope.tenantId,scope.companyId,scope.branchId,stock.name,stock.unit,stock.quantity,stock.minQuantity,identity.userId,proposal.key];
         const written=await client.query<StockResult>(
           'INSERT INTO public.food_stock_item(tenant_id,company_id,branch_id,name,unit,quantity,min_quantity,created_by,request_key) '+
-          'VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT ON CONSTRAINT food_stock_item_request_unique DO NOTHING '+
+          'VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT ON CONSTRAINT food_stock_item_request_unique DO NOTHING '+
           'RETURNING id,name,unit,quantity,min_quantity AS "minQuantity"',params);
         const existing=written.rows[0]??(await client.query<StockResult>(
           'SELECT id,name,unit,quantity,min_quantity AS "minQuantity" FROM public.food_stock_item WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND created_by=$4 AND request_key=$5',

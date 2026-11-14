@@ -18,6 +18,8 @@ CREATE INDEX food_agent_audit_recent ON public.food_agent_audit_event(tenant_id,
 ALTER TABLE public.food_agent_audit_event ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.food_agent_audit_event FORCE ROW LEVEL SECURITY;
 CREATE POLICY food_agent_audit_maintenance ON public.food_agent_audit_event FOR ALL TO planora_migration USING(true) WITH CHECK(true);
+CREATE POLICY runtime_session_gate ON public.food_agent_audit_event AS RESTRICTIVE FOR SELECT TO planora_runtime
+ USING(public.planora_runtime_session_valid());
 REVOKE ALL ON public.food_agent_audit_event FROM PUBLIC,planora_runtime,planora_identity,planora_control,planora_worker;
 --> statement-breakpoint
 CREATE FUNCTION public.food_agent_audit_record(
