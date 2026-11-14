@@ -1214,20 +1214,7 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     assert.equal((await call(partialUrl+'?sessionId='+partialSession+'&extraneous=1',{cookie:managerCookie})).status,400);
     const earlyPartial=await call(partialUrl,{body:{sessionId:partialSession,method:'pix',amountCents:200},
       cookie:managerCookie,key:randomUUID()});
-    if(earlyPartial.status!==409){
-      const diagnostic=await runtime.connect();let failure='';
-      try{
-        await diagnostic.query('BEGIN');
-        await diagnostic.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",
-          [tenantA,manager]);
-        try{
-          const sql=await diagnostic.query('SELECT public.food_record_partial_receipt($1,$2,$3,$4,$5,$6,$7,$8) AS result',
-            [tenantA,companyA,branchA,partialTable,partialSession,'pix',200,randomUUID()]);
-          failure='SQL '+JSON.stringify(sql.rows);
-        }catch(err){failure='SQL '+String(err.code)+' '+String(err.message);}
-      }finally{await diagnostic.query('ROLLBACK').catch(()=>{});diagnostic.release();}
-      assert.equal(earlyPartial.status,409,failure+' HTTP '+JSON.stringify(await earlyPartial.json()));
-    }
+    assert.equal(earlyPartial.status,409,'Recebimento parcial exige conta congelada');
 
     assert.equal((await call(partialTableUrl+'/items',{body:{productId:partialProduct,quantity:2,notes:''},
       cookie:managerCookie,key:randomUUID()})).status,201);
@@ -1237,32 +1224,9 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     const quotePartial=await partialBill.json();
     assert.ok(quotePartial.totalCents>500);
     const initialStatus=await call(partialUrl+'?sessionId='+partialSession,{cookie:managerCookie});
-    if(initialStatus.status!==200){
-      let errorDetail='';
-      const probe=await runtime.connect();
-      try{
-        await probe.query('BEGIN');
-        await probe.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",[tenantA,manager]);
-        try{
-          const safe=await probe.query("SELECT c.relname,c.relrowsecurity,c.relforcerowsecurity,has_table_privilege(current_user,c.oid,'SELECT') AS select_ok,has_table_privilege(current_user,c.oid,'INSERT') AS insert_ok FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname=ANY($1::text[])",[['food_session_partial_receipt','food_partial_receipt_event','food_table_session','food_table_permission']]);
-          const sample=await probe.query("SELECT state,bill_item_cents,bill_fee_percent,fee_waived FROM public.food_table_session WHERE tenant_id=$1 AND id=$2",[tenantA,partialSession]);
-          let partialQuery='NOT_RUN';
-          try{
-            const exact=await probe.query(`SELECT r.id,r.method,r.amount_cents AS "amountCents",r.created_at AS "createdAt",
-              u.name AS "receivedBy",r.reversed_at AS "reversedAt",r.reversal_reason AS "reversalReason",
-              a.name AS "reversedBy"
-              FROM public.food_session_partial_receipt r JOIN public."user" u ON u.id=r.actor
-              LEFT JOIN public."user" a ON a.id=r.reversed_by
-              WHERE r.tenant_id=$1 AND r.company_id=$2 AND r.branch_id=$3 AND r.session_id=$4
-              ORDER BY r.created_at,r.id LIMIT 100`,[tenantA,companyA,branchA,partialSession]);
-            partialQuery='OK '+JSON.stringify(exact.rows);
-          }catch(err){partialQuery='FAIL '+String(err.code)+' '+String(err.message);}
-          errorDetail='ACCESS '+JSON.stringify(safe.rows)+' SESSION '+JSON.stringify(sample.rows)+' PARTIAL '+partialQuery;
-        }catch(err){errorDetail='SQL '+String(err.code)+' '+String(err.message);}
-      }finally{await probe.query('ROLLBACK').catch(()=>{});probe.release();}
-      assert.equal(initialStatus.status,200,errorDetail+' HTTP '+JSON.stringify(await initialStatus.json()));
-    }
+    assert.equal(initialStatus.status,200);
     assert.deepEqual((await initialStatus.json()).receipts,[]);
+
     const firstKey=randomUUID(),firstPayment={sessionId:partialSession,method:'pix',amountCents:200};
     const firstReceived=await call(partialUrl,{body:firstPayment,cookie:managerCookie,key:firstKey});
     assert.equal(firstReceived.status,200);
@@ -1286,19 +1250,7 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
       cookie:readerCookie})).status,403);
     const firstReversed=await call(reversalUrl,{body:{sessionId:partialSession,
       reason:'Devolvi o Pix para o cliente'},cookie:managerCookie});
-    if(firstReversed.status!==200){
-      const diagnostic=await runtime.connect();let details='';
-      try{
-        await diagnostic.query('BEGIN');
-        await diagnostic.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",[tenantA,manager]);
-        try{
-          const sql=await diagnostic.query('SELECT public.food_reverse_partial_receipt($1,$2,$3,$4,$5,$6,$7) AS result',
-            [tenantA,companyA,branchA,partialTable,partialSession,firstReceipt.id,'Devolvi o Pix para o cliente']);
-          details=JSON.stringify(sql.rows);
-        }catch(error){details=String(error.code)+' '+String(error.message);}
-      }finally{await diagnostic.query('ROLLBACK').catch(()=>{});diagnostic.release();}
-      assert.equal(firstReversed.status,200,'SQL '+details+' HTTP '+JSON.stringify(await firstReversed.json()));
-    }
+    assert.equal(firstReversed.status,200);
     assert.equal((await firstReversed.json()).remainingCents,quotePartial.totalCents);
     assert.equal((await (await call(reversalUrl,{body:{sessionId:partialSession,
       reason:'Devolvi o Pix para o cliente'},cookie:managerCookie})).json()).replayed,true);
@@ -1370,6 +1322,42 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     assert.equal((await call(partialUrl+'/'+(await installmentA.json()).id+'/reverse',
       {body:{sessionId:partialSession,reason:'Tentativa pós-quitação proibida'},
        cookie:managerCookie})).status,409,'Conta fechada exige outro fluxo para devolução posterior');
+    // Dois caixas enviam, ao mesmo tempo, o saldo integral da mesma mesa:
+    // apenas UMA operação pode concluir e liberar a mesa.
+    const raceTable=randomUUID(),raceUrl=branchUrl+'/tables/'+raceTable+'/session';
+    await owner.query("INSERT INTO public.food_table(tenant_id,company_id,branch_id,id,name,area,capacity,created_by,request_key) VALUES($1,$2,$3,$4,'Mesa Concorrente','Salao',2,$5,$6)",
+      [tenantA,companyA,branchA,raceTable,manager,randomUUID()]);
+    const openedRace=await call(raceUrl,{body:{partySize:2,notes:''},
+      cookie:managerCookie,key:randomUUID()});
+    assert.equal(openedRace.status,201);
+    const raceSession=(await openedRace.json()).session.id;
+    assert.equal((await call(raceUrl+'/items',{body:{productId:partialProduct,quantity:1,notes:''},
+      cookie:managerCookie,key:randomUUID()})).status,201);
+    assert.equal((await call(raceUrl+'/send',{body:{},cookie:managerCookie})).status,200);
+    const raceBill=await call(raceUrl+'/request-bill',{body:{},cookie:managerCookie});
+    assert.equal(raceBill.status,200);
+    const totalRace=(await raceBill.json()).totalCents;
+    const raceReceipts=raceUrl+'/partial-receipts';
+    const racePayments=await Promise.all([0,1].map(()=>call(raceReceipts,{body:{
+      sessionId:raceSession,method:'pix',amountCents:totalRace},
+      cookie:managerCookie,key:randomUUID()})));
+    assert.deepEqual(racePayments.map(x=>x.status).sort((a,b)=>a-b),[200,409],
+      'Dois recebimentos concorrentes do valor integral não podem fechar duas vezes');
+    const raceSaved=(await owner.query('SELECT count(*)::int AS n FROM public.food_session_partial_receipt WHERE tenant_id=$1 AND session_id=$2',
+      [tenantA,raceSession])).rows[0].n;
+    assert.equal(raceSaved,1);
+    assert.equal((await owner.query('SELECT count(*)::int AS n FROM public.food_payment WHERE tenant_id=$1 AND session_id=$2',
+      [tenantA,raceSession])).rows[0].n,1);
+    // A política RLS também bloqueia SELECT direto por um perfil de garçom.
+    const restrictedSql=await runtime.connect();
+    try{
+      await restrictedSql.query('BEGIN');
+      await restrictedSql.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",[tenantA,reader]);
+      assert.equal((await restrictedSql.query('SELECT count(*)::int AS n FROM public.food_session_partial_receipt WHERE tenant_id=$1',[tenantA])).rows[0].n,0);
+      assert.equal((await restrictedSql.query('SELECT count(*)::int AS n FROM public.food_partial_receipt_event WHERE tenant_id=$1',[tenantA])).rows[0].n,0);
+      await restrictedSql.query('ROLLBACK');
+    }finally{restrictedSql.release();}
+
     const waiterDirectPartial=await runtime.connect();
     try{
       await waiterDirectPartial.query('BEGIN');
