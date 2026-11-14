@@ -91,9 +91,9 @@ export function explicitNumbersMatch(action:AgentOperationAction,message:string,
  const lowered=message.toLowerCase();
  if(action==='food.table.create'){
   const t=data as AgentCreateTable;
-  return t.capacity===null||new RegExp('\\\\b'+t.capacity+'\\\\s*(?:pessoas?|lugares?|assentos?|cadeiras?)\\\\b','i').test(lowered);
+  return t.capacity===null||new RegExp('\\b'+t.capacity+'\\s*(?:pessoas?|lugares?|assentos?|cadeiras?)\\b','i').test(lowered);
  }
  const stock=data as AgentCreateStock;
  const expressed=[...message.matchAll(/(?:\b\d{1,7}(?:[.,]\d{1,3})?\b)/g)].map(m=>Number(m[0].replace(',','.')));
- return expressed.some(n=>n===stock.quantity);
+ return expressed.includes(stock.quantity)&&expressed.includes(stock.minQuantity);
 }
