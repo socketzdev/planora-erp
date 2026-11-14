@@ -10,6 +10,10 @@ Monorepo com React/Vite, API NestJS/Express, PostgreSQL e migrações Drizzle/SQ
 
 O terminal de impressão automática reserva cada comanda de modo exclusivo no PostgreSQL e a envia ao agente local ESC/POS enquanto uma aba autenticada está visível. Falhas geram estado incerto, sem retry silencioso; reimpressão exige justificativa e conferência do papel. **Não é serviço headless nem prova de impressão física**. Veja [runbook de despacho térmico](docs/runbooks/food-auto-print-dispatch.md).
 
+## Food: pagamentos por parcelas com estorno manual
+
+O operador pode receber valores em momentos diferentes e liberar a mesa **somente depois da quitação completa**. As parcelas têm chaves de idempotência, histórico auditável e estorno manual com justificativa e impacto no caixa físico. Não há devolução automática de Pix/cartão nem cancelamento de venda já quitada. Consulte [o manual do caixa parcelado](docs/runbooks/food-partial-payments.md).
+
 ## Food Reservas: agenda interna
 
 O módulo **Reservas** oferece agendamento de mesas por unidade, validação de capacidade, prevenção transacional de horários sobrepostos, remarcação, cancelamento e registro de atendimento. Dados pessoais ficam disponíveis somente ao gestor autorizado, com auditoria e RLS. **Não** integra busca pública, sinal, presença ou bloqueio automático de sessão de mesa. Leia o [runbook de reservas Food](docs/runbooks/food-reservations.md).

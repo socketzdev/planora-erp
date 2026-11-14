@@ -18,8 +18,9 @@ const validShift=shift=>{
     ||typeof shift.openedAt!=='string'||typeof shift.openedBy!=='string')return false;
   for(const f of ['openingCashCents','recordedCashCents','supplyCents','withdrawCents','expectedCashCents'])
     if(!cents(shift[f],true))return false;
+  if(shift.refundCents!=null&&!cents(shift.refundCents,true))return false;
   if(shift.expectedCashCents!==shift.openingCashCents+shift.recordedCashCents+
-    shift.supplyCents-shift.withdrawCents)return false;
+    shift.supplyCents-shift.withdrawCents-(shift.refundCents??0))return false;
   if(shift.status==='open')return shift.closedAt===null&&shift.closedBy===null
     &&shift.countedCashCents===null&&shift.differenceCents===null;
   return typeof shift.closedAt==='string'&&typeof shift.closedBy==='string'
