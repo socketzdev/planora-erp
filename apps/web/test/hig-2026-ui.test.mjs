@@ -74,3 +74,35 @@ test('secondary controls stay neutral and interactive states are visible',async(
   assert.match(platform,/\.platform-nav-current/);
   assert.match(platform,/@media \(prefers-contrast: more\)/);
 });
+
+function luminance(hex){
+  const [r,g,b]=[1,3,5].map(index=>parseInt(hex.slice(index,index+2),16)/255)
+    .map(component=>component<=.04045?component/12.92:((component+.055)/1.055)**2.4);
+  return .2126*r+.7152*g+.0722*b;
+}
+function contrast(foreground,background){
+  const a=luminance(foreground),b=luminance(background);
+  return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+}
+function token(css,name){
+  const match=css.match(new RegExp('--'+name+':\\s*(#[0-9a-fA-F]{6})'));
+  assert.ok(match,'missing explicit token: '+name);
+  return match[1];
+}
+test('Apple-green actions and small labels meet WCAG AA contrast in light appearance',async()=>{
+  const food=await read('styles/food/hig-2026.css');
+  const platform=await read('styles/platform/hig-2026.css');
+  const samples=[
+    ['Food title',token(food,'hig-ink'),token(food,'hig-canvas')],
+    ['Food secondary',token(food,'hig-secondary'),'#ffffff'],
+    ['Food tertiary',token(food,'hig-tertiary'),token(food,'hig-canvas')],
+    ['Superadmin secondary',token(platform,'p-soft'),token(platform,'p-bg')],
+    ['Superadmin green button',token(platform,'p-accent-contrast'),token(platform,'p-accent')],
+    ['Food green button','#15351b',token(food,'hig-brand')],
+    ['Auth green button','#183b1d','#a7df91']
+  ];
+  for(const [label,foreground,background] of samples){
+    assert.ok(contrast(foreground,background)>=4.5,
+      label+' contrast below WCAG AA 4.5:1: '+contrast(foreground,background).toFixed(2));
+  }
+});
