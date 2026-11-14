@@ -96,17 +96,21 @@ test('contexto de tenant exige prova MFA para administrador, sem afetar usuário
       try {await admin.query("SET LOCAL lock_timeout='250ms'");await assert.rejects(admin.query('UPDATE public.platform_administrator SET enabled=false WHERE user_id=$1',[administrator]),error=>error.code==='55P03');}
       finally {await admin.query('ROLLBACK');}
     } finally {await runtime.query('ROLLBACK');}
+    let writer;
     await admin.query('BEGIN');await runtime.query('BEGIN');
     try {
       await admin.query("SET LOCAL statement_timeout='5s'");
       await runtime.query("SET LOCAL statement_timeout='5s'");
       const adminPid=(await admin.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
-      const runtimePid=(await runtime.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+      writer=await identityPool.connect();
+      await writer.query('BEGIN');
+      await writer.query("SET LOCAL statement_timeout='5s'");
+      const writerPid=(await writer.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
       await admin.query('SELECT user_id FROM public.platform_administrator WHERE user_id=$1 FOR UPDATE',[administrator]);
-      const deleting=identityPool.query('DELETE FROM public."user" WHERE id=$1',[administrator]).then(()=>null,error=>error);
+      const deleting=writer.query('DELETE FROM public."user" WHERE id=$1',[administrator]).then(()=>null,error=>error);
       let waiting=false;
       for (let attempt=0;attempt<100;attempt++) {
-        waiting=(await admin.query('SELECT $1=ANY(pg_blocking_pids($2)) AS waiting',[adminPid,runtimePid])).rows[0].waiting;
+        waiting=(await admin.query('SELECT $1=ANY(pg_blocking_pids($2)) AS waiting',[adminPid,writerPid])).rows[0].waiting;
         if (waiting) break;
         await delay(20);
       }
@@ -114,7 +118,7 @@ test('contexto de tenant exige prova MFA para administrador, sem afetar usuário
       await assert.rejects(admin.query('UPDATE public.platform_administrator SET enabled=false WHERE user_id=$1',[administrator]),error=>error.code==='55P03');
       await admin.query('ROLLBACK');
       assert.equal(await deleting,null);
-    } finally {await admin.query('ROLLBACK').catch(()=>{});await runtime.query('ROLLBACK').catch(()=>{});}
+    } finally {await admin.query('ROLLBACK').catch(()=>{});await runtime.query('ROLLBACK').catch(()=>{});if(writer){await writer.query('ROLLBACK').catch(()=>{});writer.release();}}
     await admin.query('UPDATE public.platform_administrator SET enabled=false WHERE user_id=$1',[administrator]);
     assert.equal((await first.call('/api/tenant-contexts')).status,403);
     assert.equal((await second.call('/api/tenant-contexts')).status,200);
