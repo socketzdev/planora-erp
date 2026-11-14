@@ -27,6 +27,23 @@ test('database login separation: runtime cannot mutate users, sessions, factors 
    const result=await runtime.query('SELECT has_table_privilege(current_user,$1,$2) AS allowed',['public."'+table+'"','SELECT']);
    assert.equal(result.rows[0].allowed,false,'runtime must not read '+table);
   }
+  // Every tenant-facing RLS relation must have the additional restrictive
+  // session gate, including Food tables created by earlier migrations.
+  const policies=await runtime.query(`SELECT c.relname, p.polpermissive, p.polname
+    FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+    LEFT JOIN pg_policy p ON p.polrelid=c.oid
+      AND p.polname='runtime_session_gate'
+      AND NOT p.polpermissive
+      AND (SELECT oid FROM pg_roles WHERE rolname='planora_runtime')=ANY(p.polroles)
+    WHERE n.nspname='public' AND c.relrowsecurity
+      AND (c.relname=ANY($1::text[]) OR left(c.relname,5)='food_' OR c.relname='company_profile')
+    ORDER BY c.relname`,
+    [['tenant','tenant_membership','company','branch','membership_company_scope','membership_branch_scope']]);
+  assert.ok(policies.rows.length>10,'expected tenant and Food RLS objects');
+  for(const row of policies.rows)assert.equal(row.polname,'runtime_session_gate','missing restrictive policy: '+row.relname);
+  assert.equal((await runtime.query('SELECT public.planora_runtime_session_valid() AS valid')).rows[0].valid,false);
+  assert.equal((await runtime.query("SELECT has_function_privilege(current_user,'public.planora_runtime_session_valid()','EXECUTE') AS allowed")).rows[0].allowed,true);
+  assert.equal((await identity.query("SELECT has_function_privilege(current_user,'public.planora_runtime_session_valid()','EXECUTE') AS allowed")).rows[0].allowed,false);
   await assert.rejects(runtime.query('SELECT password FROM public.account'),error=>error.code==='42501');
   await assert.rejects(runtime.query('SELECT secret FROM public."twoFactor"'),error=>error.code==='42501');
   assert.equal((await runtime.query('SELECT public.planora_factor_verified($1) AS verified',[id])).rows[0].verified,null);
