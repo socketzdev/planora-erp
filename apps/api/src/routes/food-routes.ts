@@ -1,4 +1,6 @@
 import {listDeliveries,createDelivery,transitionDelivery,receiveDelivery} from '../food/delivery';
+import {readPublicFoodMenu,managePublicFoodMenu} from '../food/public-menu';
+import {seedFoodOnboardingTables} from '../food/onboarding';
 import type { INestApplication } from '@nestjs/common';
 import { createAuth } from '../auth/auth';
 import { planoraFoodAI } from '../ai/food';
@@ -24,6 +26,22 @@ import { getFoodSession, openFoodSession, addSessionItem, updateSessionItem, rem
 /** Registra os endpoints do Food sem alterar o contrato HTTP. */
 export function registerFoodRoutes(app: INestApplication, authService: ReturnType<typeof createAuth>): void {
   const adapter = app.getHttpAdapter().getInstance();
+  adapter.get('/api/public/food-menu/:publicId',(req:Parameters<typeof readPublicFoodMenu>[0],res:import('http').ServerResponse)=>{
+    if(!authService){res.writeHead(503).end();return;}
+    void readPublicFoodMenu(req,res,authService);
+  });
+  adapter.get('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/public-menu',(req:Parameters<typeof managePublicFoodMenu>[0],res:import('http').ServerResponse)=>{
+    if(!authService){res.writeHead(503).end();return;}
+    void managePublicFoodMenu(req,res,authService,process.env.WEB_ORIGIN??'');
+  });
+  adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/public-menu',(req:Parameters<typeof managePublicFoodMenu>[0],res:import('http').ServerResponse)=>{
+    if(!authService||!process.env.WEB_ORIGIN){res.writeHead(503).end();req.resume();return;}
+    void managePublicFoodMenu(req,res,authService,process.env.WEB_ORIGIN);
+  });
+  adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/onboarding/tables',(req:Parameters<typeof seedFoodOnboardingTables>[0],res:import('http').ServerResponse)=>{
+    if(!authService||!process.env.WEB_ORIGIN){res.writeHead(503).end();req.resume();return;}
+    void seedFoodOnboardingTables(req,res,authService,process.env.WEB_ORIGIN);
+  });
   adapter.get('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/staff', (req: Parameters<typeof listFoodStaff>[0], res: import('http').ServerResponse)=>{
     if(!authService){res.writeHead(503).end();return;}
     void listFoodStaff(req,res,authService);
