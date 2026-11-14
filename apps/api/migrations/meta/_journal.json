@@ -694,6 +694,13 @@
       "when": 1800560000002,
       "tag": "0098_whatsapp_phone_proof",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1800560000003,
+      "tag": "0099_passkeys",
+      "breakpoints": true
     }
   ]
 }

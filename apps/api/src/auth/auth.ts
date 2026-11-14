@@ -1,4 +1,5 @@
 import { betterAuth } from 'better-auth';
+import { passkey } from '@better-auth/passkey';
 import { twoFactor } from 'better-auth/plugins';
 import { Pool } from 'pg';
 import { isIP } from 'node:net';
@@ -51,10 +52,11 @@ export function createAuth(connectionString: string, identityConnectionString=pr
   const transporter = smtpConfigured ? nodemailer.createTransport({ host: process.env.SMTP_HOST, port: smtpPort, secure: smtpPort === 465, requireTLS: smtpPort !== 465, connectionTimeout: 5000, greetingTimeout: 5000, socketTimeout: 10000, auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD } }) : null;
   const pool = new Pool({ connectionString, connectionTimeoutMillis: 5000 });
   const identityPool = new Pool({ connectionString: identityConnectionString, connectionTimeoutMillis: 5000, max: 10 });
+  const passkeysConfigured = process.env.PLANORA_PASSKEY_ENABLED === 'true';
   const googleConfigured = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
   const auth = betterAuth({
     appName: 'Planora', baseURL, secret, database: identityPool, trustedOrigins: [webOrigin],
-    plugins: [twoFactor({ issuer: 'Planora' }),browserSessionPrivacy],
+    plugins: [twoFactor({ issuer: 'Planora' }),browserSessionPrivacy,...(passkeysConfigured ? [passkey({ rpID: new URL(webOrigin).hostname, rpName: 'Planora', origin: [webOrigin,baseURL], authenticatorSelection: { userVerification: 'required' } })] : [])],
     socialProviders: googleConfigured ? { google: { clientId: process.env.GOOGLE_CLIENT_ID!, clientSecret: process.env.GOOGLE_CLIENT_SECRET!, disableSignUp: true } } : {},
     emailAndPassword: {
       enabled: true, disableSignUp: true, minPasswordLength: 8, maxPasswordLength: 128,
@@ -68,5 +70,5 @@ export function createAuth(connectionString: string, identityConnectionString=pr
     advanced: { ipAddress: { ipAddressHeaders: ['x-planora-peer-ip'] }, useSecureCookies: policy.secure, defaultCookieAttributes: { httpOnly: true, sameSite: 'lax', secure: policy.secure } },
     rateLimit: { enabled: true, storage: 'database', window: 60, max: 30 },
   });
-  return { auth, pool, identityPool, smtpConfigured, googleConfigured, sendInvitation: async (email: string, token: string) => { if (!transporter) throw new Error('SMTP não configurado'); const link = new URL('/convite', webOrigin); link.searchParams.set('token', token); await transporter.sendMail({ from: process.env.SMTP_FROM, to: email, subject: 'Seu convite para o Planora', text: `Você recebeu um convite para criar sua conta. Acesse: ${link.href}\nO convite expira em 24 horas.` }); }, verifyMail: async () => { if (!transporter) return false; try { await transporter.verify(); return true; } catch { return false; } } };
+  return { auth, pool, identityPool, smtpConfigured, googleConfigured, passkeysConfigured, sendInvitation: async (email: string, token: string) => { if (!transporter) throw new Error('SMTP não configurado'); const link = new URL('/convite', webOrigin); link.searchParams.set('token', token); await transporter.sendMail({ from: process.env.SMTP_FROM, to: email, subject: 'Seu convite para o Planora', text: `Você recebeu um convite para criar sua conta. Acesse: ${link.href}\nO convite expira em 24 horas.` }); }, verifyMail: async () => { if (!transporter) return false; try { await transporter.verify(); return true; } catch { return false; } } };
 }

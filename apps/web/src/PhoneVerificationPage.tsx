@@ -1,4 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
+const PasskeySettings=lazy(()=>import('./PasskeySettings'));
+
 import { normalizeLoginPhone } from './phone-login.mjs';
 
 type Pending = { id: string; phone: string; confirmed: boolean; expiresAt: string };
@@ -112,6 +114,7 @@ export default function PhoneVerificationPage() {
       </section>}
       {error && <p className="feedback error" role="alert">{error}</p>}
       {done && <p className="feedback" role="status">{done}</p>}
+      {view==='ready' && <Suspense fallback={<p role="status">Preparando passkeys…</p>}><PasskeySettings/></Suspense>}
       <p className="hint">Nunca forneça sua senha pelo WhatsApp. O Planora só solicita um texto de verificação temporário.</p>
     </div>
   </section></main>;
