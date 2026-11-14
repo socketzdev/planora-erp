@@ -93,9 +93,9 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
       };
       const observed=await Promise.race([readEvent(),
         delay(13000).then(()=>false)]);
-      assert.equal(observed,true,'Evento de mesa deve chegar pelo SSE sem polling HTTP do cliente');
       const eventRow=await owner.query('SELECT kind FROM public.food_branch_event WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 ORDER BY seq DESC LIMIT 1',
         [tenantA,companyA,branchA]);
+      assert.equal(observed,true,'SSE '+JSON.stringify({frames,events:eventRow.rows}));
       assert.equal(eventRow.rows[0].kind,'table');
       assert.equal(frames.includes('Mesa Eventos'),false,'SSE nunca revela nome da mesa ou cliente');
     }finally{sseAbort.abort();}
