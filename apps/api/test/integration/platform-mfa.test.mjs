@@ -196,11 +196,36 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
     assert.equal((await first.call('/api/platform/ecosystems')).status, 428);
     assert.equal((await first.call('/api/platform/roles')).status, 428);
     assert.equal((await first.call('/api/platform/companies')).status, 428);
+    // A deliberate postpone action yields a short, session-bound read-only grant.
+    assert.equal((await first.call('/api/platform/skip-mfa', {}, 'https://evil.example')).status, 403);
+    assert.equal((await first.call('/api/platform/skip-mfa', {extra:true})).status, 400);
+    const postponed=await first.call('/api/platform/skip-mfa', {});
+    assert.equal(postponed.status,200,await postponed.clone().text());
+    const skipCookie=postponed.headers.getSetCookie().find(h=>h.startsWith('planora_platform_mfa_skip_v1='));
+    assert.match(skipCookie,/HttpOnly/);assert.match(skipCookie,/SameSite=Strict/);
+    assert.match(skipCookie,/Max-Age=3600/);
+    const limited=await first.call('/api/platform/access');
+    assert.equal(limited.status,200);
+    const limitedData=await limited.json();
+    assert.equal(limitedData.code,'READY');
+    assert.equal(limitedData.limited,true);
+    assert.ok(limitedData.permissions.includes('platform.overview.read'));
+    assert.equal(limitedData.permissions.includes('platform.companies.create'),false);
+    assert.equal(limitedData.permissions.includes('platform.sessions.manage'),false);
+    assert.equal((await first.call('/api/platform/overview')).status,200);
+    assert.equal((await first.call('/api/platform/companies')).status,428);
+    assert.equal((await first.call('/api/platform/sessions/0123456789/revoke',{})).status,403);
+    // A second browser with a different session never inherits the skip grant.
+    second.cookies.set('planora_platform_mfa_skip_v1',first.cookies.get('planora_platform_mfa_skip_v1'));
+    assert.equal((await second.call('/api/platform/access')).status,401);
+    second.cookies.delete('planora_platform_mfa_skip_v1');
     assert.equal((await first.call('/api/auth/two-factor/enable', { password }, 'https://evil.example')).status, 403);
     response = await first.call('/api/auth/two-factor/enable', { password, method: 'totp' });
     assert.equal(response.status, 200);
     const setup = await response.json();
     assert.ok(setup.totpURI);
+    // A pending factor rotates the generation; an old skip cookie must stop working.
+    assert.equal((await first.call('/api/platform/access')).status,428);
     const repeated = await first.call('/api/auth/two-factor/enable', { password, method: 'totp' });
     assert.equal(repeated.status, 409);
     const resume = await first.call('/api/auth/two-factor/get-totp-uri', { password });
