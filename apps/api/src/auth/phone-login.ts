@@ -3,8 +3,8 @@ import type { Pool } from 'pg';
 // Only globally unambiguous E.164 identifiers are accepted. A number is not a
 // verified identity until a separate, authorized proof has established ownership.
 export function normalizePhoneIdentifier(value: unknown): string | null {
-  if (typeof value !== 'string' || value.length > 32 || !/^\+[0-9().\s-]+$/.test(value)) return null;
-  const digits=value.replace(/[().\s-]/g,'');
+  if (typeof value !== 'string' || value.length > 32 || !/^\+[0-9(). -]+$/.test(value)) return null;
+  const digits=value.replace(/[(). -]/g,'');
   return /^\+[1-9][0-9]{7,14}$/.test(digits) ? digits : null;
 }
 
