@@ -77,3 +77,12 @@ As skills de [Emil Kowalski](https://github.com/emilkowalski/skills) estão vers
 ### Planora AI e impressão térmica
 
 O hero do Agent, a lista de conversas, a lateral de auditoria, as bolhas de chat, a fila de comandas e a prévia de impressão usam superfícies brancas, não grandes gradientes verdes. O verde continua em botões/ícones e em status semânticos pequenos. Entradas do Agent em ponteiros `coarse` são de 16px para evitar zoom ao focar no iOS; ações táteis essenciais ganham alvos de 44px.
+
+
+### Apple White: operações e dispositivos móveis
+
+- O canvas, cartões, indicadores comerciais e formulários operacionais usam branco puro no tema claro. Verde é reservado a chamadas para ação, ícones, foco, status e pequenos destaques.
+- `styles/platform/white-surfaces.css` e `styles/food/white-surfaces.css` concentram a segunda passagem visual das áreas de operações, planos, reservas, caixa e delivery. São carregados por último para respeitar a ordem de cascata.
+- Áreas de risco continuam comunicando o estado por texto, borda ou ícone; o tema escuro segue isolado e não recebe sobrescritas claras.
+- Alvos móveis sensíveis recebem pelo menos 44 px e entradas de reserva recebem 48 px / fonte de 16 px para evitar zoom involuntário no Safari iOS.
+- A aprovação visual final ainda exige testes com navegador real e capturas responsivas, além dos testes automatizados do repositório.

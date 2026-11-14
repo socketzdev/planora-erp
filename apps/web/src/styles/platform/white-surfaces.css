@@ -1,0 +1,26 @@
+/* Apple White / Superadmin: superfícies comerciais e operacionais.
+   O fundo branco é reservado a painéis; estados de risco usam ícones/texto,
+   e o modo escuro mantém os seus próprios fundos. */
+.platform-layout[data-theme="light"] :is(
+  .platform-ops-metric:first-child,
+  .platform-plans-stat:first-child,
+  .platform-ops-feedback
+) {
+  background: #ffffff;
+  border-color: var(--p-line);
+}
+.platform-layout[data-theme="light"] .platform-ops-filters button.is-active {
+  background: #ffffff;
+  color: var(--p-accent-ink);
+  box-shadow: inset 0 -2px 0 var(--p-accent);
+}
+.platform-layout[data-theme="light"] .platform-ops-metric:first-child strong,
+.platform-layout[data-theme="light"] .platform-plans-stat:first-child strong {
+  color: var(--p-ink);
+}
+@media (pointer: coarse) {
+  .platform-layout .platform-ops-filters button,
+  .platform-layout .platform-ops-confirm button {
+    min-height: 44px;
+  }
+}

@@ -1,0 +1,33 @@
+/* Apple White / Food: formulários e painéis sem preenchimento esverdeado.
+   Verde continua nos comandos e indicadores, nunca no canvas de trabalho. */
+.fd-app :is(
+  .fd-reservation-form,
+  .fd-reservation-confirm,
+  .fd-cash-confirm,
+  .fd-delivery-confirm,
+  .fd-delivery-order
+),
+.fd-app .fd-cash-stats > div,
+.fd-app .fd-cash-stats .fd-cash-expected {
+  background: #ffffff;
+}
+.fd-app .fd-reservation-form,
+.fd-app .fd-cash-confirm,
+.fd-app .fd-delivery-confirm {
+  border: 1px solid #e4ebe1;
+}
+@media (pointer: coarse) {
+  .fd-app :is(
+    .fd-reservation-toolbar input,
+    .fd-reservation-toolbar select,
+    .fd-reservation-form input,
+    .fd-reservation-form select
+  ) {
+    min-height: 48px;
+    font-size: 16px;
+  }
+  .fd-app .fd-reservation-confirm button,
+  .fd-app .fd-cash-movement-types button {
+    min-height: 44px;
+  }
+}
