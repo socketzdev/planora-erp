@@ -72,7 +72,7 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
         signal:sseAbort.signal,headers:{origin,cookie:managerCookie,'x-planora-client-ip':testIp}
       });
       assert.equal(stream.status,200);
-      assert.match(stream.headers.get('content-type'),'text/event-stream');
+      assert.match(stream.headers.get('content-type')??'',/text\/event-stream/);
       const readerSse=stream.body.getReader();
       let frames='';
       const ready=await readerSse.read();
