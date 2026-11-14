@@ -30,16 +30,19 @@ export function OverviewPage({ company }: CompanyPageProps) {
   return <>
     <FoodHeading title="Visão geral" description={`Acompanhe as informações de ${company.name}.`}><button type="button" className="fd-secondary" onClick={() => setRevision(value => value + 1)} disabled={loading}>Atualizar</button></FoodHeading>
     {!summary && !loading && <div className="fd-real-feedback is-error" role="alert">Não foi possível carregar os indicadores.<button type="button" className="fd-secondary" onClick={() => setRevision(value => value + 1)}>Tentar novamente</button></div>}
+    <div className="fd-section-heading"><div><span className="fd-section-eyebrow">OPERAÇÃO</span><h2>Resumo de hoje</h2></div><p>Movimentação registrada e ocupação do salão.</p></div>
     <div className="fd-metric-grid">
       <FoodMetric icon={<ChartLineUp/>} label="Registrado hoje" value={summary ? money(summary.todayRevenueCents) : '—'} detail={summary ? <small className="fd-metric-detail">registros manuais do caixa; não conciliados</small> : undefined}/>
       <FoodMetric icon={<ShoppingCart/>} label="Pedidos hoje" value={summary ? String(summary.todayOrders) : '—'}/>
       <FoodMetric icon={<ChartBar/>} label="Ticket médio" value={summary ? money(summary.todayTicketCents) : '—'}/>
       <FoodMetric icon={<Table/>} label="Mesas ocupadas" value={occupied} detail={summary ? <small className="fd-metric-detail">{summary.awaitingBill} {summary.awaitingBill === 1 ? 'mesa aguarda' : 'mesas aguardam'} conta</small> : <small className="fd-metric-detail">sem dados</small>}/>
     </div>
+    <div className="fd-section-heading"><div><span className="fd-section-eyebrow">DESEMPENHO</span><h2>Últimos 7 dias</h2></div><p>Vendas registradas e formas de pagamento.</p></div>
     <div className="fd-overview-charts">
       <section className="fd-panel fd-chart-panel"><div className="fd-panel-heading"><h2><span className="fd-panel-icon"><ChartBar size={18}/></span>Vendas registradas nos últimos 7 dias</h2></div>{report && report.totals.orders > 0 ? <SalesChart series={report.series}/> : <div className="fd-company-placeholder is-chart"><span>{loading ? 'Carregando…' : 'Nenhuma venda registrada nos últimos 7 dias.'}</span></div>}</section>
       <section className="fd-panel fd-channel-panel"><div className="fd-panel-heading"><h2><span className="fd-panel-icon"><ChartLineUp size={18}/></span>Formas de pagamento</h2></div>{report ? <PaymentsByMethod methods={report.methods}/> : <p className="fd-inline-empty">{loading ? 'Carregando…' : 'Sem dados.'}</p>}</section>
     </div>
+    <div className="fd-section-heading"><div><span className="fd-section-eyebrow">ACOMPANHAMENTO</span><h2>Detalhes da operação</h2></div><p>Pedidos, produtos e resumo do período.</p></div>
     <div className="fd-overview-bottom">
       <section className="fd-panel"><div className="fd-panel-heading"><h2><span className="fd-panel-icon"><ShoppingCart size={18}/></span>Pedidos recentes</h2></div><RecentOrders orders={orders ?? []} loading={loading}/></section>
       <section className="fd-panel"><div className="fd-panel-heading"><h2><span className="fd-panel-icon"><ForkKnife size={18}/></span>Produtos mais vendidos</h2></div>{report ? <TopProducts products={report.topProducts}/> : <p className="fd-inline-empty">{loading ? 'Carregando…' : 'Sem dados.'}</p>}</section>

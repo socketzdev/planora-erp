@@ -1,0 +1,293 @@
+/* Planora Food · organização visual, 2026
+   Camada de layout, NÃO altera operações, dados, estados ou permissões.
+   Importada por último. Preserva o branco puro e usa verde apenas em detalhes. */
+
+@media screen {
+  .fd-app {
+    --fd-v-gap: 24px;
+    --fd-v-gap-lg: 36px;
+    --fd-v-ink: #19241b;
+    --fd-v-muted: #657269;
+    --fd-v-line: #e5ebe3;
+    --fd-v-shadow: 0 2px 12px rgba(23,45,21,.035);
+  }
+  .fd-app :is(.fd-main,.fd-content,.fd-heading,.fd-heading-actions,.fd-panel,.fd-metric,
+    .fd-product-card,.fd-kitchen-col,.fd-real-form,.fd-table-grid,.fd-tables-layout,
+    .fd-pos-layout,.fd-pos-products,.fd-pos-checkout,.fd-delivery-grid) { min-width: 0; }
+
+  /* 01. Hierarquia: título > descrição > ações > seções. */
+  .fd-app .fd-content {
+    max-width: 1450px;
+    margin-inline: auto;
+    padding: 36px clamp(22px, 3vw, 48px) 76px;
+  }
+  .fd-app .fd-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    column-gap: 24px;
+    row-gap: 16px;
+    margin: 0 0 32px;
+  }
+  .fd-app .fd-heading > div:first-child { flex: 1 1 280px; min-width: 0; }
+  .fd-app .fd-heading h1 { margin: 0; line-height: 1.08; letter-spacing: -.045em; }
+  .fd-app .fd-heading p { max-width: 64ch; margin: 10px 0 0; line-height: 1.55; color: var(--fd-v-muted); }
+  .fd-app .fd-heading-actions {
+    display: flex; align-items: center; justify-content: flex-end;
+    flex-wrap: wrap; gap: 10px; min-width: 0;
+  }
+  .fd-app .fd-section-heading {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 12px 24px; flex-wrap: wrap; margin: 34px 0 16px; min-width: 0;
+  }
+  .fd-app .fd-heading + .fd-section-heading { margin-top: 0; }
+  .fd-app .fd-section-heading h2 {
+    margin: 4px 0 0; color: var(--fd-v-ink);
+    font-size: clamp(19px, 2vw, 23px); font-weight: 720;
+    letter-spacing: -.035em; line-height: 1.2;
+  }
+  .fd-app .fd-section-eyebrow {
+    color: #397c3b; font-size: 10px; font-weight: 750;
+    letter-spacing: .095em;
+  }
+  .fd-app .fd-section-heading > p {
+    margin: 0 0 2px; max-width: 42ch; color: var(--fd-v-muted);
+    font-size: 12px; line-height: 1.5;
+  }
+
+  /* 02. Painéis: alinhamento e ritmo consistentes. */
+  .fd-app :is(.fd-panel,.fd-metric,.fd-product-card,.fd-kitchen-col,.fd-real-form,.fd-settings-group) {
+    background: #ffffff;
+    border-color: var(--fd-v-line);
+    box-shadow: var(--fd-v-shadow);
+    border-radius: 20px;
+  }
+  .fd-app .fd-panel { padding: clamp(18px, 2vw, 26px); }
+  .fd-app .fd-panel-heading {
+    display: flex; align-items: center; justify-content: space-between;
+    min-height: 32px; gap: 12px; margin: 0 0 18px;
+    padding: 0 0 14px; border-bottom: 1px solid var(--fd-v-line);
+  }
+  .fd-app .fd-panel-heading h2 { min-width: 0; line-height: 1.35; font-size: 16px; font-weight: 700; }
+  .fd-app .fd-panel-heading h2 > .fd-panel-icon { flex: none; }
+  .fd-app .fd-company-placeholder.is-chart { min-height: 200px; }
+  .fd-app :is(.fd-inset-list,.fd-order-list,.fd-history-list) { width: 100%; min-width: 0; }
+  .fd-app .fd-inset-row { min-width: 0; gap: 16px; padding: 14px 4px; }
+  .fd-app .fd-inset-main { min-width: 0; flex: 1; }
+  .fd-app .fd-inset-main > strong {
+    overflow-wrap: anywhere; white-space: normal; line-height: 1.35;
+  }
+  .fd-app .fd-inset-side { flex: 0 0 auto; text-align: right; }
+  .fd-app .fd-inset-side b { font-variant-numeric: tabular-nums; }
+
+  /* 03. Overview: quatro indicadores legíveis em vez de cinco slots fixos. */
+  .fd-app .fd-metric-grid {
+    display: grid; grid-template-columns: repeat(4,minmax(0,1fr));
+    align-items: stretch; gap: 14px; margin: 0 0 24px;
+  }
+  .fd-app .fd-metric:first-child { grid-column: auto; }
+  .fd-app .fd-metric {
+    display: flex; flex-direction: column; justify-content: space-between;
+    gap: 12px; min-height: 148px; padding: 20px;
+    overflow: hidden;
+  }
+  .fd-app .fd-metric-content { display: flex; flex-direction: column; min-width: 0; gap: 5px; }
+  .fd-app .fd-metric-content > span { color: var(--fd-v-muted); white-space: normal; line-height: 1.4; }
+  .fd-app .fd-metric-content > strong {
+    font-size: clamp(21px, 2.1vw, 30px); line-height: 1.12;
+    letter-spacing: -.045em; overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+  .fd-app .fd-metric-detail { line-height: 1.45; }
+  .fd-app .fd-overview-charts {
+    display: grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1fr);
+    align-items: stretch; gap: 16px; margin: 0 0 24px;
+  }
+  .fd-app .fd-overview-bottom {
+    display: grid; grid-template-columns: repeat(3,minmax(0,1fr));
+    align-items: stretch; gap: 16px;
+  }
+  .fd-app :is(.fd-overview-charts,.fd-overview-bottom) > * { min-width: 0; }
+
+  /* 04. Filtros e ferramentas: uma faixa por área, sem botões perdidos. */
+  .fd-app .fd-tabs-row {
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 12px; margin: 18px 0 20px;
+  }
+  .fd-app :is(.fd-tabs,.fd-periods,.fd-channel-tabs,.fd-segmented,.fd-view-toggle) {
+    min-width: 0; max-width: 100%; align-items: center;
+  }
+  .fd-app :is(.fd-tabs,.fd-periods,.fd-channel-tabs,.fd-mobile-cats) {
+    overflow-x: auto; overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+  .fd-app :is(.fd-tabs,.fd-periods,.fd-channel-tabs,.fd-mobile-cats) > button {
+    flex: 0 0 auto; white-space: nowrap;
+  }
+  .fd-app .fd-real-summary {
+    display: flex; align-items: baseline; justify-content: space-between;
+    flex-wrap: wrap; gap: 6px 20px; padding: 14px 0;
+    border-top: 1px solid var(--fd-v-line);
+    color: var(--fd-v-muted); line-height: 1.5;
+  }
+  .fd-app .fd-real-summary strong { color: var(--fd-v-ink); }
+
+  /* 05. Mesas: mesmo alinhamento, largura mínima estável, sem compressão. */
+  .fd-app .fd-table-grid {
+    display: grid; grid-template-columns: repeat(auto-fill,minmax(188px,1fr));
+    align-items: stretch; gap: 14px;
+  }
+  .fd-app .fd-table-grid.is-list { grid-template-columns: 1fr; }
+  .fd-app .fd-dining-table {
+    min-width: 0; min-height: 148px; padding: 18px 12px;
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 7px;
+    border-radius: 20px;
+  }
+  .fd-app .fd-dining-table .fd-dt-meta { line-height: 1.4; overflow-wrap: anywhere; }
+  .fd-app .fd-table-detail {
+    width: min(600px, calc(100vw - 32px));
+    border-radius: 24px;
+  }
+  .fd-app .fd-detail-header {
+    display: flex; align-items: center; min-width: 0;
+    gap: 12px; padding-bottom: 16px;
+    border-bottom: 1px solid var(--fd-v-line); margin-bottom: 18px;
+  }
+  .fd-app .fd-detail-header > div { min-width: 0; }
+  .fd-app .fd-detail-actions { flex: none; margin-left: auto; }
+  .fd-app .fd-order-totals { margin-block: 16px; }
+  .fd-app .fd-action-row { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+  .fd-app .fd-action-btn { min-width: 0; line-height: 1.3; }
+  .fd-app .fd-catalog { border: 1px solid var(--fd-v-line); border-radius: 18px; background: #fff; }
+  .fd-app .fd-catalog-list button { min-height: 49px; gap: 10px; }
+  .fd-app .fd-flow { gap: 18px; }
+  .fd-app .fd-method-grid { grid-template-columns: repeat(auto-fit,minmax(92px,1fr)); gap: 10px; }
+  .fd-app .fd-method-grid button { min-width: 0; min-height: 70px; }
+
+  /* 06. PDV, cardápio, delivery e estoque: ações próximas do conteúdo. */
+  .fd-app .fd-product-grid { grid-template-columns: repeat(auto-fill,minmax(215px,1fr)); gap: 16px; margin-top: 20px; }
+  .fd-app .fd-product-card { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  .fd-app .fd-product-card > div { min-width: 0; }
+  .fd-app .fd-product-card strong { overflow-wrap: anywhere; line-height: 1.4; }
+  .fd-app .fd-real-form { margin: 20px 0 24px; padding: 24px; }
+  .fd-app .fd-real-form > div:not(.fd-real-form-actions) {
+    grid-template-columns: repeat(auto-fit,minmax(min(100%,225px),1fr));
+    gap: 16px;
+  }
+  .fd-app .fd-real-form label { min-width: 0; gap: 8px; line-height: 1.35; }
+  .fd-app .fd-real-form :is(input,select,textarea) { min-width: 0; min-height: 46px; }
+  .fd-app :is(.fd-real-form-actions,.fd-settings-actions,.fd-flow-actions) {
+    display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px;
+  }
+  .fd-app .fd-pos-layout {
+    display: grid; grid-template-columns: minmax(0,1.5fr) minmax(320px,.85fr);
+    align-items: start; gap: 20px;
+  }
+  .fd-app .fd-pos-layout > * { min-width: 0; }
+  .fd-app .fd-pos-products-list {
+    grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr));
+    gap: 12px;
+  }
+  .fd-app .fd-pos-product { min-width: 0; gap: 12px; padding: 14px; }
+  .fd-app .fd-pos-product > div { min-width: 0; }
+  .fd-app .fd-pos-checkout { position: sticky; top: 88px; }
+  .fd-app .fd-pos-recent { margin-top: 20px; }
+  .fd-app .fd-pos-cart li { align-items: baseline; }
+  .fd-app .fd-delivery-grid {
+    grid-template-columns: minmax(300px,.85fr) minmax(0,1.15fr);
+    align-items: start; gap: 20px;
+  }
+  .fd-app .fd-delivery-orders { gap: 12px; }
+  .fd-app .fd-delivery-order { padding: 18px; border: 1px solid var(--fd-v-line); border-radius: 18px; }
+  .fd-app .fd-delivery-order :is(strong,small,p) { overflow-wrap: anywhere; }
+  .fd-app .fd-reservation-toolbar { align-items: flex-end; gap: 10px 14px; margin: 18px 0; }
+  .fd-app .fd-reservation-toolbar label { flex: 1 1 180px; }
+  .fd-app .fd-reservation-form { padding: 20px; border-radius: 18px; margin: 18px 0; }
+  .fd-app .fd-reservation-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr)); gap: 16px; }
+  .fd-app .fd-reservation-list { gap: 12px; }
+  .fd-app .fd-reservation-entry { padding: 18px; border-radius: 17px; border-color: var(--fd-v-line); }
+  .fd-app .fd-cash-stats { gap: 12px; }
+  .fd-app .fd-cash-stats > div { padding: 16px; border: 1px solid var(--fd-v-line); border-radius: 15px; }
+
+  /* 07. Configurações e listas: colunas legíveis, ações previsíveis. */
+  .fd-app .fd-settings { max-width: 880px; }
+  .fd-app .fd-settings-group { overflow: hidden; border: 1px solid var(--fd-v-line); }
+  .fd-app .fd-settings-row { min-height: 70px; padding: 15px 20px; gap: 24px; }
+  .fd-app .fd-settings-label { min-width: 0; gap: 4px; }
+  .fd-app .fd-settings-label > span { line-height: 1.35; font-size: 14px; }
+  .fd-app .fd-settings-label > small { line-height: 1.45; font-size: 12px; }
+  .fd-app .fd-settings-value { font-size: 14px; max-width: 55%; overflow-wrap: anywhere; }
+  .fd-app .fd-settings-group-title { margin: 25px 8px 12px; font-size: 11px; font-weight: 750; letter-spacing: .08em; }
+  .fd-app .fd-settings-footer { margin: 12px 8px 0; line-height: 1.55; }
+
+  /* 08. Entrada por tamanho: sem horizontais quebrados. */
+  @media (max-width: 1180px) {
+    .fd-app .fd-metric-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .fd-app .fd-overview-charts { grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); }
+    .fd-app .fd-overview-bottom { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .fd-app .fd-overview-bottom > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  }
+  @media (max-width: 990px) {
+    .fd-app .fd-overview-charts { grid-template-columns: 1fr; }
+    .fd-app .fd-pos-layout,.fd-app .fd-delivery-grid { grid-template-columns: 1fr; }
+    .fd-app .fd-pos-checkout { position: static; }
+    .fd-app .fd-kitchen-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  }
+  @media (max-width: 700px) {
+    .fd-app .fd-content {
+      max-width: 100%;
+      padding: 24px 16px calc(145px + env(safe-area-inset-bottom));
+    }
+    .fd-app .fd-heading { align-items: flex-start; margin-bottom: 22px; gap: 12px; }
+    .fd-app .fd-heading > div:first-child { flex-basis: 100%; }
+    .fd-app .fd-heading-actions { width: 100%; justify-content: flex-start; gap: 8px; }
+    .fd-app .fd-section-heading { display: block; margin: 28px 0 12px; }
+    .fd-app .fd-section-heading h2 { font-size: 20px; }
+    .fd-app .fd-section-heading > p { margin-top: 6px; }
+    .fd-app .fd-metric-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-bottom: 17px; }
+    .fd-app .fd-metric:first-child { grid-column: auto; }
+    .fd-app .fd-metric { min-height: 134px; padding: 15px; gap: 10px; border-radius: 18px; }
+    .fd-app .fd-metric-content > strong { font-size: clamp(19px,5.5vw,25px); }
+    .fd-app .fd-overview-charts,.fd-app .fd-overview-bottom,.fd-app .fd-kitchen-grid { grid-template-columns: 1fr; gap: 12px; }
+    .fd-app .fd-overview-bottom > :last-child:nth-child(odd) { grid-column: auto; }
+    .fd-app .fd-panel { padding: 18px; border-radius: 19px; }
+    .fd-app .fd-panel-heading { margin-bottom: 14px; padding-bottom: 12px; }
+    .fd-app .fd-table-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+    .fd-app .fd-dining-table { min-height: 134px; padding: 12px 9px; border-radius: 17px; }
+    .fd-app .fd-table-detail {
+      width: 100%; max-height: min(92dvh,100%);
+      border-radius: 26px 26px 0 0;
+    }
+    .fd-app .fd-detail-header { padding-bottom: 12px; }
+    .fd-app .fd-action-row { gap: 8px; }
+    .fd-app .fd-product-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+    .fd-app .fd-product-card { gap: 8px; padding: 12px; }
+    .fd-app .fd-real-form { padding: 18px; }
+    .fd-app .fd-real-form > div:not(.fd-real-form-actions) { grid-template-columns: 1fr; }
+    .fd-app .fd-settings-row { padding: 14px; gap: 12px; }
+    .fd-app .fd-settings-value { max-width: 50%; }
+    .fd-app .fd-reservation-toolbar label { flex-basis: 100%; }
+    .fd-app .fd-reservation-form { padding: 16px; }
+    .fd-app .fd-pos-products-list { grid-template-columns: 1fr; }
+    .fd-app .fd-pos-product { padding: 14px 12px; }
+    .fd-app .fd-delivery-order { padding: 14px; }
+  }
+  @media (max-width: 380px) {
+    .fd-app .fd-content { padding-inline: 12px; }
+    .fd-app .fd-metric-grid { grid-template-columns: 1fr; }
+    .fd-app .fd-metric { min-height: 112px; }
+    .fd-app .fd-table-grid { gap: 8px; }
+    .fd-app .fd-action-row { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .fd-app .fd-action-row > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .fd-app .fd-product-grid { grid-template-columns: 1fr; }
+  }
+  @media (pointer: coarse) {
+    .fd-app :is(.fd-tabs button,.fd-view-toggle button,.fd-action-btn,
+      .fd-real-form-actions button,.fd-reservation-actions button,
+      .fd-pos-stepper button,.fd-settings-actions button) {
+      min-height: 44px;
+    }
+  }
+}
