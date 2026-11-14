@@ -7,7 +7,7 @@ import { containsSensitiveInput,parseAIInput } from './contract';
 import { GeminiError } from './gemini';
 import { proposeProductWithGemini } from './agent-gemini';
 import { productCreationIntent,inputContainsExactPrice,signFoodAgentProposal,verifyFoodAgentProposal } from './agent-proposal';
-import { operationIntent,explicitNumbersMatch,signAgentOperation,verifyAgentOperation,type AgentOperationAction,type AgentCreateTable,type AgentCreateStock } from './agent-operations';
+import { operationIntent,explicitNumbersMatch,signAgentOperation,verifyAgentOperation,type AgentCreateTable,type AgentCreateStock } from './agent-operations';
 import { planAgentOperationWithGemini } from './agent-operation-gemini';
 
 type ProductResult={id:string;name:string;description:string;category:string;priceCents:number};
