@@ -2,7 +2,7 @@ import {tokenUsageLabel} from './ai-token-usage.mjs';
 import {useEffect,useRef,useState} from 'react';
 import AIHubSidebar from './AIHubSidebar';
 import {newHubConversation,addHubConversation,addHubMessage,addHubEvent,clearHubConversation,type HubConversation,type HubEventKind} from './ai-hub-sessions.mjs';
-import {Sparkle,PaperPlaneTilt,ShieldCheck,Trash,Robot,Buildings,ChartBar} from '@phosphor-icons/react';
+import {List,Sparkle,PaperPlaneTilt,ShieldCheck,Trash,Robot,Buildings,ChartBar} from '@phosphor-icons/react';
 import {askPlatformAI,PlatformAIError,type PlatformAIMessage,type PlatformAIReply} from './platform-ai-api.mjs';
 import './styles/food/planora-ai.css';
 import PlatformAIHandoff from './PlatformAIHandoff';
@@ -126,7 +126,7 @@ export default function PlatformAIPage({onAccessChange,compact=false}:{onAccessC
         onPrompt={pickPrompt} disabled={false} prompts={suggestions} tools={platformTools}/>
       <section className="pai-chat" aria-label="Planora AI Superadmin">
         <header className="pai-chat-header">
-          <div className="pai-assistant-name">
+          {compact&&<button className="pai-panel-tools-trigger" type="button" onClick={()=>setRailOpen(open=>!open)} aria-label="Conversas e ferramentas" aria-expanded={railOpen} title="Conversas e ferramentas"><List size={19}/></button>}<div className="pai-assistant-name">
             <span className="pai-agent-orbit"><Robot size={19}/></span>
             <div><strong>Planora Agent</strong><small>Contexto e decisões supervisionadas</small></div>
           </div>
