@@ -137,6 +137,9 @@ export default function PlatformCompanyCreate({viewerId, draftStore, catalog, ca
     event?.preventDefault(); if (!stale) setError('');
     if (!quick && step < 2) { changeStep(step + 1); return; }
     if (quick && !foodReady) { setError('Selecione um tipo de estabelecimento do Planora Food.'); return; }
+    if (!editing && !quick && (draft.ecosystemId !== 'food' || !foodSegments.includes(draft.segmentName))) {
+      changeStep(1); setError('Por enquanto, apenas estabelecimentos do Planora Food podem ser cadastrados.'); return;
+    }
     if (submitting.current || recoveryBusy.current) return;
     const payload = JSON.stringify(editing ? {version:expectedVersion.current,data:draft} : quick ? buildQuickFoodCompany(draft) : draft);
     const sequence = ++submitSequence.current;
