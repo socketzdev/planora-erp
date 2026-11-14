@@ -23,8 +23,14 @@ test('SSE harness returns deterministic success and failure metrics without leak
 test('SSE fragmented ready and invalidate frames are counted correctly',async()=>{
  const enc=new TextEncoder();
  const fake=async()=>new Response(new ReadableStream({start(c){
-   for(const text of ['retry: 5000\\neve','nt: rea','dy\\ndata: {}\\n\\nid: 1\\nevent: inv','alidate\\ndata: {}\\n\\n'])
-     c.enqueue(enc.encode(text.replaceAll('\\\\n','\\n')));
+   const lf=String.fromCharCode(10);
+   // Deliberately split event names and the SSE frame boundary across chunks.
+   for(const text of [
+     'retry: 5000'+lf+'eve',
+     'nt: rea',
+     'dy'+lf+'data: {}'+lf+lf+'id: 1'+lf+'event: inv',
+     'alidate'+lf+'data: {}'+lf+lf
+   ])c.enqueue(enc.encode(text));
    c.close();
  }}),{status:200});
  const r=await benchmarkFoodSse({url:endpoint,cookie:'test',clients:2,seconds:2},{fetcher:fake,sleep:async()=>{}});
