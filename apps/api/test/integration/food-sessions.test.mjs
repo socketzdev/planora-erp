@@ -105,6 +105,20 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
       assert.equal(cleaned.rowCount,1);
     }finally{sseAbort.abort();}
 
+    // Limit one operator to six live channels to prevent pool starvation.
+    await delay(150);
+    const capControllers=Array.from({length:6},()=>new AbortController());
+    try{
+      const openedCaps=await Promise.all(capControllers.map(controller=>fetch('http://127.0.0.1:19899'+eventsUrl,{
+        signal:controller.signal,headers:{origin,cookie:managerCookie,'x-planora-client-ip':testIp}
+      })));
+      assert.deepEqual(openedCaps.map(response=>response.status),Array(6).fill(200));
+      const rejected=await fetch('http://127.0.0.1:19899'+eventsUrl,{headers:{
+        origin,cookie:managerCookie,'x-planora-client-ip':testIp}});
+      assert.equal(rejected.status,429);
+      assert.equal((await rejected.json()).code,'SSE_CAPACITY');
+    }finally{capControllers.forEach(controller=>controller.abort());}
+
     // Commit-order regression: an event from a long-running transaction cannot
     // be bypassed by an event that commits later but has a higher IDENTITY seq.
     const txA=new pg.Client({connectionString:migrationUrl});

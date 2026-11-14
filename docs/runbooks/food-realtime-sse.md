@@ -6,7 +6,7 @@ O backend mantém uma tabela durável de eventos leves `food_branch_event` com s
 
 O navegador conectado abre **GET /api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/events** via `EventSource`, usando cookie de sessão existente. Cada evento é somente `invalidate` e cursor `id`; nunca leva nomes de clientes, itens, valores financeiros, tokens ou endereços. O navegador reconsulta a API REST protegida para obter o novo snapshot.
 
-O handler valida sessão, escopo da empresa/filial e papel no início e a cada ciclo. Garçons recebem apenas invalidações de atendimento, impressões e catálogo, nunca notificações financeiras. A revogação de acesso fecha o stream. Há replay limitado a 150 linhas por ciclo, Last-Event-ID, heartbeat, proteção contra buffers cheios, limite de 48 streams por processo, bloqueio de escopo cruzado e resposta sem cache.
+O handler valida sessão, escopo da empresa/filial e papel no início e a cada ciclo. Garçons recebem apenas invalidações de atendimento, impressões e catálogo, nunca notificações financeiras. A revogação de acesso fecha o stream. Há replay limitado a 150 linhas por ciclo, Last-Event-ID, heartbeat, proteção contra buffers cheios, limite de 48 streams por processo (máximo de 6 por usuário e 32 por filial), bloqueio de escopo cruzado e resposta sem cache.
 
 ## Operação mobile
 
