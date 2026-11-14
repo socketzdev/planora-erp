@@ -407,3 +407,24 @@
   text-align: center;
 }
 .fd-app .fd-role-recheck p { margin: 0; color: var(--hig-secondary); font-size: 14px; }
+
+/* White Edition, segunda passagem: blocos e controles neutros no salão.
+   O verde permanece em indicadores e ações, não em superfícies de conteúdo. */
+.fd-app .fd-mobile-areas,
+.fd-waiter-mode .fd-mobile-areas {
+  background: #ffffff;
+  border: 1px solid #e4ebe1;
+}
+.fd-app .fd-real-feedback:not(.is-error),
+.fd-app .fd-pos-receipt,
+.fd-app .fd-dining-table:is(.is-blocked,.is-cleaning) {
+  background: #ffffff;
+}
+.fd-app .fd-icon-action:not(.is-danger) { background: #ffffff; }
+@media (pointer: coarse) {
+  .fd-app .fd-mobile-tools button,
+  .fd-app .fd-icon-action {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

@@ -93,20 +93,39 @@ export function MesasPage({ company }: CompanyPageProps) {
   }, [company, branchId, context, selected, revision]);
   useEffect(() => {
     if (!showDetail) return;
-    const previousOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden'; closeDetail.current?.focus();
+    const previousOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
     const handle = (event: KeyboardEvent) => {
       // A nested print dialog must own Escape and Tab while open.
       if (document.querySelector('.fd-ticket-dialog')) return;
       if (event.key === 'Escape') { event.preventDefault(); closeDetails(); return; }
       if (event.key !== 'Tab') return;
-      const controls = Array.from(detail.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]') ?? []);
+      const controls = Array.from(detail.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), a[href]') ?? [])
+        .filter(control => control.getClientRects().length > 0);
       if (!controls.length) return;
+      if (!controls.some(control => control.contains(document.activeElement))) {
+        event.preventDefault();
+        (event.shiftKey ? controls[controls.length - 1] : controls[0]).focus();
+        return;
+      }
       if (event.shiftKey && document.activeElement === controls[0]) { event.preventDefault(); controls[controls.length - 1].focus(); }
       else if (!event.shiftKey && document.activeElement === controls[controls.length - 1]) { event.preventDefault(); controls[0].focus(); }
     };
     window.addEventListener('keydown', handle); return () => { document.body.style.overflow = previousOverflow; window.removeEventListener('keydown', handle); trigger.current?.focus(); };
   }, [showDetail]);
-  useEffect(() => { if (currentData && selected && !currentData.tables.some(table => table.id === selected.id)) setSelected(null); }, [currentData, selected]);
+  // The sheet must not survive its table disappearing after a realtime update.
+  useEffect(() => {
+    if (currentData && selected && !currentData.tables.some(table => table.id === selected.id)) {
+      closeDetails();
+      setSelected(null);
+    }
+  }, [currentData, selected]);
+  useEffect(() => { if (showDetail && !selected) closeDetails(); }, [showDetail, selected]);
+  // Nested payment/transfer/split flows replace the header; return keyboard focus to the sheet.
+  useEffect(() => {
+    if (!showDetail) return;
+    if (flow === null) closeDetail.current?.focus();
+    else detail.current?.querySelector<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled)')?.focus();
+  }, [showDetail, flow]);
   useEffect(() => { setFlow(null); setDoneMsg(''); setDetailTab('pedido'); setCatalogOpen(false); setCatalogQuery(''); setCatalogCategory('Todos'); setSessionError(''); setPartySize(''); setOpeningNotes(''); }, [selected?.id]);
   // Ordem natural por nome (Mesa 02 antes de Mesa 10), independente do UUID da API.
   const tables = [...(currentData?.tables ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { numeric: true, sensitivity: 'base' }) || a.area.localeCompare(b.area, 'pt-BR'));
@@ -308,6 +327,7 @@ export function MesasPage({ company }: CompanyPageProps) {
       {!tables.length && <section className="fd-panel fd-real-empty"><span className="fd-metric-icon"><Table size={22}/></span><h2>Nenhuma mesa cadastrada</h2><p>{currentData.canManage ? 'Cadastre as mesas para organizar os ambientes da sua empresa.' : 'O cadastro de mesas depende da permissão de gerenciamento.'}</p></section>}
       {showDetail && <button type="button" className="fd-modal-backdrop" aria-label="Fechar detalhes" onClick={closeDetails}/>}
       {showDetail && <aside ref={detail} role="dialog" aria-modal="true" aria-labelledby="fd-table-detail-title" className="fd-panel fd-table-detail is-open"><div className="fd-handles" aria-hidden="true"><span/></div>
+        {(flow !== null || !selectedFresh) && <h2 id="fd-table-detail-title" className="fd-sr">{!selectedFresh ? "Mesa indisponível" : flow === "pay" ? "Finalizar pagamento" : flow === "transfer" ? "Transferir mesa" : flow === "split" ? "Dividir conta" : "Atendimento concluído"}</h2>}
         {selectedFresh ? <>
           {flow === 'pay' && session && <PayPanel company={company} branchId={branchId} tableId={selectedFresh.id} sessionId={session.id} tableName={selectedFresh.name} totalCents={session.totalCents} feeCents={session.feeCents} sessionState={session.state} onBillRequested={()=>refreshSilent()} onBack={() => setFlow(null)} onDone={result => { setFlow('done'); setDoneMsg(result.replayed ? `Pagamento manual de ${money(result.amountCents)} já registrado anteriormente. Nenhum novo lançamento foi criado.` : `Pagamento manual de ${money(result.amountCents)} lançado no caixa. A mesa foi liberada.`); refreshSilent(); }}/>}
           {flow === 'transfer' && <TransferPanel company={company} branchId={branchId} tableId={selectedFresh.id} tableName={selectedFresh.name} tables={currentData?.tables ?? []} onBack={() => setFlow(null)} onDone={name => { setFlow('done'); setDoneMsg(`Atendimento transferido para ${name}.`); refreshSilent(); }}/>}

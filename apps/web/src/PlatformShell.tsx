@@ -133,7 +133,7 @@ export default function PlatformShell({ permissions, viewerId, draftStore, onAcc
   }, [mobileOpen]);
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); openSearch(); }
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && !document.querySelector('[role="dialog"]')) { event.preventDefault(); openSearch(); }
       if (event.key === 'Escape') setSearchOpen(false);
     };
     window.addEventListener('keydown', handleKey); return () => window.removeEventListener('keydown', handleKey);

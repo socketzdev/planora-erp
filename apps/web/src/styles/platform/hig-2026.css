@@ -407,3 +407,26 @@
     animation: none;
   }
 }
+
+/* White Edition: painéis de cadastro e confirmação sem fundos esverdeados.
+   Mantém o tema escuro explicitamente fora destas regras. */
+.platform-layout[data-theme="light"] .company-quick-product,
+.platform-layout[data-theme="light"] .company-quick-auto,
+.platform-layout[data-theme="light"] .company-activation-confirm {
+  background: #ffffff;
+  border-color: var(--p-line);
+}
+.platform-layout[data-theme="light"] .company-steps li.is-current {
+  background: #ffffff;
+  box-shadow: inset 3px 0 0 var(--p-accent);
+}
+@media (pointer: coarse) {
+  .platform-layout .company-quick-close {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .platform-layout .company-quick-fields :is(input,select),
+  .platform-layout .company-quick-extra input {
+    font-size: 16px;
+  }
+}
