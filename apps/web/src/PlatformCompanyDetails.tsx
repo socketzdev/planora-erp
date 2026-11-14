@@ -49,7 +49,7 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
     activationAttempt.current=null;
   },[tenantId,companyId,viewerId]);
   useEffect(() => {
-    const identity=`${tenantId}:${companyId}`;
+    const identity=`${viewerId}:${tenantId}:${companyId}`;
     const firstLoad=loadedIdentity.current!==identity;
     loadedIdentity.current=identity;
     const controller=new AbortController();
@@ -82,7 +82,7 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
       }
     })();
     return () => controller.abort();
-  },[tenantId,companyId,revision]);
+  },[tenantId,companyId,viewerId,revision]);
 
   // Provisionamento é executado pelo worker; esta tela apenas consulta o resultado.
   // Nunca dispara retry, ativação ou criação sem a decisão explícita do operador.
@@ -113,7 +113,7 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
       window.removeEventListener('online',refresh);
       document.removeEventListener('visibilitychange',refresh);
     };
-  },[tenantId,companyId,company?.tenantStatus,company?.provisioning?.state,
+  },[viewerId,tenantId,companyId,company?.tenantStatus,company?.provisioning?.state,
     editing,activationBusy,retrying,ownerBusy,showActivationConfirm,mfaStepUp]);
   useEffect(()=>{
     const controller=new AbortController();
@@ -129,7 +129,7 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
       })
       .finally(()=>{if(!controller.signal.aborted)setReadinessLoading(false);});
     return()=>controller.abort();
-  },[tenantId,companyId,revision]);
+  },[tenantId,companyId,viewerId,revision]);
   async function refreshActivationMfa(){
     if(!/^\d{6}$/.test(mfaCode)||mfaBusy)return;
     setMfaBusy(true);setMfaError('');
@@ -246,7 +246,8 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
     } catch { setOwnerError('Não foi possível revogar o vínculo. Tente novamente.'); }
     finally { setOwnerBusy(false); }
   }
-  if (loading || (company && (company.tenantId!==tenantId || company.id!==companyId)))
+  if (loading || loadedIdentity.current!==`${viewerId}:${tenantId}:${companyId}`
+    || (company && (company.tenantId!==tenantId || company.id!==companyId)))
     return <div className="platform-empty-state" role="status">Carregando empresa…</div>;
   if (error || !company) return <div className="platform-empty-state" role="alert">{error || 'Empresa não encontrada.'} <button type="button" onClick={()=>setRevision(value=>value+1)}>Tentar novamente</button> <a href="/app/empresas">Voltar ao diretório</a></div>;
   if ((editing || draftStore.has(companyDraftKey(company))) && canEdit) return <PlatformCompanyCreate viewerId={viewerId} draftStore={draftStore} editing={company} directoryAllowed catalog={catalog} catalogAllowed={catalogAllowed} catalogError={catalogError} reloadCatalog={reloadCatalog} onAccessChange={onAccessChange}/>;
