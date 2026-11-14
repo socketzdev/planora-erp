@@ -1,6 +1,7 @@
 /* Planora Food — faithful web/mobile adaptation of the selected Apple × Planora design.
    No fake metrics. Green is an accent; semantic red/orange remain meaningful for table states. */
-:root {
+.fd-app,
+.fd-access {
   --apple-bg:#ffffff;
   --apple-bg-secondary:#fff;
   --apple-bg-tertiary:#f5faf3;
@@ -62,8 +63,8 @@
   padding:22px 14px 20px;
   background:rgba(254,255,253,.9);
   border-right:1px solid #e8efe4;
-  -webkit-backdrop-filter:blur(12px) saturate(140%);
-  backdrop-filter:blur(12px) saturate(140%);
+  -webkit-backdrop-filter:blur(8px) saturate(115%);
+  backdrop-filter:blur(8px) saturate(115%);
   box-shadow:5px 0 24px rgba(35,77,24,.014);
 }
 .fd-brand{gap:10px;min-height:51px;padding-inline:11px}
@@ -114,8 +115,8 @@
   padding:0 clamp(20px,2.7vw,40px);
   background:rgba(255,255,255,.88);
   border-bottom:1px solid #e9f0e6;
-  -webkit-backdrop-filter:blur(13px) saturate(130%);
-  backdrop-filter:blur(13px) saturate(130%);
+  -webkit-backdrop-filter:blur(8px) saturate(115%);
+  backdrop-filter:blur(8px) saturate(115%);
   gap:22px;
 }
 .fd-top-location{display:grid;gap:2px;min-width:112px;margin-right:auto}
@@ -302,7 +303,7 @@
 .fd-action-row{gap:8px}
 .fd-action-btn{min-height:69px}
 .fd-flow-title{font-size:24px;font-weight:760}
-.fd-flow-back{min-height:37px}
+.fd-flow-back{min-height:44px}
 .fd-method-grid button{border-radius:15px}
 .fd-kitchen-grid{gap:18px}
 .fd-kitchen-col{padding:21px}
@@ -377,7 +378,7 @@
   .fd-tabs-row{display:flex;overflow-x:auto}
   .fd-tabs{overflow-x:auto;max-width:100%}
   .fd-mobile-areas{background:#f0f6ed;padding:4px;border-radius:999px}
-  .fd-mobile-areas button{border-radius:999px;min-height:34px}
+  .fd-mobile-areas button{border-radius:999px;min-height:44px}
   .fd-mobile-areas button.is-active{background:#fff;color:#2e7835}
   .fd-bottom-nav{
     position:fixed;
@@ -390,8 +391,8 @@
     padding:7px 9px calc(7px + env(safe-area-inset-bottom));
     border-top:1px solid #e6eee2;
     background:rgba(255,255,255,.94);
-    -webkit-backdrop-filter:blur(15px) saturate(130%);
-    backdrop-filter:blur(15px) saturate(130%);
+    -webkit-backdrop-filter:blur(8px) saturate(115%);
+    backdrop-filter:blur(8px) saturate(115%);
     box-shadow:0 -10px 34px rgba(39,72,30,.04);
   }
   .fd-bottom-nav button{
