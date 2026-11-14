@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import {FoodOptionalMenuPanel} from './FoodOptionalMenuPanel';
 import { ForkKnife, Plus } from '@phosphor-icons/react';
 import { FoodHeading, FoodSearch, money } from './FoodDashboardUI';
 import { FoodTablesError, getFoodBranches, type FoodBranch } from './food-tables-api.mjs';
@@ -71,6 +72,7 @@ export function CardapioPage({ company }: CompanyPageProps) {
   const visible = currentData?.products.filter(product => (filter === 'Todos' || product.category === filter) && `${product.name} ${product.description}`.toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR'))) ?? [];
   const cats = ['Todos', ...menuCategories];
   return <><FoodHeading title="Cardápio" description={`Produtos cadastrados em ${company.name}.`}>{branches && branches.length > 1 ? <label className="fd-real-branch">Unidade<select value={branchId} disabled={saving} onChange={event => { setData(null); setFormOpen(false); setEditing(null); setName(''); setDescription(''); setCategory('Pizzas'); setPrice(''); setError(''); setNotice(''); setLoading(true); request.current = null; setBranchId(event.target.value); }}>{branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label> : branches?.length === 1 ? <span className="fd-static-chip">{branches[0].name}</span> : null}{currentData?.canManage && <button className="fd-primary" type="button" onClick={() => { setFormOpen(value => !value); setEditing(null); setName(''); setDescription(''); setCategory('Pizzas'); setPrice(''); setError(''); setNotice(''); }} aria-expanded={formOpen}><Plus size={17}/> Novo produto</button>}</FoodHeading>
+    {branchId&&currentData?.canManage&&<FoodOptionalMenuPanel key={context} company={company} branchId={branchId}/>}
     {loading && <section className="fd-panel fd-real-empty" role="status">Carregando cardápio…</section>}
     {error && <div className="fd-real-feedback is-error" role="alert">{error}{!currentData && <button type="button" className="fd-secondary" onClick={() => { setError(''); setLoading(true); setRevision(value => value + 1); }}>Tentar novamente</button>}</div>}
     {notice && <p className="fd-real-feedback" role="status">{notice}</p>}

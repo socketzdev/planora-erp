@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import {FoodOnboardingPanel} from './FoodOnboardingPanel';
+import {FoodPrintDevicePanel} from './FoodPrintDevicePanel';
 import { Minus, Plus } from '@phosphor-icons/react';
 import { FoodHeading, money } from './FoodDashboardUI';
 import type { FoodCompany } from './food-company-access.mjs';
@@ -82,5 +84,7 @@ export function SettingsPage({ company }: { company: FoodCompany }) {
         <button type="button" className="fd-primary" disabled={!dirty || saving} onClick={save}>{saving ? 'Salvando…' : 'Salvar alterações'}</button>
       </div> : <p className="fd-settings-footer">Somente quem gerencia as mesas desta unidade pode alterar a taxa.</p>}
     </div>}
+    {current?.canManage && <FoodOnboardingPanel key={context} company={company} branchId={branchId}/>}
+    {current?.canManage && <FoodPrintDevicePanel key={context} company={company} branchId={branchId}/>}
   </>;
 }
