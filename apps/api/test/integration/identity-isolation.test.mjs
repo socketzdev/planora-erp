@@ -39,7 +39,7 @@ test('database login separation: runtime cannot mutate users, sessions, factors 
   await identity.query('INSERT INTO public.session(id,token,"userId","expiresAt","updatedAt") VALUES ($1,$2,$3,now()+interval \'1 hour\',now())',
    [sessionId,randomUUID(),id]);
   assert.equal((await identity.query('SELECT id FROM public.session WHERE id=$1',[sessionId])).rowCount,1);
-  assert.equal((await runtime.query('SELECT id FROM public.session WHERE id=$1',[sessionId])).rowCount,1);
+  await assert.rejects(runtime.query('SELECT id FROM public.session WHERE id=$1',[sessionId]),error=>error.code==='42501');
   assert.equal((await runtime.query('SELECT public.planora_lock_identity_session($1,$2) AS valid',[id,sessionId])).rows[0].valid,true);
   assert.equal((await runtime.query('SELECT public.planora_lock_identity_session($1,$2) AS valid',[id,randomUUID()])).rows[0].valid,false);
   await assert.rejects(runtime.query('SELECT id FROM public.session WHERE id=$1 FOR SHARE NOWAIT',[sessionId]),error=>error.code==='42501');

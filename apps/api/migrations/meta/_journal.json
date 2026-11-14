@@ -624,6 +624,13 @@
       "when": 1799800000000,
       "tag": "0088_identity_session_read_lock",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1799900000000,
+      "tag": "0089_restrict_session_tokens",
+      "breakpoints": true
     }
   ]
 }

@@ -79,8 +79,8 @@ export async function withContext<T>(pool: Pool, identity: Identity, tenantId: s
     if (!check.rows[0]?.safe) throw new Error('A conexão de tenant requer o papel restrito de runtime e RLS ativo.');
     await client.query("SELECT set_config('planora.user_id', $1, true), set_config('planora.tenant_id', $2, true)", [identity.userId, tenantId]);
     const result = await action(client);
-    const stillActive=await client.query('SELECT 1 FROM public.session WHERE id=$1 AND "userId"=$2 AND "expiresAt">clock_timestamp()',[identity.sessionId,identity.userId]);
-    if (!stillActive.rowCount) throw new TenantAccessError(401,'UNAUTHENTICATED');
+    const stillActive=await client.query<{valid:boolean}>('SELECT public.planora_lock_identity_session($1,$2) AS valid',[identity.userId,identity.sessionId]);
+    if (stillActive.rows[0]?.valid!==true) throw new TenantAccessError(401,'UNAUTHENTICATED');
     if (administrator && identity.platform && identity.platform.proofExpiresAt<=Date.now()) throw new TenantAccessError(428,'MFA_REQUIRED');
     await client.query('COMMIT'); started = false;
     return result;
