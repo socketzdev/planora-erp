@@ -11,6 +11,7 @@ Este índice separa **o que o código já implementa**, **o trabalho pendente** 
 - [Riscos](progress/RISKS.md): riscos conhecidos, pendências de segurança e de produção.
 - [Auditoria sistemática de 14/11/2026](audits/2026-11-14-comprehensive-review.md): correções por risco, evidências CI e bloqueadores de produção.
 - [Arquitetura](architecture/overview.md) e [ADRs](architecture/adr/): organização real e decisões registradas.
+- [Decisão: celular e WhatsApp sem mensagens pagas](architecture/adr/007-phone-whatsapp-inbound.md): viabilidade, segurança e etapas de migração; ainda não substitui o login atual.
 - [Design system](design/design-system.md): direção visual.
 - [Runbooks](runbooks/README.md): limites operacionais atuais.
 - [Produção local (localhost HTTPS)](runbooks/localhost-production.md): instalação, banco dedicado, bootstrap, execução e evidências automatizadas.
