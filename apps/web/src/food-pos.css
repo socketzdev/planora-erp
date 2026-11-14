@@ -12,3 +12,6 @@
 .fd-pos-recent{margin-top:22px}
 @media(max-width:900px){.fd-pos-layout{grid-template-columns:1fr}}@media(max-width:480px){.fd-pos-products-list{grid-template-columns:1fr}.fd-pos-product{padding:12px}.fd-pos-products,.fd-pos-checkout,.fd-pos-recent{padding:15px}}
 @media print{.fd-sidebar,.fd-topbar,.fd-pos-products,.fd-pos-recent,.fd-pos-submit{display:none!important}.fd-pos-layout{display:block}.fd-pos-checkout{box-shadow:none;border:0}}
+
+/* Larger touch targets without enlarging the desktop cash register. */
+@media(pointer:coarse){.fd-pos-stepper button{min-width:44px;height:44px;min-height:44px}.fd-pos-method select{min-height:44px}}

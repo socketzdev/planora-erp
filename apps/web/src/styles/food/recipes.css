@@ -7,3 +7,5 @@
 .fd-recipe-line>button{min-height:42px;min-width:42px;display:grid;place-items:center}
 .fd-recipe-actions{margin-top:16px}
 @media(max-width:470px){.fd-recipe-line{grid-template-columns:minmax(0,1fr) 110px auto;gap:5px}.fd-recipe-line>button{min-width:36px}.fd-recipe-line input,.fd-recipe-line select{padding:7px}}
+
+@media(pointer:coarse){.fd-recipe-choice select,.fd-recipe-line input,.fd-recipe-line select{min-height:44px}.fd-recipe-line>button{min-width:44px;min-height:44px}}

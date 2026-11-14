@@ -123,3 +123,5 @@
 .platform-ops-events a:hover{text-decoration:underline}
 .platform-ops-events a svg{width:13px;height:13px}
 @media(max-width:700px){.platform-ops-events{padding-inline:16px}.platform-ops-events li{flex-wrap:wrap}.platform-ops-events a{margin-left:48px}}
+
+@media(pointer:coarse){.platform-ops-filters button,.platform-ops-job-actions .company-primary-button,.platform-ops-job-actions .company-secondary-button{min-height:44px}}
