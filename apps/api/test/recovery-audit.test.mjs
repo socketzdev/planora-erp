@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {newAuditEvent,signAudit,verifyAudit,sha256,validAuditEvent} from '../../../scripts/planora-audit-format.mjs';
 import {acceptAuditBody,auditSinkConfig} from '../../../scripts/planora-audit-sink.mjs';
-import {recoveryConfig,postRecoveryAudit,executeRecovery} from '../../../scripts/planora-mfa-recovery.mjs';
+import {recoveryConfig,postRecoveryAudit,executeRecovery} from '../scripts/planora-mfa-recovery.mjs';
 
 const secret='test-external-audit-secret-is-distinct-and-over-32-bytes';
 const role='planora_recovery_a',target=randomUUID(),caseId=randomUUID(),evidenceHash=sha256('signed-identity-ticket');

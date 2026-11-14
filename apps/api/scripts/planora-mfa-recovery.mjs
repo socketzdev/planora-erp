@@ -1,7 +1,7 @@
 // Offline tool ONLY. This does not run in the Planora API or worker.
 import pg from 'pg';
 import {pathToFileURL} from 'node:url';
-import {newAuditEvent,signAudit,sha256} from './planora-audit-format.mjs';
+import {newAuditEvent,signAudit,sha256} from '../../../scripts/planora-audit-format.mjs';
 
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function recoveryConfig(env,argv){
