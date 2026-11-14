@@ -1,0 +1,392 @@
+/*
+ * Planora Food: HIG-informed visual direction, adapted for React web.
+ * Source of principles: dickwu/apple-design-skill
+ * (layout, typography, buttons, sidebars, tab bars, materials, accessibility).
+ * Original implementation: no Apple source code or proprietary assets copied.
+ *
+ * Separate content and functional layers. The green is the product accent,
+ * not a substitute for semantic warning, danger or table occupancy colors.
+ */
+.fd-app,
+.fd-access {
+  --hig-brand: #77bf65;
+  --hig-brand-bright: #a7df91;
+  --hig-brand-ink: #225b2c;
+  --hig-ink: #1b251e;
+  --hig-secondary: #637169;
+  --hig-tertiary: #78867c;
+  --hig-canvas: #f8faf7;
+  --hig-surface: #ffffff;
+  --hig-group: #f2f5f0;
+  --hig-stroke: #e5ebe3;
+  --hig-focus: rgba(94, 159, 76, .45);
+  --hig-card-shadow: 0 2px 12px rgba(25, 48, 25, .025), 0 1px 2px rgba(25, 48, 25, .022);
+  --hig-pop-shadow: 0 22px 70px rgba(16, 36, 21, .16), 0 2px 12px rgba(16, 36, 21, .045);
+  --apple-bg: var(--hig-canvas);
+  --apple-bg-secondary: var(--hig-surface);
+  --apple-bg-tertiary: var(--hig-group);
+  --apple-label: var(--hig-ink);
+  --apple-secondary: var(--hig-secondary);
+  --apple-tertiary: var(--hig-tertiary);
+  --apple-separator: var(--hig-stroke);
+  --apple-fill: var(--hig-group);
+  --apple-fill-strong: #e8eee5;
+  --apple-fill-tertiary: #fafbf9;
+  --apple-green: var(--hig-brand);
+  --apple-green-hover: #67ad55;
+  --apple-green-subtle: #e7f4e1;
+  --apple-green-border: #cbe5c3;
+  --apple-blue: #286c38;
+  --apple-blue-hover: #20592e;
+  --apple-blue-subtle: #e8f4e3;
+  --fd-canvas: var(--hig-canvas);
+  --fd-ink: var(--hig-ink);
+  --fd-muted: var(--hig-secondary);
+  --fd-border: var(--hig-stroke);
+  --shadow-subtle: 0 1px 2px rgba(25, 48, 25, .035);
+  --shadow-card: var(--hig-card-shadow);
+  --shadow-float: var(--hig-pop-shadow);
+  --shadow-modal: 0 28px 90px rgba(16, 32, 18, .18);
+  background: var(--hig-canvas);
+  color: var(--hig-ink);
+}
+.fd-app {
+  background: var(--hig-canvas);
+  font-size: 14px;
+  line-height: 1.48;
+  font-variant-numeric: tabular-nums;
+}
+.fd-app :is(h1,h2,h3,h4) {
+  color: var(--hig-ink);
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+.fd-app :is(button,input,select,textarea) {
+  -webkit-tap-highlight-color: transparent;
+}
+.fd-app :where(button,a):focus-visible,
+.fd-access :where(button,a):focus-visible {
+  outline: 3px solid var(--hig-focus);
+  outline-offset: 3px;
+}
+/* macOS-like sidebar: a quiet control layer, not an extra dashboard. */
+.fd-app .fd-sidebar {
+  width: 250px;
+  padding: 23px 13px 18px;
+  background: rgba(250, 252, 249, .94);
+  border-right: 1px solid var(--hig-stroke);
+  box-shadow: none;
+  -webkit-backdrop-filter: blur(8px) saturate(110%);
+  backdrop-filter: blur(8px) saturate(110%);
+}
+.fd-app .fd-main { margin-left: 250px; min-width: 0; }
+.fd-app .fd-brand { padding-inline: 13px; margin-bottom: 10px; }
+.fd-app .fd-brand-star { color: #388747; }
+.fd-app .fd-sidebar nav {
+  gap: 3px;
+  margin-top: 14px;
+  padding-inline: 2px;
+}
+.fd-app .fd-sidebar nav button {
+  position: relative;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 11px;
+  color: #536056;
+  font-size: 13px;
+  font-weight: 560;
+  box-shadow: none;
+}
+.fd-app .fd-sidebar nav button svg { color: #7a8b7f; }
+.fd-app .fd-sidebar nav button:hover:not(.is-active) {
+  background: rgba(39, 82, 37, .055);
+  color: var(--hig-ink);
+}
+.fd-app .fd-sidebar nav button.is-active {
+  color: #205c2c;
+  background: #e7f3e3;
+  font-weight: 690;
+  box-shadow: inset 0 0 0 1px rgba(45, 115, 48, .04);
+}
+.fd-app .fd-sidebar nav button.is-active svg { color: #347c3b; }
+.fd-app .fd-plan {
+  background: #fff;
+  border: 1px solid var(--hig-stroke);
+  border-radius: 17px;
+  padding: 15px;
+  box-shadow: none;
+}
+.fd-app .fd-plan :is(strong, p) { color: var(--hig-ink); }
+.fd-app .fd-plan p { color: var(--hig-secondary); }
+.fd-app .fd-sidebar-bottom { border-top: 1px solid var(--hig-stroke); padding-top: 13px; }
+/* Toolbars: the only translucent desktop layer. */
+.fd-app .fd-topbar {
+  height: 68px;
+  gap: 20px;
+  padding: 0 clamp(20px, 2.6vw, 42px);
+  background: rgba(255, 255, 255, .92);
+  border-bottom: 1px solid var(--hig-stroke);
+  -webkit-backdrop-filter: blur(8px) saturate(110%);
+  backdrop-filter: blur(8px) saturate(110%);
+  box-shadow: none;
+}
+.fd-app .fd-top-location small { color: var(--hig-tertiary); font-size: 10px; letter-spacing: .08em; }
+.fd-app .fd-top-location strong { color: var(--hig-ink); font-size: 14px; font-weight: 675; }
+.fd-app .fd-global-search {
+  height: 41px;
+  border: 1px solid var(--hig-stroke);
+  background: #f4f6f3;
+  border-radius: 13px;
+  box-shadow: none;
+}
+.fd-app .fd-global-search:focus-within {
+  border-color: #85c477;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(119, 191, 101, .12);
+}
+.fd-app .fd-global-search kbd { color: #738075; background: #fff; }
+.fd-app .fd-company > span { color: #255d2b; background: #e5f2df; }
+.fd-app .fd-company strong { color: var(--hig-ink); }
+/* Reading layer: use spacing and grouped surfaces instead of loud gradients. */
+.fd-app .fd-content {
+  width: 100%;
+  max-width: 1510px;
+  margin-inline: auto;
+  padding: 35px clamp(20px, 2.7vw, 43px) 72px;
+}
+.fd-app .fd-heading { margin-bottom: 27px; }
+.fd-app .fd-heading h1,
+.fd-app .fd-mobile-title-row h1 {
+  font-size: clamp(30px, 2.55vw, 39px);
+  font-weight: 750;
+  letter-spacing: -.052em;
+  line-height: 1.1;
+}
+.fd-app .fd-heading p { margin-top: 9px; color: var(--hig-secondary); font-size: 14px; }
+.fd-app .fd-static-chip,
+.fd-app .fd-real-branch {
+  min-height: 40px;
+  border: 1px solid var(--hig-stroke);
+  background: #fff;
+  box-shadow: none;
+  border-radius: 12px;
+}
+.fd-app :is(.fd-metric,.fd-panel,.fd-kitchen-col,.fd-real-form,.fd-product-card,.fd-settings-group) {
+  background: #fff;
+  border: 1px solid var(--hig-stroke);
+  border-radius: 21px;
+  box-shadow: var(--hig-card-shadow);
+}
+.fd-app .fd-metric { min-height: 148px; padding: 22px; gap: 15px; }
+.fd-app .fd-metric:first-child {
+  background: #edf6e9;
+  border-color: #d9ead2;
+}
+.fd-app .fd-metric:first-child::after { display: none; }
+.fd-app .fd-metric-content > strong { letter-spacing: -.052em; color: var(--hig-ink); }
+.fd-app .fd-metric:first-child .fd-metric-content > strong { color: #255e30; }
+.fd-app .fd-metric-content > span { color: var(--hig-secondary); font-weight: 570; }
+.fd-app .fd-metric-icon {
+  background: #eff4ec;
+  color: #327a40;
+  border-radius: 12px;
+}
+.fd-app .fd-panel { padding: clamp(18px,2vw,27px); }
+.fd-app .fd-panel-heading h2 { font-size: 17px; font-weight: 710; }
+.fd-app .fd-panel-icon { border-radius: 11px; }
+.fd-app .fd-product-card { padding: 12px; }
+.fd-app .fd-product-card:hover { transform: none; box-shadow: 0 4px 16px rgba(21,42,19,.065); }
+.fd-app .fd-product-image.is-large { border-radius: 13px; }
+/* Prominent only for completion actions; secondary actions are monochromatic. */
+.fd-app :is(.fd-primary,.fd-pay-btn,.fd-add-items,.fd-pos-submit) {
+  background: var(--hig-brand);
+  color: #15351b;
+  border: 1px solid #6db85b;
+  border-radius: 13px;
+  font-weight: 720;
+  box-shadow: 0 3px 10px rgba(44, 110, 42, .08);
+}
+.fd-app :is(.fd-primary,.fd-pay-btn,.fd-add-items,.fd-pos-submit):hover:not(:disabled) {
+  background: #96d480;
+  color: #17351a;
+  border-color: #74ba62;
+  box-shadow: 0 4px 15px rgba(44,110,42,.12);
+}
+.fd-app :is(.fd-secondary,.fd-action-btn,.fd-flow-back,.fd-company-change) {
+  background: #fff;
+  color: #314238;
+  border: 1px solid #dfe7dc;
+  box-shadow: none;
+  border-radius: 13px;
+  font-weight: 610;
+}
+.fd-app :is(.fd-secondary,.fd-action-btn,.fd-flow-back,.fd-company-change):hover:not(:disabled) {
+  background: #f2f6f0;
+  color: #213826;
+  border-color: #c8d7c4;
+  box-shadow: none;
+}
+.fd-app :is(.fd-icon-btn,.fd-icon-action,.fd-header-icon) {
+  border-radius: 12px;
+  box-shadow: none;
+}
+.fd-app :is(.fd-tabs,.fd-periods,.fd-channel-tabs,.fd-detail-tabs,.fd-segmented,.fd-view-toggle) {
+  padding: 4px;
+  border-radius: 12px;
+  background: #eff2ed;
+}
+.fd-app :is(.fd-tabs,.fd-periods,.fd-channel-tabs,.fd-detail-tabs,.fd-segmented,.fd-view-toggle) button {
+  border-radius: 9px;
+  font-weight: 580;
+}
+.fd-app :is(.fd-tabs,.fd-periods,.fd-channel-tabs,.fd-detail-tabs,.fd-segmented,.fd-view-toggle) button.is-active {
+  color: var(--hig-ink);
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(28,44,29,.11);
+}
+/* A form always communicates focus and leaves content unblurred. */
+.fd-app :is(.fd-real-form input,.fd-real-form select,.fd-real-form textarea,.fd-item-notes input) {
+  background: #fafbf9;
+  border: 1px solid #dce5d9;
+  border-radius: 12px;
+  color: var(--hig-ink);
+}
+.fd-app :is(.fd-real-form input,.fd-real-form select,.fd-real-form textarea,.fd-item-notes input):focus-visible {
+  outline: 2px solid #6db75d;
+  outline-offset: 1px;
+  border-color: #71b75f;
+  box-shadow: 0 0 0 4px rgba(119,191,101,.12);
+}
+/* Keep occupied / awaiting-bill / blocked status colors meaningful. */
+.fd-app .fd-dining-table {
+  border-radius: 19px;
+  box-shadow: var(--hig-card-shadow);
+  transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+}
+.fd-app .fd-dining-table:hover { transform: translateY(-1px); }
+.fd-app .fd-dining-table.is-selected { outline-color: #508e48; outline-offset: 2px; }
+.fd-app .fd-table-detail {
+  background: #fff;
+  border: 1px solid var(--hig-stroke);
+  box-shadow: var(--hig-pop-shadow);
+}
+.fd-app .fd-order-list,
+.fd-app .fd-history-list { border-color: var(--hig-stroke); border-radius: 16px; box-shadow: none; }
+.fd-app .fd-order-totals .is-total { background: #edf6e9; border-color: #d9ecd2; }
+/* Service modal: no nested glass, all essential actions visible. */
+@media (min-width: 701px) {
+  .fd-app .fd-table-detail {
+    border-radius: 24px;
+    width: min(650px, calc(100vw - 40px));
+    max-height: min(88dvh, 840px);
+  }
+}
+@media (max-width: 1110px) and (min-width: 701px) {
+  .fd-app .fd-sidebar { width: 224px; }
+  .fd-app .fd-main { margin-left: 224px; }
+}
+@media (max-width: 700px) {
+  .fd-app { background: #fbfcfa; }
+  .fd-app .fd-main { margin-left: 0; }
+  .fd-app .fd-sidebar { width: min(326px, 88vw); background: #fcfdfb; }
+  .fd-app .fd-topbar {
+    height: calc(59px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) 16px 0;
+    background: rgba(255,255,255,.96);
+  }
+  .fd-app .fd-content {
+    padding: 25px 16px calc(145px + env(safe-area-inset-bottom));
+  }
+  .fd-app .fd-heading { align-items: flex-start; gap: 14px; }
+  .fd-app .fd-heading h1,
+  .fd-app .fd-mobile-title-row h1 {
+    font-size: clamp(28px, 7.2vw, 36px);
+  }
+  .fd-app .fd-metric-grid { gap: 10px; }
+  .fd-app .fd-metric { min-height: 128px; padding: 16px; border-radius: 19px; }
+  .fd-app .fd-metric:first-child { min-height: 132px; }
+  .fd-app :is(.fd-panel,.fd-kitchen-col,.fd-real-form,.fd-product-card,.fd-settings-group) { border-radius: 19px; }
+  .fd-app .fd-panel { padding: 18px; }
+  .fd-app .fd-table-grid { gap: 10px; }
+  .fd-app .fd-dining-table { min-height: 132px; border-radius: 19px; }
+  .fd-app :is(input,select,textarea) { font-size: 16px; }
+  /* Floating tab dock for navigation, with visible labels and safe areas. */
+  .fd-app .fd-bottom-nav {
+    position: fixed;
+    display: grid;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    left: 12px;
+    right: 12px;
+    min-height: 65px;
+    padding: 5px;
+    border: 1px solid rgba(214, 226, 211, .95);
+    border-radius: 23px;
+    background: rgba(255,255,255,.965);
+    -webkit-backdrop-filter: blur(8px) saturate(110%);
+    backdrop-filter: blur(8px) saturate(110%);
+    box-shadow: 0 10px 32px rgba(22,42,24,.14), 0 2px 8px rgba(22,42,24,.05);
+  }
+  .fd-app .fd-bottom-nav button {
+    min-height: 54px;
+    border-radius: 17px;
+    color: #677569;
+    font-weight: 620;
+    font-size: 11px;
+    padding: 5px 2px;
+  }
+  .fd-app .fd-bottom-nav button.is-active {
+    color: #246232;
+    background: #e9f5e4;
+  }
+  .fd-app .fd-bottom-nav button.is-active svg {
+    fill: none;
+    color: #246232;
+    stroke-width: 2.2px;
+  }
+  .fd-app.fd-waiter-mode .fd-bottom-nav {
+    width: min(360px, calc(100% - 24px));
+    left: 50%;
+    right: auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    transform: translateX(-50%);
+  }
+  .fd-app .fd-table-detail {
+    width: 100%;
+    max-height: min(92dvh, 100%);
+    border: 0;
+    border-radius: 25px 25px 0 0;
+    box-shadow: 0 -15px 54px rgba(21,46,23,.14);
+  }
+  .fd-app.fd-waiter-mode .fd-action-btn { min-height: 76px; }
+}
+@media (max-width: 380px) {
+  .fd-app .fd-content { padding-inline: 12px; }
+  .fd-app .fd-bottom-nav { left: 8px; right: 8px; }
+  .fd-app.fd-waiter-mode .fd-bottom-nav { width: calc(100% - 16px); }
+}
+/* Restore opaque navigation when transparency is disabled or unsupported. */
+@media (prefers-reduced-transparency: reduce) {
+  .fd-app :is(.fd-sidebar,.fd-topbar,.fd-bottom-nav) {
+    background: #fff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-contrast: more) {
+  .fd-app,
+  .fd-access { --hig-stroke: #a4b7a1; --hig-secondary: #344939; --hig-tertiary: #475c4b; }
+  .fd-app :is(.fd-primary,.fd-pay-btn,.fd-add-items,.fd-pos-submit) { border-width: 2px; }
+  .fd-app .fd-bottom-nav button.is-active { outline: 2px solid #347c3b; outline-offset: -2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fd-app .fd-dining-table,
+  .fd-app .fd-product-card { transform: none; transition: none; }
+}
+@media print {
+  .fd-app { background: #fff; }
+  .fd-app :is(.fd-sidebar,.fd-topbar,.fd-bottom-nav) { display: none; }
+  .fd-app .fd-main { margin: 0; }
+  .fd-app .fd-content { padding: 0; max-width: none; }
+  .fd-app :is(.fd-panel,.fd-metric,.fd-real-form) { box-shadow: none; }
+}
