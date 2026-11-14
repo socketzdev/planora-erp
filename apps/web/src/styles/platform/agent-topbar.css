@@ -1,0 +1,29 @@
+/* Unified Apple-inspired workspace chrome for all Superadmin sections. */
+.platform-layout:not([data-theme="dark"]){--p-bg:#ffffff;--p-fill:#fff;--p-subtle:#f7f9f6}
+.platform-layout .platform-topbar{
+  min-height:64px;height:64px;padding-inline:clamp(18px,2.2vw,32px);
+  gap:16px;border-bottom:1px solid var(--p-line);
+  background:var(--p-card);box-shadow:none;
+}
+.platform-layout .platform-top-actions{gap:10px;min-width:0}
+.platform-layout .platform-search-trigger{
+  min-width:0;width:clamp(180px,24vw,340px);height:39px;
+  background:var(--p-subtle);border:1px solid var(--p-line);
+  border-radius:13px;box-shadow:none;
+}
+.platform-layout .platform-breadcrumb{font-weight:690;letter-spacing:-.02em}
+.platform-layout .platform-agent-trigger{
+  flex:none;display:grid;place-items:center;min-width:40px;min-height:40px;
+  background:var(--p-accent-soft);color:var(--p-accent-ink);
+  border:1px solid var(--p-line);border-radius:12px;
+}
+.platform-layout .platform-agent-trigger:hover,
+.platform-layout .platform-agent-trigger[aria-expanded="true"]{
+  color:var(--p-accent-ink);background:var(--p-accent-soft);
+  box-shadow:0 0 0 2px rgba(119,191,101,.12)
+}
+.platform-layout .fd-agent-dialog-brand svg{width:19px;height:19px}
+.platform-layout .fd-agent-dialog-close svg{width:19px;height:19px}
+@media(max-width:1120px){.platform-layout .platform-search-trigger{width:clamp(140px,20vw,240px)}}
+@media(max-width:700px){.platform-layout .platform-agent-trigger{min-width:44px;min-height:44px}}
+@media(prefers-reduced-transparency:reduce){.platform-layout .platform-topbar{backdrop-filter:none}}
