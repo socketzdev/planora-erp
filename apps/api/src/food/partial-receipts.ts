@@ -55,19 +55,19 @@ export async function getPartialReceipts(req:TableRequest,res:ServerResponse,ser
    if(!await checkFoodResource(client,scope.tenantId,scope.companyId,scope.branchId,'partial'))return null;
    await requireFoodManager(client,scope.tenantId,scope.companyId,scope.branchId);
    const s=(await client.query<{state:string;itemCents:string;feePercent:number;waived:boolean}>(
-    \`SELECT state,bill_item_cents AS "itemCents",bill_fee_percent AS "feePercent",fee_waived AS waived
+    `SELECT state,bill_item_cents AS "itemCents",bill_fee_percent AS "feePercent",fee_waived AS waived
      FROM public.food_table_session WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3
-       AND table_id=$4 AND id=$5\`,
+       AND table_id=$4 AND id=$5`,
     [scope.tenantId,scope.companyId,scope.branchId,scope.tableId,sessionId])).rows[0];
    if(!s||s.itemCents===null)return null;
    const rows=(await client.query(
-    \`SELECT r.id,r.method,r.amount_cents AS "amountCents",r.created_at AS "createdAt",
+    `SELECT r.id,r.method,r.amount_cents AS "amountCents",r.created_at AS "createdAt",
       u.name AS "receivedBy",r.reversed_at AS "reversedAt",r.reversal_reason AS "reversalReason",
       a.name AS "reversedBy"
      FROM public.food_session_partial_receipt r JOIN public."user" u ON u.id=r.actor
      LEFT JOIN public."user" a ON a.id=r.reversed_by
      WHERE r.tenant_id=$1 AND r.company_id=$2 AND r.branch_id=$3 AND r.session_id=$4
-     ORDER BY r.created_at,r.id LIMIT 100\`,[scope.tenantId,scope.companyId,scope.branchId,sessionId])).rows;
+     ORDER BY r.created_at,r.id LIMIT 100`,[scope.tenantId,scope.companyId,scope.branchId,sessionId])).rows;
    const total=Number(s.itemCents)+Math.floor((Number(s.itemCents)*(s.waived?0:Number(s.feePercent))+50)/100);
    const paid=rows.filter(x=>!x.reversedAt).reduce((sum,x)=>sum+Number(x.amountCents),0);
    return {state:s.state,totalCents:total,paidCents:paid,
