@@ -17,6 +17,7 @@ Este índice separa **o que o código já implementa**, **o trabalho pendente** 
 - [Auditoria Apple do frontend inteiro (14/11/2026)](audits/2026-11-14-apple-frontend-review.md): revisão de 47 componentes e 36 CSS, correções, testes e pendências de QA visual.
 - [Runbooks](runbooks/README.md): limites operacionais atuais.
 - [Produção local (localhost HTTPS)](runbooks/localhost-production.md): instalação, banco dedicado, bootstrap, execução e evidências automatizadas.
+- [Superadmin automatizado: acompanhamento e recuperação](runbooks/superadmin-automation.md): intervalos de atualização, worker, aprovação humana, idempotência e testes no localhost.
 
 ## Planejamento e referências (não são implementação comprovada)
 
