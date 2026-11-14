@@ -1,7 +1,7 @@
 # ADR 007: celular + WhatsApp iniciado pelo usuário, sem e-mail transacional
 
 Data: 2026-11-14
-Estado: **direção de produto escolhida, implementação integral PENDENTE**.
+Estado: **direção de produto escolhida; login por celular para números previamente verificados implementado de forma aditiva em 0097; vínculo, passkeys e WhatsApp continuam pendentes**.
 Escopo inicial: Planora Superadmin, Food e usuários convidados. Nenhum login atual deve ser desligado ou migrado silenciosamente.
 
 ## Decisão de produto

@@ -10,6 +10,8 @@ import { invitationInfo, invitationAccept } from './auth/invitation-http';
 import { guardTwoFactor } from './auth/platform-mfa';
 import { clientIp, prepareAuthBody } from './auth/request-security';
 import { guardLoginAttempt } from './auth/login-throttle';
+import { normalizePhoneIdentifier, findVerifiedPhoneEmail } from './auth/phone-login';
+import { randomUUID } from 'node:crypto';
 import { tenantList, tenantContext, tenantBranches } from './auth/tenant-context';
 import { createControlPool } from './platform/control-database';
 import { registerFoodRoutes } from './routes/food-routes';
@@ -84,7 +86,7 @@ async function bootstrap(): Promise<void> {
     if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); return; }
     void invitationAccept(req, res, authService.identityPool, process.env.WEB_ORIGIN);
   });
-  adapter.get('/api/auth/capabilities', (_req: import('http').IncomingMessage, res: import('http').ServerResponse) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ google: Boolean(authService?.googleConfigured) })); });
+  adapter.get('/api/auth/capabilities', (_req: import('http').IncomingMessage, res: import('http').ServerResponse) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ google: Boolean(authService?.googleConfigured), phoneLogin: Boolean(authService) })); });
   adapter.all('/api/auth/*splat', async (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
     // Only a configured proxy can supply the client address; it must overwrite this header.
     req.headers['x-planora-peer-ip'] = clientIp(req.socket.remoteAddress, req.headers['x-planora-client-ip'], process.env.PLANORA_TRUSTED_PROXY_IP);
@@ -94,7 +96,29 @@ async function bootstrap(): Promise<void> {
     if (path === '/api/auth/sign-up/email') { res.writeHead(403, { 'content-type': 'application/json' }); res.end(JSON.stringify({ message: 'Cadastro disponível somente por convite.' })); return; }
     if (['/api/auth/get-access-token','/api/auth/refresh-token'].includes(path)) { res.writeHead(404, { 'content-type':'application/json','cache-control':'no-store' }); res.end(JSON.stringify({ message:'Rota indisponível.' })); return; }
     if (!handler || (path === '/api/auth/request-password-reset' && !authService?.smtpConfigured)) { res.writeHead(503, { 'content-type': 'application/json' }); res.end(JSON.stringify({ message: 'Serviço de autenticação indisponível.' })); return; }
-    if (path === '/api/auth/sign-in/email' && authService && process.env.BETTER_AUTH_SECRET && process.env.WEB_ORIGIN && !await guardLoginAttempt(req,res,authService.pool,process.env.BETTER_AUTH_SECRET,process.env.WEB_ORIGIN)) return;
+    if (path === '/api/auth/sign-in/phone') {
+      if (!authService || !process.env.BETTER_AUTH_SECRET || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); return; }
+      if (!await guardLoginAttempt(req,res,authService.pool,process.env.BETTER_AUTH_SECRET,process.env.WEB_ORIGIN)) return;
+      let body: unknown;
+      try { body=JSON.parse((req as import('http').IncomingMessage & {body:string}).body) as unknown; } catch {}
+      const input=body && typeof body==='object' && !Array.isArray(body) ? body as Record<string,unknown> : {};
+      const phone=normalizePhoneIdentifier(input.phoneNumber);
+      if (!phone || typeof input.password!=='string' || input.password.length<1 || input.password.length>128
+          || (input.rememberMe!==undefined && typeof input.rememberMe!=='boolean')) {
+        res.writeHead(400,{'content-type':'application/json','cache-control':'no-store'}).end(JSON.stringify({message:'Dados inválidos.'})); return;
+      }
+      let email: string | null;
+      try { email=await findVerifiedPhoneEmail(authService.identityPool,phone); }
+      catch { res.writeHead(503).end(); return; }
+      // Delegate credential verification, MFA and cookie issuance to the existing Better Auth handler.
+      // A random impossible-to-own address preserves the same unknown-credential response.
+      (req as import('http').IncomingMessage & {body:string}).body=JSON.stringify({
+        email:email ?? `missing-${randomUUID()}@nonexistent.invalid`,
+        password:input.password,rememberMe:input.rememberMe===true
+      });
+      req.url='/api/auth/sign-in/email';
+    } else if (path === '/api/auth/sign-in/email' && authService && process.env.BETTER_AUTH_SECRET
+        && process.env.WEB_ORIGIN && !await guardLoginAttempt(req,res,authService.pool,process.env.BETTER_AUTH_SECRET,process.env.WEB_ORIGIN)) return;
     if (path === '/api/auth/request-password-reset' && !(await authService!.verifyMail())) { res.writeHead(503, { 'content-type': 'application/json' }); res.end(JSON.stringify({ message: 'Serviço de autenticação indisponível.' })); return; }
     if (path.startsWith('/api/auth/two-factor/') && authService && process.env.WEB_ORIGIN && !await guardTwoFactor(req, res, authService, path, process.env.WEB_ORIGIN)) return;
     await handler(req, res);
