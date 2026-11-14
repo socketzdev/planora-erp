@@ -155,6 +155,8 @@ test('cadastro administrativo é autenticado, idempotente e permanece pendente',
     assert.equal(quickReplay.status,200,'repeat click with same idempotency key must not create another company');
     assert.deepEqual((await quickReplay.json()).companyId,quickCreated.companyId);
     assert.equal(Number((await admin.query('SELECT count(*) AS n FROM public.platform_provision_job WHERE tenant_id=$1',[quickCreated.tenantId])).rows[0].n),1);
+    const quickBranches=await admin.query('SELECT name FROM public.branch WHERE tenant_id=$1 AND company_id=$2',[quickCreated.tenantId,quickCreated.companyId]);
+    assert.deepEqual(quickBranches.rows,[{name:'Matriz'}],'Food receives exactly one starter unit; retries must not duplicate it');
     // Contratos: não dependem do meio de pagamento e não ativam automaticamente a empresa.
     const contractInput={tenantId:created.tenantId,companyId:created.companyId,planId:planBody.plan.id,
       status:'trial',trialDays:14,expectedVersion:0};
