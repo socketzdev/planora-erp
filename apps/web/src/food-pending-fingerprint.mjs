@@ -1,7 +1,7 @@
 // Privacy-preserving mutation retry record: only a SHA-256 fingerprint and UUID
 // are saved locally. Names, addresses, phone numbers and notes never enter this store.
 const prefix='planora.food.pending-fingerprint.v1:';
-const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const namespaces=new Set(['delivery','reservation']);
 const keyFor=(namespace,scope)=>{
  if(!namespaces.has(namespace)||typeof scope!=='string'||!scope||scope.length>1000)
