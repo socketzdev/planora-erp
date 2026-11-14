@@ -121,6 +121,7 @@ export function FoodCashShiftsPanel({company}:{company:FoodCompany}){
           <div><small>Recebimentos em espécie</small><strong>{money(active.recordedCashCents)}</strong></div>
           <div><small>Suprimentos</small><strong>{money(active.supplyCents)}</strong></div>
           <div><small>Sangrias</small><strong>{money(active.withdrawCents)}</strong></div>
+          <div><small>Estornos em espécie</small><strong>{money(active.refundCents)}</strong></div>
           <div className="fd-cash-expected"><small>Saldo esperado em caixa</small><strong>{money(active.expectedCashCents)}</strong></div>
         </div>
         <form className="fd-cash-form" onSubmit={event=>void move(event)}>
