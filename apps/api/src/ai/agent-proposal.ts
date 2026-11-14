@@ -3,7 +3,7 @@ import type { AIScope } from './types';
 import type { Identity } from '../auth/tenant-context';
 
 export type DraftProduct={name:string;description:string;category:string;priceCents:number};
-export type SignedFoodAgentProposal={version:1;action:'food.product.create';scope:AIScope;userId:string;sessionId:string;key:string;expiresAt:number;product:DraftProduct};
+export type SignedFoodAgentProposal={version:1;action:'food.product.create';scope:AIScope;userId:string;sessionBinding:string;key:string;expiresAt:number;product:DraftProduct};
 export const PRODUCT_CATEGORIES=['Pizzas','Lanches','Porções','Bebidas','Sobremesas','Outros'] as const;
 const invalidChars=/[\u0000-\u001f\u007f]/;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -29,13 +29,16 @@ export function validateAgentProduct(value:unknown):DraftProduct|null{
     ||!Number.isSafeInteger(v.priceCents)||v.priceCents<1||v.priceCents>10000000)return null;
   return {name,description:description.trim(),category:v.category,priceCents:v.priceCents};
 }
+function sessionBinding(identity:Identity,secret:string):string{
+  return createHmac('sha256',secret).update('planora-agent-session\0').update(identity.userId).update('\0').update(identity.sessionId).digest('hex');
+}
 function mac(data:string,secret:string):Buffer{
   return createHmac('sha256',secret).update('planora-agent-food-v1\0').update(data).digest();
 }
 export function signFoodAgentProposal(scope:AIScope,identity:Identity,product:DraftProduct,secret:string,now=Date.now()){
   if(secret.length<32||!validateAgentProduct(product))throw Error('INVALID_AGENT_SIGNING_CONFIG');
   const proposal:SignedFoodAgentProposal={version:1,action:'food.product.create',scope,
-    userId:identity.userId,sessionId:identity.sessionId,key:randomUUID(),expiresAt:now+lifetime,product};
+    userId:identity.userId,sessionBinding:sessionBinding(identity,secret),key:randomUUID(),expiresAt:now+lifetime,product};
   const payload=Buffer.from(JSON.stringify(proposal)).toString('base64url');
   const token=payload+'.'+mac(payload,secret).toString('base64url');
   return {token,proposal};
@@ -50,11 +53,11 @@ export function verifyFoodAgentProposal(token:unknown,scope:AIScope,identity:Ide
     const value:unknown=JSON.parse(Buffer.from(match[1],'base64url').toString('utf8'));
     if(!value||typeof value!=='object'||Array.isArray(value))return null;
     const p=value as Record<string,unknown>,s=p.scope as Record<string,unknown>|null;
-    if(Object.keys(p).sort().join('|')!=='action|expiresAt|key|product|scope|sessionId|userId|version'
+    if(Object.keys(p).sort().join('|')!=='action|expiresAt|key|product|scope|sessionBinding|userId|version'
       ||p.version!==1||p.action!=='food.product.create'||!s
       ||s.tenantId!==scope.tenantId||s.companyId!==scope.companyId||s.branchId!==scope.branchId
       ||Object.keys(s).sort().join('|')!=='branchId|companyId|tenantId'
-      ||p.userId!==identity.userId||p.sessionId!==identity.sessionId
+      ||p.userId!==identity.userId||p.sessionBinding!==sessionBinding(identity,secret)
       ||typeof p.key!=='string'||!uuid.test(p.key)||typeof p.expiresAt!=='number'
       ||!Number.isSafeInteger(p.expiresAt)||p.expiresAt<=now||p.expiresAt>now+lifetime)return null;
     const product=validateAgentProduct(p.product);

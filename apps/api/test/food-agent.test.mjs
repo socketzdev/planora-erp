@@ -27,6 +27,7 @@ test('proposal is signed, scoped to tenant/company/branch and user/session, shor
  const now=1800000000000;
  const {token,proposal}=signFoodAgentProposal(scope,identity,good,secret,now);
  assert.equal(token.split('.').length,2);
+ assert.equal(Buffer.from(token.split('.')[0],'base64url').toString('utf8').includes(identity.sessionId),false,'opaque token must not expose session id');
  assert.equal(proposal.action,'food.product.create');
  assert.equal(verifyFoodAgentProposal(token,scope,identity,secret,now)?.key,proposal.key);
  assert.equal(verifyFoodAgentProposal(token,scope,identity,secret,now+179999)?.key,proposal.key);

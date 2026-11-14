@@ -78,7 +78,7 @@ export function FoodAIPage({company}:{company:FoodCompany}){
     requestRef.current=controller;
     const history=messages.slice(-6).map(item=>({role:item.role,text:item.text.slice(-1200)}));
     setMessages(prev=>[...prev,{role:'user',text:question}]);
-    setPrompt('');setError('');setBusy(true);setProposal(null);
+    setPrompt('');setError('');setBusy(true);setProposal(null);setReplyInfo(null);
     const wantsAction=isFoodAgentIntent(question);
     setAgentStage(wantsAction?'planning':'reading');
     try{
