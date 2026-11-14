@@ -6,6 +6,10 @@ Monorepo com React/Vite, API NestJS/Express, PostgreSQL e migrações Drizzle/SQ
 
 **Estado:** projeto em desenvolvimento, **não homologado para produção**. O PDV de balcão e contratos comerciais manuais já existem. **Decisão: sem Asaas, gateway ou processamento de cobranças externas.** Pix/cartão/dinheiro são registros de recebimento feitos pelo operador. Homologação de delivery no mundo real, emissão fiscal, inventário avançado, custos, reposição após cancelamentos, impressão física homologada, provisionamento completo e procedimentos de produção permanecem pendentes. A nova fila de comandas mantém trabalhos no PostgreSQL até a conferência humana do papel. O fechamento igualitário dividido por até 30 pessoas permite combinar meios de recebimento manuais, registrando todos os valores de forma atômica. Divisão por itens com cálculo proporcional da taxa já está disponível no backend e no painel do caixa, atribuindo cada linha inteira a uma pessoa; recebimentos parciais em momentos diferentes ainda não são suportados; este recurso não processa dinheiro, Pix nem cartão. Veja [escopo financeiro](docs/product/manual-finance.md).
 
+## Food Mobile: sincronização SSE
+
+O atendimento de mesas recebe invalidações sem PII por SSE autenticado por filial e reconsulta as APIs autorizadas. Em perda de rede ou background, a interface utiliza fallback controlado e exibe o estado da sincronização. **Não há vendas offline nem app Expo nativo neste módulo.** Veja [runbook realtime](docs/runbooks/food-realtime-sse.md).
+
 ## Despacho automático ESC/POS no caixa
 
 O terminal de impressão automática reserva cada comanda de modo exclusivo no PostgreSQL e a envia ao agente local ESC/POS enquanto uma aba autenticada está visível. Falhas geram estado incerto, sem retry silencioso; reimpressão exige justificativa e conferência do papel. **Não é serviço headless nem prova de impressão física**. Veja [runbook de despacho térmico](docs/runbooks/food-auto-print-dispatch.md).
