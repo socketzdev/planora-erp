@@ -15,7 +15,7 @@ AS $$
       JOIN public."user" u ON u.id=s."userId"
       WHERE s.id=NULLIF(current_setting('planora.session_id',true),'')
         AND s."userId"=NULLIF(current_setting('planora.user_id',true),'')
-        AND s."expiresAt">clock_timestamp()
+        AND s."expiresAt">statement_timestamp()
     );
 $$;
 --> statement-breakpoint
