@@ -4,7 +4,9 @@ import {randomBytes,randomUUID} from 'node:crypto';
 import {appendFile,lstat,readFile} from 'node:fs/promises';
 import {isAbsolute} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import pg from 'pg';
+import {createRequire} from 'node:module';
+// pnpm installs the PostgreSQL driver in the API workspace, not at the repo root.
+const pg=createRequire(new URL('../apps/api/package.json',import.meta.url))('pg');
 
 export function localprodMigrationAllowed(env){
   if(env.NODE_ENV!=='production'
