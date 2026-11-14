@@ -71,7 +71,7 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
         if (!response.ok) throw new Error('indisponível');
         const data:{company:CompanyDetails}=await response.json();
         if (controller.signal.aborted) return;
-        if (!data.company || data.company.id!==companyId || data.company.tenantId!==tenantId)
+        if (!data.company || typeof data.company.id!=='string' || typeof data.company.tenantId!=='string' || data.company.id.toLowerCase()!==companyId.toLowerCase() || data.company.tenantId.toLowerCase()!==tenantId.toLowerCase())
           throw new Error('Identidade da empresa incompatível');
         setCompany(data.company);
         setSyncedAt(Date.now());
@@ -249,7 +249,7 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
     finally { setOwnerBusy(false); }
   }
   if (loading || loadedIdentity.current!==`${viewerId}:${tenantId}:${companyId}`
-    || (company && (company.tenantId!==tenantId || company.id!==companyId)))
+    || (company && (company.tenantId.toLowerCase()!==tenantId.toLowerCase() || company.id.toLowerCase()!==companyId.toLowerCase())))
     return <div className="platform-empty-state" role="status">Carregando empresa…</div>;
   if (error || !company) return <div className="platform-empty-state" role="alert">{error || 'Empresa não encontrada.'} <button type="button" onClick={()=>setRevision(value=>value+1)}>Tentar novamente</button> <a href="/app/empresas">Voltar ao diretório</a></div>;
   if ((editing || draftStore.has(companyDraftKey(company))) && canEdit) return <PlatformCompanyCreate viewerId={viewerId} draftStore={draftStore} editing={company} directoryAllowed catalog={catalog} catalogAllowed={catalogAllowed} catalogError={catalogError} reloadCatalog={reloadCatalog} onAccessChange={onAccessChange}/>;
