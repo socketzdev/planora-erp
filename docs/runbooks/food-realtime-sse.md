@@ -2,7 +2,7 @@
 
 ## Fluxo
 
-O backend mantém uma tabela durável de eventos leves `food_branch_event` com sequência monotônica. Gatilhos de mesas, sessões, comandas, produtos, entregas e mudanças administrativas de equipe escrevem uma linha **na mesma transação** do evento de negócio.
+O backend mantém uma tabela durável de eventos leves `food_branch_event` com sequência ordenada por commit por filial (migração 0083). Um bloqueio consultivo transacional é obtido antes da atribuição da sequência. Isso impede que uma transação atrasada seja ignorada pelo cursor SSE, ao custo de possível contenção entre gravações da mesma filial. Gatilhos de mesas, sessões, comandas, produtos, entregas e mudanças administrativas de equipe escrevem uma linha **na mesma transação** do evento de negócio.
 
 O navegador conectado abre **GET /api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/events** via `EventSource`, usando cookie de sessão existente. Cada evento é somente `invalidate` e cursor `id`; nunca leva nomes de clientes, itens, valores financeiros, tokens ou endereços. O navegador reconsulta a API REST protegida para obter o novo snapshot.
 
@@ -26,4 +26,10 @@ O período de retenção dos eventos é **operacional** e deve ser definido com 
 
 Testar um garçom com duas filiais, alterações simultâneas, revogação durante conexão, múltiplos processos, perda de rede e retomada, Safari/iOS e Chrome/Android reais, proxy/timeout, consumo de bateria, 100+ clientes, cache e P95. CI verde não equivale a teste de carga nem homologação móvel real.
 
-Na `main`, a migração é `0082_food_branch_events` (após 0081 de pagamentos parciais). A aplicação também relê o snapshot periodicamente quando SSE está conectado para recuperar falhas de rede.
+A migração 0083 complementa `0082_food_branch_events` sem alterar o formato do SSE. Monitorar `pg_locks`, deadlocks e tempo de commit após a atualização; não executar migração fora de janela controlada. A aplicação também relê o snapshot periodicamente quando SSE está conectado para recuperar falhas de rede.
+
+## Benchmark reproduzível de conexões e recuperação
+
+Em homologação/local, utilize o script `node scripts/benchmark-food-sse.mjs` com `PLANORA_SSE_BENCH_URL` (endpoint absoluto de eventos), `PLANORA_SSE_BENCH_COOKIE` (cookie de um usuário de teste), `PLANORA_SSE_BENCH_CLIENTS` (1..120) e `PLANORA_SSE_BENCH_SECONDS` (2..120). O script não grava cookies em logs, mede tempo para o evento ready, taxas de 429/503, eventos observados e conexões fechadas. Ele não emite requisições de escrita. Para host remoto exige `PLANORA_SSE_BENCH_ALLOW_REMOTE=staging-only` e apenas credenciais de homologação. Não usar em produção.
+
+Critérios de liberação: avaliar P95 de abertura, saturação do pool, impacto sobre operações de mesa, comportamento na conexão 49+ (limite por processo) e capacidade de reconexão após interrupção. Não há orçamento de P95 comprovado no repositório; fixar após medir no ambiente real.
