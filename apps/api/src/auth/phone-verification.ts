@@ -129,7 +129,7 @@ export async function phoneProofStart(req:IncomingMessage,res:ServerResponse,ser
       await client.query('UPDATE public.planora_phone_verification SET consumed_at=clock_timestamp() WHERE user_id=$1 AND consumed_at IS NULL',[identity.userId]);
       await client.query(`INSERT INTO public.planora_phone_verification
         (id,user_id,session_id,phone,challenge_hash,ip_key,expires_at)
-        VALUES($1,$2,$3,$4,$5,$6,clock_timestamp()+interval '5 minutes')`,
+        VALUES($1,$2,$3,$4,$5,$6,statement_timestamp()+interval '5 minutes')`,
         [id,identity.userId,identity.sessionId,phone,digest,ipKey]);
       await client.query('COMMIT');
     }catch(error){
