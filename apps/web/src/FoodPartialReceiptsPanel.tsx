@@ -68,7 +68,7 @@ export function FoodPartialReceiptsPanel({company,branchId,tableId,sessionId,tot
    const code=e instanceof FoodPartialError?e.code:'UNAVAILABLE';
    setProblem(code==='OVERPAYMENT'?'Valor excede o saldo. Atualize a conta.'
      :code==='BILL_REQUIRED'?'Solicite a conta antes de receber parcelas.'
-     :code==='RECEIPT_LIMIT'?'Limite de 30 parcelas ativas atingido.'
+     :code==='RECEIPT_LIMIT'?'Limite de parcelas ou de histórico atingido. Consulte o gestor.'
      :'Registro incerto. Confira o histórico; repetir os mesmos dados usa a mesma chave.');
    refresh();
   }finally{setBusy(false);}
@@ -83,6 +83,7 @@ export function FoodPartialReceiptsPanel({company,branchId,tableId,sessionId,tot
   }catch(e){
    const code=e instanceof FoodPartialError?e.code:'UNAVAILABLE';
    setProblem(code==='CASH_SHIFT_REQUIRED'?'Para devolver dinheiro registrado num turno, abra um caixa primeiro.'
+    :code==='INSUFFICIENT_CASH'?'O caixa atual não possui dinheiro suficiente para esta devolução. Faça um suprimento antes.'
     :code==='REVERSAL_CONFLICT'?'A parcela já foi estornada com outra justificativa.'
     :code==='SESSION_CLOSED'?'A conta já está quitada. Não é possível reabrir o pagamento aqui.'
     :'Estorno incerto. Confira o histórico antes de tentar novamente.');
