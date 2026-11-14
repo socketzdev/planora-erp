@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { X } from '@phosphor-icons/react';
 const PlatformOverview = lazy(() => import('./PlatformOverview'));
 const PlatformCompanies = lazy(() => import('./PlatformCompanies'));
 const PlatformCompanyCreate = lazy(() => import('./PlatformCompanyCreate'));
@@ -244,7 +245,7 @@ export default function PlatformShell({ permissions, viewerId, draftStore, onAcc
     {aiInitialized&&companiesAllowed&&<div className={`fd-agent-layer${aiOpen?' is-open':''}`} aria-hidden={!aiOpen}>
       {aiOpen&&<button type="button" className="fd-agent-scrim" onClick={closeAgent} tabIndex={-1} aria-label="Fechar Planora AI"/>}
       <section id="platform-agent-dialog" className="fd-agent-dialog" ref={aiDialogRef} role="dialog" aria-modal={aiOpen} aria-label="Planora AI Superadmin" tabIndex={-1} inert={!aiOpen?true:undefined}>
-        <header className="fd-agent-dialog-head"><span className="fd-agent-dialog-brand"><Icon name="sparkle"/> Planora AI</span><button type="button" className="fd-agent-dialog-close" aria-label="Fechar Planora AI" onClick={closeAgent}><Icon name="menu"/></button></header>
+        <header className="fd-agent-dialog-head"><span className="fd-agent-dialog-brand"><Icon name="sparkle"/> Planora AI</span><button type="button" className="fd-agent-dialog-close" aria-label="Fechar Planora AI" onClick={closeAgent}><X size={19}/></button></header>
         <Suspense fallback={<div className="fd-agent-loading" role="status">Carregando o agente…</div>}><PlatformAIPage onAccessChange={onAccessChange} compact/></Suspense>
       </section>
     </div>}
