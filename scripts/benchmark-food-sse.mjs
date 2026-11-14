@@ -42,7 +42,7 @@ export async function benchmarkFoodSse(config,{fetcher=fetch,sleep=ms=>new Promi
       buffer=buffer.replace(/\r\n/g,'\n');
       let end;
       while((end=buffer.indexOf('\n\n'))!==-1){
-        const frame=buffer.slice(0,end),match=/(?:^|\n)event:\\s*([^\n]+)/.exec(frame);
+        const frame=buffer.slice(0,end),match=/(?:^|\n)event:\s*([^\n]+)/.exec(frame);
         buffer=buffer.slice(end+2);
         const name=match?.[1]?.trim();
         if(name==='ready')ready=true;
