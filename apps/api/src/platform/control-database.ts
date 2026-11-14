@@ -10,7 +10,13 @@ export function controlDatabaseUrlAllowed(runtimeUrl: string, controlUrl: string
     if ([...runtime.searchParams.keys(), ...control.searchParams.keys()].some(key => overrides.has(key.toLowerCase()))) return false;
     return ['postgres:', 'postgresql:'].includes(runtime.protocol) && runtime.protocol === control.protocol
       && runtime.username === 'planora_runtime' && control.username === 'planora_control'
-      && runtime.hostname === control.hostname && port(runtime) === port(control)
+      // Distinct role names are not enough if both accounts share one credential.
+      // Reject empty secrets and Unix socket-style URLs: both roles must use the
+      // same explicit PostgreSQL host, with independent nonempty passwords.
+      && runtime.password.length > 0 && control.password.length > 0
+      && runtime.password !== control.password
+      && runtime.hostname.length > 0 && runtime.hostname === control.hostname
+      && port(runtime) === port(control)
       && runtime.pathname === control.pathname && runtime.pathname !== '/'
       && runtime.search === control.search && !runtime.hash && !control.hash;
   } catch { return false; }
