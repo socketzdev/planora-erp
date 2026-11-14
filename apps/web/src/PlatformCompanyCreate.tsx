@@ -179,7 +179,7 @@ export default function PlatformCompanyCreate({viewerId, draftStore, catalog, ca
       {created ? <div className="company-quick-success" role="status">
         <span className="company-quick-success-mark" aria-hidden="true">✓</span>
         <p className="platform-eyebrow">CADASTRO CONFIRMADO</p><h2 id="company-quick-title">Empresa criada.</h2>
-        <p id="company-quick-description">O cadastro do Planora Food foi salvo e a preparação do ambiente entrou na fila automaticamente. A ativação depende do responsável e do plano serem aprovados.</p>
+        <p id="company-quick-description">Empresa, unidade Matriz e preparação do Planora Food foram registradas. O ambiente aguarda a configuração do responsável e do plano para ser ativado.</p>
         <div className="company-quick-success-actions">
           {directoryAllowed && createdCompany && <a className="company-quick-primary" href={`/app/empresas/${encodeURIComponent(createdCompany.tenantId)}/${encodeURIComponent(createdCompany.companyId)}`}>Ver empresa <span aria-hidden="true">↗</span></a>}
           <button type="button" className="company-quick-secondary" onClick={onClose}>Concluir</button>
@@ -208,7 +208,7 @@ export default function PlatformCompanyCreate({viewerId, draftStore, catalog, ca
           {field('Telefone','phone',{type:'tel',max:25,placeholder:'(17) 99999-9999',autoComplete:'tel'})}
           {field('CPF ou CNPJ','document',{max:20,placeholder:'Somente se disponível'})}
         </div></details>
-        <div className="company-quick-auto"><span aria-hidden="true">✦</span><div><strong>Configuração automática</strong><small>Brasil · Real (BRL) · Português · São Paulo</small><small>Cadastro, espaço e fila de preparação criados juntos. A ativação tem validações próprias.</small></div></div>
+        <div className="company-quick-auto"><span aria-hidden="true">✦</span><div><strong>Configuração automática</strong><small>Brasil · Real (BRL) · Português · São Paulo</small><small>Empresa, unidade Matriz e fila de preparação criadas juntas. A ativação exige aprovação.</small></div></div>
         {error && <p className="company-form-error" role="alert">{error}</p>}
         {duplicateReceipt && <div className="company-form-notice"><button type="button" disabled={saving || recovering} onClick={()=>void submit(undefined,true)}>Criar outra empresa com os mesmos dados</button></div>}
         <div className="company-quick-actions"><button type="button" className="company-quick-secondary" onClick={onClose} disabled={saving || recovering}>Cancelar</button>
