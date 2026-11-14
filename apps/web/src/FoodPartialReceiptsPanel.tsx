@@ -17,7 +17,9 @@ type Props={company:FoodCompany;branchId:string;tableId:string;sessionId:string;
  onBillRequested:()=>void;onSettled:(result:FoodCloseResult)=>void};
 export function FoodPartialReceiptsPanel({company,branchId,tableId,sessionId,totalCents,feeCents,
  sessionState,onBillRequested,onSettled}:Props){
- const [snapshot,setSnapshot]=useState<FoodPartialState|null>(null);
+ const scope=company.tenantId+':'+company.id+':'+branchId+':'+tableId+':'+sessionId;
+ const [record,setRecord]=useState<{scope:string;value:FoodPartialState}|null>(null);
+ const snapshot=record?.scope===scope?record.value:null;
  const [loading,setLoading]=useState(false),[revision,setRevision]=useState(0);
  const [amount,setAmount]=useState(''),[method,setMethod]=useState<FoodPaymentMethod>('cash');
  const [received,setReceived]=useState(false),[busy,setBusy]=useState(false),[problem,setProblem]=useState('');
@@ -30,7 +32,7 @@ export function FoodPartialReceiptsPanel({company,branchId,tableId,sessionId,tot
   const controller=new AbortController();
   setLoading(true);
   listFoodPartialReceipts(fetch,company,branchId,tableId,sessionId,controller.signal)
-   .then(x=>{if(!controller.signal.aborted){setSnapshot(x);setProblem('');}})
+   .then(x=>{if(!controller.signal.aborted){setRecord({scope,value:x});setProblem('');}})
    .catch((err:unknown)=>{if(!controller.signal.aborted){
      setProblem(err instanceof FoodPartialError&&err.status===403
       ?'Perfil sem permissão financeira para consultar este atendimento.'
@@ -42,7 +44,7 @@ export function FoodPartialReceiptsPanel({company,branchId,tableId,sessionId,tot
  const remaining=snapshot?.remainingCents??totalCents;
  const paid=snapshot?.paidCents??0;
  const settled=snapshot?.state==='closed';
- const canReceive=sessionState==='awaiting_bill'&&!busy&&!loading&&!settled
+ const canReceive=sessionState==='awaiting_bill'&&snapshot!==null&&!problem&&!busy&&!loading&&!settled
    &&cents!=null&&cents<=remaining&&received;
  async function requestBill(){
   if(busy)return;setBusy(true);setProblem('');setNotice('');
@@ -61,7 +63,7 @@ export function FoodPartialReceiptsPanel({company,branchId,tableId,sessionId,tot
      method,cents,pending.current.key);
    setAmount('');setReceived(false);pending.current=null;refresh();
    if(result.state==='closed')onSettled({state:'closed',amountCents:result.totalCents,
-     feeCents,method:'mixed',replayed:result.replayed});
+     feeCents,method:result.amountCents===result.totalCents?method:'mixed',replayed:result.replayed});
    else setNotice(result.replayed?'Parcela já registrada antes, sem duplicidade.'
       :'Parcela de '+money(result.amountCents)+' lançada. Restam '+money(result.remainingCents)+'.');
   }catch(e){
