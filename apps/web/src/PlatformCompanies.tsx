@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { companyDate, tenantStatus, type CompanyPage } from './platform-company-data';
 
-export default function PlatformCompanies({ onAccessChange, canCreate, canViewDetails }: {onAccessChange: () => void; canCreate: boolean; canViewDetails: boolean}) {
+export default function PlatformCompanies({ onAccessChange, canCreate, canViewDetails, onCreate, refreshKey }: {onAccessChange: () => void; canCreate: boolean; canViewDetails: boolean; onCreate: () => void; refreshKey:number}) {
   const [draft, setDraft] = useState('');
   const [query, setQuery] = useState('');
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
@@ -34,7 +34,7 @@ export default function PlatformCompanies({ onAccessChange, canCreate, canViewDe
       } finally { if (!controller.signal.aborted) setLoading(false); }
     })();
     return () => controller.abort();
-  }, [query, cursor, revision]);
+  }, [query, cursor, revision, refreshKey]);
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setQuery(draft.trim()); setCursors([null]); setPageIndex(0); setRevision(value => value + 1);
@@ -47,7 +47,7 @@ export default function PlatformCompanies({ onAccessChange, canCreate, canViewDe
   }
 
   return <>
-    <div className="platform-intro"><div><p className="platform-eyebrow">CLIENTES DA PLATAFORMA</p><h1>Empresas</h1><p>Consulte as empresas cadastradas nos espaços do Planora.</p></div>{canCreate ? <a className="company-primary-link" href="/app/empresas/nova">+ Criar empresa</a> : <span className="platform-version">DIRETÓRIO DE CLIENTES</span>}</div>
+    <div className="platform-intro"><div><p className="platform-eyebrow">CLIENTES DA PLATAFORMA</p><h1>Empresas</h1><p>Consulte as empresas cadastradas nos espaços do Planora.</p></div>{canCreate ? <button className="company-primary-button company-create-launch" type="button" onClick={onCreate}><span aria-hidden="true">+</span> Criar empresa</button> : <span className="platform-version">DIRETÓRIO DE CLIENTES</span>}</div>
     <section className="company-directory" aria-labelledby="companies-title">
       <div className="company-directory-top"><div><h2 id="companies-title">Diretório de empresas</h2><p>Cadastros mais recentes aparecem primeiro.</p></div>
         <form className="company-search" onSubmit={search}><label className="platform-filter"><span className="sr-only">Buscar empresa pelo início do nome</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input type="search" maxLength={100} value={draft} onChange={event => setDraft(event.target.value)} placeholder="Buscar pelo nome"/></label><button type="submit">Buscar</button></form>
@@ -55,6 +55,6 @@ export default function PlatformCompanies({ onAccessChange, canCreate, canViewDe
       {loading ? <div className="company-state" role="status">Carregando empresas…</div> : error ? <div className="company-state" role="alert">{error} <button type="button" onClick={refresh}>Atualizar lista</button></div> : !page?.companies.length ? <div className="company-state" role="status">{query ? 'Nenhuma empresa encontrada para essa busca.' : 'Nenhuma empresa cadastrada até o momento.'}</div> : <div className="company-table-wrap"><table className="company-table"><thead><tr><th scope="col">EMPRESA</th><th scope="col">SITUAÇÃO DO ESPAÇO</th><th scope="col">CADASTRADA EM</th></tr></thead><tbody>{page.companies.map(company => <tr key={`${company.tenantId}:${company.id}`}><td><span className="company-name-mark" aria-hidden="true">{([...company.name.trim()][0] ?? '•').toLocaleUpperCase('pt-BR')}</span>{canViewDetails ? <a className="company-name-link" href={`/app/empresas/${encodeURIComponent(company.tenantId)}/${encodeURIComponent(company.id)}`}>{company.name}</a> : <strong>{company.name}</strong>}</td><td><span className={`company-status ${company.tenantStatus === 'active' ? 'is-active' : ''}`}>{tenantStatus(company.tenantStatus)}</span></td><td><span className="company-date-label">Cadastrada em </span>{companyDate(company.createdAt)}</td></tr>)}</tbody></table></div>}
       <div className="company-pagination"><span>{query ? `Busca: ${query}` : 'Todos os cadastros'} · Página {pageIndex + 1}</span><div><button type="button" disabled={loading || pageIndex === 0} onClick={() => setPageIndex(value => value - 1)}>Anterior</button><button type="button" disabled={loading || !page?.nextCursor} onClick={nextPage}>Próxima</button></div></div>
     </section>
-    <p className="platform-caption">Novas empresas permanecem pendentes até o provisionamento. Planos e convites ainda não estão disponíveis.</p>
+    <p className="platform-caption">Novos cadastros iniciam a preparação automaticamente. A ativação permanece condicionada à aprovação do responsável e à configuração do plano.</p>
   </>;
 }
