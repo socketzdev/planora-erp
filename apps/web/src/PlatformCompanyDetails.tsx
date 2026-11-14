@@ -3,6 +3,7 @@ import PlatformCompanyCreate, {companyDraftKey, type CompanyDraftStore} from './
 import { companyDate, tenantStatus, type CompanyDetails } from './platform-company-data';
 import { finishProvisionRetry, prepareProvisionRetry } from './provision-retry.mjs';
 import {approveActivation,blockerLabels,getActivationReadiness,ActivationReadinessError,type ActivationReadiness} from './platform-activation-readiness.mjs';
+import {companyProgressInterval,mayRefreshCompanyProgress} from './platform-auto-refresh.mjs';
 
 type Catalog = {id:string;name:string;segments:{name:string}[]};
 export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, companyId, canEdit, canActivate, canOwner, catalog, catalogAllowed, catalogError, reloadCatalog, onAccessChange}: {
@@ -12,6 +13,10 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState('');
   const [revision,setRevision] = useState(0);
+  const loadedIdentity=useRef('');
+  const [syncing,setSyncing]=useState(false);
+  const [syncError,setSyncError]=useState('');
+  const [syncedAt,setSyncedAt]=useState<number|null>(null);
   const [readiness,setReadiness] = useState<ActivationReadiness|null>(null);
   const [readinessLoading,setReadinessLoading] = useState(true);
   const [readinessError,setReadinessError] = useState('');
@@ -44,20 +49,72 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
     activationAttempt.current=null;
   },[tenantId,companyId,viewerId]);
   useEffect(() => {
-    const controller=new AbortController(); setLoading(true); setCompany(null); setError('');
+    const identity=`${tenantId}:${companyId}`;
+    const firstLoad=loadedIdentity.current!==identity;
+    loadedIdentity.current=identity;
+    const controller=new AbortController();
+    if (firstLoad) { setLoading(true);setCompany(null);setSyncedAt(null); }
+    else setSyncing(true);
+    setError('');setSyncError('');
     void (async () => {
       try {
-        const response=await fetch(`/api/platform/companies/${encodeURIComponent(tenantId)}/${encodeURIComponent(companyId)}`,{credentials:'include',signal:controller.signal});
+        const response=await fetch(`/api/platform/companies/${encodeURIComponent(tenantId)}/${encodeURIComponent(companyId)}`,{
+          credentials:'include',cache:'no-store',signal:controller.signal
+        });
         if (controller.signal.aborted) return;
-        if ([401,403,428].includes(response.status)) { setError('Seu acesso mudou. Verificando novamente…'); accessChange.current(); return; }
-        if (response.status===404) { setError('Empresa não encontrada.'); return; }
+        if ([401,403,428].includes(response.status)) {
+          setCompany(null);setError('Seu acesso mudou. Verificando novamente…');accessChange.current();return;
+        }
+        if (response.status===404) {setCompany(null);setError('Empresa não encontrada.');return;}
         if (!response.ok) throw new Error('indisponível');
-        const data:{company:CompanyDetails}=await response.json(); if (!controller.signal.aborted) setCompany(data.company);
-      } catch (cause) { if (!(cause instanceof DOMException && cause.name==='AbortError')) setError('Não foi possível carregar os detalhes da empresa.'); }
-      finally { if (!controller.signal.aborted) setLoading(false); }
+        const data:{company:CompanyDetails}=await response.json();
+        if (controller.signal.aborted) return;
+        if (!data.company || data.company.id!==companyId || data.company.tenantId!==tenantId)
+          throw new Error('Identidade da empresa incompatível');
+        setCompany(data.company);
+        setSyncedAt(Date.now());
+      } catch (cause) {
+        if (controller.signal.aborted || (cause instanceof DOMException && cause.name==='AbortError')) return;
+        if (firstLoad) setError('Não foi possível carregar os detalhes da empresa.');
+        else setSyncError('Não foi possível sincronizar a empresa. Os dados apresentados são da última consulta confirmada.');
+      } finally {
+        if (!controller.signal.aborted) {setLoading(false);setSyncing(false);}
+      }
     })();
     return () => controller.abort();
   },[tenantId,companyId,revision]);
+
+  // Provisionamento é executado pelo worker; esta tela apenas consulta o resultado.
+  // Nunca dispara retry, ativação ou criação sem a decisão explícita do operador.
+  useEffect(()=>{
+    const interval=companyProgressInterval(company);
+    if(!interval || editing || activationBusy || retrying || ownerBusy
+      || showActivationConfirm || mfaStepUp)return;
+    let lastRefresh=Date.now();
+    const refresh=()=>{
+      const now=Date.now();
+      if(now-lastRefresh<8000)return;
+      if(!mayRefreshCompanyProgress({
+        visible:document.visibilityState==='visible',
+        online:navigator.onLine,
+        editing,approving:activationBusy || ownerBusy || mfaStepUp,
+        retrying,confirming:showActivationConfirm
+      }))return;
+      lastRefresh=now;
+      setRevision(value=>value+1);
+    };
+    const timer=window.setInterval(refresh,interval);
+    window.addEventListener('focus',refresh);
+    window.addEventListener('online',refresh);
+    document.addEventListener('visibilitychange',refresh);
+    return()=>{
+      window.clearInterval(timer);
+      window.removeEventListener('focus',refresh);
+      window.removeEventListener('online',refresh);
+      document.removeEventListener('visibilitychange',refresh);
+    };
+  },[tenantId,companyId,company?.tenantStatus,company?.provisioning?.state,
+    editing,activationBusy,retrying,ownerBusy,showActivationConfirm,mfaStepUp]);
   useEffect(()=>{
     const controller=new AbortController();
     setReadiness(null);setReadinessLoading(true);setReadinessError('');
@@ -189,7 +246,8 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
     } catch { setOwnerError('Não foi possível revogar o vínculo. Tente novamente.'); }
     finally { setOwnerBusy(false); }
   }
-  if (loading) return <div className="platform-empty-state" role="status">Carregando empresa…</div>;
+  if (loading || (company && (company.tenantId!==tenantId || company.id!==companyId)))
+    return <div className="platform-empty-state" role="status">Carregando empresa…</div>;
   if (error || !company) return <div className="platform-empty-state" role="alert">{error || 'Empresa não encontrada.'} <button type="button" onClick={()=>setRevision(value=>value+1)}>Tentar novamente</button> <a href="/app/empresas">Voltar ao diretório</a></div>;
   if ((editing || draftStore.has(companyDraftKey(company))) && canEdit) return <PlatformCompanyCreate viewerId={viewerId} draftStore={draftStore} editing={company} directoryAllowed catalog={catalog} catalogAllowed={catalogAllowed} catalogError={catalogError} reloadCatalog={reloadCatalog} onAccessChange={onAccessChange}/>;
   const product=catalog?.find(item=>item.id===company.ecosystemId)?.name;
@@ -206,11 +264,16 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
       <dl className="company-review company-details-list">{value('Nome fantasia',company.name)}{value('Razão social',company.legalName)}{value('CPF ou CNPJ',company.document)}{value('E-mail corporativo',company.email)}{value('Telefone',company.phone)}{value('WhatsApp',company.whatsapp)}{value('Site',company.website)}{value('Inscrição estadual',company.stateRegistration)}{value('Inscrição municipal',company.municipalRegistration)}{value('Endereço',company.address)}{value('Cidade',company.city)}{value('Estado',company.state)}{value('CEP',company.postalCode)}{value('País',company.country)}{value('Fuso horário',company.timezone)}{value('Moeda',company.currency)}{value('Idioma',company.locale)}{value('Produto',product ?? (company.ecosystemId ? 'Produto associado' : null))}{value('Segmento',company.segmentName)}</dl>
     </section>
     <section className="company-details-panel company-provision-panel" aria-labelledby="provision-title">
-      <div className="company-details-heading"><div><h2 id="provision-title">Preparação do ambiente</h2><p>Acompanhe as etapas registradas para esta empresa.</p></div>{provisioning && <span className="company-status">{provisioningStatus[provisioning.state] ?? 'Situação desconhecida'}</span>}</div>
+      <div className="company-details-heading"><div><h2 id="provision-title">Preparação do ambiente</h2><p>O acompanhamento é automático enquanto o cadastro estiver pendente. A aprovação final continua manual.</p></div>{provisioning && <span className="company-status">{provisioningStatus[provisioning.state] ?? 'Situação desconhecida'}</span>}</div>
+      <p className="platform-caption" role="status" aria-live="polite">
+        {syncing ? 'Sincronizando andamento…' : syncedAt ? `Última consulta: ${new Date(syncedAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}` : 'Aguardando primeira consulta…'}
+        {companyProgressInterval(company) ? ' · Atualização automática ativa com a página visível.' : ' · Acompanhamento automático concluído.'}
+      </p>
+      {syncError && <p className="company-form-error" role="alert">{syncError} <button type="button" className="company-secondary-button" disabled={syncing} onClick={()=>setRevision(value=>value+1)}>Tentar novamente</button></p>
       {provisioning ? <><ol className="company-provision-steps">{provisioning.steps.map((step,index)=><li key={step.step}><span className={step.state==='completed' ? 'is-complete' : ''} aria-hidden="true">{step.state==='completed' ? '✓' : index+1}</span><strong>{stepLabels[step.step] ?? step.step}</strong><small>{stepStatus[step.state] ?? 'Situação desconhecida'}</small></li>)}</ol>
         {provisioning.blockedReason==='OWNER_AND_PLAN_REQUIRED' && <div className="company-form-notice">A estrutura inicial foi conferida. O ambiente ainda aguarda a definição do responsável e do plano comercial.</div>}
         {provisioning.blockedReason==='PLAN_REQUIRED' && <div className="company-form-notice">A estrutura inicial foi conferida e o responsável está vinculado. O ambiente ainda aguarda o plano comercial, que será disponibilizado na etapa de planos.</div>}
-        <div className="company-provision-actions"><button className="company-secondary-button" type="button" onClick={()=>setRevision(value=>value+1)}>Atualizar andamento</button>{provisioning.state==='failed' && company.tenantStatus==='pending' && canEdit && <button className="company-primary-button" type="button" disabled={retrying} onClick={()=>void retryProvision()}>{retrying ? 'Solicitando…' : 'Tentar novamente'}</button>}</div>{provisioning.state==='failed' && company.tenantStatus!=='pending' && <p className="platform-caption">Uma nova tentativa só está disponível enquanto o cadastro estiver pendente.</p>}{retryMessage && <p className="company-form-notice" role="status">{retryMessage}</p>}{duplicateRetry && provisioning.state==='failed' && company.tenantStatus==='pending' && canEdit && <button className="company-secondary-button" type="button" disabled={retrying} onClick={()=>void retryProvision(true)}>Solicitar outra tentativa</button>}{retryError && <p className="company-form-error" role="alert">{retryError}</p>}</> : <div className="company-form-notice">Ainda não há uma preparação registrada para esta empresa.</div>}
+        <div className="company-provision-actions"><button className="company-secondary-button" type="button" disabled={syncing} onClick={()=>setRevision(value=>value+1)}>{syncing?'Atualizando…':'Atualizar andamento'}</button>{provisioning.state==='failed' && company.tenantStatus==='pending' && canEdit && <button className="company-primary-button" type="button" disabled={retrying} onClick={()=>void retryProvision()}>{retrying ? 'Solicitando…' : 'Tentar novamente'}</button>}</div>{provisioning.state==='failed' && company.tenantStatus!=='pending' && <p className="platform-caption">Uma nova tentativa só está disponível enquanto o cadastro estiver pendente.</p>}{retryMessage && <p className="company-form-notice" role="status">{retryMessage}</p>}{duplicateRetry && provisioning.state==='failed' && company.tenantStatus==='pending' && canEdit && <button className="company-secondary-button" type="button" disabled={retrying} onClick={()=>void retryProvision(true)}>Solicitar outra tentativa</button>}{retryError && <p className="company-form-error" role="alert">{retryError}</p>}</> : <div className="company-form-notice">Ainda não há uma preparação registrada para esta empresa.</div>}
     </section>
     <section className="company-details-panel company-activation-panel" aria-labelledby="activation-check-title">
       <div className="company-details-heading"><div><h2 id="activation-check-title">Pré-requisitos de ativação</h2>
