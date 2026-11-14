@@ -160,6 +160,8 @@ test('agent executes product once after signed session-bound approval; enforces 
     await owner.query("UPDATE public.food_ai_workflow SET next_run_at=clock_timestamp()-interval '1 minute' WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND kind='low_stock'",
       [tenant,company,branch]);
     assert.equal((await worker.query('SELECT public.food_ai_workflow_tick($1) AS count',[12])).rows[0].count,1);
+    // Still authorized: no Gemini key must never produce a pretend tool result.
+    assert.equal((await call(endpoint(branch)+'plan',{message:'Cadastre uma pizza',consent:true},cookie)).status,503,'no Gemini key means no hidden fake tool');
     // When the creator loses manage permission, scheduled checks are auto-disabled.
     await owner.query("DELETE FROM public.food_table_permission WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND user_id=$4",
       [tenant,company,branch,user]);
@@ -171,7 +173,7 @@ test('agent executes product once after signed session-bound approval; enforces 
     assert.equal(disabled.enabled,false);
     assert.equal(disabled.next_run_at,null);
   }finally{await worker.end();}
-  assert.equal((await call(endpoint(branch)+'plan',{message:'Cadastre uma pizza',consent:true},cookie)).status,503,'no Gemini key means no hidden fake tool');
+
  } finally{
   child?.kill();
   await owner.query('DELETE FROM public.tenant WHERE id=$1',[tenant]).catch(()=>{});
