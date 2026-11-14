@@ -4,7 +4,7 @@
 
 ## Modelo de segurança
 
-- `planora_runtime`: API Food e transações tenant, com leitura mínima de `user` e `session` para validar operações, nunca escrita de identidade.
+- `planora_runtime`: API Food e transações tenant, com leitura mínima de `user`; sessões são validadas por função SQL de escopo mínimo, sem leitura direta de tokens nem escrita de identidade.
 - `planora_identity`: Better Auth, criação por convite e manutenção de credenciais, sessões e fatores; não deve ter privilégios em tabelas de tenant/empresa/caixa.
 - `planora_control`: funções administrativas restritas; independente do writer de identidade.
 - `planora_migration`: somente migrações controladas fora da aplicação HTTP.
