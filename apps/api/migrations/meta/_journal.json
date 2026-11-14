@@ -687,6 +687,13 @@
       "when": 1800560000001,
       "tag": "0097_phone_identity",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1800560000002,
+      "tag": "0098_whatsapp_phone_proof",
+      "breakpoints": true
     }
   ]
 }
