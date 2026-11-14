@@ -40,8 +40,8 @@
   padding:24px 15px 22px;
   background:var(--p-material);
   border-right:1px solid var(--p-line);
-  -webkit-backdrop-filter:saturate(130%) blur(13px);
-  backdrop-filter:saturate(130%) blur(13px);
+  -webkit-backdrop-filter:saturate(120%) blur(9px);
+  backdrop-filter:saturate(120%) blur(9px);
   box-shadow:5px 0 28px rgba(50,80,44,.015);
 }
 .platform-layout .platform-brand { gap:11px;font-size:23px;letter-spacing:-.055em;font-weight:750; }
@@ -104,8 +104,8 @@
   height:76px;padding:0 clamp(22px,3vw,45px);
   background:var(--p-material);
   border-bottom:1px solid var(--p-line);
-  -webkit-backdrop-filter:blur(13px) saturate(130%);
-  backdrop-filter:blur(13px) saturate(130%);
+  -webkit-backdrop-filter:blur(9px) saturate(120%);
+  backdrop-filter:blur(9px) saturate(120%);
 }
 .platform-layout .platform-breadcrumb{font-weight:600;color:var(--p-muted);font-size:13px}
 .platform-layout .platform-breadcrumb span{color:#9caf96}
