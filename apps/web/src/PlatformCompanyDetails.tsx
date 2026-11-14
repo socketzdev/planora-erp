@@ -272,7 +272,7 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
         {syncing ? 'Sincronizando andamento…' : syncedAt ? `Última consulta: ${new Date(syncedAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}` : 'Aguardando primeira consulta…'}
         {companyProgressInterval(company) ? ' · Atualização automática ativa com a página visível.' : ' · Acompanhamento automático concluído.'}
       </p>
-      {syncError && <p className="company-form-error" role="alert">{syncError} <button type="button" className="company-secondary-button" disabled={syncing} onClick={()=>setRevision(value=>value+1)}>Tentar novamente</button></p>
+      {syncError && <p className="company-form-error" role="alert">{syncError} <button type="button" className="company-secondary-button" disabled={syncing} onClick={()=>setRevision(value=>value+1)}>Tentar novamente</button></p>}
       {provisioning ? <><ol className="company-provision-steps">{provisioning.steps.map((step,index)=><li key={step.step}><span className={step.state==='completed' ? 'is-complete' : ''} aria-hidden="true">{step.state==='completed' ? '✓' : index+1}</span><strong>{stepLabels[step.step] ?? step.step}</strong><small>{stepStatus[step.state] ?? 'Situação desconhecida'}</small></li>)}</ol>
         {provisioning.blockedReason==='OWNER_AND_PLAN_REQUIRED' && <div className="company-form-notice">A estrutura inicial foi conferida. O ambiente ainda aguarda a definição do responsável e do plano comercial.</div>}
         {provisioning.blockedReason==='PLAN_REQUIRED' && <div className="company-form-notice">A estrutura inicial foi conferida e o responsável está vinculado. O ambiente ainda aguarda o plano comercial, que será disponibilizado na etapa de planos.</div>}
