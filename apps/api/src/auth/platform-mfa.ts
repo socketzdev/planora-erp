@@ -86,7 +86,7 @@ export function parsePlatformMfaCode(contentType:string|undefined,body:string):s
 }
 
 
-export async function authorizePlatform(req: IncomingMessage, res: ServerResponse, service: Service, required?: string): Promise<{ session: Session; permissions: string[]; grantId: string; mfaGeneration: string; roleState: string; proofExpiresAt: number } | null> {
+export async function authorizePlatform(req: IncomingMessage, res: ServerResponse, service: Service, required?: string): Promise<{ session: Session; permissions: string[]; grantId: string; mfaGeneration: string; roleState: string; proofExpiresAt: number; limited:boolean } | null> {
   try {
     const session = await sessionFor(req, res, service);
     if (!session) { respond(res, 401, 'UNAUTHENTICATED'); return null; }
@@ -229,7 +229,7 @@ export async function skipOptionalPlatformMfa(req:IncomingMessage,res:ServerResp
     const session=await sessionFor(req,res,service);
     if(!session){req.resume();return respond(res,401,'UNAUTHENTICATED');}
     const factor=await factorFor(service,session.user.id);
-    if(!optionalMfaEligible(factor)){req.resume();return respond(res,403,'MFA_SKIP_NOT_ALLOWED');}
+    if(!factor||!optionalMfaEligible(factor)){req.resume();return respond(res,403,'MFA_SKIP_NOT_ALLOWED');}
     const secret=signingSecret();
     if(!secret){req.resume();return respond(res,503,'MFA_NOT_AVAILABLE');}
     if(!await prepareAuthBody(req,res))return;
@@ -238,7 +238,7 @@ export async function skipOptionalPlatformMfa(req:IncomingMessage,res:ServerResp
     if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).length!==0)
       return respond(res,400,'INVALID_REQUEST');
     const check=await factorFor(service,session.user.id);
-    if(!optionalMfaEligible(check)||check.grant_id!==factor.grant_id||check.mfa_generation!==factor.mfa_generation
+    if(!check||!optionalMfaEligible(check)||check.grant_id!==factor.grant_id||check.mfa_generation!==factor.mfa_generation
       ||check.role_state!==factor.role_state)return respond(res,403,'MFA_SKIP_NOT_ALLOWED');
     const proof=createOptionalMfaProof(session,check,secret);
     const secure=authOriginPolicy(process.env.BETTER_AUTH_URL??'',trustedOrigin,process.env.NODE_ENV==='production')?.secure?'; Secure':'';
