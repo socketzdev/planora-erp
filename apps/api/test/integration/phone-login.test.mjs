@@ -23,6 +23,8 @@ test('verified phone signs in through Better Auth; unknown and unverified number
   let child;
   const call=(path,body,origin='http://127.0.0.1:5173')=>fetch('http://127.0.0.1:19898'+path,{method:body?'POST':'GET',headers:{origin,'content-type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
   try{
+    // Previous integration cases exercise shared Better Auth throttling with the same CI IP.
+    await identity.query('DELETE FROM public."rateLimit"');
     const hash=await hashPassword(password);
     await identity.query('INSERT INTO public."user"(id,name,email,"emailVerified","phoneNumber","phoneNumberVerified") VALUES($1,$2,$3,true,$4,true)',[id,'Phone User',email,phone]);
     await identity.query('INSERT INTO public.account(id,"accountId","providerId","userId",password,"updatedAt") VALUES($1,$2,$3,$4,$5,now())',[randomUUID(),id,'credential',id,hash]);
@@ -51,6 +53,7 @@ test('verified phone signs in through Better Auth; unknown and unverified number
     assert.notEqual(hostile.status,200);
   }finally{
     child?.kill();await identity.query('DELETE FROM public."user" WHERE id=ANY($1::text[])',[[id,otherId]]).catch(()=>{});
+    await identity.query('DELETE FROM public."rateLimit"').catch(()=>{});
     await Promise.all([identity.end(),runtime.end()]);
   }
 });
