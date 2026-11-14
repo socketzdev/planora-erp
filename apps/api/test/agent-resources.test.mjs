@@ -44,6 +44,7 @@ test('signed stock/table approvals are locked to action, user, session, branch a
   const now=1800000000000;
   const {token,proposal}=signResourceProposal(scope,identity,draft,secret,now);
   assert.equal(proposal.action,draft.action);
+  process.env.PLANORA_AGENT_VERIFY_DIAGNOSTIC='1';
   const verified=verifyResourceProposal(token,scope,identity,secret,now);
   if(!verified){
    const [data,tag]=token.split('.');
