@@ -4,6 +4,7 @@ import { Pool } from 'pg';
 import { isIP } from 'node:net';
 import nodemailer from 'nodemailer';
 import { browserSessionPrivacy } from './browser-session-privacy';
+import {identityDatabaseUrlAllowed} from './identity-database';
 
 export function authOriginPolicy(baseURL: string, webOrigin: string, production: boolean): { secure: boolean } | null {
   let url: URL; let origin: URL;
@@ -15,11 +16,12 @@ export function authOriginPolicy(baseURL: string, webOrigin: string, production:
   return { secure: url.protocol === 'https:' || origin.protocol === 'https:' };
 }
 
-export function createAuth(connectionString: string) {
+export function createAuth(connectionString: string, identityConnectionString=process.env.IDENTITY_DATABASE_URL) {
   const secret = process.env.BETTER_AUTH_SECRET;
   const baseURL = process.env.BETTER_AUTH_URL;
   const webOrigin = process.env.WEB_ORIGIN;
-  if (!secret || secret.length < 32 || !baseURL || !webOrigin) return null;
+  if (!secret || secret.length < 32 || !baseURL || !webOrigin || !identityConnectionString
+      || !identityDatabaseUrlAllowed(connectionString,identityConnectionString)) return null;
   const policy = authOriginPolicy(baseURL, webOrigin, process.env.NODE_ENV === 'production');
   if (!policy) return null;
   if (process.env.NODE_ENV === 'production' && !isIP(process.env.PLANORA_TRUSTED_PROXY_IP ?? '')) return null;
@@ -28,9 +30,10 @@ export function createAuth(connectionString: string) {
   if (smtpConfigured && (!Number.isInteger(smtpPort) || smtpPort < 1 || smtpPort > 65535)) return null;
   const transporter = smtpConfigured ? nodemailer.createTransport({ host: process.env.SMTP_HOST, port: smtpPort, secure: smtpPort === 465, requireTLS: smtpPort !== 465, connectionTimeout: 5000, greetingTimeout: 5000, socketTimeout: 10000, auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD } }) : null;
   const pool = new Pool({ connectionString, connectionTimeoutMillis: 5000 });
+  const identityPool = new Pool({ connectionString: identityConnectionString, connectionTimeoutMillis: 5000, max: 10 });
   const googleConfigured = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
   const auth = betterAuth({
-    appName: 'Planora', baseURL, secret, database: pool, trustedOrigins: [webOrigin],
+    appName: 'Planora', baseURL, secret, database: identityPool, trustedOrigins: [webOrigin],
     plugins: [twoFactor({ issuer: 'Planora' }),browserSessionPrivacy],
     socialProviders: googleConfigured ? { google: { clientId: process.env.GOOGLE_CLIENT_ID!, clientSecret: process.env.GOOGLE_CLIENT_SECRET!, disableSignUp: true } } : {},
     emailAndPassword: {
@@ -45,5 +48,5 @@ export function createAuth(connectionString: string) {
     advanced: { ipAddress: { ipAddressHeaders: ['x-planora-peer-ip'] }, useSecureCookies: policy.secure, defaultCookieAttributes: { httpOnly: true, sameSite: 'lax', secure: policy.secure } },
     rateLimit: { enabled: true, storage: 'database', window: 60, max: 30 },
   });
-  return { auth, pool, smtpConfigured, googleConfigured, sendInvitation: async (email: string, token: string) => { if (!transporter) throw new Error('SMTP não configurado'); const link = new URL('/convite', webOrigin); link.searchParams.set('token', token); await transporter.sendMail({ from: process.env.SMTP_FROM, to: email, subject: 'Seu convite para o Planora', text: `Você recebeu um convite para criar sua conta. Acesse: ${link.href}\nO convite expira em 24 horas.` }); }, verifyMail: async () => { if (!transporter) return false; try { await transporter.verify(); return true; } catch { return false; } } };
+  return { auth, pool, identityPool, smtpConfigured, googleConfigured, sendInvitation: async (email: string, token: string) => { if (!transporter) throw new Error('SMTP não configurado'); const link = new URL('/convite', webOrigin); link.searchParams.set('token', token); await transporter.sendMail({ from: process.env.SMTP_FROM, to: email, subject: 'Seu convite para o Planora', text: `Você recebeu um convite para criar sua conta. Acesse: ${link.href}\nO convite expira em 24 horas.` }); }, verifyMail: async () => { if (!transporter) return false; try { await transporter.verify(); return true; } catch { return false; } } };
 }

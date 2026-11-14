@@ -61,6 +61,8 @@ pnpm lint
 pnpm typecheck
 pnpm test
 export TEST_DATABASE_URL='postgresql://planora_runtime:local_runtime_only@127.0.0.1:55439/planora_test'
+export TEST_IDENTITY_DATABASE_URL='postgresql://planora_identity:local_identity_only@127.0.0.1:55439/planora_test'
+export IDENTITY_DATABASE_URL='postgresql://planora_identity:local_identity_only@127.0.0.1:55439/planora_dev'
 export TEST_MIGRATION_DATABASE_URL='postgresql://planora_migration:local_migration_only@127.0.0.1:55439/planora_test'
 export TEST_PLATFORM_CONTROL_DATABASE_URL='postgresql://planora_control:local_control_only@127.0.0.1:55439/planora_test'
 export TEST_PROVISION_DATABASE_URL='postgresql://planora_worker:local_worker_only@127.0.0.1:55439/planora_test'
@@ -74,7 +76,7 @@ export MIGRATION_DATABASE_URL='postgresql://planora_migration:local_migration_on
 pnpm --filter @planora/api db:migrate
 ```
 
-A API precisa de `DATABASE_URL`, `PORT`, `BETTER_AUTH_URL`, `WEB_ORIGIN`, `BETTER_AUTH_SECRET` e `PLATFORM_MFA_SECRET`. Os dois últimos devem ser valores aleatórios, independentes e com pelo menos 32 bytes; mantenha-os fora do Git e dos logs. O arquivo ignorado `.env.local` pode ser usado em desenvolvimento com `node --env-file=../../.env.local dist/main.js` a partir de `apps/api`. Por exemplo, a interface local usa `WEB_ORIGIN=http://127.0.0.1:4177`, a API usa `BETTER_AUTH_URL=http://127.0.0.1:3000` e a interface é iniciada com `pnpm --filter @planora/web dev --port 4177 --strictPort`. Os dois endereços devem ter o mesmo hostname. A API escuta apenas em `127.0.0.1`.
+A API precisa de **`DATABASE_URL` e `IDENTITY_DATABASE_URL` em papéis PostgreSQL diferentes** (`planora_runtime` e `planora_identity`, respectivamente), `PORT`, `BETTER_AUTH_URL`, `WEB_ORIGIN`, `BETTER_AUTH_SECRET` e `PLATFORM_MFA_SECRET`. Os dois últimos devem ser valores aleatórios, independentes e com pelo menos 32 bytes; mantenha-os fora do Git e dos logs. O arquivo ignorado `.env.local` pode ser usado em desenvolvimento com `node --env-file=../../.env.local dist/main.js` a partir de `apps/api`. Por exemplo, a interface local usa `WEB_ORIGIN=http://127.0.0.1:4177`, a API usa `BETTER_AUTH_URL=http://127.0.0.1:3000` e a interface é iniciada com `pnpm --filter @planora/web dev --port 4177 --strictPort`. Os dois endereços devem ter o mesmo hostname. A API escuta apenas em `127.0.0.1`.
 
 Para habilitar o diretório de empresas, configure também `PLATFORM_CONTROL_DATABASE_URL`, por exemplo `postgresql://planora_control:local_control_only@127.0.0.1:55439/planora_dev` exclusivamente nessa instância local de exemplo. A credencial deve apontar ao mesmo servidor, banco e opções da URL de runtime; sem ela, o diretório retorna serviço indisponível. O papel `planora_control` é separado: não deve ter acesso direto a tabelas ou colunas, poder criar objetos no schema público, ser membro do runtime ou do papel de migração, nem ter privilégios elevados. As funções de consulta falham fechadas quando essa separação é quebrada.
 
