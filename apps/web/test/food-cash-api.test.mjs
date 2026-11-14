@@ -26,7 +26,7 @@ test('reproduz endpoint e chave de cada movimentação',async()=>{
 test('não aceita contas de turno com divergência matemática na resposta',async()=>{
   const fake=async()=>({ok:true,json:async()=>({canManage:true,shifts:[{
     id:shiftId,status:'open',openingCashCents:100,recordedCashCents:200,
-    supplyCents:0,withdrawCents:0,expectedCashCents:999,
+    supplyCents:0,withdrawCents:0,refundCents:0,expectedCashCents:999,
     countedCashCents:null,differenceCents:null,openedAt:'2026-11-13T00:00:00Z',
     openedBy:'cashier',closedAt:null,closedBy:null
   }]})});
