@@ -1,5 +1,18 @@
 # Design system do Planora — Apple-inspired, verde e funcional
 
+## Interface contextual do Planora Agent (14/11/2026)
+
+O Agent deixou de ocupar uma página inteira no Food e no Superadmin. Em cada workspace, a estrela da topbar abre um painel lateral à direita; no mobile, o painel ocupa a largura disponível. As URLs antigas de IA continuam abrindo a experiência contextual quando autorizadas. O painel só monta o Agent após o primeiro uso e o mantém montado enquanto o usuário permanece no mesmo workspace, para não apagar o estado ao fechar.
+
+A conversa é a superfície prioritária. Conversas e ferramentas aparecem sob demanda, enquanto evidências de acesso, consentimento, histórico, planos e aprovações existentes continuam disponíveis. Nenhuma nova habilidade é simulada e as permissões reais continuam verificadas pelo backend.
+
+A revalidação periódica do papel Food permanece ativa, mas consultas do mesmo escopo não podem mudar a UI para o skeleton global: isso desmontava o workspace a cada 30 segundos e parecia um reload. Mudança de empresa continua bloqueando o conteúdo antigo durante a nova verificação. Se a nova consulta de permissões falhar, a UI fica bloqueada (fail closed).
+
+Arquivos centrais: `FoodDashboard.tsx`, `PlatformShell.tsx`, `FoodAIPage.tsx`, `PlatformAIPage.tsx`, `styles/food/agent-drawer.css`, `styles/platform/agent-topbar.css` e `test/agent-drawer-and-role-refresh.test.mjs`.
+
+A revisão precisa de testes funcionais com usuário autorizado, observação em dispositivo físico e screenshots desktop/mobile antes de homologar a aparência ou integrar a branch.
+
+
 **Atualização HIG 14/11/2026:** leia a [adaptação prática do Apple Design Skill](apple-hig-2026.md), implementada para autenticação, Superadmin e Food. O design atual usa três folhas de estilo HIG importadas por último, com acento verde e suporte a mobile. Esta documentação descreve a direção; não substitui QA com screenshots.
 
 **Direção em 14/11/2026.** O Planora é um produto próprio inspirado na clareza e nos padrões de interação da Apple, **não um clone**. O estilo combina superfícies brancas, hierarquia tipográfica, materiais leves exclusivamente na navegação, sombras sutis, cantos arredondados e verde claro da marca.
