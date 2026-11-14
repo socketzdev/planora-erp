@@ -105,6 +105,29 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
       assert.equal(cleaned.rowCount,1);
     }finally{sseAbort.abort();}
 
+    // Commit-order regression: an event from a long-running transaction cannot
+    // be bypassed by an event that commits later but has a higher IDENTITY seq.
+    const txA=new pg.Client({connectionString:migrationUrl});
+    const txB=new pg.Client({connectionString:migrationUrl});
+    await Promise.all([txA.connect(),txB.connect()]);
+    try{
+      const before=await owner.query('SELECT COALESCE(MAX(seq),0)::bigint AS max_seq FROM public.food_branch_event WHERE tenant_id=$1 AND branch_id=$2',[tenantA,branchA]);
+      await txA.query('BEGIN');
+      await txA.query('UPDATE public.food_table SET area=area WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND id=$4',[tenantA,companyA,branchA,tableId]);
+      let laterCompleted=false;
+      const later=txB.query('UPDATE public.food_product SET description=description WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND id=$4',[tenantA,companyA,branchA,product1]).then(value=>{laterCompleted=true;return value;});
+      await delay(100);
+      assert.equal(laterCompleted,false,'A segunda transação deve aguardar a ordem de commit da filial');
+      await txA.query('COMMIT');
+      await later;
+      const events=await owner.query('SELECT seq,kind FROM public.food_branch_event WHERE tenant_id=$1 AND branch_id=$2 AND seq>$3 ORDER BY seq',[tenantA,branchA,before.rows[0].max_seq]);
+      assert.deepEqual(events.rows.map(row=>row.kind),['table','product'],'Eventos devem seguir a ordem de commit');
+      assert.ok(BigInt(events.rows[1].seq)>BigInt(events.rows[0].seq));
+    }finally{
+      await txA.query('ROLLBACK').catch(()=>{});
+      await Promise.all([txA.end(),txB.end()]);
+    }
+
     // Sem sessão: 401. Origem errada: 403. Empresa de outra unidade: 404.
     assert.equal((await call(`/api/tenant-contexts/${tenantA}/companies/${companyA}/branches/${branchA}/food/kitchen`)).status, 401);
     assert.equal((await call(`${endpoint()}/session`, { method: 'POST', body: {}, requestOrigin: 'https://evil.example' })).status, 403);
