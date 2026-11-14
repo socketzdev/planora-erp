@@ -5,6 +5,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
 import { hashPassword } from 'better-auth/crypto';
+import {bindActiveRuntimeSession} from './runtime-session-fixture.mjs';
 
 const identityPool=new pg.Pool({connectionString:process.env.TEST_IDENTITY_DATABASE_URL,max:3});
 test.after(async()=>{await identityPool.end();});
@@ -230,7 +231,7 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
       const debug=await runtime.connect();
       try{
         await debug.query('BEGIN');
-        await debug.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",[tenantA,manager]);
+        await bindActiveRuntimeSession(identityPool,debug,manager,tenantA);
         const tried=await debug.query('SELECT public.food_print_dispatch_claim($1,$2,$3,$4,$5,$6,$7,$8) AS result',
           [tenantA,companyA,branchA,firstPrintJobId,printAttempt,printTerminal,false,'']);
         debugMessage='SQL '+JSON.stringify(tried.rows);
@@ -699,8 +700,7 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     const rawClient=await runtime.connect();
     try{
       await rawClient.query('BEGIN');
-      await rawClient.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",
-        [tenantA,reader]);
+      await bindActiveRuntimeSession(identityPool,rawClient,reader,tenantA);
       for(const action of ['preparing','ready','cancelled']){
         const attempt=await rawClient.query(
           'SELECT public.food_advance_item($1,$2,$3,$4,$5,$6,$7) AS result',
@@ -1157,8 +1157,7 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     const directCash=await runtime.connect();
     try{
       await directCash.query('BEGIN');
-      await directCash.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",
-        [tenantA,reader]);
+      await bindActiveRuntimeSession(identityPool,directCash,reader,tenantA);
       const forbiddenTotals=await directCash.query(
         'SELECT public.food_cash_shift_totals($1,$2,$3,$4) AS totals',
         [tenantA,companyA,branchA,cashierId]);
@@ -1173,7 +1172,7 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     const cashReader=await runtime.connect();
     try{
       await cashReader.query('BEGIN');
-      await cashReader.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",[tenantA,reader]);
+      await bindActiveRuntimeSession(identityPool,cashReader,reader,tenantA);
       const shiftsReader=await cashReader.query('SELECT count(*)::int AS count FROM public.food_cash_shift WHERE tenant_id=$1',[tenantA]);
       const tenderReader=await cashReader.query('SELECT count(*)::int AS count FROM public.food_cash_shift_tender WHERE tenant_id=$1',[tenantA]);
       const cashEventsReader=await cashReader.query('SELECT count(*)::int AS count FROM public.food_cash_shift_movement WHERE tenant_id=$1',[tenantA]);
@@ -1270,7 +1269,7 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     const leakedReader=await runtime.connect();
     try{
       await leakedReader.query('BEGIN');
-      await leakedReader.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",[tenantA,reader]);
+      await bindActiveRuntimeSession(identityPool,leakedReader,reader,tenantA);
       const leaked=await leakedReader.query('SELECT count(*)::int AS count FROM public.food_reservation WHERE tenant_id=$1',[tenantA]);
       const events=await leakedReader.query('SELECT count(*)::int AS count FROM public.food_reservation_event WHERE tenant_id=$1',[tenantA]);
       assert.equal(leaked.rows[0].count,0,'SQL runtime não revela nomes e telefones das reservas');
@@ -1281,8 +1280,7 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     const directWaiter=await runtime.connect();
     try{
       await directWaiter.query('BEGIN');
-      await directWaiter.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",
-        [tenantA,reader]);
+      await bindActiveRuntimeSession(identityPool,directWaiter,reader,tenantA);
       const forbidden=await directWaiter.query(
         'SELECT public.food_close_session_by_items($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb) AS result',
         [tenantA,companyA,branchA,byItemsTable,byItemsSession,
@@ -1454,7 +1452,7 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     const restrictedSql=await runtime.connect();
     try{
       await restrictedSql.query('BEGIN');
-      await restrictedSql.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",[tenantA,reader]);
+      await bindActiveRuntimeSession(identityPool,restrictedSql,reader,tenantA);
       assert.equal((await restrictedSql.query('SELECT count(*)::int AS n FROM public.food_session_partial_receipt WHERE tenant_id=$1',[tenantA])).rows[0].n,0);
       assert.equal((await restrictedSql.query('SELECT count(*)::int AS n FROM public.food_partial_receipt_event WHERE tenant_id=$1',[tenantA])).rows[0].n,0);
       await restrictedSql.query('ROLLBACK');
@@ -1463,8 +1461,7 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     const waiterDirectPartial=await runtime.connect();
     try{
       await waiterDirectPartial.query('BEGIN');
-      await waiterDirectPartial.query("SELECT set_config('planora.tenant_id',$1,true),set_config('planora.user_id',$2,true)",
-        [tenantA,reader]);
+      await bindActiveRuntimeSession(identityPool,waiterDirectPartial,reader,tenantA);
       const forbidden=await waiterDirectPartial.query(
        'SELECT public.food_record_partial_receipt($1,$2,$3,$4,$5,$6,$7,$8) AS result',
         [tenantA,companyA,branchA,partialTable,partialSession,'cash',200,randomUUID()]);
