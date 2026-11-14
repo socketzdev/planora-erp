@@ -33,3 +33,5 @@
 | Acúmulo de limites de login | Médio | Registros com mais de uma hora são removidos em lotes apenas quando há novos logins. Uma enxurrada de identificadores distintos ainda pode consumir banco antes de expirar; controles de borda e retenção operacional precisam de validação. |
 | MFA em login social | Alto | Por leitura da versão instalada do Better Auth, o desafio TOTP automático cobre login por senha, mas não o callback social. O console e as três leituras atuais de contexto de tenant exigem prova MFA separada para administradores. Futuras rotas devem preservar essa verificação. A integração Google real não foi exercitada. |
 | Alteração administrativa concorrente | Médio | A fronteira entre usuários e administradores recusa imediatamente alguns conflitos de bloqueio para evitar espera circular. Uma operação afetada deve ser repetida após a transação concorrente terminar. |
+
+| Recuperação de MFA sem prova humana de duas identidades | Crítico | PR #70 cria controle de dois papéis DB e auditor externo; operadores, custódia, WORM e testes reais ainda devem ser homologados. |

@@ -34,3 +34,9 @@ Migrações 0088 e 0089: o runtime valida sessão por uma função SQL com bloqu
 ## Auditoria sistemática de 14/11/2026
 
 O PR #69 incorporou reparos de identidade, CLI de convites, tentativas duráveis de estoque/PDV/caixa/delivery/reservas, benchmark SSE fragmentado e alvos de toque. Ver [auditoria com os caminhos e os testes](../audits/2026-11-14-comprehensive-review.md). CI verde no commit `2d1a3e9` em duas execuções. **Ainda não significa produção homologada**: #66, #67 e #68 permanecem abertos. Os planos/manuais não possuem gateway, KDS ou emissão fiscal automática.
+
+## Proposta de recuperação administrativa (PR #70)
+
+A migração 0090 traz dois papéis offline de recuperação e invalida sessões/TOTP após duas aprovações SQL diferentes. O comando CLI falha se o coletor HMAC externo não receber o evento anterior, e o coletor salva eventos por ID sem sobrescrita no nível de aplicação. Consulte [runbook](../runbooks/mfa-recovery-dual-control.md). **Não existe implantação ou custódia institucional testada**, portanto #67 segue aberto.
+
+O [plano de homologação em staging](../runbooks/food-staging-acceptance.md) define evidências a coletar para #68, sem apresentar resultados fictícios.

@@ -58,3 +58,6 @@ O GitHub Actions roda um smoke test: cria uma tabela-prova no `planora_test`, pr
 - [Tempo real por SSE no Planora Food](food-realtime-sse.md): invalidações por filial, ressincronização e segurança mobile.
 
 - [Separação do runtime e credencial de identidade](identity-runtime-isolation.md): plano de implantação, verificação de permissões, falhas e recuperação segura.
+
+- [Recuperação de MFA com dois custodiantes e auditoria externa](mfa-recovery-dual-control.md): procedimento offline, requisitos de identidade e evidências.
+- [Homologação Food em staging](food-staging-acceptance.md): SSE, consultas volumosas, impressoras e celulares físicos.
