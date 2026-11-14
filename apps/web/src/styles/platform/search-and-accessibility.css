@@ -15,9 +15,9 @@
 }
 .platform-search-dialog {
   width: min(560px, 100%);
-  background: var(--p-material-strong);
-  -webkit-backdrop-filter: blur(48px) saturate(180%);
-  backdrop-filter: blur(48px) saturate(180%);
+  background: var(--p-card);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   border: 1px solid var(--p-line);
   border-radius: 20px;
   box-shadow: var(--p-shadow-pop);
