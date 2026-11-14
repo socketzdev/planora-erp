@@ -63,3 +63,5 @@ O GitHub Actions roda um smoke test: cria uma tabela-prova no `planora_test`, pr
 - [Homologação Food em staging](food-staging-acceptance.md): SSE, consultas volumosas, impressoras e celulares físicos.
 
 - [Planora Food RC1: portões de liberação](release-rc1-20261114.md): evidências mínimas, staging isolado, segurança, hardware, backup e decisão de publicação.
+
+- [Planora em produção local HTTPS](localhost-production.md): modo produção sem hospedagem, banco isolado, Caddy, primeiro administrador, testes, recuperação e limitações.
