@@ -14,6 +14,7 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
   const [error,setError] = useState('');
   const [revision,setRevision] = useState(0);
   const loadedIdentity=useRef('');
+  const detailsInFlight=useRef(false);
   const [syncing,setSyncing]=useState(false);
   const [syncError,setSyncError]=useState('');
   const [syncedAt,setSyncedAt]=useState<number|null>(null);
@@ -53,6 +54,7 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
     const firstLoad=loadedIdentity.current!==identity;
     loadedIdentity.current=identity;
     const controller=new AbortController();
+    detailsInFlight.current=true;
     if (firstLoad) { setLoading(true);setCompany(null);setSyncedAt(null); }
     else setSyncing(true);
     setError('');setSyncError('');
@@ -78,10 +80,10 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
         if (firstLoad) setError('Não foi possível carregar os detalhes da empresa.');
         else setSyncError('Não foi possível sincronizar a empresa. Os dados apresentados são da última consulta confirmada.');
       } finally {
-        if (!controller.signal.aborted) {setLoading(false);setSyncing(false);}
+        if (!controller.signal.aborted) {setLoading(false);setSyncing(false);detailsInFlight.current=false;}
       }
     })();
-    return () => controller.abort();
+    return () => {controller.abort();detailsInFlight.current=false;};
   },[tenantId,companyId,viewerId,revision]);
 
   // Provisionamento é executado pelo worker; esta tela apenas consulta o resultado.
@@ -93,7 +95,7 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
     let lastRefresh=Date.now();
     const refresh=()=>{
       const now=Date.now();
-      if(now-lastRefresh<8000)return;
+      if(now-lastRefresh<8000 || detailsInFlight.current)return;
       if(!mayRefreshCompanyProgress({
         visible:document.visibilityState==='visible',
         online:navigator.onLine,
