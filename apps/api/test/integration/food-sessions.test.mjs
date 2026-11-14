@@ -56,6 +56,55 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
     await owner.query('INSERT INTO public.food_product (tenant_id,company_id,branch_id,id,name,description,category,price_cents,created_by,request_key) VALUES ($1,$2,$3,$4,$7,$8,$6,$5,$9,$10),($1,$2,$3,$11,$14,$15,$13,$12,$9,$16)', [tenantA, companyA, branchA, product1, 6990, 'Pizzas', 'Pizza Calabresa', 'Grande · 8 fatias', manager, randomUUID(), product2, 1200, 'Bebidas', 'Refrigerante 2L', 'Lata 350 ml', randomUUID()]);
     managerCookie = await login(`manager-${manager}@example.test`);
     readerCookie = await login(`reader-${reader}@example.test`);
+    // SSE é autenticado e isolado por filial. O evento é apenas invalidação sem PII.
+    const eventsUrl='/api/tenant-contexts/'+tenantA+'/companies/'+companyA+
+      '/branches/'+branchA+'/food/events';
+    assert.equal((await call(eventsUrl)).status,401);
+    assert.equal((await call(eventsUrl,{cookie:readerCookie})).status,403);
+    assert.equal((await call(eventsUrl+'?bad=1',{cookie:managerCookie})).status,400);
+    assert.equal((await call(eventsUrl,{cookie:managerCookie,requestOrigin:'https://evil.example'})).status,403);
+    const invalidEvents=await fetch('http://127.0.0.1:19899'+eventsUrl,{headers:{
+      origin,cookie:managerCookie,'last-event-id':'9223372036854775808',
+      'x-planora-client-ip':testIp}});
+    assert.equal(invalidEvents.status,400);
+    const sseAbort=new AbortController();
+    try{
+      const stream=await fetch('http://127.0.0.1:19899'+eventsUrl,{
+        signal:sseAbort.signal,headers:{origin,cookie:managerCookie,'x-planora-client-ip':testIp}
+      });
+      assert.equal(stream.status,200);
+      assert.match(stream.headers.get('content-type')??'',/text\/event-stream/);
+      const readerSse=stream.body.getReader();
+      let frames='';
+      const ready=await readerSse.read();
+      frames+=new TextDecoder().decode(ready.value);
+      assert.ok(frames.includes('event: ready'),'Abrir canal produz ready');
+      const eventCreated=await call('/api/tenant-contexts/'+tenantA+'/companies/'+companyA+
+        '/branches/'+branchA+'/food/tables',{body:{name:'Mesa Eventos',area:'Salao',capacity:2},
+          cookie:managerCookie,key:randomUUID()});
+      assert.equal(eventCreated.status,201);
+      const readEvent=async()=>{
+        for(let i=0;i<20;i++){
+          const piece=await readerSse.read();
+          if(piece.done)break;
+          frames+=new TextDecoder().decode(piece.value);
+          if(frames.includes('event: invalidate'))return true;
+        }
+        return false;
+      };
+      const observed=await Promise.race([readEvent(),
+        delay(13000).then(()=>false)]);
+      const eventRow=await owner.query('SELECT kind FROM public.food_branch_event WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 ORDER BY seq DESC LIMIT 1',
+        [tenantA,companyA,branchA]);
+      assert.equal(observed,true,'SSE '+JSON.stringify({frames,events:eventRow.rows}));
+      assert.equal(eventRow.rows[0].kind,'table');
+      assert.equal(frames.includes('Mesa Eventos'),false,'SSE nunca revela nome da mesa ou cliente');
+      // O teste SSE usa uma mesa auxiliar; não contaminar os indicadores das demais verificações.
+      const cleaned=await owner.query('DELETE FROM public.food_table WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND name=$4 RETURNING id',
+        [tenantA,companyA,branchA,'Mesa Eventos']);
+      assert.equal(cleaned.rowCount,1);
+    }finally{sseAbort.abort();}
+
     // Sem sessão: 401. Origem errada: 403. Empresa de outra unidade: 404.
     assert.equal((await call(`/api/tenant-contexts/${tenantA}/companies/${companyA}/branches/${branchA}/food/kitchen`)).status, 401);
     assert.equal((await call(`${endpoint()}/session`, { method: 'POST', body: {}, requestOrigin: 'https://evil.example' })).status, 403);

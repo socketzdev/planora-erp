@@ -1,7 +1,7 @@
 import type { PoolClient } from 'pg';
 import { TenantAccessError } from '../auth/tenant-context';
 
-type FoodResource = 'table' | 'product' | 'session' | 'print' | 'company' | 'report' | 'customer' | 'stock' | 'pos' | 'delivery' | 'cash' | 'reservation' | 'partial';
+type FoodResource = 'table' | 'product' | 'session' | 'print' | 'company' | 'report' | 'customer' | 'stock' | 'pos' | 'delivery' | 'cash' | 'reservation' | 'partial' | 'events';
 
 // Names come exclusively from the closed union below, never from the request.
 const resources: Record<FoodResource, { tables: string[]; permission: string; tablesWithInsert: string[]; expectRecords: number }> = {
@@ -21,6 +21,7 @@ const resources: Record<FoodResource, { tables: string[]; permission: string; ta
   // Delivery com dados pessoais: somente gerência e escrita SQL restrita.
   delivery: { tables: ['food_delivery_order','food_delivery_item','food_delivery_event'], permission: 'food_table_permission', tablesWithInsert: [], expectRecords: 4 },
   cash: { tables: ['food_cash_shift','food_cash_shift_movement','food_cash_shift_tender'], permission: 'food_table_permission', tablesWithInsert: [], expectRecords: 4 },
+  events: { tables: ['food_branch_event'], permission: 'food_table_permission', tablesWithInsert: [], expectRecords: 2 },
   partial: { tables: ['food_session_partial_receipt','food_partial_receipt_event','food_table_session'], permission: 'food_table_permission', tablesWithInsert: [], expectRecords: 4 },
   reservation: { tables: ['food_reservation','food_reservation_event'], permission: 'food_table_permission', tablesWithInsert: [], expectRecords: 3 },
   // Vendas de balcão são gravadas somente por função SECURITY DEFINER; runtime apenas SELECT.
