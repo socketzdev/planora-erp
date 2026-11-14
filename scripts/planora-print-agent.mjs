@@ -8,7 +8,7 @@ import path from 'node:path';
 import os from 'node:os';
 import {renderEscPos,validatePrintRequest} from './planora-escpos.mjs';
 
-function allowedLanIP(ip){
+export function allowedLanIP(ip){
   if(net.isIP(ip)!==4)return false;
   const p=ip.split('.').map(Number);
   return p[0]===10 || (p[0]===172&&p[1]>=16&&p[1]<=31)
