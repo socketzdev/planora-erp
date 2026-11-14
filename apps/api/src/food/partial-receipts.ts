@@ -125,7 +125,7 @@ export async function reversePartialReceipt(req:ReceiptRequest,res:ServerRespons
     await requireFoodManager(client,scope.tenantId,scope.companyId,scope.branchId);
     return (await client.query<{result:Record<string,unknown>}>(
      'SELECT public.food_reverse_partial_receipt($1,$2,$3,$4,$5,$6,$7) AS result',
-     [scope.tenantId,scope.companyId,scope.branchId,scope.tableId,sessionId,receiptId,body.reason.trim()])).rows[0]?.result??null;
+     [scope.tenantId,scope.companyId,scope.branchId,scope.tableId,sessionId,receiptId,(body.reason as string).trim()])).rows[0]?.result??null;
   });
   return respondWrite(res,data,'reverse');
  }catch(err){const mapped=sqlError(err);return mapped?respond(res,mapped.status,{code:mapped.code}):fail(res,err);}
