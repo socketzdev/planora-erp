@@ -5,7 +5,7 @@ import type {FoodCompany} from './food-company-access.mjs';
 import {useBranches,BranchPicker} from './FoodPeopleShared';
 import {getFoodProducts,type FoodProduct} from './food-products-api.mjs';
 import {foodContextKey,foodRequestPayload} from './food-context.mjs';
-import {getFoodDeliveries,createFoodDelivery,advanceFoodDelivery,receiveFoodDelivery,
+import {getFoodDeliveries,createFoodDelivery,advanceFoodDelivery,receiveFoodDelivery,FoodDeliveryError,
   type DeliveryOrder,type DeliveryMethod,type DeliveryState,type DeliveryInput} from './food-delivery-api.mjs';
 import {FoodDeliveryLocalPrintPanel} from './FoodDeliveryLocalPrintPanel';
 import type {FoodPrintJob} from './food-print-jobs-api.mjs';
@@ -121,6 +121,11 @@ export function FoodDeliveryPage({company}:{company:FoodCompany}){
       request.current=null;setCart({});setCustomerName('');setPhone('');setAddress('');setNotes('');
       setRevision(n=>n+1);
     }catch(reason){
+      if(reason instanceof FoodDeliveryError&&([400,403,404,422].includes(reason.status)
+        ||reason.code==='INSUFFICIENT_STOCK')){
+        const key=request.current?.payload===payload?request.current.key:null;
+        if(key)clearPendingFingerprint(window.localStorage,'delivery',scope,key);
+      }
       if(active.current===context)setError(reason&&typeof reason==='object'&&'code'in reason&&reason.code==='INSUFFICIENT_STOCK'
         ?'Faltam insumos para esta entrega. Nenhum pedido foi registrado. Reponha o estoque ou revise a ficha técnica.'
         :'Há uma entrega com confirmação incerta ou dados divergentes. Reenvie os mesmos dados ou confira os pedidos antes de registrar outra.');
