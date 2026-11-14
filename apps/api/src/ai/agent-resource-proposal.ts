@@ -83,14 +83,13 @@ export function verifyResourceProposal(token:unknown,scope:AIScope,identity:Iden
   const value:unknown=JSON.parse(Buffer.from(match[1],'base64url').toString('utf8'));
   if(!value||typeof value!=='object'||Array.isArray(value))return null;
   const p=value as Record<string,unknown>,s=p.scope as Record<string,unknown>|undefined;
-  if(Object.keys(p).sort().join('|')!=='action|expiresAt|key|resource|scope|sessionBinding|userId|version'
-   ||p.version!==1||!actions.includes(p.action as ResourceAction)||!s
-   ||Object.keys(s).sort().join('|')!=='branchId|companyId|tenantId'
-   ||s.tenantId!==scope.tenantId||s.companyId!==scope.companyId||s.branchId!==scope.branchId
-   ||p.userId!==identity.userId||p.sessionBinding!==binding(identity,secret)
-   ||typeof p.key!=='string'||!uuid.test(p.key)
-   ||typeof p.expiresAt!=='number'||!Number.isSafeInteger(p.expiresAt)
-   ||p.expiresAt<=now||p.expiresAt>now+expiryWindow)return null;
+  if(p.version!==1||!actions.includes(p.action as ResourceAction)||!s
+    ||typeof s!=='object'||Array.isArray(s)
+    ||s.tenantId!==scope.tenantId||s.companyId!==scope.companyId||s.branchId!==scope.branchId
+    ||p.userId!==identity.userId||p.sessionBinding!==binding(identity,secret)
+    ||typeof p.key!=='string'||!uuid.test(p.key)
+    ||typeof p.expiresAt!=='number'||!Number.isSafeInteger(p.expiresAt)
+    ||p.expiresAt<=now||p.expiresAt>now+expiryWindow)return null;
   const validated=p.action==='food.stock.create'?validateStockDraft(p.resource):validateTableDraft(p.resource);
   if(!validated)return null;
   return {...p,resource:validated} as ResourceProposal;
