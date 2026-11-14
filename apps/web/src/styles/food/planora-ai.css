@@ -4,7 +4,7 @@
 .pai button{cursor:pointer}
 .pai button:disabled{opacity:.55;cursor:not-allowed}
 .pai-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.pai-hero{padding:30px clamp(20px,4vw,43px);border-radius:29px;border:1px solid #dcead7;background:radial-gradient(ellipse at 91% 0%,#d4edce 0%,transparent 44%),linear-gradient(130deg,#ffffff 32%,#f4fff0);box-shadow:0 12px 45px rgba(38,80,32,.05)}
+.pai-hero{padding:30px clamp(20px,4vw,43px);border-radius:29px;border:1px solid #e8eee5;background:#ffffff;box-shadow:0 12px 45px rgba(38,80,32,.05)}
 .pai-hero-head{display:flex;align-items:center;gap:20px}
 .pai-symbol{width:68px;height:68px;border-radius:22px;background:#dff4d6;color:#397d40;display:grid;place-items:center;flex:none;border:1px solid #cce9c3;box-shadow:0 6px 22px rgba(63,130,52,.1)}
 .pai-eyebrow{display:inline-block;font-size:10px;letter-spacing:.18em;font-weight:800;color:#48884b;margin-bottom:5px}
@@ -23,7 +23,7 @@
 .pai-assistant-name small{font-size:11px;color:#7b8b7d}
 .pai-header-actions{display:flex;align-items:center;gap:10px}
 .pai-branch-label{display:grid;gap:4px;color:#829083;font-size:10px;font-weight:700}
-.pai-branch-label select{background:#f8fbf7;border:1px solid #e1e9e0;border-radius:10px;min-width:110px;max-width:185px;height:34px;padding:3px 10px;color:#29442d;font-size:12px}
+.pai-branch-label select{background:#fff;border:1px solid #e1e9e0;border-radius:10px;min-width:110px;max-width:185px;height:34px;padding:3px 10px;color:#29442d;font-size:12px}
 .pai-quiet-button{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;border:1px solid #e1e9e0;background:white;color:#728276}
 .pai-quiet-button:hover{background:#f3f9f1;color:#447b48}
 .pai-thread{flex:1;display:flex;flex-direction:column;gap:15px;min-height:350px;max-height:min(58vh,620px);overflow-y:auto;overscroll-behavior:contain;padding:25px clamp(15px,3vw,29px);scrollbar-color:#bed2b8 transparent}
@@ -32,15 +32,15 @@
 .pai-empty h2{margin:0;font-size:23px;font-weight:740;letter-spacing:-.04em}
 .pai-empty p{font-size:13px;line-height:1.65;color:#78887a;margin:12px auto 21px;max-width:460px}
 .pai-suggestions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;text-align:left}
-.pai-suggestions button{padding:13px 14px;border-radius:13px;border:1px solid #e1e9df;background:#fbfdf9;text-align:left;font-size:12px;font-weight:600;line-height:1.5;color:#4d6953}
+.pai-suggestions button{padding:13px 14px;border-radius:13px;border:1px solid #e1e9df;background:#fff;text-align:left;font-size:12px;font-weight:600;line-height:1.5;color:#4d6953}
 .pai-suggestions button:hover:not(:disabled){border-color:#b5dbab;background:#f5fff2}
 .pai-message{display:flex;gap:10px;max-width:95%;align-items:flex-start;min-width:0}
 .pai-message.is-user{align-self:flex-end;flex-direction:row-reverse}
 .pai-message-avatar{display:grid;place-items:center;width:29px;height:29px;border-radius:11px;background:#edf7ea;color:#458448;flex:none}
 .pai-message-avatar>span{font-size:9px;font-weight:800;letter-spacing:.05em}
 .pai-message.is-user .pai-message-avatar{background:#e8edec;color:#607368}
-.pai-message-bubble{padding:13px 16px;border-radius:17px;background:#f7faf6;border:1px solid #e6ece3;min-width:0;max-width:100%;font-size:13px;color:#39483e}
-.pai-message.is-user .pai-message-bubble{background:#e9f7e4;border-color:#d8ebd2}
+.pai-message-bubble{padding:13px 16px;border-radius:17px;background:#fff;border:1px solid #e6ece3;min-width:0;max-width:100%;font-size:13px;color:#39483e}
+.pai-message.is-user .pai-message-bubble{background:#fff;border-color:#a3d095}
 .pai-message-bubble small{display:block;color:#588061;font-size:10px;font-weight:800;margin-bottom:6px}
 .pai-message-bubble p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
 .pai-thinking{display:flex;align-items:center;gap:9px;color:#728574;font-size:12px}
@@ -51,16 +51,16 @@
 .pai-composer-wrap{margin-top:auto;border-top:1px solid #eef1ed;padding:15px 19px 14px;background:#fff}
 .pai-consent{display:flex;align-items:flex-start;gap:9px;font-size:11px;color:#637565;line-height:1.5;margin-bottom:12px;cursor:pointer}
 .pai-consent input{margin-top:2px;accent-color:#62a957;width:15px;height:15px;flex:none}
-.pai-composer{display:flex;align-items:end;gap:10px;padding:10px 10px 10px 16px;border:1px solid #d7e7d1;border-radius:16px;background:#fcfefc;transition:border-color .15s}
+.pai-composer{display:flex;align-items:end;gap:10px;padding:10px 10px 10px 16px;border:1px solid #d7e7d1;border-radius:16px;background:#fff;transition:border-color .15s}
 .pai-composer:focus-within{border-color:#86be7a;box-shadow:0 0 0 3px #dfefda}
 .pai-composer textarea{flex:1;resize:vertical;background:transparent;border:0;outline:0;font-size:13px;line-height:1.55;min-height:42px;max-height:140px;color:#314336;min-width:0}
 .pai-composer textarea::placeholder{color:#9ba99d}
-.pai-send-button{width:42px;height:42px;border-radius:13px;background:#77bf65;border:0;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:750;flex:none}
+.pai-send-button{width:42px;height:42px;border-radius:13px;background:#77bf65;border:0;display:grid;place-items:center;color:#15351b;font-size:12px;font-weight:750;flex:none}
 .pai-send-button:hover:not(:disabled){background:#5fa94e}
 .pai-composer-note{text-align:center;font-size:10px;color:#91a092;margin:9px 0 0}
 .pai-side{display:grid;gap:14px}
 .pai-side-card{padding:23px;border-radius:23px;border:1px solid #e2eae0;background:#fff}
-.pai-side-card.is-security{background:linear-gradient(155deg,#f6fcf4,#fff)}
+.pai-side-card.is-security{background:#fff}
 .pai-side-kicker{display:inline-flex;align-items:center;gap:8px;color:#508c50;font-size:10px;font-weight:800;letter-spacing:.025em}
 .pai-side-card h2{font-size:20px;letter-spacing:-.035em;font-weight:740;line-height:1.2;margin:15px 0 8px}
 .pai-side-card p{font-size:12px;line-height:1.7;color:#708174;margin:0}
@@ -168,7 +168,7 @@
 .pai-hub-layout>.pai-chat{min-height:640px;border-radius:22px;box-shadow:0 18px 44px rgba(28,67,39,.05)}
 .pai-hub-layout>.pai-side{align-self:start}
 .pai-hub-rail{position:relative;min-width:0;align-self:stretch;max-height:800px;overflow-y:auto;
-  display:flex;flex-direction:column;gap:13px;padding:14px;background:#f9fcf8;
+  display:flex;flex-direction:column;gap:13px;padding:14px;background:#fff;
   border:1px solid #e0eae0;border-radius:21px;scrollbar-color:#c8d9c5 transparent}
 .pai-hub-rail.is-collapsed{padding:10px;align-items:center}
 .pai-hub-rail-head{display:flex;gap:8px;justify-content:space-between;align-items:center;min-height:38px}
@@ -183,8 +183,8 @@
   color:#6c886e;border-radius:11px;min-width:35px;min-height:35px;transition:background .17s,transform .17s}
 .pai-hub-collapse:hover{background:#e7f4e5;transform:translateX(-1px)}
 .pai-hub-new{display:flex;align-items:center;justify-content:center;gap:9px;border:1px solid #72ba6e;
-  border-radius:12px;min-height:44px;font-weight:740;font-size:12px;color:#fff;
-  background:linear-gradient(110deg,#75bb6d,#4e9e59);box-shadow:0 8px 17px rgba(80,153,74,.13);
+  border-radius:12px;min-height:44px;font-weight:740;font-size:12px;color:#15351b;
+  background:#a7df91;box-shadow:0 8px 17px rgba(80,153,74,.13);
   transition:transform .18s,box-shadow .18s}
 .pai-hub-new:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 10px 22px rgba(80,153,74,.2)}
 .pai-hub-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:4px;
@@ -233,7 +233,7 @@
 .pai-hub-rail-footer{margin-top:auto;display:flex;align-items:flex-start;gap:7px;padding:12px 2px 1px;
   border-top:1px solid #dfead9;font-size:10px;line-height:1.5;color:#829885}
 .pai-hub-rail-footer svg{flex:none}
-.pai-hub-layout .pai-chat-header{background:linear-gradient(90deg,#fff,#fbfefa);gap:10px}
+.pai-hub-layout .pai-chat-header{background:#fff;gap:10px}
 .pai-hub-layout .pai-message.is-ai .pai-message-bubble{border-color:#e5eee3;box-shadow:0 2px 10px rgba(58,88,56,.02)}
 .pai-hub-layout .pai-thread{max-height:min(65vh,740px);min-height:390px}
 .pai-hub-layout .pai-composer{box-shadow:0 4px 15px rgba(60,115,49,.035)}
@@ -315,7 +315,7 @@
 .pai-wf-buttons{display:flex;gap:7px}
 .pai-wf-buttons button{border-radius:10px;min-height:43px;border:1px solid #dce9d7;
  background:#fff;color:#507253;font-size:11px;padding:9px 12px;font-weight:720}
-.pai-wf-buttons button.is-primary{color:#fff;background:#66af66;border-color:#5aa75c;flex:1}
+.pai-wf-buttons button.is-primary{color:#15351b;background:#77bf65;border-color:#5aa75c;flex:1}
 .pai-wf-buttons button:hover:not(:disabled){filter:brightness(.97)}
 .pai-wf-buttons button:disabled,.pai-wf-heading button:disabled{opacity:.6}
 .pai-wf-error,.pai-wf-success{display:flex;align-items:flex-start;gap:7px;font-size:11px;padding:10px;border-radius:10px;line-height:1.5}
@@ -330,3 +330,14 @@
 @media(max-width:1240px){.pai-hub-tabs.has-workflows button{font-size:0;gap:0}.pai-hub-tabs.has-workflows button svg{width:18px;height:18px}}
 @media(max-width:1060px){.pai-hub-tabs.has-workflows button{font-size:9px;gap:3px}}
 @media(prefers-reduced-motion:reduce){.pai-wf-panel{animation:none!important}.pai-wf-card{transition:none!important}}
+
+/* emilkowalski/mobile-native: 16px on touch prevents iOS Safari input zoom. */
+@media (pointer: coarse) {
+  .pai :is(input, select, textarea) { font-size: 16px; }
+  .pai :is(.pai-send-button, .pai-quiet-button, .pai-hub-collapse,
+           .pai-hub-tabs button, .pai-hub-chat-item, .pai-wf-heading > button) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .pai :is(.pai-branch-label select, .pai-wf-card select) { min-height: 44px; }
+}

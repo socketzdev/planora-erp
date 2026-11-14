@@ -66,7 +66,7 @@
 }
 
 /* Fila durável de comprovantes de produção, sem KDS. */
-.fd-print-queue{display:grid;gap:12px;margin-bottom:16px;padding:17px 19px;border:1px solid #dcebd7;border-radius:20px;background:linear-gradient(130deg,#fff 30%,#f8fff5)}
+.fd-print-queue{display:grid;gap:12px;margin-bottom:16px;padding:17px 19px;border:1px solid #dcebd7;border-radius:20px;background:#fff}
 .fd-print-queue-heading{display:flex;align-items:flex-start;gap:12px}
 .fd-print-queue-symbol{display:grid;place-items:center;width:42px;height:42px;border-radius:15px;background:#e7f5e1;color:#3d793b;flex:none}
 .fd-print-queue-heading h2{font-size:15px;font-weight:760;color:#203b22;margin:0 0 4px}

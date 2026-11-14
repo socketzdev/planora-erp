@@ -43,3 +43,17 @@ test('design skills are available locally with upstream license', async () => {
   }
   assert.match(await readFile(new URL('LICENSE',root),'utf8'),/MIT License/);
 });
+
+test('Planora AI and print dialogs use white reading surfaces, with touch-safe inputs', async () => {
+  const [ai,queue,qr] = await Promise.all([
+    read('styles/food/planora-ai.css'),
+    read('styles/food/ticket-and-waiter.css'),
+    read('styles/food/public-menu.css')
+  ]);
+  assert.match(ai, /\.pai-hero\{[^}]*background:#ffffff;/);
+  assert.match(ai, /\.pai-side-card\.is-security\{background:#fff\}/);
+  assert.match(ai, /\.pai-hub-rail\{[^}]*background:#fff;/);
+  assert.match(ai, /@media \(pointer: coarse\)\s*\{\s*\.pai :is\(input, select, textarea\) \{ font-size: 16px; \}/);
+  assert.match(queue, /\.fd-print-queue\{[^}]*background:#fff/);
+  assert.match(qr, /\.fd-qr-print-dialog\{background:#fff;/);
+});

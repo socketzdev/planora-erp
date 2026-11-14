@@ -73,3 +73,7 @@ A intenção anterior de destacar cards inteiros com fundo verde foi substituíd
 O CSS vigente foi ajustado *nos arquivos existentes* (`styles/food/hig-2026.css`, `styles/platform/hig-2026.css`, `styles/hig-auth-2026.css` e bases precedentes). Não criar mais um arquivo “override” ao fim da cascata. O Superadmin conserva seu tema escuro opcional.
 
 As skills de [Emil Kowalski](https://github.com/emilkowalski/skills) estão versionadas em `.agents/skills/` e sob licença MIT. Elas orientam movimento, hierarquia e experiência mobile, sem criar novas dependências ou habilitar gestos desnecessários. A estratégia é progressiva, com regressões automatizadas e inspeção de browser antes de considerar uma área homologada.
+
+### Planora AI e impressão térmica
+
+O hero do Agent, a lista de conversas, a lateral de auditoria, as bolhas de chat, a fila de comandas e a prévia de impressão usam superfícies brancas, não grandes gradientes verdes. O verde continua em botões/ícones e em status semânticos pequenos. Entradas do Agent em ponteiros `coarse` são de 16px para evitar zoom ao focar no iOS; ações táteis essenciais ganham alvos de 44px.

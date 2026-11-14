@@ -6,7 +6,7 @@
 .fd-qr-screen-preview{width:210px;height:210px;background:#fff;border:1px solid #e5ebe5;padding:9px;border-radius:20px;flex-shrink:0}
 .fd-qr-print-warning{display:block;color:#995d17!important;font-weight:650}
 .fd-qr-print-overlay{position:fixed;inset:0;z-index:9900;overflow:auto;background:rgba(7,22,12,.75);padding:24px 12px;display:flex;justify-content:center;align-items:flex-start}
-.fd-qr-print-dialog{background:#edf2ee;border-radius:24px;box-shadow:0 26px 100px rgba(0,0,0,.34);width:min(100%,1000px);max-height:calc(100dvh - 48px);overflow:auto}
+.fd-qr-print-dialog{background:#fff;border-radius:24px;box-shadow:0 26px 100px rgba(0,0,0,.34);width:min(100%,1000px);max-height:calc(100dvh - 48px);overflow:auto}
 .fd-qr-print-toolbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 20px;background:#fff;border-bottom:1px solid #e0e9e1}
 .fd-qr-print-toolbar>div:first-child{margin-right:auto}.fd-qr-print-toolbar h2{font-size:1.1rem;margin:0;color:#183324}
 .fd-qr-print-toolbar p{margin:3px 0 0;color:#6b7c70;font-size:.86rem}
