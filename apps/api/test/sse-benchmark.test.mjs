@@ -53,7 +53,7 @@ test('owner-only staging credential file supports multiple independent accounts 
   const captured=[],enc=new TextEncoder();
   const fake=async(_url,opts)=>{
    captured.push(opts.headers.cookie);
-   return new Response(new ReadableStream({start(c){c.enqueue(enc.encode('event: ready\\ndata: {}\\n\\n'.replaceAll('\\\\n','\\n')));c.close();}}),{status:200});
+   return new Response(new ReadableStream({start(c){c.enqueue(enc.encode(['event: ready','data: {}','',''].join(String.fromCharCode(10))));c.close();}}),{status:200});
   };
   const result=await benchmarkFoodSse(cfg,{fetcher:fake,sleep:async()=>{}});
   assert.equal(result.ready,9);
