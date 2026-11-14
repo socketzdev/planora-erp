@@ -8,10 +8,10 @@
   --p-ink: #19231c;
   --p-muted: #647067;
   --p-soft: #66756b;
-  --p-bg: #f8faf7;
+  --p-bg: #ffffff;
   --p-card: #fff;
-  --p-fill: #fafcf9;
-  --p-subtle: #f1f5ef;
+  --p-fill: #f8f9f8;
+  --p-subtle: #f5f6f5;
   --p-line: #e5ebe3;
   --p-line-strong: #d5e0d3;
   --p-accent: #77bf65;
@@ -19,7 +19,7 @@
   --p-accent-ink: #246732;
   --p-accent-soft: #e8f4e2;
   --p-accent-contrast: #17341c;
-  --p-material: rgba(251,253,250,.94);
+  --p-material: rgba(255,255,255,.96);
   --p-material-strong: rgba(255,255,255,.97);
   --p-shadow: 0 1px 2px rgba(25,50,25,.025),0 3px 18px rgba(25,50,25,.025);
   --p-shadow-pop: 0 20px 68px rgba(14,34,18,.18);
@@ -207,7 +207,7 @@
   padding: 20px 21px;
 }
 .platform-layout .overview-indicator:first-child {
-  background: var(--p-accent-soft);
+  background: var(--p-card);
   border-color: var(--p-line);
 }
 .platform-layout .overview-indicator strong {

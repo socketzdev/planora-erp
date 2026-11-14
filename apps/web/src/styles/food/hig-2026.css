@@ -15,9 +15,9 @@
   --hig-ink: #1b251e;
   --hig-secondary: #637169;
   --hig-tertiary: #66756b;
-  --hig-canvas: #f8faf7;
+  --hig-canvas: #ffffff;
   --hig-surface: #ffffff;
-  --hig-group: #f2f5f0;
+  --hig-group: #f5f6f5;
   --hig-stroke: #e5ebe3;
   --hig-focus: rgba(94, 159, 76, .45);
   --hig-card-shadow: 0 2px 12px rgba(25, 48, 25, .025), 0 1px 2px rgba(25, 48, 25, .022);
@@ -31,7 +31,7 @@
   --apple-separator: var(--hig-stroke);
   --apple-fill: var(--hig-group);
   --apple-fill-strong: #e8eee5;
-  --apple-fill-tertiary: #fafbf9;
+  --apple-fill-tertiary: #f8f9f8;
   --apple-green: var(--hig-brand);
   --apple-green-hover: #67ad55;
   --apple-green-subtle: #e7f4e1;
@@ -73,7 +73,7 @@
 .fd-app .fd-sidebar {
   width: 250px;
   padding: 23px 13px 18px;
-  background: rgba(250, 252, 249, .94);
+  background: rgba(255, 255, 255, .96);
   border-right: 1px solid var(--hig-stroke);
   box-shadow: none;
   -webkit-backdrop-filter: blur(8px) saturate(110%);
@@ -136,7 +136,7 @@
 .fd-app .fd-global-search {
   height: 41px;
   border: 1px solid var(--hig-stroke);
-  background: #f4f6f3;
+  background: #f5f6f5;
   border-radius: 13px;
   box-shadow: none;
 }
@@ -180,8 +180,8 @@
 }
 .fd-app .fd-metric { min-height: 148px; padding: 22px; gap: 15px; }
 .fd-app .fd-metric:first-child {
-  background: #edf6e9;
-  border-color: #d9ead2;
+  background: var(--hig-surface);
+  border-color: var(--hig-stroke);
 }
 .fd-app .fd-metric:first-child::after { display: none; }
 .fd-app .fd-metric-content > strong { letter-spacing: -.052em; color: var(--hig-ink); }
@@ -273,7 +273,7 @@
 }
 .fd-app .fd-order-list,
 .fd-app .fd-history-list { border-color: var(--hig-stroke); border-radius: 16px; box-shadow: none; }
-.fd-app .fd-order-totals .is-total { background: #edf6e9; border-color: #d9ecd2; }
+.fd-app .fd-order-totals .is-total { background: #fff; border-color: var(--hig-stroke); }
 /* Service modal: no nested glass, all essential actions visible. */
 @media (min-width: 701px) {
   .fd-app .fd-table-detail {
@@ -287,9 +287,9 @@
   .fd-app .fd-main { margin-left: 224px; }
 }
 @media (max-width: 700px) {
-  .fd-app { background: #fbfcfa; }
+  .fd-app { background: #fff; }
   .fd-app .fd-main { margin-left: 0; }
-  .fd-app .fd-sidebar { width: min(326px, 88vw); background: #fcfdfb; }
+  .fd-app .fd-sidebar { width: min(326px, 88vw); background: #fff; }
   .fd-app .fd-topbar {
     height: calc(59px + env(safe-area-inset-top));
     padding: env(safe-area-inset-top) 16px 0;

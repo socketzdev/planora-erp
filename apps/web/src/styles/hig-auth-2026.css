@@ -9,7 +9,7 @@
   --auth-stroke: #e2e9df;
   --auth-focus: #75b764;
   min-height: 100dvh;
-  background: #f7faf6;
+  background: #fff;
   color: var(--auth-ink);
 }
 .auth-page .auth-shell {
@@ -20,7 +20,8 @@
 }
 .auth-page .auth-hero,
 .auth-page .side-lavender {
-  background: #eff7e9;
+  background: #fff;
+  border: 1px solid var(--auth-stroke);
   border-radius: 19px;
 }
 .auth-page .form-panel {
@@ -97,7 +98,7 @@
   color: #2b7936;
 }
 .auth-page .verification-code-cell {
-  background: #fafcf9;
+  background: #fff;
   border: 1px solid #dbe7d7;
   border-radius: 13px;
   font-variant-numeric: tabular-nums;

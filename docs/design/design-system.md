@@ -65,3 +65,11 @@ A documentação inicial de 03/11/2026 citava azul do sistema como acento geral,
 ## Aceite visual ainda exigido
 
 As alterações de código e os testes de regressão são apenas uma etapa. Antes de declarar o frontend **100% Apple e homologado**, registrar screenshots de login, recuperação, Superadmin, cadastro rápido, Food, PDV, mesas, comandas, fechamento, modais, erro, vazio, com permissão e sem permissão, em **320, 375, 430, 768, 1024 e 1440px**, com zoom, teclado e celulares físicos. Guardar resultados e correções vinculados à data e SHA testados.
+
+## Correção da direção visual: White Edition (14/11/2026)
+
+A intenção anterior de destacar cards inteiros com fundo verde foi substituída pelo requisito do produto: **canvas principal `#FFFFFF`, cartões `#FFFFFF`, painéis e modais `#FFFFFF`** em tema claro. A ação principal e elementos pontuais continuam verdes, com texto escuro adequado e contraste; alertas e estados de ocupação não dependem apenas da cor.
+
+O CSS vigente foi ajustado *nos arquivos existentes* (`styles/food/hig-2026.css`, `styles/platform/hig-2026.css`, `styles/hig-auth-2026.css` e bases precedentes). Não criar mais um arquivo “override” ao fim da cascata. O Superadmin conserva seu tema escuro opcional.
+
+As skills de [Emil Kowalski](https://github.com/emilkowalski/skills) estão versionadas em `.agents/skills/` e sob licença MIT. Elas orientam movimento, hierarquia e experiência mobile, sem criar novas dependências ou habilitar gestos desnecessários. A estratégia é progressiva, com regressões automatizadas e inspeção de browser antes de considerar uma área homologada.

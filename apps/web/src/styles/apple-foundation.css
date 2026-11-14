@@ -15,7 +15,7 @@
   --ink-tertiary: #929b93;
   --canvas: #ffffff;
   --surface: #fff;
-  --surface-subtle: #f5f9f3;
+  --surface-subtle: #f6f7f6;
   --line: #dde7da;
   --line-soft: #e8eee7;
   --accent: var(--planora-green);
@@ -32,12 +32,7 @@ body { background: #ffffff; }
   outline: 3px solid rgba(98,164,82,.6);
   outline-offset: 3px;
 }
-.auth-page {
-  background:
-    radial-gradient(ellipse 48% 55% at 2% 0%,rgba(167,223,145,.15),transparent 75%),
-    radial-gradient(ellipse 48% 48% at 100% 100%,rgba(119,191,101,.08),transparent 80%),
-    #ffffff;
-}
+.auth-page { background: #ffffff; }
 .auth-page .auth-shell {
   border: 1px solid rgba(225,235,222,.95);
   border-radius: 30px;
@@ -45,7 +40,7 @@ body { background: #ffffff; }
 }
 .auth-page .auth-hero,
 .auth-page .side-lavender {
-  background: linear-gradient(145deg,#f0faeb 0%,#e8f7e3 48%,#f9fdf8 100%);
+  background: #ffffff;
 }
 .auth-page .brand-mark,
 .auth-page .login-brand-star {
@@ -197,4 +192,12 @@ body { background: #ffffff; }
     scroll-behavior: auto !important;
     transition-duration: .01ms !important;
   }
+}
+
+/* emilkowalski/mobile-native: browser-native touch behavior, no disabled zoom. */
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+button, a, [role="button"] { touch-action: manipulation; }
+button, [role="button"] { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+@media (pointer: coarse) {
+  :is(.auth-page,.fd-app,.fd-access,.platform-layout) :is(input,select,textarea) { font-size: 16px; }
 }

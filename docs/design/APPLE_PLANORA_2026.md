@@ -24,7 +24,7 @@ Ações primárias usam **branco + borda verde + texto verde**, em vez de gradie
 
 - **Autenticação / recuperação / verificação:** cards arredondados, campos claros, foco verde, arte preservada no lado esquerdo quando houver espaço.
 - **Superadmin:** sidebar com identidade e navegação por grupo; busca em formato de cápsula, cards de indicadores e tabelas com espaçamento amplo. Permissões e links vêm dos dados reais; não criar métricas estáticas.
-- **Planora Food desktop:** sidebar e topbar com translucidez leve; conteúdo sólido, gráficos e KPIs reais. A primeira métrica do dashboard recebe destaque verde-claro.
+- **Planora Food desktop:** sidebar e topbar com translucidez leve; conteúdo sólido, gráficos e KPIs reais. A primeira métrica do dashboard usa acento verde em texto ou ícone, **não fundo verde**.
 - **Planora Food mobile:** barra inferior funcional **Início, Mesas, Pedidos, PDV, Mais**; o último botão abre a sidebar com todas as seções. Respeitar `env(safe-area-inset-bottom)`.
 - **Mesas:** grade com estado semântico e modal de atendimento; preservar botões e estados de negócio existentes.
 - **PDV, estoque, clientes, relatórios, cozinha, cardápio e configuração:** controles e cards padronizados pelos mesmos tokens.
