@@ -99,6 +99,10 @@ test('atendimento de mesas: abrir, itens, cozinha, conta e estados', async () =>
       assert.equal(observed,true,'SSE '+JSON.stringify({frames,events:eventRow.rows}));
       assert.equal(eventRow.rows[0].kind,'table');
       assert.equal(frames.includes('Mesa Eventos'),false,'SSE nunca revela nome da mesa ou cliente');
+      // O teste SSE usa uma mesa auxiliar; não contaminar os indicadores das demais verificações.
+      const cleaned=await owner.query('DELETE FROM public.food_table WHERE tenant_id=$1 AND company_id=$2 AND branch_id=$3 AND name=$4 RETURNING id',
+        [tenantA,companyA,branchA,'Mesa Eventos']);
+      assert.equal(cleaned.rowCount,1);
     }finally{sseAbort.abort();}
 
     // Sem sessão: 401. Origem errada: 403. Empresa de outra unidade: 404.
