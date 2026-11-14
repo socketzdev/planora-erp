@@ -180,6 +180,12 @@ body { background: #ffffff; }
     min-width: 44px;
     min-height: 44px;
   }
+  .fd-app :is(.fd-segmented button,.fd-mobile-cats button,.fd-fee-toggle,
+    .fd-stepper-buttons button,.fd-item-quantity-details summary,.fd-method-grid button),
+  .platform-layout :is(.platform-nav-link,.platform-nav-current,.platform-group-toggle,
+    .platform-search-trigger,.company-primary-button,.company-secondary-button) {
+    min-height: 44px;
+  }
 }
 /* Reduced motion should apply across login, Superadmin AND Food, including lazy modules. */
 @media (prefers-reduced-motion: reduce) {
