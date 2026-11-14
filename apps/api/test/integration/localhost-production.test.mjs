@@ -67,7 +67,7 @@ test('production mode: HTTPS localhost, compiled UI, secure login, isolated API 
       }
       if(pathname.startsWith('/assets/')&&!pathname.includes('..')){
         const file=resolve(webDir,'.'+pathname);
-        if(!file.startsWith(webDir+'/')){outgoing.writeHead(404).end();return;}
+        if(!file.startsWith(resolve(webDir)+'/')){outgoing.writeHead(404).end();return;}
         void readFile(file).then(bytes=>outgoing.writeHead(200,{
           'content-type':contentTypes[extname(file)]??'application/octet-stream'
         }).end(bytes)).catch(()=>outgoing.writeHead(404).end());
