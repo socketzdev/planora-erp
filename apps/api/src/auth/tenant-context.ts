@@ -47,7 +47,7 @@ export async function withContext<T>(pool: Pool, identity: Identity, tenantId: s
   let started = false; let discard = false;
   try {
     // Erase any session-level values left by unrelated code before a local context is installed.
-    await client.query("SELECT set_config('planora.user_id', '', false), set_config('planora.tenant_id', '', false)");
+    await client.query("SELECT set_config('planora.user_id', '', false), set_config('planora.tenant_id', '', false), set_config('planora.session_id', '', false)");
     await client.query('BEGIN ISOLATION LEVEL READ COMMITTED'); started = true;
     // The runtime has SELECT only; a narrowly scoped SECURITY DEFINER function
     // acquires row locks without granting it UPDATE on identity/session tables.
@@ -74,10 +74,16 @@ export async function withContext<T>(pool: Pool, identity: Identity, tenantId: s
         WHERE n.nspname='public' AND c.relname = ANY($1::text[])
           AND c.relrowsecurity AND c.relforcerowsecurity
           AND NOT pg_has_role(current_user, c.relowner, 'MEMBER')
-          AND NOT has_table_privilege(current_user, c.oid, 'INSERT, UPDATE, DELETE, TRUNCATE')) = 6 AS safe
+          AND NOT has_table_privilege(current_user, c.oid, 'INSERT, UPDATE, DELETE, TRUNCATE')) = 6
+      AND (SELECT count(*) FROM pg_policy p JOIN pg_class c ON c.oid=p.polrelid
+        JOIN pg_namespace n ON n.oid=c.relnamespace
+        JOIN pg_roles allowed_role ON allowed_role.rolname='planora_runtime'
+        WHERE n.nspname='public' AND c.relname = ANY($1::text[])
+          AND p.polname='runtime_session_gate' AND NOT p.polpermissive
+          AND allowed_role.oid=ANY(p.polroles)) = 6 AS safe
       FROM pg_roles r WHERE r.rolname=current_user`, [['tenant', 'tenant_membership', 'company', 'branch', 'membership_company_scope', 'membership_branch_scope']]);
     if (!check.rows[0]?.safe) throw new Error('A conexão de tenant requer o papel restrito de runtime e RLS ativo.');
-    await client.query("SELECT set_config('planora.user_id', $1, true), set_config('planora.tenant_id', $2, true)", [identity.userId, tenantId]);
+    await client.query("SELECT set_config('planora.user_id', $1, true), set_config('planora.tenant_id', $2, true), set_config('planora.session_id', $3, true)", [identity.userId, tenantId, identity.sessionId]);
     const result = await action(client);
     const stillActive=await client.query<{valid:boolean}>('SELECT public.planora_lock_identity_session($1,$2) AS valid',[identity.userId,identity.sessionId]);
     if (stillActive.rows[0]?.valid!==true) throw new TenantAccessError(401,'UNAUTHENTICATED');
