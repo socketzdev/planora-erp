@@ -241,6 +241,8 @@
       padding: 24px 16px calc(145px + env(safe-area-inset-bottom));
     }
     .fd-app .fd-heading { align-items: flex-start; margin-bottom: 22px; gap: 12px; }
+    /* Mesas provides its own mobile header; never show a duplicate heading. */
+    .fd-app .fd-heading:has(+ .fd-mobile-screen) { display: none; }
     .fd-app .fd-heading > div:first-child { flex-basis: 100%; }
     .fd-app .fd-heading-actions { width: 100%; justify-content: flex-start; gap: 8px; }
     .fd-app .fd-section-heading { display: block; margin: 28px 0 12px; }

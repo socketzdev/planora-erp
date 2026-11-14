@@ -23,6 +23,7 @@ test('Food layout uses a predictable responsive grid with all key workflows', as
     assert.ok(css.includes(scope),scope + ' missing');
   }
   for (const breakpoint of ['1180px','990px','700px','380px']) assert.ok(css.includes(breakpoint));
+  assert.ok(css.includes('.fd-heading:has(+ .fd-mobile-screen) { display: none; }'));
   assert.ok(css.includes('background: #ffffff;'));
   assert.ok(css.includes('min-height: 44px;'));
 });
