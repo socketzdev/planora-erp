@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';import path from 'node:path';
-import {parseHeadlessConfig,processHeadlessJob} from '../../scripts/planora-headless-print.mjs';
+import {parseHeadlessConfig,processHeadlessJob} from '../../../scripts/planora-headless-print.mjs';
 const id='44444444-4444-4444-8444-444444444444';
 const sessionId='55555555-5555-4555-8555-555555555555';
 const itemId='66666666-6666-4666-8666-666666666666';
