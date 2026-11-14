@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,createHmac,timingSafeEqual} from 'node:crypto';
 import {
  resourceCreationIntent,validateStockDraft,validateTableDraft,explicitResourceDetails,
  signResourceProposal,verifyResourceProposal
@@ -44,7 +44,26 @@ test('signed stock/table approvals are locked to action, user, session, branch a
   const now=1800000000000;
   const {token,proposal}=signResourceProposal(scope,identity,draft,secret,now);
   assert.equal(proposal.action,draft.action);
-  assert.equal(verifyResourceProposal(token,scope,identity,secret,now)?.key,proposal.key);
+  const verified=verifyResourceProposal(token,scope,identity,secret,now);
+  if(!verified){
+   const [data,tag]=token.split('.');
+   const parsed=JSON.parse(Buffer.from(data,'base64url').toString('utf8'));
+   const expected=createHmac('sha256',secret).update('planora-agent-resource-v1\0').update(data).digest();
+   const received=Buffer.from(tag,'base64url');
+   console.error('RESOURCE_VERIFY_TEST_DIAGNOSTIC',JSON.stringify({
+    action:parsed.action,scopeKeys:Object.keys(parsed.scope).sort().join('|'),
+    proposalKeys:Object.keys(parsed).sort().join('|'),
+    signature:received.length===expected.length&&timingSafeEqual(received,expected),
+    userMatches:parsed.userId===identity.userId,
+    bindingMatches:parsed.sessionBinding===createHmac('sha256',secret).update('planora-agent-session\0').update(identity.userId).update('\0').update(identity.sessionId).digest('hex'),
+    scopeMatches:parsed.scope.tenantId===scope.tenantId&&parsed.scope.companyId===scope.companyId&&parsed.scope.branchId===scope.branchId,
+    validKey:/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(parsed.key),
+    tokenLength:token.length,expires:parsed.expiresAt-now,
+    isStockValid:parsed.action==='food.stock.create'?validateStockDraft(parsed.resource)!==null:undefined,
+    isTableValid:parsed.action==='food.table.create'?validateTableDraft(parsed.resource)!==null:undefined
+   }));
+  }
+  assert.equal(verified?.key,proposal.key);
   assert.equal(verifyResourceProposal(token,scope,identity,secret,now+180000),null);
   assert.equal(verifyResourceProposal(token,{...scope,branchId:randomUUID()},identity,secret,now),null);
   assert.equal(verifyResourceProposal(token,{...scope,tenantId:randomUUID()},identity,secret,now),null);
