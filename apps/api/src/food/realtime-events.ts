@@ -52,10 +52,10 @@ export async function foodEventsSse(req:SessionRequest,res:ServerResponse,servic
   }
   streams++;
   let closed=false,busy=false,heartbeat=Date.now();
-  let timer:ReturnType<typeof setInterval>|undefined;
+  const timerRef:{current:ReturnType<typeof setInterval>|undefined}={current:undefined};
   const close=()=>{
     if(closed)return;closed=true;streams=Math.max(0,streams-1);
-    if(timer)clearInterval(timer);
+    if(timerRef.current)clearInterval(timerRef.current);
     if(!res.writableEnded)res.end();
   };
   const write=(chunk:string)=>{
@@ -103,6 +103,6 @@ export async function foodEventsSse(req:SessionRequest,res:ServerResponse,servic
       write('event: revoked\ndata: {}\n\n');close();
     }finally{busy=false;}
   };
-  timer=setInterval(()=>void poll(),PULSE_MS);
+  timerRef.current=setInterval(()=>void poll(),PULSE_MS);
   void poll();
 }
