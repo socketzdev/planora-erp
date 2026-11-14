@@ -119,8 +119,10 @@ export async function executeFoodAgent(req:SessionRequest,res:ServerResponse,ser
     const secret=process.env.BETTER_AUTH_SECRET;
     const proposal=secret?verifyFoodAgentProposal(body.token,scope,identity,secret):null;
     const extended=!proposal&&secret?verifyResourceProposal(body.token,scope,identity,secret):null;
-    if(!proposal&&!extended)return respond(res,403,{code:'AGENT_PROPOSAL_INVALID'});
-    if(extended)return await executeResourceAction(service,identity,scope,extended,res);
+    if(!proposal){
+      if(!extended)return respond(res,403,{code:'AGENT_PROPOSAL_INVALID'});
+      return await executeResourceAction(service,identity,scope,extended,res);
+    }
     const product=proposal.product;
     const result=await withContext(service.pool,identity,scope.tenantId,async client=>{
       await verifyManager(client,scope);
