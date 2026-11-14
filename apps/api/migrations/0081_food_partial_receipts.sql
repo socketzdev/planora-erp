@@ -169,7 +169,7 @@ DECLARE actor text:=NULLIF(current_setting('planora.user_id',true),'');
  session_row public.food_table_session%ROWTYPE;
  prior public.food_session_partial_receipt%ROWTYPE;
  v_payment public.food_payment%ROWTYPE;
- fee bigint;total bigint;paid bigint;active_count integer;
+ fee bigint;total bigint;paid bigint;active_count integer;receipt_count integer;
  new_id uuid;part record;ordinal integer:=0;
 BEGIN
  IF NOT public.food_financial_manager_only(p_tenant,p_company,p_branch)
@@ -214,6 +214,9 @@ BEGIN
   WHERE r.tenant_id=p_tenant AND r.company_id=p_company AND r.branch_id=p_branch
    AND r.session_id=p_session AND r.reversed_at IS NULL;
  IF active_count>=30 THEN RETURN jsonb_build_object('error','receipt_limit'); END IF;
+ SELECT COUNT(*)::integer INTO receipt_count FROM public.food_session_partial_receipt r
+  WHERE r.tenant_id=p_tenant AND r.company_id=p_company AND r.branch_id=p_branch AND r.session_id=p_session;
+ IF receipt_count>=100 THEN RETURN jsonb_build_object('error','receipt_limit'); END IF;
  IF p_amount>total-paid THEN RETURN jsonb_build_object('error','overpayment',
    'remainingCents',GREATEST(0,total-paid)); END IF;
  INSERT INTO public.food_session_partial_receipt(tenant_id,company_id,branch_id,
@@ -298,6 +301,8 @@ BEGIN
     WHERE tenant_id=p_tenant AND company_id=p_company AND branch_id=p_branch
       AND closed_at IS NULL FOR UPDATE;
    IF NOT FOUND THEN RETURN jsonb_build_object('error','cash_shift_required'); END IF;
+   IF ((public.food_cash_shift_totals(p_tenant,p_company,p_branch,shift_id))->>'expectedCashCents')::bigint < rec.amount_cents
+   THEN RETURN jsonb_build_object('error','insufficient_cash'); END IF;
    INSERT INTO public.food_cash_shift_movement(tenant_id,company_id,branch_id,
       shift_id,actor,request_key,kind,amount_cents,note)
    VALUES(p_tenant,p_company,p_branch,shift_id,actor,p_receipt,
@@ -365,7 +370,8 @@ BEGIN
      OR OLD.quantity IS DISTINCT FROM NEW.quantity
      OR (OLD.state<>'cancelled' AND NEW.state='cancelled'))
  THEN RAISE EXCEPTION 'FOOD_PARTIAL_QUOTE_FROZEN' USING ERRCODE='P0001'; END IF;
- RETURN COALESCE(NEW,OLD);
+ IF TG_OP='DELETE' THEN RETURN OLD; END IF;
+ RETURN NEW;
 END;
 $$;
 --> statement-breakpoint
