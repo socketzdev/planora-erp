@@ -508,7 +508,7 @@ test('console exige TOTP válido para cada sessão e respeita revogações', asy
     }
     const attempts = await admin.query('SELECT attempts FROM public.platform_mfa_attempt WHERE user_id = $1', [otherId]);
     assert.equal(attempts.rows[0].attempts, 9);
-    const spoofed = await client.query('SELECT 1 FROM public."rateLimit" WHERE key LIKE $1', ['%198.51.100.%']);
+    const spoofed = await identityPool.query('SELECT 1 FROM public."rateLimit" WHERE key LIKE $1', ['%198.51.100.%']);
     assert.equal(spoofed.rowCount, 0);
   } finally {
     child.kill();
