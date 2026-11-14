@@ -73,7 +73,9 @@ export function FoodPosPage({ company }: { company: FoodCompany }) {
     try{
       const pending=readFoodPendingPos(window.localStorage,scope);
       if(!pending)return;
-      const saved:unknown=JSON.parse(pending.payload);
+      const tuple:unknown=JSON.parse(pending.payload);
+      if(!Array.isArray(tuple)||tuple.length!==2||tuple[0]!==context)throw Error('INVALID_PENDING_POS_SCOPE');
+      const saved:unknown=tuple[1];
       if(!saved||typeof saved!=='object'||Array.isArray(saved)||!('items' in saved)||!('method' in saved)
         ||!Array.isArray(saved.items)||typeof saved.method!=='string'
         ||!validatePosCart(saved.items as FoodPosLine[],saved.method as FoodPosMethod))throw Error('INVALID_PENDING_POS');
