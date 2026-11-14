@@ -31,8 +31,12 @@ test('conexão administrativa usa papel distinto no mesmo banco e mesmas opçõe
   assert.equal(controlDatabaseUrlAllowed(runtime,
     'postgresql://planora_control:outra@127.0.0.1:5432/planora_test?sslmode=require',
     'postgresql://planora_identity:outra@127.0.0.1:5432/planora_test?sslmode=require'), false);
+  assert.equal(controlDatabaseUrlAllowed(runtime,
+    'postgresql://planora_control:o%75tra@127.0.0.1:5432/planora_test?sslmode=require',
+    'postgresql://planora_identity:outra@127.0.0.1:5432/planora_test?sslmode=require'), false);
   // A leaked runtime password must not also unlock the control-plane role.
   assert.equal(controlDatabaseUrlAllowed(runtime, 'postgresql://planora_control:senha@127.0.0.1:5432/planora_test?sslmode=require'), false);
+  assert.equal(controlDatabaseUrlAllowed(runtime, 'postgresql://planora_control:s%65nha@127.0.0.1:5432/planora_test?sslmode=require'), false);
   assert.equal(controlDatabaseUrlAllowed(runtime, 'postgresql://planora_control@127.0.0.1:5432/planora_test?sslmode=require'), false);
   assert.equal(controlDatabaseUrlAllowed('postgresql://planora_runtime@127.0.0.1:5432/planora_test?sslmode=require', 'postgresql://planora_control:outra@127.0.0.1:5432/planora_test?sslmode=require'), false);
   for (const invalid of ['postgresql://planora_runtime:senha@127.0.0.1:5432/planora_test?sslmode=require', 'postgresql://planora_control:senha@remote.example:5432/planora_test?sslmode=require', 'postgresql://planora_control:senha@127.0.0.1:5432/outro?sslmode=require', 'postgresql://planora_control:senha@127.0.0.1:5432/planora_test']) assert.equal(controlDatabaseUrlAllowed(runtime, invalid), false);
@@ -52,7 +56,7 @@ test('produção recusa inicialização com senha administrativa reaproveitada',
     IDENTITY_DATABASE_URL: 'postgresql://planora_identity:identity-only@127.0.0.1:5432/planora_test',
     PLATFORM_CONTROL_DATABASE_URL: 'postgresql://planora_control:runtime-only@127.0.0.1:5432/planora_test',
   };
-  for (const unsafePassword of ['runtime-only', 'identity-only']) {
+  for (const unsafePassword of ['runtime-only', 'identity-only', 'runtim%65-only', 'identit%79-only']) {
     env.PLATFORM_CONTROL_DATABASE_URL = `postgresql://planora_control:${unsafePassword}@127.0.0.1:5432/planora_test`;
     const result = spawnSync(process.execPath, ['dist/main.js'], { env, encoding: 'utf8', timeout: 8000 });
     assert.equal(result.status, 1, 'a API não pode iniciar com credenciais compartilhadas');
