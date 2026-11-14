@@ -14,6 +14,8 @@ ALTER TABLE public.food_public_menu ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.food_public_menu FORCE ROW LEVEL SECURITY;
 CREATE POLICY food_public_menu_maintenance ON public.food_public_menu
  FOR ALL TO planora_migration USING(true) WITH CHECK(true);
+CREATE POLICY runtime_session_gate ON public.food_public_menu AS RESTRICTIVE FOR SELECT TO planora_runtime
+ USING(public.planora_runtime_session_valid());
 REVOKE ALL ON public.food_public_menu FROM PUBLIC,planora_runtime,planora_identity,planora_control,planora_worker;
 --> statement-breakpoint
 -- O gerente autenticado controla publicação e revogação. Nenhuma tabela é exposta ao runtime.
