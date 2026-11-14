@@ -6,6 +6,7 @@ import { sql } from 'drizzle-orm';
 import { Pool } from 'pg';
 import { toNodeHandler } from 'better-auth/node';
 import { createAuth } from './auth/auth';
+import { authorizePasskeyEnrollment, guardPasskeyEnrollment } from './auth/passkey-security';
 import { phoneProofStart, phoneProofStatus, phoneProofFinish, phoneWebhookReceive, phoneWebhookChallenge } from './auth/phone-verification';
 import { invitationInfo, invitationAccept } from './auth/invitation-http';
 import { guardTwoFactor } from './auth/platform-mfa';
@@ -79,6 +80,7 @@ async function bootstrap(): Promise<void> {
   });
   registerFoodRoutes(app, authService);
   registerPlatformRoutes(app, authService, controlPool);
+  adapter.post('/api/passkeys/authorize', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => { void authorizePasskeyEnrollment(req,res,authService); });
 
   adapter.get('/api/phone-verification/status', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => { void phoneProofStatus(req,res,authService); });
   adapter.post('/api/phone-verification/start', (req: import('http').IncomingMessage, res: import('http').ServerResponse) => { void phoneProofStart(req,res,authService); });
@@ -95,7 +97,7 @@ async function bootstrap(): Promise<void> {
     if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); return; }
     void invitationAccept(req, res, authService.identityPool, process.env.WEB_ORIGIN);
   });
-  adapter.get('/api/auth/capabilities', (_req: import('http').IncomingMessage, res: import('http').ServerResponse) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ google: Boolean(authService?.googleConfigured), phoneLogin: Boolean(authService) })); });
+  adapter.get('/api/auth/capabilities', (_req: import('http').IncomingMessage, res: import('http').ServerResponse) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ google: Boolean(authService?.googleConfigured), phoneLogin: Boolean(authService), ...(authService?.passkeysConfigured ? { passkeys: true } : {}) })); });
   adapter.all('/api/auth/*splat', async (req: import('http').IncomingMessage, res: import('http').ServerResponse) => {
     // Only a configured proxy can supply the client address; it must overwrite this header.
     req.headers['x-planora-peer-ip'] = clientIp(req.socket.remoteAddress, req.headers['x-planora-client-ip'], process.env.PLANORA_TRUSTED_PROXY_IP);
@@ -130,6 +132,7 @@ async function bootstrap(): Promise<void> {
         && process.env.WEB_ORIGIN && !await guardLoginAttempt(req,res,authService.pool,process.env.BETTER_AUTH_SECRET,process.env.WEB_ORIGIN)) return;
     if (path === '/api/auth/request-password-reset' && !(await authService!.verifyMail())) { res.writeHead(503, { 'content-type': 'application/json' }); res.end(JSON.stringify({ message: 'Serviço de autenticação indisponível.' })); return; }
     if (path.startsWith('/api/auth/two-factor/') && authService && process.env.WEB_ORIGIN && !await guardTwoFactor(req, res, authService, path, process.env.WEB_ORIGIN)) return;
+    if (!await guardPasskeyEnrollment(req,res,authService,path)) return;
     await handler(req, res);
   });
   app.getHttpServer().on('close', () => { if (authService){void authService.pool.end();void authService.identityPool.end();} if (controlPool) void controlPool.end(); });
