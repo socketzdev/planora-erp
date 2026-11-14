@@ -13,6 +13,7 @@ import { createFoodCustomer, listFoodCustomers, updateFoodCustomer } from '../fo
 import { adjustFoodStock, createFoodStockItem, listFoodStock } from '../food/stock';
 import {getFoodRecipe,replaceFoodRecipe} from '../food/recipes';
 import {listCashShifts,openCashShift,moveCashShift,closeCashShift} from '../food/cash-shifts';
+import {getPartialReceipts,recordPartialReceipt,reversePartialReceipt} from '../food/partial-receipts';
 import {listReservations,createReservation,rescheduleReservation,transitionReservation} from '../food/reservations';
 import { getFoodConfig, setFoodConfig } from '../food/config';
 import { linkSessionCustomer } from '../food/session-customer';
@@ -213,6 +214,18 @@ export function registerFoodRoutes(app: INestApplication, authService: ReturnTyp
   adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/tables/:tableId/session/service-fee', (req: Parameters<typeof setSessionFeeWaiver>[0], res: import('http').ServerResponse) => {
     if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }
     void setSessionFeeWaiver(req, res, authService, process.env.WEB_ORIGIN);
+  });
+  adapter.get('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/tables/:tableId/session/partial-receipts', (req:Parameters<typeof getPartialReceipts>[0],res:import('http').ServerResponse)=>{
+    if(!authService){res.writeHead(503).end();return;}
+    void getPartialReceipts(req,res,authService);
+  });
+  adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/tables/:tableId/session/partial-receipts', (req:Parameters<typeof recordPartialReceipt>[0],res:import('http').ServerResponse)=>{
+    if(!authService||!process.env.WEB_ORIGIN){res.writeHead(503).end();req.resume();return;}
+    void recordPartialReceipt(req,res,authService,process.env.WEB_ORIGIN);
+  });
+  adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/tables/:tableId/session/partial-receipts/:receiptId/reverse', (req:Parameters<typeof reversePartialReceipt>[0],res:import('http').ServerResponse)=>{
+    if(!authService||!process.env.WEB_ORIGIN){res.writeHead(503).end();req.resume();return;}
+    void reversePartialReceipt(req,res,authService,process.env.WEB_ORIGIN);
   });
   adapter.post('/api/tenant-contexts/:tenantId/companies/:companyId/branches/:branchId/food/tables/:tableId/session/close', (req: Parameters<typeof closeFoodSession>[0], res: import('http').ServerResponse) => {
     if (!authService || !process.env.WEB_ORIGIN) { res.writeHead(503).end(); req.resume(); return; }
