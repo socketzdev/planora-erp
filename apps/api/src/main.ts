@@ -45,6 +45,7 @@ async function bootstrap(): Promise<void> {
   const authService = createAuth(process.env.DATABASE_URL);
   if(process.env.NODE_ENV==='production'&&!authService) throw new Error('Identidade dedicada e autenticação obrigatórias em produção.');
   const controlPool = createControlPool(process.env.DATABASE_URL, process.env.PLATFORM_CONTROL_DATABASE_URL);
+  if (process.env.NODE_ENV === 'production' && !controlPool) throw new Error('PLATFORM_CONTROL_DATABASE_URL deve usar a credencial administrativa independente em produção.');
   const adapter = app.getHttpAdapter().getInstance();
   // Defesa em profundidade em toda a API, inclusive respostas de autenticação.
   // CSP apenas impede embed: não bloqueia callbacks OAuth que possam servir HTML.
