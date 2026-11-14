@@ -18,8 +18,8 @@ type Props={company:FoodCompany;branchId:string;tableId:string;sessionId:string;
 export function FoodPartialReceiptsPanel({company,branchId,tableId,sessionId,totalCents,feeCents,
  sessionState,onBillRequested,onSettled}:Props){
  const scope=company.tenantId+':'+company.id+':'+branchId+':'+tableId+':'+sessionId;
- const [record,setRecord]=useState<{scope:string;value:FoodPartialState}|null>(null);
- const snapshot=record?.scope===scope?record.value:null;
+ const [receiptRecord,setReceiptRecord]=useState<{scope:string;value:FoodPartialState}|null>(null);
+ const snapshot=receiptRecord?.scope===scope?receiptRecord.value:null;
  const [loading,setLoading]=useState(false),[revision,setRevision]=useState(0);
  const [amount,setAmount]=useState(''),[method,setMethod]=useState<FoodPaymentMethod>('cash');
  const [received,setReceived]=useState(false),[busy,setBusy]=useState(false),[problem,setProblem]=useState('');
@@ -32,7 +32,7 @@ export function FoodPartialReceiptsPanel({company,branchId,tableId,sessionId,tot
   const controller=new AbortController();
   setLoading(true);
   listFoodPartialReceipts(fetch,company,branchId,tableId,sessionId,controller.signal)
-   .then(x=>{if(!controller.signal.aborted){setRecord({scope,value:x});setProblem('');}})
+   .then(x=>{if(!controller.signal.aborted){setReceiptRecord({scope,value:x});setProblem('');}})
    .catch((err:unknown)=>{if(!controller.signal.aborted){
      setProblem(err instanceof FoodPartialError&&err.status===403
       ?'Perfil sem permissão financeira para consultar este atendimento.'
