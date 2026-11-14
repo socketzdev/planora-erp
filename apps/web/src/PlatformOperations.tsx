@@ -62,6 +62,9 @@ export default function PlatformOperations({viewerId,onAccessChange,canViewDetai
   const [confirm,setConfirm]=useState<PlatformJob|null>(null);
   const [retryFeedback,setRetryFeedback]=useState<{tenantId:string;kind:'completed'|'pending'}|null>(null);
   const action=useRef<AbortController|null>(null);
+  const confirmDialogRef=useRef<HTMLElement|null>(null);
+  const busyRef=useRef(false);
+  busyRef.current=busy;
   const refreshInFlight=useRef(true);
   const [updatedAt,setUpdatedAt]=useState<number|null>(null);
   const accessChange=useRef(onAccessChange);accessChange.current=onAccessChange;
@@ -122,6 +125,40 @@ export default function PlatformOperations({viewerId,onAccessChange,canViewDetai
 
   useEffect(()=>()=>{action.current?.abort();action.current=null;},[viewerId]);
 
+  // The retry confirmation is modal: Tab stays inside and focus is restored.
+  // Escape is intentionally disabled during the in-flight write.
+  useEffect(()=>{
+    if(!confirm)return;
+    const previous=document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const originalOverflow=document.body.style.overflow;
+    document.body.style.overflow='hidden';
+    confirmDialogRef.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+    const handleKey=(event:KeyboardEvent)=>{
+      if(event.key==='Escape'){
+        if(busyRef.current)return;
+        event.preventDefault();
+        setConfirm(null);
+        return;
+      }
+      if(event.key!=='Tab'||!confirmDialogRef.current)return;
+      const items=Array.from(confirmDialogRef.current.querySelectorAll<HTMLElement>(
+        'button:not(:disabled),a[href],input:not(:disabled)'
+      )).filter(item=>item.getClientRects().length>0);
+      if(!items.length)return;
+      if(event.shiftKey&&document.activeElement===items[0]){
+        event.preventDefault();items[items.length-1].focus();
+      }else if(!event.shiftKey&&document.activeElement===items[items.length-1]){
+        event.preventDefault();items[0].focus();
+      }
+    };
+    document.addEventListener('keydown',handleKey,true);
+    return()=>{
+      document.removeEventListener('keydown',handleKey,true);
+      document.body.style.overflow=originalOverflow;
+      previous?.focus();
+    };
+  },[Boolean(confirm)]);
+
   async function retry(job:PlatformJob,startNew=false){
     if(action.current)return;
     const controller=new AbortController();action.current=controller;
@@ -148,7 +185,7 @@ export default function PlatformOperations({viewerId,onAccessChange,canViewDetai
       });
       if(controller.signal.aborted)return;
       if([401,403,428].includes(response.status)){accessChange.current();return;}
-      if(response.status===409){setError('Esta empresa não pode ser reenfileirada neste estado. Atualize e revise o cadastro.');return;}
+      if(response.status===409){setError('O estado da empresa mudou. A tentativa permaneceu guardada para conciliação segura; abra a empresa e confira o resultado antes de reenviar.');setRetryFeedback({tenantId:job.tenantId,kind:'pending'});setRevision(value=>value+1);return;}
       const result:unknown=await response.json();
       if(!response.ok||!result||typeof result!=='object'||!('result' in result)||result.result!=='accepted')
         throw new Error('Reprocessamento indisponível.');
@@ -267,10 +304,10 @@ export default function PlatformOperations({viewerId,onAccessChange,canViewDetai
     </section>}
     <p className="platform-caption platform-ops-caption">O provisionamento é processado por um worker quando configurado e ativo. Este painel acompanha a fila; não realiza cobrança, assinatura nem ativação comercial automática.</p>
     {confirm&&<div className="platform-ops-confirm-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget&&!busy)setConfirm(null);}}>
-      <section className="platform-ops-confirm" role="dialog" aria-modal="true" aria-labelledby="platform-ops-confirm-title">
+      <section ref={confirmDialogRef} className="platform-ops-confirm" role="dialog" aria-modal="true" aria-labelledby="platform-ops-confirm-title" aria-describedby="platform-ops-confirm-description">
         <span className="platform-ops-confirm-icon"><Icon name="activity"/></span>
         <h2 id="platform-ops-confirm-title">Reprocessar {confirm.companyName}?</h2>
-        <p>Esta ação registra uma nova tentativa para a empresa com falha. Ela não ativa o cliente nem modifica o plano. Não continue sem revisar a origem do erro.</p>
+        <p id="platform-ops-confirm-description">Esta ação registra uma nova tentativa para a empresa com falha. Ela não ativa o cliente nem modifica o plano. Não continue sem revisar a origem do erro.</p>
         {retryFeedback?.tenantId===confirm.tenantId&&retryFeedback.kind==='completed'&&<p className="platform-ops-feedback">Já existe uma solicitação confirmada. Se a empresa continua com falha, você pode solicitar outra tentativa explicitamente.</p>}
         <div className="platform-ops-confirm-actions">
           <button className="company-secondary-button" type="button" disabled={busy} onClick={()=>setConfirm(null)}>Cancelar</button>
