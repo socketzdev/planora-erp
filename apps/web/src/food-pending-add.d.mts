@@ -10,3 +10,8 @@ export function clearFoodPendingStockAdjust(storage:Pick<Storage,'getItem'|'remo
 export function prepareFoodPendingPos(storage:Pick<Storage,'getItem'|'setItem'>,scope:string,payload:string,newKey:()=>string):{key:string;replayed:boolean};
 export function clearFoodPendingPos(storage:Pick<Storage,'getItem'|'removeItem'>,scope:string,key:string):boolean;
 export function readFoodPendingPos(storage:Pick<Storage,'getItem'>,scope:string):{key:string;payload:string}|null;
+export function prepareFoodPendingCashOpen(storage:Pick<Storage,'getItem'|'setItem'>,scope:string,payload:string,newKey:()=>string):{key:string;replayed:boolean};
+export function clearFoodPendingCashOpen(storage:Pick<Storage,'getItem'|'removeItem'>,scope:string,key:string):boolean;
+export function prepareFoodPendingCashMove(storage:Pick<Storage,'getItem'|'setItem'>,scope:string,payload:string,newKey:()=>string):{key:string;replayed:boolean};
+export function clearFoodPendingCashMove(storage:Pick<Storage,'getItem'|'removeItem'>,scope:string,key:string):boolean;
+export function readFoodPendingCashMove(storage:Pick<Storage,'getItem'>,scope:string):{key:string;payload:string}|null;

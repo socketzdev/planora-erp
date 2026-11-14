@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {prepareFoodPendingAdd,clearFoodPendingAdd,pendingFoodAddScope,prepareFoodPendingPartial,clearFoodPendingPartial,prepareFoodPendingStockCreate,clearFoodPendingStockCreate,prepareFoodPendingStockAdjust,clearFoodPendingStockAdjust,prepareFoodPendingPos,clearFoodPendingPos,readFoodPendingPos} from '../src/food-pending-add.mjs';
+import {prepareFoodPendingAdd,clearFoodPendingAdd,pendingFoodAddScope,prepareFoodPendingPartial,clearFoodPendingPartial,prepareFoodPendingStockCreate,clearFoodPendingStockCreate,prepareFoodPendingStockAdjust,clearFoodPendingStockAdjust,prepareFoodPendingPos,clearFoodPendingPos,readFoodPendingPos,prepareFoodPendingCashOpen,clearFoodPendingCashOpen,prepareFoodPendingCashMove,clearFoodPendingCashMove,readFoodPendingCashMove} from '../src/food-pending-add.mjs';
 const scope=pendingFoodAddScope({tenantId:'tenant',id:'company'},'branch','table','session','product');
 const k1='11111111-1111-4111-8111-111111111111',k2='22222222-2222-4222-8222-222222222222';
 const memory=()=>{
@@ -63,4 +63,16 @@ test('POS sale pending payload can reconstruct checkout after reload, without re
  assert.equal(clearFoodPendingPos(storage,scope,k2),false);
  assert.equal(clearFoodPendingPos(storage,scope,k1),true);
  assert.equal(readFoodPendingPos(storage,scope),null);
+});
+
+test('manual cash movements keep distinct retry keys between browser reloads and reject altered inputs',()=>{
+ const storage=memory(),payload=JSON.stringify({kind:'sangria',amountCents:1000,note:'Troco',shiftId:'shift-a'});
+ assert.equal(readFoodPendingCashMove(storage,scope),null);
+ assert.equal(prepareFoodPendingCashMove(storage,scope,payload,()=>k1).key,k1);
+ assert.deepEqual(readFoodPendingCashMove(storage,scope),{key:k1,payload});
+ assert.throws(()=>prepareFoodPendingCashMove(storage,scope,payload.replace('1000','2000'),()=>k2),/PENDING_ADD_CONFLICT/);
+ assert.equal(prepareFoodPendingCashOpen(storage,scope,'{}',()=>k2).key,k2);
+ assert.equal(clearFoodPendingCashMove(storage,scope,k1),true);
+ assert.equal(readFoodPendingCashMove(storage,scope),null);
+ assert.equal(clearFoodPendingCashOpen(storage,scope,k2),true);
 });
