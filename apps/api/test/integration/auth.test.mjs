@@ -31,7 +31,7 @@ test('login real, bloqueio de cadastro público e revogação de sessão', async
     let ready;
     for(let i=0;i<80;i++){ if(child.exitCode!==null) throw new Error('API não iniciou'); try {ready=await call('/health');break;}catch{await delay(100);} }
     assert.equal(ready?.status,200);
-    assert.deepEqual(await (await call('/api/auth/capabilities')).json(),{google:false});
+    assert.deepEqual(await (await call('/api/auth/capabilities')).json(),{google:false,phoneLogin:true});
     assert.equal((await call('/api/auth/request-password-reset',{email,redirectTo:'http://127.0.0.1:5173/redefinir-senha'})).status,503);
     for (const path of ['/api/auth/sign-up/email','/api/auth/sign-up/email/']) assert.notEqual((await call(path,{name:'X',email:'outra@example.test',password})).status,200);
     assert.notEqual((await call('/api/auth/sign-in/email',{email,password:'senha-errada'})).status,200);
