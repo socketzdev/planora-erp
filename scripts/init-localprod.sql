@@ -4,21 +4,19 @@
 -- No static passwords: psql prompts interactively after the setup completes.
 \set ON_ERROR_STOP on
 
-SELECT (
-  current_database()='postgres'
-  AND (SELECT rolsuper FROM pg_roles WHERE rolname=current_user)
-  AND NOT EXISTS(SELECT 1 FROM pg_database WHERE datname='planora_localprod')
-  AND NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname=ANY(ARRAY[
-    'planora_runtime','planora_identity','planora_control','planora_worker',
-    'planora_migration','planora_recovery_a','planora_recovery_b','planora_backup'
-  ]))
-)::text AS safe_to_create \gset
-\if :safe_to_create
-  \echo 'Initializing a NEW dedicated PostgreSQL local-production cluster.'
-\else
-  \echo 'REFUSED: this must be a fresh, dedicated cluster with no Planora roles or local-production database.'
-  \quit 3
-\endif
+DO $$
+BEGIN
+  IF current_database() <> 'postgres'
+    OR NOT (SELECT rolsuper FROM pg_roles WHERE rolname=current_user)
+    OR EXISTS(SELECT 1 FROM pg_database WHERE datname='planora_localprod')
+    OR EXISTS(SELECT 1 FROM pg_roles WHERE rolname=ANY(ARRAY[
+      'planora_runtime','planora_identity','planora_control','planora_worker',
+      'planora_migration','planora_recovery_a','planora_recovery_b','planora_backup'
+    ])) THEN
+    RAISE EXCEPTION 'REFUSED: a fresh dedicated local PostgreSQL cluster is required';
+  END IF;
+END
+$$;
 
 CREATE ROLE planora_migration LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
 CREATE ROLE planora_runtime LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
