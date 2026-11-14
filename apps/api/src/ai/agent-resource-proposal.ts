@@ -10,7 +10,7 @@ export type ResourceProposal={version:1;action:ResourceAction;scope:AIScope;user
 const actions=['food.stock.create','food.table.create'] as const;
 const units=new Set(['un','kg','g','l','ml']);
 const control=/[\u0000-\u001f\u007f]/;
-const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const expiryWindow=180000;
 const normalizedText=(value:string)=>value.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 
@@ -83,15 +83,6 @@ export function verifyResourceProposal(token:unknown,scope:AIScope,identity:Iden
   const value:unknown=JSON.parse(Buffer.from(match[1],'base64url').toString('utf8'));
   if(!value||typeof value!=='object'||Array.isArray(value))return null;
   const p=value as Record<string,unknown>,s=p.scope as Record<string,unknown>|undefined;
-  if(process.env.PLANORA_AGENT_VERIFY_DIAGNOSTIC==='1')console.error('VERIFIER_CHECKS',{
-    version:p.version,action:p.action,validAction:actions.includes(p.action as ResourceAction),
-    scopePresent:Boolean(s),scopeKeys:s?Object.keys(s):[],
-    matchingScope:Boolean(s&&s.tenantId===scope.tenantId&&s.companyId===scope.companyId&&s.branchId===scope.branchId),
-    userMatches:p.userId===identity.userId,bindingMatches:p.sessionBinding===binding(identity,secret),
-    isUuid:typeof p.key==='string'&&uuid.test(p.key),
-    expires:p.expiresAt,now,window:expiryWindow,
-    expiryValid:typeof p.expiresAt==='number'&&Number.isSafeInteger(p.expiresAt)&&p.expiresAt>now&&p.expiresAt<=now+expiryWindow
-  });
   if(p.version!==1||!actions.includes(p.action as ResourceAction)||!s
     ||typeof s!=='object'||Array.isArray(s)
     ||s.tenantId!==scope.tenantId||s.companyId!==scope.companyId||s.branchId!==scope.branchId
@@ -100,8 +91,7 @@ export function verifyResourceProposal(token:unknown,scope:AIScope,identity:Iden
     ||typeof p.expiresAt!=='number'||!Number.isSafeInteger(p.expiresAt)
     ||p.expiresAt<=now||p.expiresAt>now+expiryWindow)return null;
   const validated=p.action==='food.stock.create'?validateStockDraft(p.resource):validateTableDraft(p.resource);
-  if(process.env.PLANORA_AGENT_VERIFY_DIAGNOSTIC==='1')console.error('VERIFIER_DRAFT_VALID',Boolean(validated));
   if(!validated)return null;
   return {...p,resource:validated} as ResourceProposal;
- }catch(error){if(process.env.PLANORA_AGENT_VERIFY_DIAGNOSTIC==='1')console.error('VERIFIER_CAUGHT',error);return null;}
+ }catch{return null;}
 }
