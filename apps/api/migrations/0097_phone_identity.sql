@@ -9,7 +9,3 @@ ALTER TABLE public."user"
   ADD CONSTRAINT planora_user_phone_verified_requires_number CHECK (NOT "phoneNumberVerified" OR "phoneNumber" IS NOT NULL);
 --> statement-breakpoint
 CREATE UNIQUE INDEX planora_user_phone_unique_idx ON public."user" ("phoneNumber") WHERE "phoneNumber" IS NOT NULL;
-),
-  ADD CONSTRAINT planora_user_phone_verified_requires_number CHECK (NOT "phoneNumberVerified" OR "phoneNumber" IS NOT NULL);
---> statement-breakpoint
-CREATE UNIQUE INDEX planora_user_phone_unique_idx ON public."user" ("phoneNumber") WHERE "phoneNumber" IS NOT NULL;
