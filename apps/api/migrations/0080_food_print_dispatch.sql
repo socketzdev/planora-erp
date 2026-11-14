@@ -3,7 +3,7 @@
 CREATE TABLE public.food_print_dispatch (
  tenant_id uuid NOT NULL,company_id uuid NOT NULL,branch_id uuid NOT NULL,
  job_id uuid NOT NULL,attempt_id uuid NOT NULL,terminal_id uuid NOT NULL,
- status text NOT NULL CHECK(status IN ('claimed','sent_to_socket','unknown')),
+ status text NOT NULL DEFAULT 'claimed' CHECK(status IN ('claimed','sent_to_socket','unknown')),
  claimed_by text NOT NULL REFERENCES public."user"(id) ON DELETE RESTRICT,
  claimed_at timestamptz NOT NULL DEFAULT clock_timestamp(),
  reported_at timestamptz,
