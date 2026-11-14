@@ -5,6 +5,10 @@ export function parseTotpSetup(uri){
  let parsed;
  try{parsed=new URL(uri);}catch{return null;}
  if(parsed.protocol!=='otpauth:'||parsed.hostname!=='totp')return null;
+ const allowed=new Set(['secret','issuer','digits','period','algorithm']);
+ for(const key of parsed.searchParams.keys()){
+  if(!allowed.has(key)||parsed.searchParams.getAll(key).length!==1)return null;
+ }
  const secret=parsed.searchParams.get('secret');
  if(!secret||!/^[A-Z2-7]{16,128}=*$/i.test(secret))return null;
  if(parsed.searchParams.has('digits')&&parsed.searchParams.get('digits')!=='6')return null;
