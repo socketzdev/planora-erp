@@ -89,7 +89,9 @@ test('contexto de tenant exige prova MFA para administrador, sem afetar usuário
     assert.equal((await first.call('/api/tenant-contexts',undefined,{cookie:first.cookieHeader()+'; planora_platform_mfa_v2=invalida'})).status,428);
     await runtime.query('BEGIN');
     try {
-      await runtime.query('SELECT id FROM public."user" WHERE id=$1 FOR SHARE',[administrator]);
+      const adminSessionId=(await identityPool.query('SELECT id FROM public.session WHERE "userId"=$1 ORDER BY "createdAt" DESC LIMIT 1',[administrator])).rows[0]?.id;
+      assert.ok(adminSessionId);
+      assert.equal((await runtime.query('SELECT public.planora_lock_identity_session($1,$2) AS valid',[administrator,adminSessionId])).rows[0].valid,true);
       await admin.query('BEGIN');
       try {await admin.query("SET LOCAL lock_timeout='250ms'");await assert.rejects(admin.query('UPDATE public.platform_administrator SET enabled=false WHERE user_id=$1',[administrator]),error=>error.code==='55P03');}
       finally {await admin.query('ROLLBACK');}
