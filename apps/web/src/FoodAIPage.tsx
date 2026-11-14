@@ -1,5 +1,7 @@
 import {tokenUsageLabel} from './ai-token-usage.mjs';
 import { useEffect,useRef,useState } from 'react';
+import AIHubSidebar from './AIHubSidebar';
+import {newHubConversation,addHubConversation,addHubMessage,addHubEvent,clearHubConversation,type HubConversation,type HubEventKind} from './ai-hub-sessions.mjs';
 import { Sparkle,PaperPlaneTilt,ShieldCheck,Lock,Trash,Robot,ArrowClockwise,Lightning } from '@phosphor-icons/react';
 import type {FoodCompany} from './food-company-access.mjs';
 import {getFoodBranches,type FoodBranch} from './food-tables-api.mjs';
@@ -14,6 +16,13 @@ const starterQuestions=[
   'Quais são as prioridades da operação?',
   'Cadastre uma pizza Margherita por R$ 49,90 na categoria Pizzas'
 ];
+const foodTools=[
+  {title:'Mesas e atendimento',description:'Consulta estados das mesas nesta unidade.',mode:'read'},
+  {title:'Cardápio e preços',description:'Consulta uma amostra do cardápio autorizado.',mode:'read'},
+  {title:'Estoque mínimo',description:'Leitura disponível somente para gestores.',mode:'read'},
+  {title:'Caixa manual',description:'Consulta agregados financeiros para gestores.',mode:'read'},
+  {title:'Cadastrar produto',description:'Cria apenas após aprovação, com permissões e idempotência.',mode:'approval'}
+] as const;
 const formatDate=(value:string)=>{
   const date=new Date(value);
   return Number.isNaN(date.getTime())?'Agora':date.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
@@ -41,7 +50,14 @@ export function FoodAIPage({company}:{company:FoodCompany}){
   const [branchId,setBranchId]=useState('');
   const [loadingBranches,setLoadingBranches]=useState(true);
   const [branchError,setBranchError]=useState('');
-  const [messages,setMessages]=useState<AIMessage[]>([]);
+  const [hub,setHub]=useState<{activeId:string;chats:HubConversation[]}>(()=>{
+    const id=crypto.randomUUID();return {activeId:id,chats:[newHubConversation(id)]};
+  });
+  const [railOpen,setRailOpen]=useState(()=>window.matchMedia('(min-width:761px)').matches);
+  const activeId=hub.activeId;
+  const messages:AIMessage[]=hub.chats.find(chat=>chat.id===activeId)?.messages??[];
+  const appendMessage=(id:string,message:AIMessage)=>setHub(prev=>({...prev,chats:addHubMessage(prev.chats,id,message)}));
+  const record=(id:string,kind:HubEventKind,label:string)=>setHub(prev=>({...prev,chats:addHubEvent(prev.chats,id,{kind,label})}));
   const [prompt,setPrompt]=useState('');
   const [consent,setConsent]=useState(false);
   const [replyInfo,setReplyInfo]=useState<AIReply|null>(null);
@@ -52,10 +68,13 @@ export function FoodAIPage({company}:{company:FoodCompany}){
   const [revision,setRevision]=useState(0);
   const requestRef=useRef<AbortController|null>(null);
   const messagesEnd=useRef<HTMLDivElement>(null);
+  const composerRef=useRef<HTMLTextAreaElement>(null);
   const scope=`${company.tenantId}:${company.id}`;
   useEffect(()=>{
     requestRef.current?.abort();
-    setMessages([]);setReplyInfo(null);setProposal(null);setAgentStage('idle');setPrompt('');setError('');setConsent(false);setBranchId('');setBranches([]);
+    const id=crypto.randomUUID();
+    setHub({activeId:id,chats:[newHubConversation(id)]});
+    setReplyInfo(null);setProposal(null);setAgentStage('idle');setPrompt('');setError('');setConsent(false);setBranchId('');setBranches([]);
   },[scope]);
   useEffect(()=>{
     const controller=new AbortController();
@@ -66,18 +85,63 @@ export function FoodAIPage({company}:{company:FoodCompany}){
       .finally(()=>{if(!controller.signal.aborted)setLoadingBranches(false);});
     return()=>{controller.abort();requestRef.current?.abort();};
   },[company.tenantId,company.id,revision]);
-  useEffect(()=>{messagesEnd.current?.scrollIntoView({behavior:'smooth',block:'end'});},[messages,busy]);
-  function clear(){
+  useEffect(()=>{const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    messagesEnd.current?.scrollIntoView({behavior:reduced?'auto':'smooth',block:'end'});},[messages.length,busy,proposal]);
+  useEffect(()=>{
+    const onShortcut=(event:KeyboardEvent)=>{
+      if(event.altKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase()==='k'){
+        event.preventDefault();composerRef.current?.focus();
+      }
+    };
+    document.addEventListener('keydown',onShortcut);
+    return()=>document.removeEventListener('keydown',onShortcut);
+  },[]);
+  function resetChatView(){
     requestRef.current?.abort();requestRef.current=null;
-    setMessages([]);setPrompt('');setReplyInfo(null);setProposal(null);setAgentStage('idle');setBusy(false);setError('');
+    setPrompt('');setReplyInfo(null);setProposal(null);setAgentStage('idle');setBusy(false);setError('');
+  }
+  function clear(){
+    if(busy&&agentStage==='executing')return;
+    resetChatView();
+    setHub(prev=>({...prev,chats:clearHubConversation(prev.chats,prev.activeId)}));
+  }
+  function newConversation(){
+    if(busy&&agentStage==='executing')return;
+    resetChatView();
+    const id=crypto.randomUUID();
+    setHub(prev=>({activeId:id,chats:addHubConversation(prev.chats,newHubConversation(id))}));
+    composerRef.current?.focus();
+  }
+  function openConversation(id:string){
+    if(busy&&agentStage==='executing'||id===hub.activeId||!hub.chats.some(chat=>chat.id===id))return;
+    resetChatView();
+    setHub(prev=>({...prev,activeId:id}));
+    composerRef.current?.focus();
+  }
+  function pickPrompt(value:string){setPrompt(value);composerRef.current?.focus();}
+  function stop(){
+    if(agentStage==='executing')return;
+    const wasRunning=Boolean(requestRef.current);
+    requestRef.current?.abort();requestRef.current=null;
+    if(wasRunning)record(activeId,'cancelled','Consulta interrompida pelo usuário');
+    setBusy(false);setAgentStage('idle');
+  }
+  function changeBranch(next:string){
+    if(busy&&agentStage==='executing')return;
+    resetChatView();
+    const id=crypto.randomUUID();
+    setHub({activeId:id,chats:[newHubConversation(id)]});
+    setBranchId(next);
   }
   async function send(text:string){
     const question=text.trim();
     if(!branchId||busy||!consent||!question||question.length>2400)return;
     const controller=new AbortController();
     requestRef.current=controller;
+    const chatId=activeId;
     const history=messages.slice(-6).map(item=>({role:item.role,text:item.text.slice(-1200)}));
-    setMessages(prev=>[...prev,{role:'user',text:question}]);
+    appendMessage(chatId,{role:'user',text:question});
+    record(chatId,'requested',isFoodAgentIntent(question)?'Pedido de cadastro recebido':'Consulta solicitada');
     setPrompt('');setError('');setBusy(true);setProposal(null);setReplyInfo(null);
     const wantsAction=isFoodAgentIntent(question);
     setAgentStage(wantsAction?'planning':'reading');
@@ -87,16 +151,22 @@ export function FoodAIPage({company}:{company:FoodCompany}){
         if(controller.signal.aborted)return;
         if(result.status==='approval_required'){
           setProposal(result);
-          setMessages(prev=>[...prev,{role:'model',text:'Preparei a proposta abaixo. Revise os dados antes de aprovar. Nenhuma alteração foi executada.'}]);
-        }else setMessages(prev=>[...prev,{role:'model',text:result.message}]);
+          record(chatId,'approval','Produto preparado: aguardando confirmação humana');
+          appendMessage(chatId,{role:'model',text:'Preparei a proposta abaixo. Revise os dados antes de aprovar. Nenhuma alteração foi executada.'});
+        }else{
+          record(chatId,'responded','O agente pediu informações adicionais');
+          appendMessage(chatId,{role:'model',text:result.message});
+        }
       }else{
         const reply=await askPlanoraAI(fetch,company,branchId,question,history,controller.signal);
         if(controller.signal.aborted)return;
-        setMessages(prev=>[...prev,{role:'model',text:reply.answer}]);
+        appendMessage(chatId,{role:'model',text:reply.answer});
+        record(chatId,'responded',reply.plan.capabilities.map(capability=>capability.label).join(' · ').slice(0,160));
         setReplyInfo(reply);
       }
     }catch(reason){
       if(controller.signal.aborted)return;
+      record(chatId,'failed','A consulta não pôde ser concluída');
       const agent=reason instanceof FoodAgentError?reason:null;
       setError(agent?(agent.code==='AI_QUOTA_EXCEEDED'?'A cota diária de IA da unidade foi atingida.'
         :agent.code==='FORBIDDEN'?'Você não possui permissão para cadastrar produtos nesta unidade.'
@@ -111,16 +181,20 @@ export function FoodAIPage({company}:{company:FoodCompany}){
   async function confirm(){
     if(!proposal||busy||!branchId)return;
     const controller=new AbortController();
+    const chatId=activeId;
     requestRef.current=controller;setBusy(true);setAgentStage('executing');setError('');
+    record(chatId,'requested','Aprovação enviada: confirmando no servidor');
     try{
       const result=await executeFoodAgent(fetch,company,branchId,proposal.token,controller.signal);
       if(controller.signal.aborted)return;
-      setMessages(prev=>[...prev,{role:'model',text:result.replayed
+      appendMessage(chatId,{role:'model',text:result.replayed
         ? 'Essa aprovação já foi executada. Nenhum produto duplicado foi criado.'
-        : 'Produto '+result.product.name+' cadastrado com sucesso no cardápio desta unidade.'}]);
+        : 'Produto '+result.product.name+' cadastrado com sucesso no cardápio desta unidade.'});
+      record(chatId,'completed',result.replayed?'Aprovação repetida: produto existente':'Produto cadastrado no cardápio');
       setProposal(null);
     }catch(reason){
       if(controller.signal.aborted)return;
+      record(chatId,'failed','Não foi possível confirmar o resultado do cadastro');
       setError(reason instanceof FoodAgentError && reason.code==='AGENT_PROPOSAL_INVALID'
         ? 'Esta proposta expirou ou não pertence à sessão atual. Solicite uma nova proposta.'
         : 'O resultado do cadastro não foi confirmado. Reenvie a mesma aprovação para evitar duplicação.');
@@ -130,7 +204,8 @@ export function FoodAIPage({company}:{company:FoodCompany}){
   }
   function rejectProposal(){
     setProposal(null);setAgentStage('idle');
-    setMessages(prev=>[...prev,{role:'model',text:'Proposta descartada. Nenhum produto foi cadastrado.'}]);
+    record(activeId,'rejected','Aprovação descartada sem alteração');
+    appendMessage(activeId,{role:'model',text:'Proposta descartada. Nenhum produto foi cadastrado.'});
   }
   return <div className="pai">
     <section className="pai-hero">
@@ -142,19 +217,23 @@ export function FoodAIPage({company}:{company:FoodCompany}){
       <div className="pai-hero-badges"><span><ShieldCheck size={17}/> Permissões por unidade</span><span><Lock size={17}/> Ações só com confirmação</span><span><Lightning size={17}/> Ferramentas protegidas no backend</span></div>
     </section>
 
-    <div className="pai-layout">
+    <div className={'pai-layout pai-hub-layout '+(railOpen?'':'is-rail-collapsed')}>
+      <AIHubSidebar domain="food" open={railOpen} onToggle={()=>setRailOpen(v=>!v)}
+        chats={hub.chats} activeId={activeId} onNewChat={newConversation} onOpenChat={openConversation}
+        onPrompt={pickPrompt} disabled={busy&&agentStage==='executing'}
+        prompts={starterQuestions} tools={foodTools}/>
       <section className="pai-chat" aria-label="Conversa com Planora AI">
         <header className="pai-chat-header">
           <div className="pai-assistant-name"><span className="pai-agent-orbit"><Robot size={19}/></span><div><strong>Planora Agent</strong><small>Consulta, planeja e executa com aprovação</small></div></div>
           <div className="pai-header-actions">
             <label className="pai-branch-label">Unidade
               <select value={branchId} disabled={loadingBranches||busy||branches.length===0}
-                onChange={event=>{clear();setBranchId(event.target.value);}}>
+                onChange={event=>changeBranch(event.target.value)}>
                 {branches.length===0&&<option value="">{loadingBranches?'Carregando…':'Sem unidades'}</option>}
                 {branches.map(branch=><option key={branch.id} value={branch.id}>{branch.name}</option>)}
               </select>
             </label>
-            <button type="button" aria-label="Limpar conversa" title="Limpar conversa" onClick={clear} className="pai-quiet-button"><Trash size={18}/></button>
+            <button type="button" aria-label="Limpar conversa" title="Limpar conversa atual" disabled={busy&&agentStage==='executing'} onClick={clear} className="pai-quiet-button"><Trash size={18}/></button>
           </div>
         </header>
         {branchError&&<p className="pai-error" role="alert">{branchError} <button type="button" onClick={()=>setRevision(r=>r+1)}><ArrowClockwise size={15}/> Recarregar</button></p>}
@@ -180,14 +259,14 @@ export function FoodAIPage({company}:{company:FoodCompany}){
             <span>Autorizo o envio da minha pergunta e de um resumo limitado da unidade ao Google Gemini. Evite inserir dados pessoais.</span></label>
           <form className="pai-composer" onSubmit={event=>{event.preventDefault();void send(prompt);}}>
             <label className="pai-sr" htmlFor="pai-question">Sua pergunta</label>
-            <textarea id="pai-question" value={prompt} onChange={event=>setPrompt(event.target.value)}
+            <textarea ref={composerRef} id="pai-question" value={prompt} onChange={event=>setPrompt(event.target.value)}
               onKeyDown={event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();void send(prompt);}}}
               rows={2} maxLength={2400} placeholder="Pergunte ao Planora AI…"
               disabled={!branchId||loadingBranches||busy}/>
-            {busy&&agentStage==='executing'?<button className="pai-send-button" type="button" disabled>Confirmando…</button>:busy?<button className="pai-send-button" type="button" onClick={()=>{requestRef.current?.abort();setBusy(false);}} aria-label="Cancelar resposta">Parar</button>:
+            {busy&&agentStage==='executing'?<button className="pai-send-button" type="button" disabled>Confirmando…</button>:busy?<button className="pai-send-button" type="button" onClick={stop} aria-label="Cancelar resposta">Parar</button>:
               <button className="pai-send-button" type="submit" disabled={!consent||!branchId||!prompt.trim()} aria-label="Enviar pergunta"><PaperPlaneTilt size={20} weight="fill"/></button>}
           </form>
-          <p className="pai-composer-note">O Agent sugere e cadastra produtos após sua confirmação. Pagamentos e alterações administrativas não são executados.</p>
+          <p className="pai-composer-note"><kbd>Alt + K</kbd> para escrever. O Agent sugere e cadastra produtos após sua confirmação. Pagamentos e alterações administrativas não são executados.</p>
         </div>
       </section>
       <aside className="pai-side" aria-label="Capacidades e segurança">

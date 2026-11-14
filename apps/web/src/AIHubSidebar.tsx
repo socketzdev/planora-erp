@@ -1,0 +1,91 @@
+import {useState} from 'react';
+import {ChatCircleDots,Plus,MagnifyingGlass,ClockCounterClockwise,Wrench,ChartBar,
+  ShieldCheck,CheckCircle,WarningCircle,ArrowCounterClockwise,CaretLeft,CaretRight,
+  Sparkle,Lock} from '@phosphor-icons/react';
+import {hubRecent,type HubConversation,type HubEvent} from './ai-hub-sessions.mjs';
+
+type Tab='chats'|'tools'|'activity';
+type Tool={title:string;description:string;mode:'read'|'approval'|'guided'};
+type Props={
+ domain:'food'|'platform';open:boolean;onToggle:()=>void;
+ chats:HubConversation[];activeId:string;onOpenChat:(id:string)=>void;onNewChat:()=>void;
+ onPrompt:(prompt:string)=>void;disabled:boolean;
+ prompts:readonly string[];tools:readonly Tool[];
+};
+
+function EventIcon({event}:{event:HubEvent}){
+ switch(event.kind){
+  case 'completed':return <CheckCircle weight="fill" size={17}/>;
+  case 'failed':return <WarningCircle weight="fill" size={17}/>;
+  case 'rejected':case 'cancelled':return <ArrowCounterClockwise size={17}/>;
+  case 'approval':return <ShieldCheck size={17}/>;
+  default:return <Sparkle size={17}/>;
+ }
+}
+export default function AIHubSidebar({domain,open,onToggle,chats,activeId,onOpenChat,onNewChat,onPrompt,
+ disabled,prompts,tools}:Props){
+ const [tab,setTab]=useState<Tab>('chats');
+ const [filter,setFilter]=useState('');
+ const active=chats.find(item=>item.id===activeId);
+ const items=hubRecent(chats,filter);
+ return <nav className={'pai-hub-rail '+(open?'is-expanded':'is-collapsed')} aria-label="Central do Planora Agent">
+   <header className="pai-hub-rail-head">
+     {open&&<div className="pai-hub-brand"><span className="pai-hub-brand-icon"><Sparkle size={18} weight="fill"/></span>
+       <span><strong>Planora Agent</strong><small>{domain==='food'?'Espaço Food':'Superadmin'}</small></span></div>}
+     <button className="pai-hub-collapse" type="button" onClick={onToggle}
+       aria-expanded={open} aria-label={open?'Recolher central do agente':'Expandir central do agente'}
+       title={open?'Recolher painel':'Mostrar painel'}>{open?<CaretLeft size={17}/>:<CaretRight size={17}/>}</button>
+   </header>
+   {open&&<>
+     <button className="pai-hub-new" type="button" onClick={onNewChat} disabled={disabled}>
+       <Plus size={17} weight="bold"/> Nova conversa</button>
+     <div className="pai-hub-tabs" role="tablist" aria-label="Área da inteligência">
+       <button type="button" role="tab" aria-selected={tab==='chats'} className={tab==='chats'?'is-selected':''} onClick={()=>setTab('chats')}>
+         <ChatCircleDots size={17}/> <span>Chats</span></button>
+       <button type="button" role="tab" aria-selected={tab==='tools'} className={tab==='tools'?'is-selected':''} onClick={()=>setTab('tools')}>
+         <Wrench size={17}/> <span>Ferramentas</span></button>
+       <button type="button" role="tab" aria-selected={tab==='activity'} className={tab==='activity'?'is-selected':''} onClick={()=>setTab('activity')}>
+         <ChartBar size={17}/> <span>Atividade</span></button>
+     </div>
+     {tab==='chats'&&<section className="pai-hub-rail-section" role="tabpanel" aria-label="Conversas recentes">
+       <label className="pai-hub-search"><MagnifyingGlass size={17} aria-hidden="true"/>
+         <span className="pai-sr">Buscar conversas desta sessão</span>
+         <input type="search" value={filter} onChange={e=>setFilter(e.target.value)} placeholder="Buscar conversa…" maxLength={64}/></label>
+       <p className="pai-hub-rail-title"><ClockCounterClockwise size={15}/> Recentes nesta página</p>
+       <div className="pai-hub-chats">
+         {items.length===0&&<p className="pai-hub-muted">Nenhuma conversa encontrada.</p>}
+         {items.map(chat=><button className={'pai-hub-chat-item '+(chat.id===activeId?'is-active':'')} type="button"
+            key={chat.id} disabled={disabled} aria-current={chat.id===activeId?'page':undefined}
+            onClick={()=>onOpenChat(chat.id)} title={chat.title}>
+            <ChatCircleDots size={16}/><span>{chat.title}</span>
+            {chat.id===activeId&&<span className="pai-hub-current-dot" aria-hidden="true"/>}
+          </button>)}
+       </div>
+       <p className="pai-hub-rail-title"><Sparkle size={15}/> Para começar</p>
+       <div className="pai-hub-quick">{prompts.map(prompt=><button key={prompt} type="button" disabled={disabled} onClick={()=>onPrompt(prompt)}>
+         {prompt}</button>)}</div>
+     </section>}
+     {tab==='tools'&&<section className="pai-hub-rail-section" role="tabpanel" aria-label="Ferramentas disponíveis">
+       <p className="pai-hub-rail-title"><Wrench size={15}/> Capacidades reais</p>
+       {tools.map(tool=><div key={tool.title} className="pai-hub-tool">
+         <div className="pai-hub-tool-head"><strong>{tool.title}</strong>
+           <span className={'pai-hub-tool-mode is-'+tool.mode}>{tool.mode==='read'?'Leitura':tool.mode==='approval'?'Aprovação':'Guiada'}</span></div>
+         <p>{tool.description}</p>
+       </div>)}
+       <p className="pai-hub-disclaimer"><Lock size={15}/> O agente só usa ferramentas permitidas pelo servidor.</p>
+     </section>}
+     {tab==='activity'&&<section className="pai-hub-rail-section" role="tabpanel" aria-label="Atividade da conversa atual">
+       <p className="pai-hub-rail-title"><ChartBar size={15}/> Etapas recentes</p>
+       {!active?.events.length&&<p className="pai-hub-muted">Quando você usar o agente, as etapas desta conversa aparecerão aqui.</p>}
+       <ol className="pai-hub-events">
+         {[...(active?.events??[])].reverse().map((event,index)=><li key={event.at+'-'+index} className={'is-'+event.kind}>
+           <span className="pai-hub-event-icon"><EventIcon event={event}/></span>
+           <div><strong>{event.label}</strong><time dateTime={new Date(event.at).toISOString()}>
+             {new Date(event.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</time></div>
+         </li>)}
+       </ol>
+     </section>}
+     <footer className="pai-hub-rail-footer"><ShieldCheck size={15}/> Conversas temporárias nesta página, sem salvamento permanente.</footer>
+   </>}
+ </nav>;
+}
