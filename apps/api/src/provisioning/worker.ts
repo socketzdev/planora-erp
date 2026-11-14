@@ -13,8 +13,21 @@ async function main(): Promise<void> {
   process.once('SIGINT',()=>stop.abort()); process.once('SIGTERM',()=>stop.abort());
   const workerId=randomUUID();
   let nextPruneAt=0;
+  let nextAgentWorkflowAt=0;
   try {
     while (!stop.signal.aborted) {
+      // Recurring Agent monitors are deterministic, read-only signals.
+      // The worker role may only call a bounded SECURITY DEFINER function.
+      if(Date.now()>=nextAgentWorkflowAt){
+        nextAgentWorkflowAt=Date.now()+60000;
+        try{
+          const result=await pool.query<{processed:number}>('SELECT public.food_ai_workflow_tick($1) AS processed',[12]);
+          const count=result.rows[0]?.processed??0;
+          if(!Number.isInteger(count)||count<0||count>12)throw Error('INVALID_WORKFLOW_TICK');
+          if(count>0)console.log(JSON.stringify({event:'agent_workflow_checked',processed:count}));
+        }catch{console.error('Monitor recorrente do Agent indisponível; nova tentativa em até um minuto.');}
+      }
+
       if(Date.now()>=nextPruneAt){
         nextPruneAt=Date.now()+maintenance.intervalMs;
         try{

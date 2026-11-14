@@ -708,6 +708,13 @@
       "when": 1800560000004,
       "tag": "0100_agent_audit_events",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1800560000005,
+      "tag": "0101_food_ai_workflows",
+      "breakpoints": true
     }
   ]
 }
