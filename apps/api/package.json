@@ -13,7 +13,8 @@
     "invite": "node dist/auth/invite-cli.js",
     "admin:local": "node dist/auth/local-admin-cli.js",
     "admin:localhost-production": "node dist/auth/local-production-admin-cli.js",
-    "mfa:recover": "node scripts/planora-mfa-recovery.mjs"
+    "mfa:recover": "node scripts/planora-mfa-recovery.mjs",
+    "agent:smoke-live": "node scripts/agent-live-smoke.mjs"
   },
   "dependencies": {
     "@nestjs/common": "12.3.2",
