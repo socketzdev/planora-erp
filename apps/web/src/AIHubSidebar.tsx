@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {ChatCircleDots,Plus,MagnifyingGlass,ClockCounterClockwise,Wrench,Activity,
+import {ChatCircleDots,Plus,MagnifyingGlass,ClockCounterClockwise,Wrench,ChartBar,
   ShieldCheck,CheckCircle,WarningCircle,ArrowCounterClockwise,CaretLeft,CaretRight,
   Sparkle,Lock} from '@phosphor-icons/react';
 import {hubRecent,type HubConversation,type HubEvent} from './ai-hub-sessions.mjs';
@@ -45,7 +45,7 @@ export default function AIHubSidebar({domain,open,onToggle,chats,activeId,onOpen
        <button type="button" role="tab" aria-selected={tab==='tools'} className={tab==='tools'?'is-selected':''} onClick={()=>setTab('tools')}>
          <Wrench size={17}/> <span>Ferramentas</span></button>
        <button type="button" role="tab" aria-selected={tab==='activity'} className={tab==='activity'?'is-selected':''} onClick={()=>setTab('activity')}>
-         <Activity size={17}/> <span>Atividade</span></button>
+         <ChartBar size={17}/> <span>Atividade</span></button>
      </div>
      {tab==='chats'&&<section className="pai-hub-rail-section" role="tabpanel" aria-label="Conversas recentes">
        <label className="pai-hub-search"><MagnifyingGlass size={17} aria-hidden="true"/>
@@ -75,7 +75,7 @@ export default function AIHubSidebar({domain,open,onToggle,chats,activeId,onOpen
        <p className="pai-hub-disclaimer"><Lock size={15}/> O agente só usa ferramentas permitidas pelo servidor.</p>
      </section>}
      {tab==='activity'&&<section className="pai-hub-rail-section" role="tabpanel" aria-label="Atividade da conversa atual">
-       <p className="pai-hub-rail-title"><Activity size={15}/> Etapas recentes</p>
+       <p className="pai-hub-rail-title"><ChartBar size={15}/> Etapas recentes</p>
        {!active?.events.length&&<p className="pai-hub-muted">Quando você usar o agente, as etapas desta conversa aparecerão aqui.</p>}
        <ol className="pai-hub-events">
          {[...(active?.events??[])].reverse().map((event,index)=><li key={event.at+'-'+index} className={'is-'+event.kind}>
