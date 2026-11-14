@@ -92,7 +92,7 @@ export function verifyResourceProposal(token:unknown,scope:AIScope,identity:Iden
    ||typeof p.expiresAt!=='number'||!Number.isSafeInteger(p.expiresAt)
    ||p.expiresAt<=now||p.expiresAt>now+expiryWindow)return null;
   const validated=p.action==='food.stock.create'?validateStockDraft(p.resource):validateTableDraft(p.resource);
-  if(!validated||JSON.stringify(validated)!==JSON.stringify(p.resource))return null;
-  return p as ResourceProposal;
+  if(!validated)return null;
+  return {...p,resource:validated} as ResourceProposal;
  }catch{return null;}
 }
