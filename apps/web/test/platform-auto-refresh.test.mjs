@@ -42,3 +42,37 @@ test('operations auto refresh never triggers concurrent or write-time requests',
   assert.equal(safePlatformRefresh(refresh,{...ready,online:false}),false);
   assert.equal(called,1);
 });
+
+test('company progress is wired to safe live API reads and preserves the last good data',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const details=await readFile(new URL('../src/PlatformCompanyDetails.tsx',import.meta.url),'utf8');
+  assert.match(details,/companyProgressInterval\(company\)/);
+  assert.match(details,/mayRefreshCompanyProgress\(/);
+  assert.match(details,/window\.addEventListener\('focus',refresh\)/);
+  assert.match(details,/window\.addEventListener\('online',refresh\)/);
+  assert.match(details,/document\.addEventListener\('visibilitychange',refresh\)/);
+  assert.match(details,/detailsInFlight\.current/);
+  assert.match(details,/setSyncError\('Não foi possível sincronizar/);
+  assert.match(details,/setCompany\(data\.company\)/);
+  assert.match(details,/loadedIdentity\.current!==\x60\$\{viewerId\}:\$\{tenantId\}:\$\{companyId\}\x60/);
+  // No writes are introduced by the automatic refresh callback.
+  const polling=details.slice(details.indexOf('  // Provisionamento é executado pelo worker;'),
+    details.indexOf('  useEffect(()=>{\n    const controller=new AbortController();\n    setReadiness('));
+  assert.match(polling,/setRevision\(value=>value\+1\)/);
+  assert.doesNotMatch(polling,/fetch\(|activateCompany\(|retryProvision\(/);
+});
+
+test('operations snapshot refresh avoids overlaps and retry dialog handles keyboard focus',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const operations=await readFile(new URL('../src/PlatformOperations.tsx',import.meta.url),'utf8');
+  const overview=await readFile(new URL('../src/PlatformOverview.tsx',import.meta.url),'utf8');
+  assert.match(operations,/safePlatformRefresh\(/);
+  assert.match(operations,/inFlight:refreshInFlight\.current/);
+  assert.match(operations,/writing:Boolean\(action\.current\)/);
+  assert.match(operations,/confirmDialogRef\.current\?\.querySelector/);
+  assert.match(operations,/event\.key==='Escape'/);
+  assert.match(operations,/previous\?\.focus\(\)/);
+  assert.match(operations,/aria-describedby="platform-ops-confirm-description"/);
+  assert.match(overview,/if\(inFlight \|\| controller\.signal\.aborted/);
+  assert.match(overview,/window\.addEventListener\('online',resume\)/);
+});
