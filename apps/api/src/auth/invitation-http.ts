@@ -37,7 +37,7 @@ export async function invitationAccept(req: Request, res: ServerResponse, pool: 
     if (!await allowed(pool, req)) return respond(res, 429, { message: 'Muitas tentativas. Tente novamente em instantes.' });
     // Enforce the same 10s absolute body deadline used by the auth adapter.
     if(!await prepareAuthBody(req,res))return;
-    const data=parseInvitationBody(req.headers['content-type'],(req as IncomingMessage&{body:string}).body);
+    const data=parseInvitationBody(req.headers['content-type'],(req as unknown as IncomingMessage&{body:string}).body);
     if (!data || typeof data !== 'object' || !('name' in data) || !('password' in data) || typeof data.name !== 'string' || typeof data.password !== 'string') return respond(res, 400, { message: 'Dados inválidos.' });
     await acceptInvitation(pool, req.params.token, data.name, data.password);
     return respond(res, 200, { message: 'Conta criada. Faça login para continuar.' });
