@@ -4,7 +4,7 @@ import {foodSectionFromSearch,foodSectionHref} from '../src/food-navigation.mjs'
 const items=[{key:'overview',path:'visao-geral'},{key:'tables',path:'mesas'},
  {key:'ai',path:'inteligencia'},{key:'pos',path:'pdv'}];
 test('Food navigation supports direct links and ignores invalid sections',()=>{
- assert.equal(foodSectionFromSearch('','overview'===items[0].key?items:[], 'overview'),'overview');
+ assert.equal(foodSectionFromSearch('',items,'overview'),'overview');
  assert.equal(foodSectionFromSearch('?secao=mesas',items,'overview'),'tables');
  assert.equal(foodSectionFromSearch('?secao=inteligencia',items,'overview'),'ai');
  assert.equal(foodSectionFromSearch('?secao=unexpected',items,'overview'),'overview');
