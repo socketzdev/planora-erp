@@ -1,3 +1,4 @@
+import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Card } from "@/components/ui/card";
@@ -158,15 +159,24 @@ export default function PlatformShell({ permissions, viewerId, draftStore, onAcc
       <Card className="platform-workspace-card"><span className="platform-workspace-symbol"><Icon name="shield"/></span><span><strong>Superadmin</strong><small>Controle da plataforma</small></span></Card><div className="platform-menu-label">ÁREAS DA PLATAFORMA</div>
       <nav className="platform-nav" aria-label="Áreas da plataforma">{navigation.map((group,index)=>{
         const opened = openGroups.has(group.label);
-        return <section className="platform-nav-group" key={group.label}>
-          <Button ref={index === 0 ? mobileFirstGroup : undefined} className="platform-group-toggle" type="button" aria-expanded={opened} title={group.label} onClick={()=>setOpenGroups(previous=>{const next = new Set(previous); if (next.has(group.label)) next.delete(group.label); else next.add(group.label); return next;})} variant="ghost"><Icon name={group.icon}/><span>{group.label}</span><i aria-hidden="true">{opened ? '−' : '+'}</i></Button>
-          {opened && <div className="platform-group-items">{group.items.map(item=>{
+        return <Collapsible key={group.label} open={opened}
+          onOpenChange={open=>setOpenGroups(previous=>{
+            const next=new Set(previous);
+            if(open) next.add(group.label); else next.delete(group.label);
+            return next;
+          })} className="platform-nav-group">
+          <CollapsibleTrigger asChild><Button ref={index === 0 ? mobileFirstGroup : undefined}
+            className="platform-group-toggle" type="button" aria-expanded={opened}
+            title={group.label} variant="ghost">
+            <Icon name={group.icon}/><span>{group.label}</span><i aria-hidden="true">{opened ? '−' : '+'}</i>
+          </Button></CollapsibleTrigger>
+          <CollapsibleContent className="platform-group-items">{group.items.map(item=>{
             const allowed = item.href === '/app' ? overviewAllowed : item.href === '/app/empresas' ? companiesAllowed : item.href === '/app/ecossistemas' ? catalogAllowed : item.href === '/app/seguranca' ? securityAllowed : item.href === '/app/sessoes' ? sessionsAllowed : item.href === '/app/operacoes' ? companiesAllowed : item.href === '/app/ai' ? companiesAllowed : item.href === '/app/planos' ? plansAllowed : item.href === '/app/assinaturas' ? plansAllowed : false;
             const active = item.href === '/app' ? !catalogPage && !securityPage && !sessionsPage && !companiesPage && !operationsPage && !aiPage && !plansPage && !contractsPage : item.href === '/app/empresas' ? companiesPage : item.href === '/app/ecossistemas' ? catalogPage : item.href === '/app/seguranca' ? securityPage : item.href === '/app/operacoes' ? operationsPage : item.href === '/app/ai' ? aiPage : item.href === '/app/planos' ? plansPage : item.href === '/app/assinaturas' ? contractsPage : item.href === '/app/sessoes' && sessionsPage;
             const first = (item.href === '/app' && overviewAllowed) || (item.href === '/app/empresas' && !overviewAllowed && companiesAllowed) || (item.href === '/app/ecossistemas' && !overviewAllowed && !companiesAllowed && catalogAllowed) || (item.href === '/app/planos' && !overviewAllowed && !companiesAllowed && !catalogAllowed && plansAllowed) || (item.href === '/app/seguranca' && !overviewAllowed && !companiesAllowed && !catalogAllowed && !plansAllowed && securityAllowed);
             return item.href && allowed ? <a ref={first ? mobileFirstLink : undefined} key={item.label} href={item.href} title={item.label} aria-current={active ? 'page' : undefined} className={active ? 'platform-nav-current' : 'platform-nav-link'}><Icon name={item.icon}/><span>{item.label}</span></a> : <span key={item.label} className="platform-nav-disabled" aria-disabled="true" title={`${item.label}: ${item.href ? 'sem permissão' : 'em desenvolvimento'}`}><Icon name={item.icon}/><span>{item.label}</span><small>{item.href ? 'Sem acesso' : 'Em breve'}</small></span>;
-          })}</div>}
-        </section>;
+          })}</CollapsibleContent>
+        </Collapsible>;
       })}</nav>
       <div className="platform-side-bottom"><span className="platform-side-icon"><Icon name="shield"/></span><div><strong>Área interna</strong><small>Acesso protegido</small></div></div>
     </aside>
