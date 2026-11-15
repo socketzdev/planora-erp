@@ -1,4 +1,5 @@
 import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription } from "@/components/ui/alert-dialog";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -45,7 +46,7 @@ export function PayPanel({ company, branchId, tableId, sessionId, tableName, tot
         :'Não foi possível confirmar se o pagamento foi registrado. Confira Pedidos ou Financeiro antes de lançar outro recebimento. Uma nova tentativa usa a mesma sessão e não cria um segundo lançamento.');
     } finally { setBusy(false); }
   }
-  return <div className="fd-flow" role="dialog" aria-label="Finalizar pagamento">
+  return <section className="fd-flow" aria-label="Finalizar pagamento">
     <Button type="button" className="fd-flow-back" onClick={onBack} variant="ghost"><ArrowLeft size={17}/> Voltar à comanda</Button>
     <div className="fd-pay-total"><small>Total a pagar</small><strong>{money(totalCents)}</strong><p className="fd-demo-note">{tableName}</p></div>
     <div className="fd-segmented" role="group" aria-label="Modalidade de recebimento">
@@ -59,7 +60,16 @@ export function PayPanel({ company, branchId, tableId, sessionId, tableName, tot
       sessionState={sessionState} onBillRequested={onBillRequested} onSettled={onDone}/>
      :<>
 
-    <div className="fd-method-grid" role="radiogroup" aria-label="Forma de pagamento">{methods.map(item => <Button key={item.key} type="button" role="radio" aria-checked={method === item.key} className={method === item.key ? 'is-selected' : ''} onClick={() => setMethod(item.key)} variant="ghost">{item.icon}<span>{item.label}</span></Button>)}</div>
+    <RadioGroup className="fd-method-grid" aria-label="Forma de pagamento" value={method}
+      disabled={busy} onValueChange={value => {
+        if (methods.some(option => option.key === value)) setMethod(value as FoodPaymentMethod);
+      }}>
+      {methods.map(item => <label key={item.key} htmlFor={`fd-pay-${item.key}`}
+        className={`fd-radio-choice ${method === item.key ? 'is-selected' : ''}`}>
+        <RadioGroupItem id={`fd-pay-${item.key}`} value={item.key} className="fd-radio-indicator"/>
+        {item.icon}<span>{item.label}</span>
+      </label>)}
+    </RadioGroup>
     {!confirming
       ? <Button type="button" className="fd-pay-btn" disabled={!method || busy} onClick={() => setConfirming(true)} variant="ghost"><CreditCard size={22}/> Registrar recebimento · {money(totalCents)}</Button>
       : <AlertDialog open={confirming} onOpenChange={open=>{if(!open&&!busy)setConfirming(false);}}>
@@ -70,7 +80,7 @@ export function PayPanel({ company, branchId, tableId, sessionId, tableName, tot
     {error && <p className="fd-inline-error" role="alert">{error}</p>}
     <p className="fd-demo-note">O pagamento é lançado manualmente pelo operador autorizado. Nenhuma cobrança externa é disparada; o comprovante fiscal não é emitido.</p>
     </>}
-  </div>;
+  </section>;
 }
 
 export function TransferPanel({ company, branchId, tableId, tableName, tables, onBack, onDone }: {
@@ -93,16 +103,23 @@ export function TransferPanel({ company, branchId, tableId, tableName, tables, o
       setError(code === 'TARGET_UNAVAILABLE' ? 'Esta mesa não está mais livre. Escolha outra.' : 'Não foi possível transferir o atendimento. Tente novamente.');
     } finally { setBusy(false); }
   }
-  return <div className="fd-flow" role="dialog" aria-label="Transferir atendimento">
+  return <section className="fd-flow" aria-label="Transferir atendimento">
     <Button type="button" className="fd-flow-back" onClick={onBack} variant="ghost"><ArrowLeft size={17}/> Voltar à comanda</Button>
     <h2 className="fd-flow-title">Transferir atendimento</h2>
     <p className="fd-flow-desc">Escolha a mesa que receberá a comanda de <strong>{tableName}</strong>. Nenhum item ou valor é perdido.</p>
     {free.length === 0 && <p className="fd-inline-empty">Não há mesas livres nesta unidade.</p>}
-    <div className="fd-transfer-list" role="radiogroup" aria-label="Mesas livres">{free.map(table => <Button key={table.id} type="button" role="radio" aria-checked={target === table.id} className={target === table.id ? 'is-selected' : ''} onClick={() => setTarget(table.id)} variant="ghost"><ForkKnife size={19}/><span><strong>{table.name}</strong><small>{table.area}{table.capacity ? ` · até ${table.capacity} pessoas` : ''}</small></span></Button>)}</div>
+    <RadioGroup className="fd-transfer-list" aria-label="Mesas livres" value={target} disabled={busy}
+      onValueChange={value => { if (free.some(table => table.id === value)) setTarget(value); }}>
+      {free.map(table => <label key={table.id} htmlFor={`fd-transfer-${table.id}`}
+        className={`fd-radio-choice ${target === table.id ? 'is-selected' : ''}`}>
+        <RadioGroupItem id={`fd-transfer-${table.id}`} value={table.id} className="fd-radio-indicator"/>
+        <ForkKnife size={19}/><span><strong>{table.name}</strong><small>{table.area}{table.capacity ? ` · até ${table.capacity} pessoas` : ''}</small></span>
+      </label>)}
+    </RadioGroup>
     {error && <p className="fd-inline-error" role="alert">{error}</p>}
     <Button type="button" className="fd-pay-btn" disabled={!target || busy} onClick={() => void transfer()} variant="ghost"><ForkKnife size={20}/> {busy ? 'Transferindo…' : 'Transferir mesa'}</Button>
     <p className="fd-demo-note">A mesa será liberada assim que a transferência for confirmada, com o registro no histórico do atendimento.</p>
-  </div>;
+  </section>;
 }
 
 export function SplitPanel({ company, branchId, tableId, sessionId, totalCents, itemCents, feeCents, items, sessionState, tableName, canSettle, onBack, onDone }: {
@@ -155,7 +172,7 @@ export function SplitPanel({ company, branchId, tableId, sessionId, totalCents, 
         : 'Recebimento incerto. Confira Pedidos e Financeiro antes de tentar novamente com os mesmos dados.');
     } finally { setBusy(false); }
   }
-  return <div className="fd-flow" role="dialog" aria-label="Dividir conta">
+  return <section className="fd-flow" aria-label="Dividir conta">
     <Button type="button" className="fd-flow-back" disabled={busy} onClick={onBack} variant="ghost">
       <ArrowLeft size={17}/> Voltar à comanda
     </Button>
@@ -265,7 +282,7 @@ export function SplitPanel({ company, branchId, tableId, sessionId, totalCents, 
         </AlertDialog>)}
     {error && <p className="fd-inline-error" role="alert">{error}</p>}
     <p className="fd-demo-note">Operação manual, atômica e auditada. A divisão por itens exige conta solicitada; os meios de pagamento são confirmados pelo caixa.</p>
-  </div>;
+  </section>;
 }
 
 export function DonePanel({ title, message, onClose }: { title: string; message: string; onClose: () => void }) {
