@@ -11,7 +11,7 @@ const uiComponents = [
   'Dialog','DialogContent','Sheet','SheetContent','AlertDialog','AlertDialogContent',
   'DropdownMenu','DropdownMenuContent','Tabs','TabsList','TabsTrigger','TabsContent',
   'Collapsible','CollapsibleContent','CollapsibleTrigger','Checkbox',
-  'RadioGroup','RadioGroupItem','Command','CommandInput','CommandItem','Table',
+  'RadioGroup','RadioGroupItem','Command','CommandInput','CommandItem',
   'TableHeader','TableBody','TableHead','TableRow','TableCell'
 ];
 
@@ -44,4 +44,14 @@ test('componentes complexos usados nas telas são importados explicitamente', as
     }
   }
   assert.deepEqual(missing,[],'componentes shadcn utilizados sem importação');
+});
+
+test('diretório de empresas usa Table shadcn e não a tag HTML antiga', async()=>{
+  const source=await readFile(join(src,'PlatformCompanies.tsx'),'utf8');
+  assert.match(source,/from ["']@\/components\/ui\/table["']/);
+  assert.match(source,/<Table className="company-table"/);
+  assert.match(source,/<TableHeader>/);
+  assert.match(source,/<TableBody>/);
+  assert.match(source,/<TableRow/);
+  assert.doesNotMatch(source,/<table\b/);
 });
