@@ -89,3 +89,27 @@
 @media (prefers-reduced-motion:reduce) {
   .platform-layout [data-slot="sheet-content"].platform-mobile-sheet {animation:none;transition:none;}
 }
+
+.platform-layout .platform-mobile-close {display:none;}
+@media (max-width:700px) {
+  .platform-layout [data-slot="sheet-content"].platform-mobile-sheet .platform-mobile-close {
+    display:grid;place-items:center;width:40px;height:40px;margin-left:auto;
+    border:1px solid var(--p-line);border-radius:13px;
+    background:var(--p-subtle);font-size:26px;font-weight:400;cursor:pointer;
+  }
+  .platform-layout [data-slot="sheet-content"].platform-mobile-sheet .platform-collapse {display:none;}
+  .platform-layout.is-collapsed [data-slot="sheet-content"].platform-mobile-sheet .platform-sidebar-head {
+    flex-direction:row;align-items:center;
+  }
+  .platform-layout.is-collapsed [data-slot="sheet-content"].platform-mobile-sheet :is(
+    .platform-brand-copy,.platform-menu-label,.platform-nav span,.platform-nav small,
+    .platform-side-bottom div,.platform-group-toggle i
+  ) {display:revert;}
+  .platform-layout.is-collapsed [data-slot="sheet-content"].platform-mobile-sheet .platform-group-toggle {
+    width:100%;min-height:44px;justify-content:flex-start;padding:0 12px;
+  }
+  .platform-layout.is-collapsed [data-slot="sheet-content"].platform-mobile-sheet :is(
+    .platform-group-items .platform-nav-current,.platform-group-items .platform-nav-link,
+    .platform-group-items .platform-nav-disabled
+  ) {width:100%;justify-content:flex-start;}
+}
