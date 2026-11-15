@@ -18,7 +18,8 @@ test('Food and Superadmin use the shared AI Hub with real sidebar tabs and no pe
  for(const section of ['Conversas recentes','Ferramentas disponíveis','Atividade da conversa atual'])
   assert.ok(rail.includes(section),section);
  assert.match(rail,/disabled=\{disabled\}/);
- assert.match(rail,/aria-selected=\{tab===/);
+ assert.match(rail,/<TabsTrigger value="chats"/);
+ assert.match(rail,/<TabsContent value="activity"/);
  assert.match(rail,/hubRecent\(chats,filter\)/);
  assert.match(rail,/sem salvamento permanente/);
 });
