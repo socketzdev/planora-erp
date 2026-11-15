@@ -3,7 +3,9 @@ import { createRoot } from 'react-dom/client';
 import { validateName, validatePassword, validateInvitePassword } from './validation.mjs';
 import { cleanVerificationCode, pasteVerificationCode } from './verification-code.mjs';
 import { normalizeLoginPhone } from './phone-login.mjs';
+import './global.css';
 import './style.css';
+import './styles/shadcn-preset.css';
 import './styles/apple-foundation.css';
 import './styles/hig-auth-2026.css';
 // Login, console e Food carregam apenas o código necessário para a rota.
