@@ -1,3 +1,5 @@
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -35,7 +37,6 @@ export function MesasPage({ company }: CompanyPageProps) {
   const [focusedPrintJobId,setFocusedPrintJobId]=useState<string|null>(null);
   const [mobileSearch, setMobileSearch] = useState(false); const [mobileQuery, setMobileQuery] = useState(''); const [orderFilter, setOrderFilter] = useState<'Todos' | string>('Todos'); const [flow, setFlow] = useState<null | 'pay' | 'transfer' | 'split' | 'done'>(null); const [doneMsg, setDoneMsg] = useState('');
   const request = useRef<{ payload: string; key: string } | null>(null); const sessionRequest = useRef<{ payload: string; key: string } | null>(null);
-  const detail = useRef<HTMLElement>(null); const closeDetail = useRef<HTMLButtonElement>(null); const trigger = useRef<HTMLButtonElement>(null);
   const context = foodContextKey(company, branchId); const activeContext = useRef(context);
   activeContext.current = context;
   const currentData = currentFoodData(data, context, loading);
@@ -89,19 +90,6 @@ export function MesasPage({ company }: CompanyPageProps) {
       });
     return () => controller.abort();
   }, [company, branchId, context, selected, revision]);
-  useEffect(() => {
-    if (!showDetail) return;
-    const previousOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden'; closeDetail.current?.focus();
-    const handle = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { event.preventDefault(); setShowDetail(false); return; }
-      if (event.key !== 'Tab') return;
-      const controls = Array.from(detail.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]') ?? []);
-      if (!controls.length) return;
-      if (event.shiftKey && document.activeElement === controls[0]) { event.preventDefault(); controls[controls.length - 1].focus(); }
-      else if (!event.shiftKey && document.activeElement === controls[controls.length - 1]) { event.preventDefault(); controls[0].focus(); }
-    };
-    window.addEventListener('keydown', handle); return () => { document.body.style.overflow = previousOverflow; window.removeEventListener('keydown', handle); trigger.current?.focus(); };
-  }, [showDetail]);
   useEffect(() => { if (currentData && selected && !currentData.tables.some(table => table.id === selected.id)) setSelected(null); }, [currentData, selected]);
   useEffect(() => { setDetailTab('pedido'); setCatalogOpen(false); setCatalogQuery(''); setCatalogCategory('Todos'); setSessionError(''); setPartySize(''); setOpeningNotes(''); }, [selected?.id]);
   // Ordem natural por nome (Mesa 02 antes de Mesa 10), independente do UUID da API.
@@ -299,22 +287,26 @@ export function MesasPage({ company }: CompanyPageProps) {
       <div className="fd-tables-layout"><div className={`fd-table-grid ${view === 'lista' ? 'is-list' : ''}`}>{visible.map(table => {
         const live = currentData?.tables.find(entry => entry.id === table.id) ?? table;
         return <FoodTableCard key={table.id} table={live} selected={selected?.id === table.id} now={now}
-          onSelect={element => { setSelected(live); trigger.current = element; setShowDetail(true); }}/>;
+          onSelect={() => { setSelected(live); setShowDetail(true); }}/>;
       })}</div>
       {!tables.length && <section className="fd-panel fd-real-empty"><span className="fd-metric-icon"><Table size={22}/></span><h2>Nenhuma mesa cadastrada</h2><p>{currentData.canManage ? 'Cadastre as mesas para organizar os ambientes da sua empresa.' : 'O cadastro de mesas depende da permissão de gerenciamento.'}</p></section>}
-      {showDetail && <Button type="button" className="fd-modal-backdrop" aria-label="Fechar detalhes" onClick={() => setShowDetail(false)} variant="ghost"/>}
-      {showDetail && <aside ref={detail} role="dialog" aria-modal="true" aria-labelledby="fd-table-detail-title" className="fd-panel fd-table-detail is-open"><div className="fd-handles" aria-hidden="true"><span/></div>
+      
+      <Sheet open={showDetail} onOpenChange={open => { if (!open && sessionBusy === null) { setShowDetail(false); setFlow(null); } }}>
+        <SheetContent container={document.querySelector<HTMLElement>('.fd-app')} showCloseButton={false}
+          side="right" aria-labelledby="fd-table-detail-title" aria-describedby={undefined}
+          className="fd-panel fd-table-detail is-open">
+          <SheetTitle className="fd-sr">Atendimento da mesa</SheetTitle><div className="fd-handles" aria-hidden="true"><span/></div>
         {selectedFresh ? <>
           {flow === 'pay' && session && <PayPanel company={company} branchId={branchId} tableId={selectedFresh.id} sessionId={session.id} tableName={selectedFresh.name} totalCents={session.totalCents} feeCents={session.feeCents} sessionState={session.state} onBillRequested={()=>refreshSilent()} onBack={() => setFlow(null)} onDone={result => { setFlow('done'); setDoneMsg(result.replayed ? `Pagamento manual de ${money(result.amountCents)} já registrado anteriormente. Nenhum novo lançamento foi criado.` : `Pagamento manual de ${money(result.amountCents)} lançado no caixa. A mesa foi liberada.`); refreshSilent(); }}/>}
           {flow === 'transfer' && <TransferPanel company={company} branchId={branchId} tableId={selectedFresh.id} tableName={selectedFresh.name} tables={currentData?.tables ?? []} onBack={() => setFlow(null)} onDone={name => { setFlow('done'); setDoneMsg(`Atendimento transferido para ${name}.`); refreshSilent(); }}/>}
           {flow === 'split' && session && <SplitPanel company={company} branchId={branchId} tableId={selectedFresh.id} sessionId={session.id} canSettle={currentData.canManage} items={session.items} itemCents={session.itemCents} feeCents={session.feeCents} sessionState={session.state} totalCents={session.totalCents} tableName={selectedFresh.name} onBack={() => setFlow(null)} onDone={result => { setFlow('done'); setDoneMsg(result.replayed ? `O recebimento dividido de ${money(result.amountCents)} já estava registrado. Nenhuma duplicidade foi criada.` : `Recebimentos divididos de ${money(result.amountCents)} registrados no caixa. Mesa liberada.`); refreshSilent(); }}/>}
           {flow === 'done' && <DonePanel title="Tudo certo" message={doneMsg} onClose={() => { setFlow(null); setShowDetail(false); }}/>}
-          {flow === null && <><div className="fd-detail-header"><span className={`fd-table-detail-icon is-${selectedFresh.status}`}><UsersThree size={26}/></span><div><h2 id="fd-table-detail-title">{selectedFresh.name}</h2><p><Badge className="fd-occupied-pill" variant="outline"><Clock size={13}/> {`${tableStateLabel[selectedFresh.status]}${selectedFresh.session ? ` · há ${elapsedMinutes(selectedFresh.session.openedAt, now)} min` : ''}`}</Badge></p></div><div className="fd-detail-actions"><Button type="button" className="fd-icon-btn" aria-label="Mais opções do atendimento" onClick={() => setDetailTab(detailTab === 'detalhes' ? 'pedido' : 'detalhes')} variant="ghost"><DotsThree size={23}/></Button><Button ref={closeDetail} type="button" className="fd-icon-btn" aria-label="Fechar detalhes" onClick={() => setShowDetail(false)} variant="ghost"><X size={22}/></Button></div></div>
+          {flow === null && <><div className="fd-detail-header"><span className={`fd-table-detail-icon is-${selectedFresh.status}`}><UsersThree size={26}/></span><div><h2 id="fd-table-detail-title">{selectedFresh.name}</h2><p><Badge className="fd-occupied-pill" variant="outline"><Clock size={13}/> {`${tableStateLabel[selectedFresh.status]}${selectedFresh.session ? ` · há ${elapsedMinutes(selectedFresh.session.openedAt, now)} min` : ''}`}</Badge></p></div><div className="fd-detail-actions"><Button type="button" className="fd-icon-btn" aria-label="Mais opções do atendimento" onClick={() => setDetailTab(detailTab === 'detalhes' ? 'pedido' : 'detalhes')} variant="ghost"><DotsThree size={23}/></Button><Button type="button" className="fd-icon-btn" aria-label="Fechar detalhes" onClick={() => setShowDetail(false)} variant="ghost"><X size={22}/></Button></div></div>
           {selectedFresh.status === 'free' && currentData.canServe && <form className="fd-panel fd-real-form fd-open-form" onSubmit={event => void openSession(event)}><h2>Iniciar atendimento</h2><div><Label>Pessoas na mesa <span>(opcional)</span><Input type="number" min="1" max="30" step="1" inputMode="numeric" value={partySize} onChange={event => setPartySize(event.target.value)} disabled={sessionBusy !== null} placeholder="Ex.: 4"/></Label><Label>Observações <span>(opcional)</span><Input value={openingNotes} onChange={event => setOpeningNotes(event.target.value)} maxLength={300} disabled={sessionBusy !== null} placeholder="Ex.: aniversário, cadeirão, preferência por mesa perto da janela"/></Label></div><div className="fd-real-form-actions"><Button className="fd-primary" type="submit" disabled={sessionBusy !== null} variant="ghost">{sessionBusy === 'open' ? 'Abrindo…' : 'Iniciar atendimento'}</Button></div>{sessionError && <p className="fd-inline-error" role="alert">{sessionError}</p>}<p className="fd-demo-note">O garçom autenticado será vinculado ao atendimento e a comanda será aberta.</p></form>}
           {selectedFresh.status === 'free' && !currentData.canServe && <p className="fd-inline-empty">Seu perfil não tem permissão para abrir mesas.</p>}
           {(selectedFresh.status === 'occupied' || selectedFresh.status === 'awaiting_bill') && sessionError && !session && <div className="fd-real-feedback is-error" role="alert">{sessionError}<Button type="button" className="fd-secondary" onClick={() => setRevision(value => value + 1)} variant="ghost">Tentar novamente</Button></div>}
           {(selectedFresh.status === 'occupied' || selectedFresh.status === 'awaiting_bill') && session && <>
-            <div className="fd-detail-tabs" role="tablist" aria-label="Seções do atendimento">{(currentData.canManage ? ([['pedido', 'Pedido'], ['clientes', 'Clientes'], ['detalhes', 'Detalhes']] as const) : ([['pedido', 'Pedido'], ['detalhes', 'Detalhes']] as const)).map(([key, label]) => <Button key={key} type="button" role="tab" aria-selected={detailTab === key} className={detailTab === key ? 'is-active' : ''} onClick={() => setDetailTab(key)} variant="ghost">{label}</Button>)}</div>
+            <Tabs value={detailTab} onValueChange={value => setDetailTab(value as typeof detailTab)}><TabsList className="fd-detail-tabs" aria-label="Seções do atendimento">{(currentData.canManage ? ([['pedido', 'Pedido'], ['clientes', 'Clientes'], ['detalhes', 'Detalhes']] as const) : ([['pedido', 'Pedido'], ['detalhes', 'Detalhes']] as const)).map(([key, label]) => <TabsTrigger key={key} value={key} className={detailTab === key ? 'is-active' : ''}>{label}</TabsTrigger>)}</TabsList></Tabs>
             {sessionError && <p className="fd-inline-error" role="alert">{sessionError}</p>}
             {detailTab === 'pedido' && <div className="fd-tab-panel" role="tabpanel">
               <h3 className="fd-order-title">Pedido atual ({activeItems.length} {activeItems.length === 1 ? 'item' : 'itens'})</h3>
@@ -340,7 +332,7 @@ export function MesasPage({ company }: CompanyPageProps) {
           </>}
           {(selectedFresh.status === 'cleaning' || selectedFresh.status === 'blocked') && <p className="fd-inline-empty">{selectedFresh.status === 'cleaning' ? 'Mesa em limpeza. Nenhum atendimento pode ser iniciado agora.' : 'Mesa bloqueada pelo restaurante. Nenhum atendimento pode ser aberto.'}</p>}
           </>}
-        </> : <p className="fd-inline-empty">Toque em uma mesa para ver os detalhes.</p>}</aside>}
+        </> : <p className="fd-inline-empty">Toque em uma mesa para ver os detalhes.</p>}</SheetContent></Sheet>
       </div>
       <p className="fd-real-summary"><strong>{tables.length} {tables.length === 1 ? 'mesa cadastrada' : 'mesas cadastradas'}</strong><span>{tables.filter(t => t.status === 'occupied').length} ocupadas · {tables.filter(t => t.status === 'awaiting_bill').length} aguardando conta</span></p>
     </>}
