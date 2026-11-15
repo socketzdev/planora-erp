@@ -207,7 +207,7 @@
 .segment-tag { font-size: 12px; color: var(--p-muted); background: var(--p-subtle); padding: 5px 11px; border-radius: 999px; }
 
 .ecosystem-modules { margin-top: 16px; border-top: 1px solid var(--p-line); padding-top: 13px; }
-.ecosystem-modules summary { cursor: pointer; font-size: 13px; font-weight: 500; color: var(--p-muted); min-height: 28px; }
-.ecosystem-modules summary span { font-size: 11px; color: var(--p-soft); margin-left: 5px; }
-.ecosystem-modules > div { display: flex; flex-wrap: wrap; gap: 7px; margin: 10px 0 2px; }
+.ecosystem-modules [data-slot="collapsible-trigger"].ecosystem-modules-trigger { cursor: pointer; font-size: 13px; font-weight: 500; color: var(--p-muted); min-height: 44px; padding-inline: 0; }
+.ecosystem-modules [data-slot="collapsible-trigger"] span { font-size: 11px; color: var(--p-soft); margin-left: 5px; }
+.ecosystem-modules [data-slot="collapsible-content"].ecosystem-module-list { display: flex; flex-wrap: wrap; gap: 7px; margin: 10px 0 2px; }
 
