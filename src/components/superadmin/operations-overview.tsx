@@ -1,7 +1,7 @@
 import { useState } from "react"
 import {
-  ArrowRight, ArrowUpRight, Building2, CheckCircle2, CirclePlus,
-  Plus, Store, TrendingUp,
+  ArrowRight, ArrowUpRight, Building2, CheckCircle2,
+  Store, TrendingUp,
 } from "lucide-react"
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts"
 import { Badge } from "@/components/ui/badge"
@@ -49,7 +49,7 @@ function Metric({ icon: Icon, label, value, hint }: {
   )
 }
 
-function Summary({ data, onCompanies, onCreate }: Props) {
+function Summary({ data, onCompanies }: Props) {
   const total = data.summary.totalCompanies
   return (
     <section aria-label="Indicadores da plataforma" className="grid gap-3 lg:grid-cols-[1.03fr_1fr]">
@@ -68,11 +68,11 @@ function Summary({ data, onCompanies, onCreate }: Props) {
               <p className="text-[49px] leading-none font-semibold tracking-[-.09em] tabular-nums text-[#123C27]">{format.format(total)}</p>
               <p className="mt-2 text-[12px] text-[#577666]">Total na plataforma</p>
             </div>
-            <Button size="sm" variant={total ? "outline" : "default"} onClick={total ? onCompanies : onCreate}
-              className="h-9 rounded-lg px-3 text-[12px] shadow-none">
-              {total ? "Ver empresas" : "Criar empresa"}
-              {total ? <ArrowUpRight className="size-4" /> : <Plus className="size-4" />}
-            </Button>
+            {total > 0 && (
+              <Button size="sm" variant="outline" onClick={onCompanies} className="h-9 rounded-lg px-3 text-[12px] shadow-none">
+                Ver empresas <ArrowUpRight className="size-4" />
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -88,7 +88,7 @@ function Summary({ data, onCompanies, onCreate }: Props) {
   )
 }
 
-function GrowthChart({ data, onCreate }: Pick<Props, "data" | "onCreate">) {
+function GrowthChart({ data }: Pick<Props, "data">) {
   const [range, setRange] = useState("6")
   const series = data.trend.slice(-Number(range))
   const hasCompanies = data.summary.totalCompanies > 0
@@ -137,9 +137,7 @@ function GrowthChart({ data, onCreate }: Pick<Props, "data" | "onCreate">) {
             </div>
             <p className="relative mt-3 text-[13px] font-semibold text-foreground">Seu crescimento aparecerá aqui</p>
             <p className="relative mt-1.5 text-[12px] text-muted-foreground">Cadastre uma empresa para começar o histórico.</p>
-            <Button className="relative mt-3 h-8" size="sm" variant="outline" onClick={onCreate}>
-              <Plus className="size-3.5" /> Criar primeira empresa
-            </Button>
+
           </div>
         )}
       </CardContent>
@@ -147,7 +145,7 @@ function GrowthChart({ data, onCreate }: Pick<Props, "data" | "onCreate">) {
   )
 }
 
-function PlatformCard({ data, onCompanies, onCreate }: Props) {
+function PlatformCard({ data, onCompanies }: Props) {
   const total = data.summary.totalCompanies
   const active = data.summary.activeCompanies
   const percent = total ? Math.round(active * 100 / total) : 0
@@ -182,33 +180,31 @@ function PlatformCard({ data, onCompanies, onCreate }: Props) {
           </p>
         </div>
         <Separator className="my-5" />
-        <Button onClick={total ? onCompanies : onCreate} variant="ghost"
-          className="h-8 w-full justify-between rounded-lg px-2 text-[12px] font-medium text-[#187A4D] hover:bg-[#EDF7F0] hover:text-[#187A4D]">
-          {total ? "Gerenciar empresas" : "Adicionar empresa"} <ArrowRight className="size-4" />
-        </Button>
+        {total > 0 ? (
+          <Button onClick={onCompanies} variant="ghost"
+            className="h-8 w-full justify-between rounded-lg px-2 text-[12px] font-medium text-[#187A4D] hover:bg-[#EDF7F0] hover:text-[#187A4D]">
+            Gerenciar empresas <ArrowRight className="size-4" />
+          </Button>
+        ) : (
+          <p className="px-1 text-[12px] text-muted-foreground">Pronta para receber empresas.</p>
+        )}
       </CardContent>
     </Card>
   )
 }
 
-function CompaniesEmpty({ onCreate }: { onCreate: () => void }) {
+function CompaniesEmpty() {
   return (
     <Card className="gap-0 rounded-2xl border-border bg-card py-0 shadow-none">
       <CardHeader className="px-5 pb-0 pt-5 sm:px-6">
         <CardTitle className="text-[15px] tracking-[-.025em]">Empresas</CardTitle>
-        <CardDescription className="mt-1.5 text-[12px]">Gerencie os negócios cadastrados</CardDescription>
+        <CardDescription className="mt-1.5 text-[12px]">Seus negócios cadastrados aparecerão aqui.</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col justify-between gap-4 px-5 pb-5 pt-4 sm:flex-row sm:items-center sm:px-6">
-        <div className="flex items-center gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-[#FAFCFA] text-[#42715A]">
-            <Building2 className="size-5" strokeWidth={1.75} />
-          </div>
-          <div>
-            <p className="text-[13px] font-medium text-foreground">Nenhuma empresa cadastrada</p>
-            <p className="mt-1 text-[12px] text-muted-foreground">Comece pelo primeiro cadastro.</p>
-          </div>
+      <CardContent className="flex items-center gap-3 px-5 pb-5 pt-4 sm:px-6">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-muted/40 text-muted-foreground">
+          <Building2 className="size-5" strokeWidth={1.75} />
         </div>
-        <Button onClick={onCreate} variant="outline" size="sm"><CirclePlus className="size-4" /> Nova empresa</Button>
+        <p className="text-[13px] text-muted-foreground">Nenhuma empresa ainda. Use “Criar empresa” no topo para começar.</p>
       </CardContent>
     </Card>
   )
@@ -217,14 +213,14 @@ function CompaniesEmpty({ onCreate }: { onCreate: () => void }) {
 export function OperationsOverview({ data, onCreate, onCompanies }: Props) {
   return (
     <div data-planora-design="studio-console-shadcn-v4" className="space-y-4">
-      <Summary data={data} onCreate={onCreate} onCompanies={onCompanies} />
+      <Summary data={data} onCompanies={onCompanies} onCreate={onCreate} />
       <section aria-label="Análises e plataforma" className="grid min-w-0 grid-cols-1 items-stretch gap-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(315px,.85fr)]">
-        <GrowthChart data={data} onCreate={onCreate} />
-        <PlatformCard data={data} onCreate={onCreate} onCompanies={onCompanies} />
+        <GrowthChart data={data} />
+        <PlatformCard data={data} onCompanies={onCompanies} onCreate={onCreate} />
       </section>
       {data.summary.totalCompanies > 0 ?
         <RecentCompanies data={data} /> :
-        <CompaniesEmpty onCreate={onCreate} />}
+        <CompaniesEmpty />}
     </div>
   )
 }
