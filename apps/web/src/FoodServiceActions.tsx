@@ -1,3 +1,4 @@
+import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
 import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription } from "@/components/ui/alert-dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -228,8 +229,13 @@ export function SplitPanel({ company, branchId, tableId, sessionId, totalCents, 
                   <option key={index} value={index+1}>Pessoa {index+1}</option>)}
               </NativeSelect>
             </Label>
-            {item.quantity>1&&<details className="fd-item-quantity-details">
-              <summary>Distribuir {item.quantity} unidades individualmente</summary>
+            {item.quantity>1&&<Collapsible className="fd-item-quantity-details">
+              <CollapsibleTrigger asChild>
+                <Button type="button" className="fd-item-quantity-trigger" variant="ghost">
+                  Distribuir {item.quantity} unidades individualmente
+                </Button>
+              </CollapsibleTrigger>
+              <CollapsibleContent>
               <div className="fd-item-quantity-grid">
                 {Array.from({length:people},(_,index)=><Label key={index}>
                   Pessoa {index+1}
@@ -244,7 +250,8 @@ export function SplitPanel({ company, branchId, tableId, sessionId, totalCents, 
                 </Label>)}
               </div>
               <p className="fd-demo-note">Total distribuído: {counts.reduce((sum,count)=>sum+count,0)} de {item.quantity} unidades.</p>
-            </details>}
+              </CollapsibleContent>
+            </Collapsible>}
           </div>;
         })}
       </div>
