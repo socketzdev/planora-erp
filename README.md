@@ -9,7 +9,7 @@ SaaS ERP em reconstrução, com frontend Vite + React + TypeScript + shadcn/ui e
 - KPIs verdadeiros de empresas cadastradas, ativas e novas no mês.
 - Painel em bento grid com KPIs reais (empresas cadastradas, ativas e novas no mês), gráfico shadcn Chart + Recharts v3 com período de 6/12 meses, painel Food com Progress e tabela com filtros Select.
 - Modal para cadastrar empresas da plataforma **Planora Food** usando a API real.
-- Interface com componentes shadcn/ui locais: Card, Button, Input, Badge, Avatar, Dropdown Menu, Sheet, Progress, Skeleton, Table, Tabs, Select, Dialog e Chart; Lucide para ícones.
+- Sidebar oficial do shadcn/ui com SidebarProvider, SidebarInset, SidebarTrigger, SidebarRail, SidebarMenuItem e colapso para ícones, incluindo navegação móvel pelo Sheet.
 - Layout full-screen com um único scroll na área principal, sidebar desktop independente e menu Sheet no mobile. Gráfico sem dados exibe estado vazio explícito.
 
 **Ainda não incluído:** ERP operacional Food, provisionamento automático de tenants, vendas, planos, assinaturas, cobrança e faturamento. Nenhuma receita financeira fictícia é exibida no dashboard.
@@ -55,8 +55,8 @@ Os testes incluem autorização da API administrativa, criação de empresa, val
 
 - src/components/login-form.tsx: login shadcn.
 - src/components/superadmin/dashboard.tsx: carregamento da visão geral e estado de navegação.
-- src/components/superadmin/dashboard-shell.tsx: layout responsivo, menu e perfil.
-- src/components/superadmin/overview-panels.tsx: painel bento, gráfico Recharts, plataforma e tabela.
+- src/components/superadmin/dashboard-shell.tsx: shell usando a Sidebar oficial com navegação em desktop/mobile.
+- src/components/superadmin/overview-panels.tsx: quatro métricas compactas, gráfico menor, painel Food e tabela de empresas.
 - src/components/ui/chart.tsx: contêiner e tooltip para Recharts, no padrão composicional shadcn.
 - src/components/superadmin/create-company-dialog.tsx: formulário de cadastro.
 - src/components/ui/: componentes básicos shadcn/ui.
@@ -68,7 +68,7 @@ Os testes incluem autorização da API administrativa, criação de empresa, val
 
 ### Design
 
-O dashboard foi reconstruído com layout editorial minimalista próprio, usando Tailwind CSS e componentes shadcn/Radix, sem CSS legado da página. Mantém fundo branco puro, verde apenas nos detalhes, tipografia de alto contraste e hierarquia clara. A janela é inteiramente ocupada pelo aplicativo; a rolagem vertical fica apenas na área principal. Os estados de carregamento usam Skeleton e não exibem métricas fictícias. O preset solicitado continua sendo **b2pjIZwOW** (configurado em components.json). Para reaplicá-lo localmente: npm run setup:preset.
+O dashboard usa shadcn/ui com cartões compactos, uma única área principal rolável, sidebar oficial recolhível por ícones e fundo branco. Não usa banner de saudação, cards gigantes nem números fictícios. Os componentes Sidebar, Sheet, Tooltip e use-mobile foram adaptados do registry oficial shadcn/ui.
 
 ## Segurança e limites
 
@@ -83,3 +83,9 @@ Leia AGENTS.md e docs/API.md antes de ampliar o sistema.
 ## Verificação do visual
 
 A nova composição é identificada por `data-planora-design="console-nov2026"` na visão geral. Após atualizar a branch e executar `npm install`, valide com `npm run build`, `npm test` e `npm run dev`. Se o npm ou o runner do GitHub Actions estiver indisponível, o build deve ser considerado **não verificado** até rodar localmente. A nova dependência frontend para gráficos é `recharts` v3.
+
+### Versão compacta com Sidebar oficial
+
+A implementação usa `SidebarProvider > Sidebar (collapsible=icon) + SidebarInset` e `SidebarTrigger`, seguindo a documentação oficial [shadcn Sidebar](https://ui.shadcn.com/docs/components/radix/sidebar). O arquivo `src/components/ui/sidebar.tsx` é baseado no código da registry oficial shadcn, e usa `src/components/ui/tooltip.tsx`, `src/components/ui/sheet.tsx` e `src/hooks/use-mobile.ts`. Também foram adicionados os tokens `--sidebar-*` ao `src/index.css`.
+
+Em `localhost`, a versão se identifica por `data-planora-design="compact-shadcn-sidebar"`. O gráfico diminuiu de altura e a tabela mantém estado vazio compacto. Instale dependências e confira `npm run build` e `npm test` antes de produção.
