@@ -1,3 +1,4 @@
+import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,8 @@ export default function PlatformCompanyCreate({viewerId, draftStore, catalog, ca
   const [uncertain, setUncertain] = useState(false);
   const [error, setError] = useState(() => draftOutdated ? 'Esta empresa mudou em outra sessão. Seu rascunho foi preservado para consulta; reabra os detalhes para editar a versão atual.' : '');
   const [issues, setIssues] = useState<{field: string; message: string}[]>([]);
+  const [extraExpanded, setExtraExpanded] = useState(false);
+  const [optionalExpanded, setOptionalExpanded] = useState(false);
   const [created, setCreated] = useState(false);
   const [createdCompany, setCreatedCompany] = useState<{tenantId:string;companyId:string} | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -109,7 +112,10 @@ export default function PlatformCompanyCreate({viewerId, draftStore, catalog, ca
   function update(key: keyof CompanyDraft, value: string) { updateValues({[key]:value}); setIssues(previous => previous.filter(issue => issue.field !== key)); }
   function field(label: string, key: keyof CompanyDraft, options: {type?: HTMLInputTypeAttribute; required?: boolean; max?: number; placeholder?: string; autoComplete?: string} = {}) {
     const problem = issues.find(issue => issue.field === key);
-    return <Label className="company-form-field"><span>{label}{options.required && <i aria-hidden="true"> *</i>}</span><Input type={options.type ?? 'text'} required={options.required} maxLength={options.max} placeholder={options.placeholder} autoComplete={options.autoComplete} value={draft[key]} onChange={event => update(key, event.target.value)} onInvalid={event => { const section = event.currentTarget.closest('details'); if (section) section.open = true; }} aria-invalid={Boolean(problem)} aria-describedby={problem ? `error-${key}` : undefined}/>{problem && <small id={`error-${key}`} role="alert">{problem.message}</small>}</Label>;
+    return <Label className="company-form-field"><span>{label}{options.required && <i aria-hidden="true"> *</i>}</span><Input type={options.type ?? 'text'} required={options.required} maxLength={options.max} placeholder={options.placeholder} autoComplete={options.autoComplete} value={draft[key]} onChange={event => update(key, event.target.value)} onInvalid={event => {
+      if (event.currentTarget.closest('.company-quick-extra')) setExtraExpanded(true);
+      if (event.currentTarget.closest('.company-optional')) setOptionalExpanded(true);
+    }} aria-invalid={Boolean(problem)} aria-describedby={problem ? `error-${key}` : undefined}/>{problem && <small id={`error-${key}`} role="alert">{problem.message}</small>}</Label>;
   }
   async function submit(event?: FormEvent<HTMLFormElement>, startNew = false) {
     event?.preventDefault(); if (!stale) setError('');
@@ -188,10 +194,16 @@ export default function PlatformCompanyCreate({viewerId, draftStore, catalog, ca
           </Label>
         </div>
         {(!catalogAllowed || catalogError || !catalog) ? <div className="company-form-notice" role={catalogError ? 'alert' : 'status'}>{catalogError ? 'Não foi possível carregar os tipos de estabelecimento.' : !catalogAllowed ? 'Seu acesso ao cadastro de produtos está indisponível.' : 'Carregando tipos de estabelecimento…'} <Button type="button" onClick={reloadCatalog} disabled={saving} variant="ghost">Recarregar</Button></div> : !foodSegments.length ? <div className="company-form-notice" role="alert">O Planora Food ainda não tem atividades disponíveis. <Button type="button" onClick={reloadCatalog} variant="ghost">Tentar novamente</Button></div> : null}
-        <details className="company-quick-extra" open={issues.some(issue=>['phone','document'].includes(issue.field)) || undefined}><summary>Dados adicionais <span>Opcionais</span></summary><div className="company-quick-extra-grid">
+        <Collapsible className="company-quick-extra"
+          open={extraExpanded || issues.some(issue=>['phone','document'].includes(issue.field))}
+          onOpenChange={setExtraExpanded}>
+          <CollapsibleTrigger asChild><Button type="button" className="company-extra-trigger"
+            variant="ghost">Dados adicionais <span>Opcionais</span></Button></CollapsibleTrigger>
+          <CollapsibleContent className="company-quick-extra-grid">
           {field('Telefone','phone',{type:'tel',max:25,placeholder:'(17) 99999-9999',autoComplete:'tel'})}
           {field('CPF ou CNPJ','document',{max:20,placeholder:'Somente se disponível'})}
-        </div></details>
+          </CollapsibleContent>
+        </Collapsible>
         <div className="company-quick-auto"><span aria-hidden="true">✦</span><div><strong>Configuração automática</strong><small>Brasil · Real (BRL) · Português · São Paulo</small><small>Empresa, unidade Matriz e fila de preparação criadas juntas. A ativação exige aprovação.</small></div></div>
         {error && <p className="company-form-error" role="alert">{error}</p>}
         {duplicateReceipt && <div className="company-form-notice"><Button type="button" disabled={saving || recovering} onClick={()=>void submit(undefined,true)} variant="ghost">Criar outra empresa com os mesmos dados</Button></div>}
@@ -215,11 +227,17 @@ export default function PlatformCompanyCreate({viewerId, draftStore, catalog, ca
           {field('Telefone','phone',{type:'tel',max:25,placeholder:'(00) 00000-0000'})}{field('WhatsApp','whatsapp',{type:'tel',max:25})}
           {field('País (código ISO)','country',{required:true,max:2})}
           {field('Fuso horário','timezone',{required:true,max:100})}{field('Moeda','currency',{required:true,max:3})}{field('Idioma','locale',{required:true,max:35})}
-        </div><details className="company-optional" open={issues.some(issue=>['website','stateRegistration','municipalRegistration','address','city','state','postalCode'].includes(issue.field)) || undefined}><summary>Adicionar dados complementares <span>opcional</span></summary><div className="company-fields">
+        </div><Collapsible className="company-optional"
+          open={optionalExpanded || issues.some(issue=>['website','stateRegistration','municipalRegistration','address','city','state','postalCode'].includes(issue.field))}
+          onOpenChange={setOptionalExpanded}>
+          <CollapsibleTrigger asChild><Button type="button" className="company-optional-trigger"
+            variant="ghost">Adicionar dados complementares <span>opcional</span></Button></CollapsibleTrigger>
+          <CollapsibleContent className="company-fields">
           {field('Site','website',{type:'url',max:2048,placeholder:'https://'})}{field('Inscrição estadual','stateRegistration',{max:40})}
           {field('Inscrição municipal','municipalRegistration',{max:40})}{field('Endereço','address',{max:300,autoComplete:'street-address'})}
           {field('Cidade','city',{max:120,autoComplete:'address-level2'})}{field('Estado','state',{max:80,autoComplete:'address-level1'})}{field('CEP','postalCode',{max:20,autoComplete:'postal-code'})}
-        </div></details></> : step === 1 ? <><header><p className="platform-eyebrow">ETAPA 02</p><h2>Produto e segmento</h2><p>Selecione a área em que a empresa atua.</p></header>
+          </CollapsibleContent>
+        </Collapsible></> : step === 1 ? <><header><p className="platform-eyebrow">ETAPA 02</p><h2>Produto e segmento</h2><p>Selecione a área em que a empresa atua.</p></header>
           {catalogUnavailable && keepExistingProduct ? <div className="company-form-notice">O produto e o segmento atuais serão mantidos: <strong>{draft.segmentName}</strong>. {catalogError && catalogAllowed && <Button type="button" onClick={reloadCatalog} variant="ghost">Tentar carregar catálogo</Button>}</div> : !catalogAllowed ? <div className="company-form-notice">Seu perfil precisa de acesso ao catálogo para selecionar um produto.</div> : catalogError ? <div className="company-form-notice" role="alert">Não foi possível carregar os produtos. <Button type="button" onClick={reloadCatalog} variant="ghost">Tentar novamente</Button></div> : catalog === null ? <div className="company-form-notice" role="status">Carregando produtos…</div> : <div className="company-fields">
             <Label className="company-form-field"><span>Produto <i aria-hidden="true">*</i></span><NativeSelect required value={draft.ecosystemId} onChange={event => { const value=event.target.value; updateValues({ecosystemId:value,segmentName:''}); }}><option value="">Selecione um produto</option>{availableCatalog?.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</NativeSelect></Label>
             <Label className="company-form-field"><span>Segmento <i aria-hidden="true">*</i></span><NativeSelect required value={draft.segmentName} disabled={!ecosystem} onChange={event=>update('segmentName',event.target.value)}><option value="">Selecione um segmento</option>{ecosystem?.segments.map(segment=><option key={segment.name} value={segment.name}>{segment.name}</option>)}</NativeSelect></Label>
