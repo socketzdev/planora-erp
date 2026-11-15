@@ -24,12 +24,12 @@ type Section = "overview" | "companies"
 type Link = { title: string; icon: LucideIcon; section?: Section }
 
 const sections: { label: string; links: Link[] }[] = [
-  { label: "GERENCIAMENTO", links: [
+  { label: "Gerenciamento", links: [
     { title: "Visão geral", icon: LayoutDashboard, section: "overview" },
     { title: "Empresas", icon: Building2, section: "companies" },
     { title: "Financeiro", icon: ChartNoAxesCombined },
   ] },
-  { label: "PLATAFORMA", links: [
+  { label: "Plataforma", links: [
     { title: "Configurações", icon: Settings2 },
     { title: "Ajuda e suporte", icon: CircleHelp },
   ] },
@@ -59,7 +59,7 @@ function Brand() {
       </span>
       <div className="min-w-0 group-data-[collapsible=icon]:hidden">
         <div className="truncate text-[16px] font-bold leading-none tracking-[-.055em]">Planora<span className="text-emerald-600">.</span></div>
-        <div className="mt-1 text-[9px] font-medium uppercase tracking-[.14em] text-muted-foreground">Superadmin</div>
+        <div className="mt-1 text-[10px] font-medium text-muted-foreground">Superadmin</div>
       </div>
     </div>
   )
@@ -78,8 +78,8 @@ function AccountDropdown({ user, onLogout, loggingOut }: Pick<ShellProps, "user"
             </AvatarFallback>
           </Avatar>
           <span className="min-w-0 flex-1 text-left group-data-[collapsible=icon]:hidden">
-            <span className="block truncate text-xs font-semibold">{name}</span>
-            <span className="block truncate text-[10px] text-muted-foreground">Superadmin</span>
+            <span className="block truncate text-[13px] font-semibold">{name}</span>
+            <span className="block truncate text-[12px] text-muted-foreground">Superadmin</span>
           </span>
           <ChevronDown className="ml-auto size-3.5 text-muted-foreground group-data-[collapsible=icon]:hidden" />
         </SidebarMenuButton>
@@ -129,14 +129,14 @@ function AppSidebar(props: ShellProps) {
         <div className="relative group-data-[collapsible=icon]:hidden">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <SidebarInput ref={searchRef} value={search} onChange={event => setSearch(event.target.value)} placeholder="Pesquisar no menu" aria-label="Pesquisar no menu"
-            className="h-8 rounded-lg border-sidebar-border bg-white pl-8 pr-10 text-[11px]" />
+            className="h-9 rounded-lg border-sidebar-border bg-background pl-8 pr-10 text-[12px]" />
           <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border px-1 text-[9px] text-muted-foreground">⌘K</kbd>
         </div>
       </SidebarHeader>
       <SidebarContent className="gap-1 px-1">
         {sections.map(group => { const links = group.links.filter(item => item.title.toLocaleLowerCase("pt-BR").includes(search.toLocaleLowerCase("pt-BR"))); if (!links.length) return null; return (
           <SidebarGroup className="px-1 py-2" key={group.label}>
-            <SidebarGroupLabel className="h-7 px-2 text-[10px] font-medium tracking-[.10em] text-muted-foreground">{group.label}</SidebarGroupLabel>
+            <SidebarGroupLabel className="h-8 px-2 text-[12px] font-medium text-muted-foreground">{group.label}</SidebarGroupLabel>
             <SidebarMenu className="gap-0.5">
               {links.map(item => {
                 const Icon = item.icon
@@ -149,8 +149,8 @@ function AppSidebar(props: ShellProps) {
                       disabled={!item.section}
                       onClick={() => { if (item.section) navigate(item.section) }}
                       className={cn(
-                        "h-8 rounded-lg px-2.5 text-[12px] transition-colors",
-                        selected && "bg-[#E7F5EB] font-semibold text-[#0E7747] hover:bg-[#E7F5EB] hover:text-[#0E7747]",
+                        "h-9 rounded-lg px-2.5 text-[13px] transition-colors",
+                        selected && "bg-sidebar-accent font-semibold text-sidebar-accent-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
                         !item.section && "opacity-45",
                       )}
                     >
@@ -169,9 +169,9 @@ function AppSidebar(props: ShellProps) {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton tooltip="Nova empresa" onClick={() => { onCreate(); if (isMobile) setOpenMobile(false) }}
-              className="h-9 rounded-lg text-[#0C8550] hover:bg-[#EDF7F0] hover:text-[#0C8550]">
+              className="h-9 rounded-lg text-primary hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
               <CirclePlus className="size-4" />
-              <span className="text-xs font-medium">Nova empresa</span>
+              <span className="text-[13px] font-medium">Nova empresa</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem><AccountDropdown user={user} onLogout={onLogout} loggingOut={loggingOut} /></SidebarMenuItem>
@@ -187,14 +187,14 @@ export function DashboardShell(props: ShellProps) {
 
   return (
     <SidebarProvider defaultOpen style={{ "--sidebar-width": "14.5rem", "--sidebar-width-icon": "3rem" } as CSSProperties}
-      className="h-dvh min-h-0 overflow-hidden bg-white text-[#1D2A20]">
+      className="h-dvh min-h-0 overflow-hidden bg-background text-foreground">
       <AppSidebar {...props} />
-      <SidebarInset className="min-w-0 min-h-0 h-dvh overflow-hidden bg-white">
-        <header className="flex h-[54px] shrink-0 items-center justify-between border-b border-[#EDF0ED] px-4 sm:px-6">
+      <SidebarInset className="min-w-0 min-h-0 h-dvh overflow-hidden bg-background">
+        <header className="flex h-[56px] shrink-0 items-center justify-between border-b border-border bg-background px-4 sm:px-6">
           <div className="flex items-center gap-2.5">
             <SidebarTrigger className="-ml-1 size-8 rounded-lg text-muted-foreground hover:bg-muted" aria-label="Recolher ou expandir menu" />
             <Separator orientation="vertical" className="mx-0.5 h-4 bg-[#E8ECE8]" />
-            <span className="text-[12px] font-semibold text-[#25342A]">Superadmin</span>
+            <span className="text-[13px] font-semibold text-foreground">Visão geral</span>
           </div>
           <div className="flex items-center gap-2">
             <Badge variant="outline" className="hidden border-[#E4EEE6] bg-[#F7FBF8] px-2 text-[10px] font-medium text-[#497D58] sm:inline-flex">
@@ -213,7 +213,7 @@ export function DashboardShell(props: ShellProps) {
           </div>
         </header>
         <div id="planora-main-scroll" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          <div className="mx-auto w-full max-w-[1500px] px-5 pb-9 pt-6 sm:px-8 lg:px-10">
+          <div className="mx-auto w-full max-w-[1560px] px-4 pb-9 pt-7 sm:px-6 lg:px-8">
             {children}
           </div>
         </div>
