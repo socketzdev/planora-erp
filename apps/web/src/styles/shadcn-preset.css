@@ -81,3 +81,15 @@
 @media (prefers-reduced-motion: reduce) {
   :where(.auth-page,.platform-layout,.fd-app,.fd-access) [data-slot="button"] { transition: none; }
 }
+
+/* Checkbox is a Radix button; preserve the intrinsic control size after replacing
+   native input[type=checkbox], including consent and print safety acknowledgements. */
+:where(.auth-page,.platform-layout,.fd-app,.fd-access) [data-slot="checkbox"] {
+  min-width: 18px; min-height: 18px;
+  flex: none; border: 1px solid var(--border);
+  background: var(--input); cursor: pointer;
+}
+:where(.auth-page,.platform-layout,.fd-app,.fd-access) [data-slot="checkbox"][data-state="checked"] {
+  background: var(--primary); color: var(--primary-foreground);
+  border-color: var(--primary);
+}
