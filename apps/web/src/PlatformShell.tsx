@@ -135,7 +135,7 @@ export default function PlatformShell({ permissions, viewerId, draftStore, onAcc
   // Keep one navigation definition for the docked sidebar and mobile Sheet.
   const renderNavigation = () => (<>
 
-      <div className="platform-sidebar-head"><a className="platform-brand" href="/app"><span className="platform-mark">✳</span><span className="platform-brand-copy">planora<small>SUPERADMIN</small></span></a><Button className="platform-collapse" type="button" onClick={()=>setCollapsed(!collapsed)} aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'} variant="ghost"><Icon name="menu"/></Button></div>
+      <div className="platform-sidebar-head"><a className="platform-brand" href="/app"><span className="platform-mark">✳</span><span className="platform-brand-copy">planora<small>SUPERADMIN</small></span></a><Button className="platform-collapse" type="button" onClick={()=>setCollapsed(!collapsed)} aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'} variant="ghost"><Icon name="menu"/></Button><Button className="platform-mobile-close" type="button" onClick={()=>setMobileOpen(false)} aria-label="Fechar navegação" variant="ghost"><span aria-hidden="true">×</span></Button></div>
       <Card className="platform-workspace-card"><span className="platform-workspace-symbol"><Icon name="shield"/></span><span><strong>Superadmin</strong><small>Controle da plataforma</small></span></Card><div className="platform-menu-label">ÁREAS DA PLATAFORMA</div>
       <nav className="platform-nav" aria-label="Áreas da plataforma">{navigation.map((group,index)=>{
         const opened = openGroups.has(group.label);
