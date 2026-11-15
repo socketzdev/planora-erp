@@ -101,7 +101,7 @@
 }
 .platform-layout .company-quick-extra [data-slot="collapsible-trigger"].company-extra-trigger{
   padding:14px 17px;cursor:pointer;font-size:12px;font-weight:680;color:var(--p-ink);
-  display:list-item;list-style-position:inside;
+  display:flex;align-items:center;justify-content:space-between;
 }
 .platform-layout .company-quick-extra [data-slot="collapsible-trigger"].company-extra-trigger span{float:right;color:var(--p-muted);font-size:11px;font-weight:450}
 .platform-layout [data-slot="collapsible-content"].company-quick-extra-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;padding:0 16px 17px}
