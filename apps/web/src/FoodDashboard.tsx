@@ -105,6 +105,13 @@ export function FoodWorkspace({ company, onChangeCompany }: { company: FoodCompa
     };
     window.addEventListener('keydown', handle); return () => window.removeEventListener('keydown', handle);
   }, []);
+  // Dismiss a mobile sheet when the viewport changes to desktop.
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 701px)');
+    const closeOnDesktop = () => { if (media.matches) setSidebar(false); };
+    media.addEventListener('change', closeOnDesktop);
+    return () => media.removeEventListener('change', closeOnDesktop);
+  }, []);
   async function signOut() {
     try {
       const response = await fetch('/api/auth/sign-out', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: '{}' });
@@ -126,9 +133,39 @@ export function FoodWorkspace({ company, onChangeCompany }: { company: FoodCompa
   const nav = navigation.find(item => item.key === activeSection)!;
   const matching = search.trim() ? visibleNavigation.filter(item => item.label.toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR'))) : [];
   const companyName = company.name;
-  const sidebarContent = <>
-    <div className="fd-brand"><span className="fd-brand-star" aria-hidden="true"><Asterisk size={27} weight="bold"/></span><FoodWordmark/><Button className="fd-mobile-close" type="button" aria-label="Fechar menu" onClick={() => setSidebar(false)} variant="ghost"><X size={19}/></Button></div><nav aria-label="Menu do Planora Food">{visibleNavigation.map((item, index) => <Button type="button" key={item.key} className={`${item.key === activeSection ? 'is-active' : ''}${index === 6 ? ' has-divider' : ''}`} aria-current={item.key === activeSection ? 'page' : undefined} onClick={() => navigate(item.key)} variant="ghost">{item.icon}<span>{item.label}</span></Button>)}</nav><div className="fd-sidebar-bottom"><div className="fd-plan"><span><Asterisk size={20} weight="bold"/> <strong>Planora Food</strong></span><p>Espaço da sua empresa.</p></div>{onChangeCompany && <Button type="button" className="fd-signout" onClick={onChangeCompany} variant="ghost">Trocar empresa</Button>}<a className="fd-signout" href="/configurar-celular">Segurança e celular</a><Button type="button" className="fd-signout" onClick={() => void signOut()} variant="ghost">Sair da conta</Button></div>
-  </>;
+  const sidebarContent = (
+    <>
+      <div className="fd-brand">
+        <span className="fd-brand-star" aria-hidden="true"><Asterisk size={27} weight="bold"/></span>
+        <FoodWordmark />
+        <Button type="button" className="fd-mobile-close" aria-label="Fechar menu"
+          onClick={() => setSidebar(false)} variant="ghost">
+          <X size={19} />
+        </Button>
+      </div>
+      <nav aria-label="Menu do Planora Food">
+        {visibleNavigation.map((item, index) => (
+          <Button type="button" key={item.key}
+            className={`${item.key === activeSection ? 'is-active' : ''}${index === 6 ? ' has-divider' : ''}`}
+            aria-current={item.key === activeSection ? 'page' : undefined}
+            onClick={() => navigate(item.key)} variant="ghost">
+            {item.icon}<span>{item.label}</span>
+          </Button>
+        ))}
+      </nav>
+      <div className="fd-sidebar-bottom">
+        <div className="fd-plan">
+          <span><Asterisk size={20} weight="bold"/> <strong>Planora Food</strong></span>
+          <p>Espaço da sua empresa.</p>
+        </div>
+        {onChangeCompany && <Button type="button" className="fd-signout"
+          onClick={onChangeCompany} variant="ghost">Trocar empresa</Button>}
+        <a className="fd-signout" href="/configurar-celular">Segurança e celular</a>
+        <Button type="button" className="fd-signout" onClick={() => void signOut()}
+          variant="ghost">Sair da conta</Button>
+      </div>
+    </>
+  );
   if(activeMode==='loading')return <main className="fd-access"><section className="fd-access-card" role="status">
     <FoodWordmark/><h1>Preparando seu painel…</h1><p>Conferindo o perfil de acesso da sua empresa.</p>
   </section></main>;
@@ -144,6 +181,7 @@ export function FoodWorkspace({ company, onChangeCompany }: { company: FoodCompa
     </aside>
     <Sheet open={sidebar} onOpenChange={setSidebar}>
       <SheetContent id="fd-mobile-sidebar" side="left" showCloseButton={false}
+        overlayClassName="fd-mobile-sheet-overlay"
         container={document.querySelector<HTMLElement>('.fd-app')}
         className="fd-sidebar is-open fd-mobile-sheet" aria-label="Menu do Planora Food">
         <SheetTitle className="fd-sr">Menu do Planora Food</SheetTitle>
