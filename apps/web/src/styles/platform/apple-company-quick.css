@@ -99,12 +99,12 @@
   margin-top:19px;border:1px solid var(--p-line);
   background:var(--p-card);border-radius:17px;overflow:hidden;
 }
-.platform-layout .company-quick-extra summary{
+.platform-layout .company-quick-extra [data-slot="collapsible-trigger"].company-extra-trigger{
   padding:14px 17px;cursor:pointer;font-size:12px;font-weight:680;color:var(--p-ink);
   display:list-item;list-style-position:inside;
 }
-.platform-layout .company-quick-extra summary span{float:right;color:var(--p-muted);font-size:11px;font-weight:450}
-.platform-layout .company-quick-extra-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;padding:0 16px 17px}
+.platform-layout .company-quick-extra [data-slot="collapsible-trigger"].company-extra-trigger span{float:right;color:var(--p-muted);font-size:11px;font-weight:450}
+.platform-layout [data-slot="collapsible-content"].company-quick-extra-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;padding:0 16px 17px}
 .platform-layout .company-quick-extra-grid .company-form-field{font-size:12px;font-weight:620}
 .platform-layout .company-quick-auto{
   display:flex;align-items:flex-start;gap:12px;padding:14px 15px;margin-top:20px;
@@ -154,7 +154,7 @@
   .platform-layout .company-quick-heading h2{font-size:32px}
   .platform-layout .company-quick-product{padding:12px}
   .platform-layout .company-quick-product small{font-size:10px}
-  .platform-layout .company-quick-extra-grid{grid-template-columns:1fr}
+  .platform-layout [data-slot="collapsible-content"].company-quick-extra-grid{grid-template-columns:1fr}
   .platform-layout .company-quick-actions :is(button,.company-quick-primary){flex:1}
   .platform-layout .company-quick-success{padding:35px 23px 30px}
   .platform-layout .company-quick-selected{font-size:10px}
@@ -169,3 +169,5 @@
   .platform-layout .company-quick-dialog,
   .platform-layout .company-quick-spinner{animation:none}
 }
+
+.platform-layout .company-quick-extra .company-extra-trigger{width:100%;min-height:44px;justify-content:space-between;text-align:left;white-space:normal;border-radius:0;background:transparent}
