@@ -5,6 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:api": "node server/index.mjs",
+    "auth:setup": "node server/cli.mjs setup",
+    "auth:create": "node server/cli.mjs create-user",
+    "auth:reset": "node server/cli.mjs reset-password",
+    "auth:disable-mfa": "node server/cli.mjs disable-mfa",
+    "test:auth": "node --test tests/*.test.mjs",
+    "test": "npm run test:auth",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b",
@@ -31,6 +38,6 @@
     "vite": "^8.3.7"
   },
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.16.0"
   }
 }

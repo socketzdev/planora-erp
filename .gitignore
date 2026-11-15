@@ -3,6 +3,11 @@ dist
 .env
 .env.*
 !.env.example
+data/
+backups/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
 .DS_Store
 *.local
 *.tsbuildinfo
