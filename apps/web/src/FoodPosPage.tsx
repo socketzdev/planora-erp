@@ -178,7 +178,7 @@ export function FoodPosPage({ company }: { company: FoodCompany }) {
                 {methods.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}
               </NativeSelect>
             </Label>
-            <Button type="submit" className="fd-primary fd-pos-submit" disabled={!canManage||!lines.length||saving} variant="ghost">
+            <Button type="submit" className="fd-primary fd-pos-submit" disabled={!canManage||!lines.length||saving} variant="default">
               {saving?'Registrando…':`Registrar venda · ${money(total)}`}
             </Button>
             <p className="fd-demo-note">Registro manual: selecione uma forma de pagamento já recebida. Não há cobrança automática, Pix gerado ou emissão fiscal.</p>
