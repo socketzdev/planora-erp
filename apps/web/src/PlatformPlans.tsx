@@ -1,3 +1,8 @@
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {Icon} from './PlatformNavigation';
 import {CommercialPlansError,getCommercialPlans,saveCommercialPlan,type CommercialPlan,type PlanDraft,type PlanSnapshot,type PlanState} from './platform-plans.mjs';
@@ -94,13 +99,13 @@ export default function PlatformPlans({viewerId,canManage,onAccessChange}:{
       <div><p className="platform-eyebrow">COMERCIAL · PLANOS</p><h1>Planos do Planora</h1>
         <p>Configure ofertas e preços por período. Nenhum valor aqui representa cobrança ou receita recebida.</p></div>
       <div className="platform-plans-actions">
-        <button type="button" className="company-secondary-button" disabled={loading} onClick={()=>setRevision(value=>value+1)}>
+        <Button type="button" className="company-secondary-button" disabled={loading} onClick={()=>setRevision(value=>value+1)} variant="ghost">
           <Icon name="activity"/>{loading?'Atualizando…':'Atualizar'}
-        </button>
-        {canManage&&<button type="button" className="company-primary-button" onClick={create}><Icon name="package"/>Novo plano</button>}
+        </Button>
+        {canManage&&<Button type="button" className="company-primary-button" onClick={create} variant="ghost"><Icon name="package"/>Novo plano</Button>}
       </div>
     </header>
-    {error&&<p className="platform-ops-error" role="alert">{error} <button type="button" onClick={()=>setRevision(value=>value+1)}>Tentar novamente</button></p>}
+    {error&&<p className="platform-ops-error" role="alert">{error} <Button type="button" onClick={()=>setRevision(value=>value+1)} variant="ghost">Tentar novamente</Button></p>}
     {notice&&<p className="platform-ops-feedback" role="status">{notice}</p>}
     {data&&<div className="platform-plans-stats">
       {([{key:'total',name:'Planos cadastrados'},{key:'published',name:'Publicados'},
@@ -111,43 +116,43 @@ export default function PlatformPlans({viewerId,canManage,onAccessChange}:{
       <div className="platform-plans-editor-heading"><div><p className="platform-eyebrow">CADASTRO AUDITADO</p>
         <h2 id="platform-plan-editor-title">{draft.id?'Editar plano':'Novo plano'}</h2>
         <p>As alterações são versionadas. O preço informado não gera cobrança.</p></div>
-        <button type="button" onClick={cancel} className="platform-plans-close" aria-label="Fechar formulário">×</button>
+        <Button type="button" onClick={cancel} className="platform-plans-close" aria-label="Fechar formulário" variant="ghost">×</Button>
       </div>
       <form onSubmit={event=>void submit(event)} className="platform-plans-form">
-        <label>Nome do plano
-          <input value={draft.name} required minLength={2} maxLength={80} onChange={event=>setDraft({...draft,name:event.target.value})}
+        <Label>Nome do plano
+          <Input value={draft.name} required minLength={2} maxLength={80} onChange={event=>setDraft({...draft,name:event.target.value})}
             placeholder="Ex.: Food Essencial" disabled={saving}/>
-        </label>
-        <label>Código único
-          <input value={draft.code} required minLength={2} maxLength={40} pattern="[a-z0-9]+(-[a-z0-9]+)*"
+        </Label>
+        <Label>Código único
+          <Input value={draft.code} required minLength={2} maxLength={40} pattern="[a-z0-9]+(-[a-z0-9]+)*"
             placeholder="food-essencial" disabled={saving} onChange={event=>setDraft({...draft,code:event.target.value})}/>
-        </label>
-        <label>Preço em R$
-          <input value={price} required inputMode="decimal" placeholder="99,90" disabled={saving} onChange={event=>setPrice(event.target.value)} />
-        </label>
-        <label>Periodicidade
-          <select value={draft.billingPeriod} disabled={saving}
+        </Label>
+        <Label>Preço em R$
+          <Input value={price} required inputMode="decimal" placeholder="99,90" disabled={saving} onChange={event=>setPrice(event.target.value)} />
+        </Label>
+        <Label>Periodicidade
+          <NativeSelect value={draft.billingPeriod} disabled={saving}
             onChange={event=>setDraft({...draft,billingPeriod:event.target.value as PlanDraft['billingPeriod']})}>
             <option value="monthly">Mensal</option><option value="yearly">Anual</option>
-          </select>
-        </label>
-        <label>Estado
-          <select value={draft.state} disabled={saving}
+          </NativeSelect>
+        </Label>
+        <Label>Estado
+          <NativeSelect value={draft.state} disabled={saving}
             onChange={event=>setDraft({...draft,state:event.target.value as PlanState})}>
             <option value="draft">Rascunho</option><option value="published">Publicado</option><option value="archived">Arquivado</option>
-          </select>
-        </label>
-        <label className="platform-plans-wide">Descrição
-          <textarea rows={3} maxLength={500} value={draft.description} disabled={saving}
+          </NativeSelect>
+        </Label>
+        <Label className="platform-plans-wide">Descrição
+          <Textarea rows={3} maxLength={500} value={draft.description} disabled={saving}
             onChange={event=>setDraft({...draft,description:event.target.value})}
             placeholder="O que está incluído no plano?"/>
-        </label>
+        </Label>
         <div className="platform-plans-wide">
           {formError&&<p className="platform-ops-error" role="alert">{formError}</p>}
           <p className="platform-plans-disclaimer">Não habilita módulos automaticamente nem confirma pagamento. O catálogo é administrativo e o vínculo comercial será tratado separadamente.</p>
           <div className="platform-plans-form-actions">
-            <button type="button" className="company-secondary-button" disabled={saving} onClick={cancel}>Cancelar</button>
-            <button type="submit" className="company-primary-button" disabled={saving}>{saving?'Salvando…':'Salvar plano'}</button>
+            <Button type="button" className="company-secondary-button" disabled={saving} onClick={cancel} variant="ghost">Cancelar</Button>
+            <Button type="submit" className="company-primary-button" disabled={saving} variant="ghost">{saving?'Salvando…':'Salvar plano'}</Button>
           </div>
         </div>
       </form>
@@ -156,14 +161,14 @@ export default function PlatformPlans({viewerId,canManage,onAccessChange}:{
       <div className="platform-plans-board-heading"><div><p className="platform-eyebrow">CATÁLOGO COMERCIAL</p>
         <h2>Ofertas cadastradas</h2></div>
         <div className="platform-plans-filters">
-          <label className="platform-plans-search"><Icon name="search"/>
+          <Label className="platform-plans-search"><Icon name="search"/>
             <span className="sr-only">Buscar plano por nome ou código</span>
-            <input placeholder="Buscar planos…" value={query} onChange={event=>setQuery(event.target.value)} maxLength={100}/>
-          </label>
-          <select value={state} aria-label="Filtrar estado do plano" onChange={event=>setState(event.target.value as typeof state)}>
+            <Input placeholder="Buscar planos…" value={query} onChange={event=>setQuery(event.target.value)} maxLength={100}/>
+          </Label>
+          <NativeSelect value={state} aria-label="Filtrar estado do plano" onChange={event=>setState(event.target.value as typeof state)}>
             <option value="all">Todos</option><option value="published">Publicados</option>
             <option value="draft">Rascunhos</option><option value="archived">Arquivados</option>
-          </select>
+          </NativeSelect>
         </div>
       </div>
       {!data&&!error?<div className="platform-ops-empty" role="status">Carregando o catálogo comercial…</div>
@@ -178,8 +183,8 @@ export default function PlatformPlans({viewerId,canManage,onAccessChange}:{
             <span>/{plan.billingPeriod==='monthly'?'mês':'ano'}</span></div>
           <p className="platform-plan-description">{plan.description||'Sem descrição cadastrada.'}</p>
           <div className="platform-plan-card-footer"><small>Versão {plan.version} · {timestamp(plan.updatedAt)}</small>
-            {canManage&&<button type="button" className="company-secondary-button" onClick={()=>edit(plan)}>
-              <Icon name="settings"/> Editar</button>}</div>
+            {canManage&&<Button type="button" className="company-secondary-button" onClick={()=>edit(plan)} variant="ghost">
+              <Icon name="settings"/> Editar</Button>}</div>
         </article>)}</div>}
       {data&&<footer className="platform-plans-footnote">
         Exibindo {plans.length} dos {Math.min(data.summary.total,250)} planos mais recentemente alterados.

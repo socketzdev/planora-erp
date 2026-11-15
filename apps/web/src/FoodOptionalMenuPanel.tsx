@@ -1,4 +1,10 @@
-import {useEffect,useMemo,useRef,useState} from 'react';
+import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription } from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
+import {useEffect,useMemo,useState} from 'react';
 import {QrCode,Link as LinkIcon,ArrowClockwise,Printer,X} from '@phosphor-icons/react';
 import type {FoodCompany} from './food-company-access.mjs';
 import {readPublicMenuConfig,updatePublicMenuConfig,publicMenuHref,type PublicMenuConfig} from './food-public-menu-api.mjs';
@@ -18,9 +24,8 @@ export function FoodOptionalMenuPanel({company,branchId,branchName}:{company:Foo
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
  const [error,setError]=useState(''),[notice,setNotice]=useState('');
  const [printOpen,setPrintOpen]=useState(false);
+ const [rotateConfirm,setRotateConfirm]=useState(false);
  const [printLayout,setPrintLayout]=useState<MenuPrintLayout>('cards');
- const printDialog=useRef<HTMLDivElement>(null);
- const printButton=useRef<HTMLButtonElement>(null);
  useEffect(()=>{
   const controller=new AbortController();setConfig(null);setPrintOpen(false);setLoading(true);setError('');
   void readPublicMenuConfig(fetch,company,branchId,controller.signal).then(v=>{
@@ -30,7 +35,6 @@ export function FoodOptionalMenuPanel({company,branchId,branchName}:{company:Foo
  },[company.tenantId,company.id,branchId]);
  async function save(action:'enable'|'disable'|'rotate'){
   if(!branchId||busy)return;
-  if(action==='rotate'&&!window.confirm('Gerar outro QR? O link anterior deixará de funcionar imediatamente.'))return;
   setBusy(true);setError('');setNotice('');setPrintOpen(false);
   try{
    const response=await updatePublicMenuConfig(fetch,company,branchId,action);
@@ -45,65 +49,49 @@ export function FoodOptionalMenuPanel({company,branchId,branchName}:{company:Foo
   try{return createMenuPrintMatrix(href);}catch{return null;}
  },[href]);
  const printWarning=useMemo(()=>href?localMenuPrintWarning(href):null,[href]);
+ // Printing CSS needs the body class; Radix owns focus and scroll-lock.
  useEffect(()=>{
   if(!printOpen)return;
-  const previous=document.activeElement instanceof HTMLElement?document.activeElement:null;
-  const overflow=document.body.style.overflow;
   document.body.classList.add('fd-qr-printing');
-  document.body.style.overflow='hidden';
-  printButton.current?.focus();
-  const keydown=(event:KeyboardEvent)=>{
-   if(event.key==='Escape'){event.preventDefault();setPrintOpen(false);return;}
-   if(event.key!=='Tab')return;
-   const controls=Array.from(printDialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled),select:not(:disabled),a[href]')??[])
-    .filter(el=>el.getClientRects().length>0);
-   if(!controls.length)return;
-   if(event.shiftKey&&document.activeElement===controls[0]){event.preventDefault();controls.at(-1)?.focus();}
-   else if(!event.shiftKey&&document.activeElement===controls.at(-1)){event.preventDefault();controls[0]?.focus();}
-  };
-  document.addEventListener('keydown',keydown);
-  return()=>{
-   document.body.classList.remove('fd-qr-printing');
-   document.body.style.overflow=overflow;
-   document.removeEventListener('keydown',keydown);
-   previous?.focus();
-  };
+  return()=>document.body.classList.remove('fd-qr-printing');
  },[printOpen]);
  const copies=menuPrintCopies(printLayout);
  return <section className="fd-panel fd-public-menu-admin" aria-label="Cardápio digital opcional">
-  <div className="fd-panel-heading"><h2><QrCode size={19}/> Cardápio digital por QR</h2><span className="fd-static-chip">{config?.enabled?'Publicado':'Opcional'}</span></div>
+  <div className="fd-panel-heading"><h2><QrCode size={19}/> Cardápio digital por QR</h2><Badge className="fd-static-chip" variant="outline">{config?.enabled?'Publicado':'Opcional'}</Badge></div>
   <p>O cliente vê produtos e preços pelo celular, sem login. Não pode fazer pedidos nem acessar dados internos.</p>
   {loading&&<p role="status">Consultando publicação…</p>}
   {error&&<p role="alert" className="fd-inline-error">{error}</p>}
   {notice&&<p role="status" className="fd-real-feedback">{notice}</p>}
-  {config&&!config.enabled&&<button type="button" className="fd-primary" disabled={busy} onClick={()=>void save('enable')}>Ativar cardápio digital</button>}
+  {config&&!config.enabled&&<Button type="button" className="fd-primary" disabled={busy} onClick={()=>void save('enable')} variant="ghost">Ativar cardápio digital</Button>}
   {config?.enabled&&href&&<div className="fd-public-menu-share">
    {qr&&<div className="fd-qr-screen-preview"><MenuQr matrix={qr} label="QR Code do cardápio público desta unidade"/></div>}
    <div><strong>Link público da unidade</strong><p>Imprima uma placa A4 ou quatro cartões para colocar nas mesas. Apenas o QR e as instruções aparecem no papel.</p>
     <a href={href} target="_blank" rel="noopener noreferrer"><LinkIcon size={16}/> Abrir cardápio</a>
     <div className="fd-public-menu-actions">
-     {qr&&<button type="button" className="fd-primary" disabled={busy} onClick={()=>setPrintOpen(true)}><Printer size={17}/> Imprimir QR Code</button>}
-     <button type="button" className="fd-secondary" onClick={()=>void navigator.clipboard.writeText(href).then(()=>setNotice('Link copiado.')).catch(()=>setError('Copie o endereço diretamente do link.'))}>Copiar link</button>
-     <button type="button" className="fd-secondary" disabled={busy} onClick={()=>void save('rotate')}><ArrowClockwise size={16}/> Trocar QR</button>
-     <button type="button" className="fd-secondary" disabled={busy} onClick={()=>void save('disable')}>Desativar</button>
+     {qr&&<Button type="button" className="fd-primary" disabled={busy} onClick={()=>setPrintOpen(true)} variant="ghost"><Printer size={17}/> Imprimir QR Code</Button>}
+     <Button type="button" className="fd-secondary" onClick={()=>void navigator.clipboard.writeText(href).then(()=>setNotice('Link copiado.')).catch(()=>setError('Copie o endereço diretamente do link.'))} variant="ghost">Copiar link</Button>
+     <Button type="button" className="fd-secondary" disabled={busy} onClick={()=>setRotateConfirm(true)} variant="ghost"><ArrowClockwise size={16}/> Trocar QR</Button>
+     <Button type="button" className="fd-secondary" disabled={busy} onClick={()=>void save('disable')} variant="ghost">Desativar</Button>
     </div>
     {printWarning&&<small role="note" className="fd-qr-print-warning">{printWarning}</small>}
     <small>O QR continua opcional. Trocar ou desativar o link invalida os códigos impressos anteriormente.</small>
    </div>
   </div>}
-  {printOpen&&href&&qr&&<div className="fd-qr-print-overlay" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setPrintOpen(false);}}>
-   <div className="fd-qr-print-dialog" ref={printDialog} role="dialog" aria-modal="true" aria-labelledby="fd-qr-print-title">
+  {printOpen&&href&&qr&&<Dialog open onOpenChange={setPrintOpen}>
+   <DialogContent container={document.querySelector<HTMLElement>('.fd-app')}
+     showCloseButton={false} className="fd-qr-print-dialog" aria-labelledby="fd-qr-print-title">
+     <DialogTitle className="fd-sr">Imprimir QR do cardápio</DialogTitle>
     <div className="fd-qr-print-toolbar">
      <div><h2 id="fd-qr-print-title">Imprimir QR do cardápio</h2><p>Pré-visualização pronta para impressão.</p></div>
-     <label>Formato
-      <select value={printLayout} onChange={event=>setPrintLayout(event.target.value as MenuPrintLayout)}>
+     <Label>Formato
+      <NativeSelect value={printLayout} onChange={event=>setPrintLayout(event.target.value as MenuPrintLayout)}>
        <option value="cards">4 cartões para mesas</option>
        <option value="poster">Placa A4</option>
-      </select>
-     </label>
+      </NativeSelect>
+     </Label>
      <div className="fd-qr-print-toolbar-actions">
-      <button type="button" className="fd-primary" ref={printButton} onClick={()=>window.print()}><Printer size={17}/> Imprimir</button>
-      <button type="button" className="fd-secondary" onClick={()=>setPrintOpen(false)} aria-label="Fechar visualização de impressão"><X size={18}/></button>
+      <Button type="button" className="fd-primary" onClick={()=>window.print()} variant="ghost"><Printer size={17}/> Imprimir</Button>
+      <Button type="button" className="fd-secondary" onClick={()=>setPrintOpen(false)} aria-label="Fechar visualização de impressão" variant="ghost"><X size={18}/></Button>
      </div>
     </div>
     {printWarning&&<p role="note" className="fd-qr-print-preview-warning">{printWarning}</p>}
@@ -119,7 +107,19 @@ export function FoodOptionalMenuPanel({company,branchId,branchName}:{company:Foo
       <small>Consulta de produtos e preços. Faça seu pedido com a equipe.</small>
      </article>)}
     </div>
-   </div>
-  </div>}
+   </DialogContent>
+  </Dialog>}
+  <AlertDialog open={rotateConfirm} onOpenChange={setRotateConfirm}>
+   <AlertDialogContent container={document.querySelector<HTMLElement>('.fd-app')} className="fd-reservation-confirm">
+    <AlertDialogTitle>Trocar QR Code?</AlertDialogTitle>
+    <AlertDialogDescription>O link anterior deixará de funcionar imediatamente. Códigos já impressos precisarão ser substituídos.</AlertDialogDescription>
+    <div className="fd-flow-actions">
+     <Button type="button" className="fd-secondary" disabled={busy} onClick={()=>setRotateConfirm(false)} variant="ghost">Cancelar</Button>
+     <Button type="button" className="fd-primary" disabled={busy} onClick={()=>{setRotateConfirm(false);void save('rotate');}} variant="ghost">
+      {busy?'Atualizando…':'Gerar novo QR'}
+     </Button>
+    </div>
+   </AlertDialogContent>
+  </AlertDialog>
  </section>;
 }

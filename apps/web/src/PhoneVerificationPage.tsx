@@ -1,3 +1,6 @@
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
 const PasskeySettings=lazy(()=>import('./PasskeySettings'));
 
@@ -91,7 +94,7 @@ export default function PhoneVerificationPage() {
       <p className="description">Vincule seu número pelo WhatsApp oficial do Planora. Nenhuma mensagem será enviada automaticamente: você decide quando enviar.</p>
       {view==='loading' && <p role="status">Consultando sua conta…</p>}
       {view==='signed-out' && <p role="status">Entre na sua conta com o acesso atual para vincular o número. <a href="/login">Fazer login</a></p>}
-      {view==='offline' && <p role="alert">Não foi possível consultar o serviço. <button type="button" onClick={()=>void refresh()}>Tentar novamente</button></p>}
+      {view==='offline' && <p role="alert">Não foi possível consultar o serviço. <Button type="button" onClick={()=>void refresh()} variant="ghost">Tentar novamente</Button></p>}
       {view==='ready' && !status?.enabled && <p role="status">A verificação por WhatsApp ainda não está configurada pelo administrador do servidor.</p>}
       {view==='ready' && status?.phone && <div role="status"><strong>Celular verificado</strong><p>{status.phone}</p><p className="hint">Alterações de número exigem uma conferência independente por segurança.</p></div>}
       {view==='ready' && status?.enabled && !status.phone && <section aria-label="Vincular celular">
@@ -101,15 +104,15 @@ export default function PhoneVerificationPage() {
           {link && !pending.confirmed && <a className="action" href={link} target="_blank" rel="noopener noreferrer">Abrir WhatsApp e enviar mensagem</a>}
           {!link && !pending.confirmed && <p className="hint">Se você fechou a página antes de enviar, cancele e gere um novo link.</p>}
           <p className="hint">Expira em {new Date(pending.expiresAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}.</p>
-          {pending.confirmed && <button className="action" type="button" disabled={busy} onClick={()=>void complete('finish')}>{busy?'Confirmando…':'Confirmar meu celular'}</button>}
-          <button type="button" disabled={busy} onClick={()=>void complete('cancel')}>Cancelar e tentar outro número</button>
+          {pending.confirmed && <Button className="action" type="button" disabled={busy} onClick={()=>void complete('finish')} variant="ghost">{busy?'Confirmando…':'Confirmar meu celular'}</Button>}
+          <Button type="button" disabled={busy} onClick={()=>void complete('cancel')} variant="ghost">Cancelar e tentar outro número</Button>
         </> : <form onSubmit={start}>
-          <label htmlFor="account-phone">Celular com DDI</label>
-          <div className="input-wrap plain"><input id="account-phone" type="tel" autoComplete="tel" placeholder="+55 16 99999-9999" value={phone} onChange={event=>setPhone(event.target.value)} required maxLength={32}/></div>
-          <label htmlFor="account-confirm-password">Confirme sua senha atual</label>
-          <div className="input-wrap plain"><input id="account-confirm-password" type="password" autoComplete="current-password" value={password} onChange={event=>setPassword(event.target.value)} required maxLength={128}/></div>
+          <Label htmlFor="account-phone">Celular com DDI</Label>
+          <div className="input-wrap plain"><Input id="account-phone" type="tel" autoComplete="tel" placeholder="+55 16 99999-9999" value={phone} onChange={event=>setPhone(event.target.value)} required maxLength={32}/></div>
+          <Label htmlFor="account-confirm-password">Confirme sua senha atual</Label>
+          <div className="input-wrap plain"><Input id="account-confirm-password" type="password" autoComplete="current-password" value={password} onChange={event=>setPassword(event.target.value)} required maxLength={128}/></div>
           <p className="hint">Esta etapa exige sua conta autenticada e o segundo fator quando aplicável. O código será enviado por você para o WhatsApp oficial do Planora.</p>
-          <button className="action" type="submit" disabled={busy}>{busy?'Preparando…':'Preparar verificação'}</button>
+          <Button className="action" type="submit" disabled={busy} variant="ghost">{busy?'Preparando…':'Preparar verificação'}</Button>
         </form>}
       </section>}
       {error && <p className="feedback error" role="alert">{error}</p>}

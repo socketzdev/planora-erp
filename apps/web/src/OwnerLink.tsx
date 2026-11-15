@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { useEffect, useState } from 'react';
 
 type OwnerLink = { id: string; companyName: string; createdAt: string; expiresAt: string };
@@ -69,7 +70,7 @@ export default function OwnerLink() {
       <p className="description">A equipe Planora indicou a sua conta como responsável por um espaço. Ao aceitar, a sua conta passa a ter o vínculo e os escopos de acesso à empresa. O acesso só é liberado quando o provisionamento é concluído e a empresa é ativada.</p>
       {status === 'loading' && <p role="status" className="feedback">Verificando os vínculos da sua conta…</p>}
       {status === 'signed-out' && <p role="alert" className="feedback error">Entre para ver os vínculos da sua conta. <a href="/login">Fazer login</a></p>}
-      {status === 'error' && <div className="feedback error" role="alert">Não foi possível carregar os vínculos. <button className="link-button" type="button" onClick={() => setRevision(value => value + 1)}>Tentar novamente</button></div>}
+      {status === 'error' && <div className="feedback error" role="alert">Não foi possível carregar os vínculos. <Button className="link-button" type="button" onClick={() => setRevision(value => value + 1)} variant="ghost">Tentar novamente</Button></div>}
       {status === 'ready' && links.length === 0 && <p className="feedback" role="status">Não há vínculos pendentes para a sua conta. Se você esperava uma indicação, fale com a equipe Planora.</p>}
       {status === 'ready' && links.length > 0 && <ul className="vinculo-list">{links.map(link => {
         const done = resolved[link.id];
@@ -81,10 +82,10 @@ export default function OwnerLink() {
             {done === 'refused' && <p className="vinculo-done" role="status">Vínculo recusado. Nada foi alterado no seu acesso.</p>}
           </div>
           {!done && <div className="vinculo-actions">
-            <button className="company-primary-button" type="button" disabled={busy === link.id} onClick={() => void decide(link, 'accept')}>{busy === link.id ? 'Processando…' : 'Aceitar vínculo'}</button>
+            <Button className="company-primary-button" type="button" disabled={busy === link.id} onClick={() => void decide(link, 'accept')} variant="ghost">{busy === link.id ? 'Processando…' : 'Aceitar vínculo'}</Button>
             {confirming === link.id
-              ? <span className="vinculo-confirm"><span>Recusar este vínculo?</span><button className="company-secondary-button" type="button" disabled={busy === link.id} onClick={() => setConfirming(null)}>Manter</button><button className="company-secondary-button" type="button" disabled={busy === link.id} onClick={() => void decide(link, 'refuse')}>Confirmar recusa</button></span>
-              : <button className="company-secondary-button" type="button" disabled={busy === link.id} onClick={() => setConfirming(link.id)}>Recusar</button>}
+              ? <span className="vinculo-confirm"><span>Recusar este vínculo?</span><Button className="company-secondary-button" type="button" disabled={busy === link.id} onClick={() => setConfirming(null)} variant="ghost">Manter</Button><Button className="company-secondary-button" type="button" disabled={busy === link.id} onClick={() => void decide(link, 'refuse')} variant="ghost">Confirmar recusa</Button></span>
+              : <Button className="company-secondary-button" type="button" disabled={busy === link.id} onClick={() => setConfirming(link.id)} variant="ghost">Recusar</Button>}
           </div>}
         </li>;
       })}</ul>}

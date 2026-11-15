@@ -1,3 +1,9 @@
+import { Input } from "@/components/ui/input";
+import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { NativeSelect } from "@/components/ui/native-select";
 import { useEffect, useRef, useState, type FormEvent, type HTMLInputTypeAttribute } from 'react';
 import type { CompanyDetails } from './platform-company-data';
 import { prepareCompanyAttempt, findCompanyAttempt, finishCompanyAttempt } from './company-attempt.mjs';
@@ -35,10 +41,11 @@ export default function PlatformCompanyCreate({viewerId, draftStore, catalog, ca
   const [uncertain, setUncertain] = useState(false);
   const [error, setError] = useState(() => draftOutdated ? 'Esta empresa mudou em outra sessão. Seu rascunho foi preservado para consulta; reabra os detalhes para editar a versão atual.' : '');
   const [issues, setIssues] = useState<{field: string; message: string}[]>([]);
+  const [extraExpanded, setExtraExpanded] = useState(false);
+  const [optionalExpanded, setOptionalExpanded] = useState(false);
   const [created, setCreated] = useState(false);
   const [createdCompany, setCreatedCompany] = useState<{tenantId:string;companyId:string} | null>(null);
-  const dialogRef = useRef<HTMLElement>(null);
-  const closeRef = useRef(onClose); closeRef.current = onClose;
+  const dialogRef = useRef<HTMLDivElement>(null);
   const createdRef = useRef(onCreated); createdRef.current = onCreated;
   const [stale, setStale] = useState(draftOutdated);
   const [duplicateReceipt, setDuplicateReceipt] = useState(false);
@@ -98,31 +105,6 @@ export default function PlatformCompanyCreate({viewerId, draftStore, catalog, ca
     return () => { controller.abort(); recoverySequence.current++; recoveryBusy.current = false; };
   }, [pendingAttempt, saving, viewerId, attemptStorageKey]);
   useEffect(() => () => { recoverySequence.current++; submitSequence.current++; }, []);
-  useEffect(() => {
-    if (!quick) return;
-    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const oldOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    dialogRef.current?.querySelector<HTMLInputElement>('input[autocomplete="organization"]')?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        if (submitting.current || recoveryBusy.current) return;
-        event.preventDefault(); event.stopPropagation(); closeRef.current?.();
-      }
-      if (event.key !== 'Tab' || !dialogRef.current) return;
-      const items = Array.from(dialogRef.current.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]'))
-        .filter(item => item.getClientRects().length > 0);
-      if (!items.length) return;
-      if (event.shiftKey && document.activeElement === items[0]) { event.preventDefault(); items.at(-1)?.focus(); }
-      else if (!event.shiftKey && document.activeElement === items.at(-1)) { event.preventDefault(); items[0].focus(); }
-    };
-    document.addEventListener('keydown', onKeyDown, true);
-    return () => {
-      document.removeEventListener('keydown', onKeyDown, true);
-      document.body.style.overflow = oldOverflow;
-      previousFocus?.focus();
-    };
-  }, [quick]);
   function updateValues(values: Partial<CompanyDraft>) {
     const next = {...draftValue.current,...values}; draftValue.current = next; setDraft(next);
     draftStore.set(draftKey,{draft:next,step:stepValue.current,version:expectedVersion.current});
@@ -131,7 +113,10 @@ export default function PlatformCompanyCreate({viewerId, draftStore, catalog, ca
   function update(key: keyof CompanyDraft, value: string) { updateValues({[key]:value}); setIssues(previous => previous.filter(issue => issue.field !== key)); }
   function field(label: string, key: keyof CompanyDraft, options: {type?: HTMLInputTypeAttribute; required?: boolean; max?: number; placeholder?: string; autoComplete?: string} = {}) {
     const problem = issues.find(issue => issue.field === key);
-    return <label className="company-form-field"><span>{label}{options.required && <i aria-hidden="true"> *</i>}</span><input type={options.type ?? 'text'} required={options.required} maxLength={options.max} placeholder={options.placeholder} autoComplete={options.autoComplete} value={draft[key]} onChange={event => update(key, event.target.value)} onInvalid={event => { const section = event.currentTarget.closest('details'); if (section) section.open = true; }} aria-invalid={Boolean(problem)} aria-describedby={problem ? `error-${key}` : undefined}/>{problem && <small id={`error-${key}`} role="alert">{problem.message}</small>}</label>;
+    return <Label className="company-form-field"><span>{label}{options.required && <i aria-hidden="true"> *</i>}</span><Input type={options.type ?? 'text'} required={options.required} maxLength={options.max} placeholder={options.placeholder} autoComplete={options.autoComplete} value={draft[key]} onChange={event => update(key, event.target.value)} onInvalid={event => {
+      if (event.currentTarget.closest('.company-quick-extra')) setExtraExpanded(true);
+      if (event.currentTarget.closest('.company-optional')) setOptionalExpanded(true);
+    }} aria-invalid={Boolean(problem)} aria-describedby={problem ? `error-${key}` : undefined}/>{problem && <small id={`error-${key}`} role="alert">{problem.message}</small>}</Label>;
   }
   async function submit(event?: FormEvent<HTMLFormElement>, startNew = false) {
     event?.preventDefault(); if (!stale) setError('');
@@ -173,16 +158,22 @@ export default function PlatformCompanyCreate({viewerId, draftStore, catalog, ca
     } catch { if (sequence === submitSequence.current) { setUncertain(true); setError('Não foi possível confirmar o resultado. Tente novamente com os mesmos dados para evitar duplicidade.'); } }
     finally { if (sequence === submitSequence.current) { submitting.current = false; setSaving(false); } }
   }
-  if (quick) return <div className="company-quick-backdrop" onMouseDown={event => { if (event.currentTarget === event.target && !submitting.current && !recoveryBusy.current) onClose?.(); }}>
-    <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="company-quick-title" aria-describedby="company-quick-description" className="company-quick-dialog">
-      <div className="company-quick-topbar"><div className="company-quick-symbol" aria-hidden="true">✳</div><span>NOVA EMPRESA</span><button type="button" className="company-quick-close" aria-label="Fechar criação de empresa" onClick={onClose} disabled={saving || recovering}>×</button></div>
+  if (quick) return <Dialog open onOpenChange={open => { if (!open && !submitting.current && !recoveryBusy.current) onClose?.(); }}>
+    <DialogContent container={document.querySelector<HTMLElement>('.platform-layout')} ref={dialogRef}
+      showCloseButton={false} aria-labelledby="company-quick-title" aria-describedby="company-quick-description"
+      onEscapeKeyDown={event => { if (submitting.current || recoveryBusy.current) event.preventDefault(); }}
+      onInteractOutside={event => { if (submitting.current || recoveryBusy.current) event.preventDefault(); }}
+      onOpenAutoFocus={event => { event.preventDefault(); dialogRef.current?.querySelector<HTMLInputElement>('input[autocomplete="organization"]')?.focus(); }}
+      className="company-quick-dialog">
+      <DialogTitle className="sr-only">Cadastro de empresa</DialogTitle>
+      <div className="company-quick-topbar"><div className="company-quick-symbol" aria-hidden="true">✳</div><span>NOVA EMPRESA</span><Button type="button" className="company-quick-close" aria-label="Fechar criação de empresa" onClick={onClose} disabled={saving || recovering} variant="ghost">×</Button></div>
       {created ? <div className="company-quick-success" role="status">
         <span className="company-quick-success-mark" aria-hidden="true">✓</span>
         <p className="platform-eyebrow">CADASTRO CONFIRMADO</p><h2 id="company-quick-title">Empresa criada.</h2>
         <p id="company-quick-description">Empresa, unidade Matriz e preparação do Planora Food foram registradas. O ambiente aguarda a configuração do responsável e do plano para ser ativado.</p><div className="company-form-notice"><strong>Próximos passos</strong><p>1. Vincular o responsável e o plano. 2. Validar o provisionamento e aprovar a ativação com MFA. 3. Em Food → Configurações, preparar as seis mesas iniciais se desejar. Cardápio por QR Code permanece desligado até o gerente ativá-lo.</p></div>
         <div className="company-quick-success-actions">
           {directoryAllowed && createdCompany && <a className="company-quick-primary" href={`/app/empresas/${encodeURIComponent(createdCompany.tenantId)}/${encodeURIComponent(createdCompany.companyId)}`}>Ver empresa <span aria-hidden="true">↗</span></a>}
-          <button type="button" className="company-quick-secondary" onClick={onClose}>Concluir</button>
+          <Button type="button" className="company-quick-secondary" onClick={onClose} variant="ghost">Concluir</Button>
         </div>
       </div> : <form className="company-quick-form" onSubmit={event => void submit(event)}>
         <header className="company-quick-heading"><span className="company-quick-kicker">PLANORA / SUPERADMIN</span><h2 id="company-quick-title">Criar empresa<span>.</span></h2>
@@ -191,60 +182,72 @@ export default function PlatformCompanyCreate({viewerId, draftStore, catalog, ca
         <div className="company-quick-upcoming">Outras plataformas serão adicionadas em breve.</div>
         {pendingAttempt && <div className="company-form-notice" role="status">
           {recovery === 'foreign' ? 'Uma tentativa anterior pertence a outro operador.' : recovery === 'invalid' ? 'A referência da tentativa anterior é inválida. Confira o diretório.' : recovery === 'checking' ? 'Verificando tentativa anterior…' : 'Há uma tentativa anterior sem resultado confirmado. Reutilize os mesmos dados ou cancele a tentativa antes de iniciar outra.'}
-          {recovery === 'unavailable' && <button type="button" onClick={()=>void reconcileAttempt('status')} disabled={recovering || saving}> Verificar novamente</button>}
-          {(recovery === 'unknown' || recovery === 'unavailable') && <button type="button" onClick={()=>void reconcileAttempt('cancel')} disabled={recovering || saving}> Cancelar tentativa anterior</button>}
+          {recovery === 'unavailable' && <Button type="button" onClick={()=>void reconcileAttempt('status')} disabled={recovering || saving} variant="ghost"> Verificar novamente</Button>}
+          {(recovery === 'unknown' || recovery === 'unavailable') && <Button type="button" onClick={()=>void reconcileAttempt('cancel')} disabled={recovering || saving} variant="ghost"> Cancelar tentativa anterior</Button>}
         </div>}
         <div className="company-quick-fields">
           {field('Nome da empresa','name',{required:true,max:200,placeholder:'Ex.: Pizzaria do Centro',autoComplete:'organization'})}
           {field('E-mail de contato','email',{required:true,type:'email',max:254,placeholder:'contato@empresa.com.br',autoComplete:'email'})}
-          <label className="company-form-field"><span>Tipo de estabelecimento <i aria-hidden="true">*</i></span>
-            <select required value={draft.segmentName} onChange={event=>update('segmentName',event.target.value)} disabled={!foodSegments.length || saving}>
+          <Label className="company-form-field"><span>Tipo de estabelecimento <i aria-hidden="true">*</i></span>
+            <NativeSelect required value={draft.segmentName} onChange={event=>update('segmentName',event.target.value)} disabled={!foodSegments.length || saving}>
               <option value="">Selecione a atividade</option>{foodSegments.map(name => <option key={name} value={name}>{name}</option>)}
-            </select>{issues.find(issue=>issue.field==='segmentName') && <small role="alert">{issues.find(issue=>issue.field==='segmentName')?.message}</small>}
-          </label>
+            </NativeSelect>{issues.find(issue=>issue.field==='segmentName') && <small role="alert">{issues.find(issue=>issue.field==='segmentName')?.message}</small>}
+          </Label>
         </div>
-        {(!catalogAllowed || catalogError || !catalog) ? <div className="company-form-notice" role={catalogError ? 'alert' : 'status'}>{catalogError ? 'Não foi possível carregar os tipos de estabelecimento.' : !catalogAllowed ? 'Seu acesso ao cadastro de produtos está indisponível.' : 'Carregando tipos de estabelecimento…'} <button type="button" onClick={reloadCatalog} disabled={saving}>Recarregar</button></div> : !foodSegments.length ? <div className="company-form-notice" role="alert">O Planora Food ainda não tem atividades disponíveis. <button type="button" onClick={reloadCatalog}>Tentar novamente</button></div> : null}
-        <details className="company-quick-extra" open={issues.some(issue=>['phone','document'].includes(issue.field)) || undefined}><summary>Dados adicionais <span>Opcionais</span></summary><div className="company-quick-extra-grid">
+        {(!catalogAllowed || catalogError || !catalog) ? <div className="company-form-notice" role={catalogError ? 'alert' : 'status'}>{catalogError ? 'Não foi possível carregar os tipos de estabelecimento.' : !catalogAllowed ? 'Seu acesso ao cadastro de produtos está indisponível.' : 'Carregando tipos de estabelecimento…'} <Button type="button" onClick={reloadCatalog} disabled={saving} variant="ghost">Recarregar</Button></div> : !foodSegments.length ? <div className="company-form-notice" role="alert">O Planora Food ainda não tem atividades disponíveis. <Button type="button" onClick={reloadCatalog} variant="ghost">Tentar novamente</Button></div> : null}
+        <Collapsible className="company-quick-extra"
+          open={extraExpanded || issues.some(issue=>['phone','document'].includes(issue.field))}
+          onOpenChange={setExtraExpanded}>
+          <CollapsibleTrigger asChild><Button type="button" className="company-extra-trigger"
+            variant="ghost">Dados adicionais <span>Opcionais</span></Button></CollapsibleTrigger>
+          <CollapsibleContent className="company-quick-extra-grid">
           {field('Telefone','phone',{type:'tel',max:25,placeholder:'(17) 99999-9999',autoComplete:'tel'})}
           {field('CPF ou CNPJ','document',{max:20,placeholder:'Somente se disponível'})}
-        </div></details>
+          </CollapsibleContent>
+        </Collapsible>
         <div className="company-quick-auto"><span aria-hidden="true">✦</span><div><strong>Configuração automática</strong><small>Brasil · Real (BRL) · Português · São Paulo</small><small>Empresa, unidade Matriz e fila de preparação criadas juntas. A ativação exige aprovação.</small></div></div>
         {error && <p className="company-form-error" role="alert">{error}</p>}
-        {duplicateReceipt && <div className="company-form-notice"><button type="button" disabled={saving || recovering} onClick={()=>void submit(undefined,true)}>Criar outra empresa com os mesmos dados</button></div>}
-        <div className="company-quick-actions"><button type="button" className="company-quick-secondary" onClick={onClose} disabled={saving || recovering}>Cancelar</button>
-          <button type="submit" className="company-quick-primary" disabled={saving || recovering || !foodReady || !catalogAllowed || catalogError || stale}>
+        {duplicateReceipt && <div className="company-form-notice"><Button type="button" disabled={saving || recovering} onClick={()=>void submit(undefined,true)} variant="ghost">Criar outra empresa com os mesmos dados</Button></div>}
+        <div className="company-quick-actions"><Button type="button" className="company-quick-secondary" onClick={onClose} disabled={saving || recovering} variant="ghost">Cancelar</Button>
+          <Button type="submit" className="company-quick-primary" disabled={saving || recovering || !foodReady || !catalogAllowed || catalogError || stale} variant="ghost">
             {saving ? <><span className="company-quick-spinner" aria-hidden="true"/> Criando…</> : uncertain ? 'Verificar e tentar novamente' : 'Criar empresa'}<span aria-hidden="true">{saving ? '' : '→'}</span>
-          </button></div>
+          </Button></div>
       </form>}
-    </section>
-  </div>;
+    </DialogContent>
+  </Dialog>;
   if (created) return <section className="company-create-success" role="status"><div className="company-create-success-icon" aria-hidden="true">✓</div><p className="platform-eyebrow">{editing ? 'ALTERAÇÃO REGISTRADA' : 'CADASTRO REGISTRADO'}</p><h1>{editing ? 'Dados atualizados.' : 'Empresa cadastrada.'}</h1><p>{editing ? 'As alterações foram salvas no cadastro da empresa.' : 'Os dados foram salvos. O ambiente permanece pendente até o provisionamento, o plano e o acesso do responsável estarem disponíveis.'}</p><a className="company-primary-link" href={detailHref}>{editing ? 'Voltar aos detalhes' : directoryAllowed ? 'Voltar ao diretório' : 'Voltar ao painel'}</a></section>;
   return <>
     <a className="platform-back" href={detailHref}>← {editing ? 'Voltar aos detalhes' : directoryAllowed ? 'Voltar para empresas' : 'Voltar ao painel'}</a>
     <div className="platform-intro"><div><p className="platform-eyebrow">{editing ? 'DADOS DA EMPRESA' : 'NOVO CADASTRO'}</p><h1>{editing ? 'Editar empresa' : 'Criar empresa'}</h1><p>{editing ? 'Atualize os dados cadastrais e revise antes de salvar.' : 'Comece pelos dados essenciais. A ativação acontecerá após o provisionamento.'}</p></div><span className="platform-version">{editing ? 'EDIÇÃO DE CADASTRO' : 'CADASTRO PENDENTE'}</span></div>
     <div className="company-create-layout"><aside className="company-steps" aria-label="Etapas do cadastro"><p>ETAPAS DO CADASTRO</p><ol>{['Identificação','Produto e segmento','Revisão'].map((label,index)=><li key={label} aria-current={step===index ? 'step' : undefined} className={step===index ? 'is-current' : index<step ? 'is-done' : ''}><span>{index+1}</span><div><strong>{label}</strong><small>{index===0 ? 'Dados da empresa' : index===1 ? 'Área de atuação' : 'Confira antes de salvar'}</small></div></li>)}</ol><div className="company-steps-note">{editing ? 'A edição do cadastro não altera a contratação de módulos ou planos.' : 'O responsável e o plano serão configurados quando essas etapas estiverem disponíveis.'}</div></aside>
       <form className="company-create-form" onSubmit={event => void submit(event)}>
-        {pendingAttempt && <div className="company-form-notice" role="status">{recovery === 'foreign' ? 'A tentativa anterior pertence a outro operador. Ele precisa entrar nesta aba para resolvê-la.' : recovery === 'invalid' ? 'A referência da tentativa anterior não pôde ser lida. Confira o diretório antes de continuar.' : recovery === 'checking' ? 'Verificando uma tentativa anterior…' : 'Há uma tentativa anterior não confirmada. Você pode informar os mesmos dados e tentar novamente, ou cancelar a tentativa antes de começar outra.'} {recovery === 'unavailable' && <button type="button" disabled={recovering || saving} onClick={()=>void reconcileAttempt('status')}>Verificar novamente</button>} {(recovery === 'unknown' || recovery === 'unavailable') && <button type="button" disabled={recovering || saving} onClick={()=>void reconcileAttempt('cancel')}>Cancelar tentativa anterior</button>}</div>}
+        {pendingAttempt && <div className="company-form-notice" role="status">{recovery === 'foreign' ? 'A tentativa anterior pertence a outro operador. Ele precisa entrar nesta aba para resolvê-la.' : recovery === 'invalid' ? 'A referência da tentativa anterior não pôde ser lida. Confira o diretório antes de continuar.' : recovery === 'checking' ? 'Verificando uma tentativa anterior…' : 'Há uma tentativa anterior não confirmada. Você pode informar os mesmos dados e tentar novamente, ou cancelar a tentativa antes de começar outra.'} {recovery === 'unavailable' && <Button type="button" disabled={recovering || saving} onClick={()=>void reconcileAttempt('status')} variant="ghost">Verificar novamente</Button>} {(recovery === 'unknown' || recovery === 'unavailable') && <Button type="button" disabled={recovering || saving} onClick={()=>void reconcileAttempt('cancel')} variant="ghost">Cancelar tentativa anterior</Button>}</div>}
         {step === 0 ? <><header><p className="platform-eyebrow">ETAPA 01</p><h2>Identificação</h2><p>Informe os dados principais. Campos com * são obrigatórios.</p></header><div className="company-fields">
           {field('Nome fantasia','name',{required:true,max:200,autoComplete:'organization'})}{field('Razão social','legalName',{max:200})}
           {field('CPF ou CNPJ','document',{max:20,placeholder:'Números ou CNPJ com letras'})}{field('E-mail corporativo','email',{type:'email',required:true,max:254,autoComplete:'email'})}
           {field('Telefone','phone',{type:'tel',max:25,placeholder:'(00) 00000-0000'})}{field('WhatsApp','whatsapp',{type:'tel',max:25})}
           {field('País (código ISO)','country',{required:true,max:2})}
           {field('Fuso horário','timezone',{required:true,max:100})}{field('Moeda','currency',{required:true,max:3})}{field('Idioma','locale',{required:true,max:35})}
-        </div><details className="company-optional" open={issues.some(issue=>['website','stateRegistration','municipalRegistration','address','city','state','postalCode'].includes(issue.field)) || undefined}><summary>Adicionar dados complementares <span>opcional</span></summary><div className="company-fields">
+        </div><Collapsible className="company-optional"
+          open={optionalExpanded || issues.some(issue=>['website','stateRegistration','municipalRegistration','address','city','state','postalCode'].includes(issue.field))}
+          onOpenChange={setOptionalExpanded}>
+          <CollapsibleTrigger asChild><Button type="button" className="company-optional-trigger"
+            variant="ghost">Adicionar dados complementares <span>opcional</span></Button></CollapsibleTrigger>
+          <CollapsibleContent className="company-fields">
           {field('Site','website',{type:'url',max:2048,placeholder:'https://'})}{field('Inscrição estadual','stateRegistration',{max:40})}
           {field('Inscrição municipal','municipalRegistration',{max:40})}{field('Endereço','address',{max:300,autoComplete:'street-address'})}
           {field('Cidade','city',{max:120,autoComplete:'address-level2'})}{field('Estado','state',{max:80,autoComplete:'address-level1'})}{field('CEP','postalCode',{max:20,autoComplete:'postal-code'})}
-        </div></details></> : step === 1 ? <><header><p className="platform-eyebrow">ETAPA 02</p><h2>Produto e segmento</h2><p>Selecione a área em que a empresa atua.</p></header>
-          {catalogUnavailable && keepExistingProduct ? <div className="company-form-notice">O produto e o segmento atuais serão mantidos: <strong>{draft.segmentName}</strong>. {catalogError && catalogAllowed && <button type="button" onClick={reloadCatalog}>Tentar carregar catálogo</button>}</div> : !catalogAllowed ? <div className="company-form-notice">Seu perfil precisa de acesso ao catálogo para selecionar um produto.</div> : catalogError ? <div className="company-form-notice" role="alert">Não foi possível carregar os produtos. <button type="button" onClick={reloadCatalog}>Tentar novamente</button></div> : catalog === null ? <div className="company-form-notice" role="status">Carregando produtos…</div> : <div className="company-fields">
-            <label className="company-form-field"><span>Produto <i aria-hidden="true">*</i></span><select required value={draft.ecosystemId} onChange={event => { const value=event.target.value; updateValues({ecosystemId:value,segmentName:''}); }}><option value="">Selecione um produto</option>{availableCatalog?.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-            <label className="company-form-field"><span>Segmento <i aria-hidden="true">*</i></span><select required value={draft.segmentName} disabled={!ecosystem} onChange={event=>update('segmentName',event.target.value)}><option value="">Selecione um segmento</option>{ecosystem?.segments.map(segment=><option key={segment.name} value={segment.name}>{segment.name}</option>)}</select></label>
+          </CollapsibleContent>
+        </Collapsible></> : step === 1 ? <><header><p className="platform-eyebrow">ETAPA 02</p><h2>Produto e segmento</h2><p>Selecione a área em que a empresa atua.</p></header>
+          {catalogUnavailable && keepExistingProduct ? <div className="company-form-notice">O produto e o segmento atuais serão mantidos: <strong>{draft.segmentName}</strong>. {catalogError && catalogAllowed && <Button type="button" onClick={reloadCatalog} variant="ghost">Tentar carregar catálogo</Button>}</div> : !catalogAllowed ? <div className="company-form-notice">Seu perfil precisa de acesso ao catálogo para selecionar um produto.</div> : catalogError ? <div className="company-form-notice" role="alert">Não foi possível carregar os produtos. <Button type="button" onClick={reloadCatalog} variant="ghost">Tentar novamente</Button></div> : catalog === null ? <div className="company-form-notice" role="status">Carregando produtos…</div> : <div className="company-fields">
+            <Label className="company-form-field"><span>Produto <i aria-hidden="true">*</i></span><NativeSelect required value={draft.ecosystemId} onChange={event => { const value=event.target.value; updateValues({ecosystemId:value,segmentName:''}); }}><option value="">Selecione um produto</option>{availableCatalog?.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</NativeSelect></Label>
+            <Label className="company-form-field"><span>Segmento <i aria-hidden="true">*</i></span><NativeSelect required value={draft.segmentName} disabled={!ecosystem} onChange={event=>update('segmentName',event.target.value)}><option value="">Selecione um segmento</option>{ecosystem?.segments.map(segment=><option key={segment.name} value={segment.name}>{segment.name}</option>)}</NativeSelect></Label>
           </div>}
           <div className="company-form-notice">{editing ? 'Alterar o segmento não modifica módulos ou planos automaticamente.' : 'A escolha identifica o segmento. Módulos operacionais serão habilitados somente durante o provisionamento.'}</div>
         </> : <><header><p className="platform-eyebrow">ETAPA 03</p><h2>Revise o cadastro</h2><p>Confira as informações antes de salvar.</p></header><dl className="company-review"><div><dt>Nome fantasia</dt><dd>{draft.name}</dd></div><div><dt>Razão social</dt><dd>{draft.legalName || 'Não informada'}</dd></div><div><dt>CPF ou CNPJ</dt><dd>{draft.document || 'Não informado'}</dd></div><div><dt>E-mail corporativo</dt><dd>{draft.email}</dd></div>{draft.phone && <div><dt>Telefone</dt><dd>{draft.phone}</dd></div>}{draft.whatsapp && <div><dt>WhatsApp</dt><dd>{draft.whatsapp}</dd></div>}{draft.website && <div><dt>Site</dt><dd>{draft.website}</dd></div>}{draft.stateRegistration && <div><dt>Inscrição estadual</dt><dd>{draft.stateRegistration}</dd></div>}{draft.municipalRegistration && <div><dt>Inscrição municipal</dt><dd>{draft.municipalRegistration}</dd></div>}{draft.address && <div><dt>Endereço</dt><dd>{draft.address}</dd></div>}{draft.postalCode && <div><dt>CEP</dt><dd>{draft.postalCode}</dd></div>}<div><dt>Produto</dt><dd>{ecosystem?.name ?? (draft.ecosystemId ? 'Produto associado' : 'Não informado')}</dd></div><div><dt>Segmento</dt><dd>{draft.segmentName}</dd></div><div><dt>Região</dt><dd>{draft.city ? `${draft.city}, ` : ''}{draft.state ? `${draft.state}, ` : ''}{draft.country} · {draft.timezone}</dd></div><div><dt>Moeda e idioma</dt><dd>{draft.currency} · {draft.locale}</dd></div></dl><div className="company-form-notice"><strong>O que acontece ao salvar</strong><p>{editing ? 'Os dados cadastrais serão atualizados e a alteração será registrada.' : 'A empresa ficará pendente. Responsável, plano, convite e ativação serão tratados nas próximas etapas.'}</p></div></>}
         {error && <p className="company-form-error" role="alert">{error} {stale && <a href={detailHref}>Reabrir detalhes</a>}</p>}
-        {duplicateReceipt && !stale && <div className="company-form-notice"><button type="button" disabled={saving || recovering} onClick={()=>void submit(undefined,true)}>Criar outra mesmo assim</button>{directoryAllowed && <> · <a href="/app/empresas">Consultar empresas</a></>}</div>}
-        <div className="company-create-actions"><button className="company-secondary-button" type="button" onClick={()=>changeStep(step-1)} disabled={step===0 || saving || uncertain}>Voltar</button><button className="company-primary-button" type="submit" disabled={saving || recovering || (step===2 && stale) || (step===1 && catalogUnavailable && !keepExistingProduct)}>{saving ? 'Salvando…' : step===2 ? uncertain ? 'Tentar novamente' : editing ? 'Salvar alterações' : 'Salvar cadastro' : 'Continuar'}</button></div>
+        {duplicateReceipt && !stale && <div className="company-form-notice"><Button type="button" disabled={saving || recovering} onClick={()=>void submit(undefined,true)} variant="ghost">Criar outra mesmo assim</Button>{directoryAllowed && <> · <a href="/app/empresas">Consultar empresas</a></>}</div>}
+        <div className="company-create-actions"><Button className="company-secondary-button" type="button" onClick={()=>changeStep(step-1)} disabled={step===0 || saving || uncertain} variant="ghost">Voltar</Button><Button className="company-primary-button" type="submit" disabled={saving || recovering || (step===2 && stale) || (step===1 && catalogUnavailable && !keepExistingProduct)} variant="ghost">{saving ? 'Salvando…' : step===2 ? uncertain ? 'Tentar novamente' : editing ? 'Salvar alterações' : 'Salvar cadastro' : 'Continuar'}</Button></div>
       </form>
     </div>
   </>;

@@ -69,9 +69,12 @@ test('operations snapshot refresh avoids overlaps and retry dialog handles keybo
   assert.match(operations,/safePlatformRefresh\(/);
   assert.match(operations,/inFlight:refreshInFlight\.current/);
   assert.match(operations,/writing:Boolean\(action\.current\)/);
-  assert.match(operations,/confirmDialogRef\.current\?\.querySelector/);
-  assert.match(operations,/event\.key==='Escape'/);
-  assert.match(operations,/previous\?\.focus\(\)/);
+  // Radix AlertDialog now provides the focus trap and restores the trigger.
+  const radix=await readFile(new URL('../src/components/ui/alert-dialog.tsx',import.meta.url),'utf8');
+  assert.match(radix,/AlertDialogPrimitive\.Content/);
+  assert.match(operations,/<AlertDialog open onOpenChange=/);
+  assert.match(operations,/onEscapeKeyDown=\{event=>\{if\(busyRef\.current\)event\.preventDefault\(\)/);
+  assert.doesNotMatch(operations,/confirmDialogRef\.current\?\.querySelector/);
   assert.match(operations,/aria-describedby="platform-ops-confirm-description"/);
   assert.match(overview,/if\(inFlight \|\| controller\.signal\.aborted/);
   assert.match(overview,/window\.addEventListener\('online',resume\)/);

@@ -1,3 +1,8 @@
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import {tokenUsageLabel} from './ai-token-usage.mjs';
 import { useEffect,useRef,useState } from 'react';
 import AIHubSidebar from './AIHubSidebar';
@@ -252,24 +257,24 @@ export function FoodAIPage({company}:{company:FoodCompany}){
         <header className="pai-chat-header">
           <div className="pai-assistant-name"><span className="pai-agent-orbit"><Robot size={19}/></span><div><strong>Planora Agent</strong><small>Consulta, planeja e executa com aprovação</small></div></div>
           <div className="pai-header-actions">
-            <label className="pai-branch-label">Unidade
-              <select value={branchId} disabled={loadingBranches||busy||branches.length===0}
+            <Label className="pai-branch-label">Unidade
+              <NativeSelect value={branchId} disabled={loadingBranches||busy||branches.length===0}
                 onChange={event=>changeBranch(event.target.value)}>
                 {branches.length===0&&<option value="">{loadingBranches?'Carregando…':'Sem unidades'}</option>}
                 {branches.map(branch=><option key={branch.id} value={branch.id}>{branch.name}</option>)}
-              </select>
-            </label>
-            <button type="button" aria-label="Limpar conversa" title="Limpar conversa atual" disabled={busy&&agentStage==='executing'} onClick={clear} className="pai-quiet-button"><Trash size={18}/></button>
+              </NativeSelect>
+            </Label>
+            <Button type="button" aria-label="Limpar conversa" title="Limpar conversa atual" disabled={busy&&agentStage==='executing'} onClick={clear} className="pai-quiet-button" variant="ghost"><Trash size={18}/></Button>
           </div>
         </header>
-        {branchError&&<p className="pai-error" role="alert">{branchError} <button type="button" onClick={()=>setRevision(r=>r+1)}><ArrowClockwise size={15}/> Recarregar</button></p>}
+        {branchError&&<p className="pai-error" role="alert">{branchError} <Button type="button" onClick={()=>setRevision(r=>r+1)} variant="ghost"><ArrowClockwise size={15}/> Recarregar</Button></p>}
         <div className="pai-thread" role="log" aria-live="polite" aria-relevant="additions text">
           {messages.length===0&&<div className="pai-empty">
             <div className="pai-empty-logo"><Sparkle size={28} weight="fill"/></div>
             <h2>O que vamos resolver?</h2>
             <p>Consulte mesas e indicadores ou peça para cadastrar um produto. O agente prepara uma prévia para você aprovar. Pode cadastrar produtos, mesas ou itens de estoque.</p>
             <div className="pai-suggestions">{starterQuestions.map(question=>
-              <button key={question} type="button" onClick={()=>setPrompt(question)} disabled={!branchId||busy}>{question}</button>)}</div>
+              <Button key={question} type="button" onClick={()=>setPrompt(question)} disabled={!branchId||busy} variant="ghost">{question}</Button>)}</div>
           </div>}
           {messages.map((msg,index)=><div key={index} className={`pai-message ${msg.role==='user'?'is-user':'is-ai'}`}>
             <span className="pai-message-avatar" aria-hidden="true">{msg.role==='model'?<Sparkle size={16}/>:<span>EU</span>}</span>
@@ -281,16 +286,16 @@ export function FoodAIPage({company}:{company:FoodCompany}){
         </div>
         {error&&<div className="pai-error" role="alert">{error}</div>}
         <div className="pai-composer-wrap">
-          <label className="pai-consent"><input type="checkbox" checked={consent} onChange={event=>setConsent(event.target.checked)}/>
-            <span>Autorizo o envio da minha pergunta e de um resumo limitado da unidade ao Google Gemini. Evite inserir dados pessoais.</span></label>
+          <Label className="pai-consent"><Checkbox checked={consent} onCheckedChange={checked=>setConsent(checked===true)}/>
+            <span>Autorizo o envio da minha pergunta e de um resumo limitado da unidade ao Google Gemini. Evite inserir dados pessoais.</span></Label>
           <form className="pai-composer" onSubmit={event=>{event.preventDefault();void send(prompt);}}>
-            <label className="pai-sr" htmlFor="pai-question">Sua pergunta</label>
-            <textarea ref={composerRef} id="pai-question" value={prompt} onChange={event=>setPrompt(event.target.value)}
+            <Label className="pai-sr" htmlFor="pai-question">Sua pergunta</Label>
+            <Textarea ref={composerRef} id="pai-question" value={prompt} onChange={event=>setPrompt(event.target.value)}
               onKeyDown={event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();void send(prompt);}}}
               rows={2} maxLength={2400} placeholder="Pergunte ao Planora AI…"
               disabled={!branchId||loadingBranches||busy}/>
-            {busy&&agentStage==='executing'?<button className="pai-send-button" type="button" disabled>Confirmando…</button>:busy?<button className="pai-send-button" type="button" onClick={stop} aria-label="Cancelar resposta">Parar</button>:
-              <button className="pai-send-button" type="submit" disabled={!consent||!branchId||!prompt.trim()} aria-label="Enviar pergunta"><PaperPlaneTilt size={20} weight="fill"/></button>}
+            {busy&&agentStage==='executing'?<Button className="pai-send-button" type="button" disabled variant="ghost">Confirmando…</Button>:busy?<Button className="pai-send-button" type="button" onClick={stop} aria-label="Cancelar resposta" variant="ghost">Parar</Button>:
+              <Button className="pai-send-button" type="submit" disabled={!consent||!branchId||!prompt.trim()} aria-label="Enviar pergunta" variant="ghost"><PaperPlaneTilt size={20} weight="fill"/></Button>}
           </form>
           <p className="pai-composer-note"><kbd>Alt + K</kbd> para escrever. O Agent cria produtos, mesas e insumos somente após sua confirmação. Pagamentos e ajustes de saldo não são executados.</p>
         </div>

@@ -1,0 +1,145 @@
+/* Radix portals remain inside the owning workspace to preserve theme, permission
+   states and existing HIG stylesheet scopes. Radix owns focus, Escape and scroll lock. */
+.platform-layout [data-slot="dialog-overlay"],
+.platform-layout [data-slot="alert-dialog-overlay"] { z-index: 1490; }
+.platform-layout [data-slot="dialog-content"].company-quick-dialog {
+  position: fixed; z-index: 1500; top: 50%; left: 50%;
+  transform: translate(-50%, -50%); display: block;
+  width: min(570px,calc(100vw - 24px));
+  max-width: min(570px,calc(100vw - 24px));
+  max-height: calc(100dvh - 30px); padding: 0; gap: 0;
+  border-radius: 30px; overflow: auto; animation: none;
+  background: var(--p-card); color: var(--p-ink);
+}
+.platform-layout [data-slot="dialog-content"].platform-search-dialog {
+  position: fixed; z-index: 1500; top: 12vh; left: 50%;
+  transform: translateX(-50%); display: block;
+  width: min(560px,calc(100vw - 24px));
+  max-width: min(560px,calc(100vw - 24px));
+  padding: 0; gap: 0; animation: none; border-radius: 20px;
+  background: var(--p-card); color: var(--p-ink);
+}
+.platform-layout [data-slot="alert-dialog-content"].platform-ops-confirm {
+  position: fixed; z-index: 1500;
+  top: 50%; left: 50%; transform: translate(-50%,-50%);
+  width: min(440px,calc(100vw - 24px));
+  max-width: min(440px,calc(100vw - 24px));
+  padding: 28px; display: block; animation: none;
+  background: var(--p-card); color: var(--p-ink);
+}
+.platform-layout [data-slot="alert-dialog-title"] {
+  font-size: 23px; line-height: 1.25; letter-spacing: -.04em; margin: 17px 0 8px;
+}
+.platform-layout [data-slot="alert-dialog-description"] {
+  font-size: 13px; line-height: 1.65; color: var(--p-muted);
+}
+@media (max-width: 620px) {
+  .platform-layout [data-slot="dialog-content"].company-quick-dialog {
+    max-height: calc(100dvh - 17px); border-radius: 28px 28px 19px 19px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .platform-layout :is([data-slot="dialog-content"],[data-slot="alert-dialog-content"]) { animation: none; transition: none; }
+}
+
+/* DropdownMenu positioning is calculated by Radix, not by the former
+   absolute-positioned account menu. It inherits Platform dark/light tokens. */
+.platform-layout [data-slot="dropdown-menu-content"].platform-account-menu {
+  position: relative; top: auto; right: auto; transform: none;
+  width: max-content; min-width: 264px;
+  max-width: calc(100vw - 24px);
+  z-index: 1510; margin: 0; animation: none;
+  background: var(--p-card); color: var(--p-ink);
+  border: 1px solid var(--p-line);
+}
+.platform-layout [data-slot="dropdown-menu-item"].platform-account-item {
+  min-height: 42px; display: flex; align-items: center;
+  cursor: pointer; text-decoration: none;
+}
+.platform-layout [data-slot="collapsible-content"].platform-group-items {
+  overflow: hidden;
+}
+
+/* Radix Sheet replaces the handwritten mobile nav focus trap/scrim.
+   Desktop navigation remains a normal landmark and never becomes a modal. */
+@media (max-width:700px) {
+  .platform-layout > aside.platform-sidebar { display:none!important; }
+  .platform-layout [data-slot="sheet-overlay"].platform-mobile-sheet-overlay {
+    position:fixed;z-index:1330;background:rgba(10,25,13,.42);
+  }
+  .platform-layout [data-slot="sheet-content"].platform-mobile-sheet,
+  .platform-layout.is-collapsed [data-slot="sheet-content"].platform-mobile-sheet {
+    position:fixed;z-index:1340;display:flex!important;flex-direction:column;
+    top:0;left:0;right:auto;bottom:0;transform:none;
+    width:min(326px,88vw);max-width:min(326px,88vw);height:100dvh;max-height:100dvh;
+    flex-basis:auto;align-items:stretch;
+    padding:18px 13px calc(18px + env(safe-area-inset-bottom));
+    border:0;border-radius:0 24px 24px 0;overflow-y:auto;
+    background:var(--p-card);color:var(--p-ink);animation:none;
+  }
+  .platform-layout.is-collapsed [data-slot="sheet-content"].platform-mobile-sheet :is(
+    .platform-brand-copy,.platform-menu-label,.platform-group-toggle span,
+    .platform-group-items,.platform-side-bottom,.platform-workspace-card
+  ) {display:revert;}
+}
+@media (min-width:701px) {
+  .platform-layout [data-slot="sheet-content"].platform-mobile-sheet,
+  .platform-layout [data-slot="sheet-overlay"].platform-mobile-sheet-overlay {display:none!important;}
+}
+@media (prefers-reduced-motion:reduce) {
+  .platform-layout [data-slot="sheet-content"].platform-mobile-sheet {animation:none;transition:none;}
+}
+
+.platform-layout .platform-mobile-close {display:none;}
+@media (max-width:700px) {
+  .platform-layout [data-slot="sheet-content"].platform-mobile-sheet .platform-mobile-close {
+    display:grid;place-items:center;width:44px;height:44px;margin-left:auto;
+    border:1px solid var(--p-line);border-radius:13px;
+    background:var(--p-subtle);font-size:26px;font-weight:400;cursor:pointer;
+  }
+  .platform-layout [data-slot="sheet-content"].platform-mobile-sheet .platform-collapse {display:none;}
+  .platform-layout.is-collapsed [data-slot="sheet-content"].platform-mobile-sheet .platform-sidebar-head {
+    flex-direction:row;align-items:center;
+  }
+  .platform-layout.is-collapsed [data-slot="sheet-content"].platform-mobile-sheet :is(
+    .platform-brand-copy,.platform-menu-label,.platform-nav span,.platform-nav small,
+    .platform-side-bottom div,.platform-group-toggle i
+  ) {display:revert;}
+  .platform-layout.is-collapsed [data-slot="sheet-content"].platform-mobile-sheet .platform-group-toggle {
+    width:100%;min-height:44px;justify-content:flex-start;padding:0 12px;
+  }
+  .platform-layout.is-collapsed [data-slot="sheet-content"].platform-mobile-sheet :is(
+    .platform-group-items .platform-nav-current,.platform-group-items .platform-nav-link,
+    .platform-group-items .platform-nav-disabled
+  ) {width:100%;justify-content:flex-start;}
+}
+
+/* shadcn CommandPalette: aria-driven keyboard navigation and direct page actions. */
+.platform-layout [data-slot="command"].platform-search-command {
+  display:flex;flex-direction:column;gap:0;min-width:0;
+  background:var(--p-card);color:var(--p-ink);border-radius:20px;
+}
+.platform-layout .platform-search-head [data-slot="command-input-wrapper"] {
+  flex:1;min-width:0;padding:0;
+}
+.platform-layout .platform-search-head [data-slot="input-group"] {
+  border:0;background:transparent;box-shadow:none;
+  min-height:42px;width:100%;
+}
+.platform-layout .platform-search-head [data-slot="command-input"] {
+  width:100%;min-width:0;color:var(--p-ink);
+  background:transparent;font-size:15px;
+}
+.platform-layout [data-slot="command-list"].platform-search-results {
+  max-height:min(55dvh,460px);overflow-y:auto;padding:8px;
+}
+.platform-layout [data-slot="command-item"] {
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  min-height:46px;border-radius:12px;padding:10px 12px;
+  background:transparent;color:var(--p-ink);
+  font-size:14px;cursor:pointer;
+}
+.platform-layout [data-slot="command-item"][data-selected="true"] {
+  background:var(--p-accent-soft);color:var(--p-accent-ink);
+}
+.platform-layout [data-slot="command-empty"] {padding:18px;color:var(--p-muted);font-size:13px;}

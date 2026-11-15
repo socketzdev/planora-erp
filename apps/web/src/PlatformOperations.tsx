@@ -1,3 +1,8 @@
+import { Checkbox } from "@/components/ui/checkbox";
+import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription } from "@/components/ui/alert-dialog";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {useEffect,useRef,useState} from 'react';
 import {Icon} from './PlatformNavigation';
 import {exportOperationsCsv,getPlatformOperations,PlatformOperationsError,type PlatformJob,type PlatformJobState,type PlatformOperationsSnapshot} from './platform-operations.mjs';
@@ -62,7 +67,6 @@ export default function PlatformOperations({viewerId,onAccessChange,canViewDetai
   const [confirm,setConfirm]=useState<PlatformJob|null>(null);
   const [retryFeedback,setRetryFeedback]=useState<{tenantId:string;kind:'completed'|'pending'}|null>(null);
   const action=useRef<AbortController|null>(null);
-  const confirmDialogRef=useRef<HTMLElement|null>(null);
   const busyRef=useRef(false);
   busyRef.current=busy;
   const refreshInFlight=useRef(true);
@@ -125,39 +129,6 @@ export default function PlatformOperations({viewerId,onAccessChange,canViewDetai
 
   useEffect(()=>()=>{action.current?.abort();action.current=null;},[viewerId]);
 
-  // The retry confirmation is modal: Tab stays inside and focus is restored.
-  // Escape is intentionally disabled during the in-flight write.
-  useEffect(()=>{
-    if(!confirm)return;
-    const previous=document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const originalOverflow=document.body.style.overflow;
-    document.body.style.overflow='hidden';
-    confirmDialogRef.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
-    const handleKey=(event:KeyboardEvent)=>{
-      if(event.key==='Escape'){
-        if(busyRef.current)return;
-        event.preventDefault();
-        setConfirm(null);
-        return;
-      }
-      if(event.key!=='Tab'||!confirmDialogRef.current)return;
-      const items=Array.from(confirmDialogRef.current.querySelectorAll<HTMLElement>(
-        'button:not(:disabled),a[href],input:not(:disabled)'
-      )).filter(item=>item.getClientRects().length>0);
-      if(!items.length)return;
-      if(event.shiftKey&&document.activeElement===items[0]){
-        event.preventDefault();items[items.length-1].focus();
-      }else if(!event.shiftKey&&document.activeElement===items[items.length-1]){
-        event.preventDefault();items[0].focus();
-      }
-    };
-    document.addEventListener('keydown',handleKey,true);
-    return()=>{
-      document.removeEventListener('keydown',handleKey,true);
-      document.body.style.overflow=originalOverflow;
-      previous?.focus();
-    };
-  },[Boolean(confirm)]);
 
   async function retry(job:PlatformJob,startNew=false){
     if(action.current)return;
@@ -217,15 +188,15 @@ export default function PlatformOperations({viewerId,onAccessChange,canViewDetai
       <div><p className="platform-eyebrow">OPERAÇÕES DA PLATAFORMA</p><h1>Centro de operações</h1>
         <p>Preparação das empresas em tempo quase real, alertas e controle das tentativas do sistema.</p></div>
       <div className="platform-ops-heading-actions">
-        <label className="platform-ops-auto"><input type="checkbox" checked={auto} onChange={event=>setAuto(event.target.checked)}/>
-          Atualizar automaticamente</label>
-        <button type="button" className="company-secondary-button" onClick={()=>setRevision(value=>value+1)} disabled={refreshing || busy}>
+        <Label className="platform-ops-auto"><Checkbox checked={auto} onCheckedChange={checked=>setAuto(checked===true)}/>
+          Atualizar automaticamente</Label>
+        <Button type="button" className="company-secondary-button" onClick={()=>setRevision(value=>value+1)} disabled={refreshing || busy} variant="ghost">
           <Icon name="activity"/>{refreshing?'Atualizando…':'Atualizar'}
-        </button>
+        </Button>
       </div>
     </header>
     {message&&<div className="platform-ops-feedback" role="status">{message}</div>}
-    {error&&<div className="platform-ops-error" role="alert">{error} <button type="button" onClick={()=>setRevision(value=>value+1)}>Tentar novamente</button></div>}
+    {error&&<div className="platform-ops-error" role="alert">{error} <Button type="button" onClick={()=>setRevision(value=>value+1)} variant="ghost">Tentar novamente</Button></div>}
     {summary&&<section className="platform-ops-metrics" aria-label="Indicadores do provisionamento">
       {summaryCards(summary).map((card,index)=><article key={card.label} className={`platform-ops-metric${index===2&&card.value>0?' is-attention':''}`}>
         <div className="platform-ops-metric-top"><span>{card.label}</span><span className="platform-ops-metric-icon"><Icon name={card.icon}/></span></div>
@@ -244,16 +215,16 @@ export default function PlatformOperations({viewerId,onAccessChange,canViewDetai
         <div><span className="platform-eyebrow">WORKFLOW AUTOMATIZADO</span><h2>Fila de provisionamento</h2>
           <p>Eventos reais do banco. As empresas com falha ou pendência aparecem primeiro.</p></div>
         <div className="platform-ops-controls">
-          <label className="platform-ops-search"><Icon name="search"/><span className="sr-only">Buscar empresa, estado ou erro</span>
-            <input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Buscar empresas…" maxLength={100}/></label>
-          <button className="company-secondary-button" type="button" disabled={!visible.length}
-            onClick={()=>download(visible)}><Icon name="chart"/>Exportar CSV</button>
+          <Label className="platform-ops-search"><Icon name="search"/><span className="sr-only">Buscar empresa, estado ou erro</span>
+            <Input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Buscar empresas…" maxLength={100}/></Label>
+          <Button className="company-secondary-button" type="button" disabled={!visible.length}
+            onClick={()=>download(visible)} variant="ghost"><Icon name="chart"/>Exportar CSV</Button>
         </div>
       </div>
       <div className="platform-ops-filters" role="group" aria-label="Filtrar a fila">
         {([{key:'all',label:'Todas'},{key:'attention',label:'Atenção'},{key:'running',label:'Em andamento'},{key:'completed',label:'Concluídas'}] as const)
-          .map(item=><button key={item.key} type="button" className={filter===item.key?'is-active':''}
-            aria-pressed={filter===item.key} onClick={()=>setFilter(item.key)}>{item.label}</button>)}
+          .map(item=><Button key={item.key} type="button" className={filter===item.key?'is-active':''}
+            aria-pressed={filter===item.key} onClick={()=>setFilter(item.key)} variant="ghost">{item.label}</Button>)}
       </div>
       {!snapshot&&!error?<div className="platform-ops-empty" role="status"><span className="platform-ops-loading" aria-hidden="true"/>Consultando eventos de provisionamento…</div>
         :!visible.length?<div className="platform-ops-empty" role="status">
@@ -282,8 +253,8 @@ export default function PlatformOperations({viewerId,onAccessChange,canViewDetai
             {job.state==='completed'&&<small>Preparação concluída. Confirme separadamente a ativação e o plano.</small>}
             <div className="platform-ops-job-actions">
               {canViewDetails&&<a href={`/app/empresas/${encodeURIComponent(job.tenantId)}/${encodeURIComponent(job.companyId)}`} className="company-secondary-button">Ver empresa <Icon name="arrow"/></a>}
-              {canRetry&&job.state==='failed'&&job.tenantStatus==='pending'&&<button type="button" className="company-primary-button"
-                onClick={()=>{setConfirm(job);setRetryFeedback(null);}} disabled={busy}>Reprocessar</button>}
+              {canRetry&&job.state==='failed'&&job.tenantStatus==='pending'&&<Button type="button" className="company-primary-button"
+                onClick={()=>{setConfirm(job);setRetryFeedback(null);}} disabled={busy} variant="ghost">Reprocessar</Button>}
             </div>
           </div>
         </article>)}</div>}
@@ -303,19 +274,22 @@ export default function PlatformOperations({viewerId,onAccessChange,canViewDetai
       </li>)}</ol>:<div className="platform-ops-empty">Nenhum evento disponível.</div>}
     </section>}
     <p className="platform-caption platform-ops-caption">O provisionamento é processado por um worker quando configurado e ativo. Este painel acompanha a fila; não realiza cobrança, assinatura nem ativação comercial automática.</p>
-    {confirm&&<div className="platform-ops-confirm-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget&&!busy)setConfirm(null);}}>
-      <section ref={confirmDialogRef} className="platform-ops-confirm" role="dialog" aria-modal="true" aria-labelledby="platform-ops-confirm-title" aria-describedby="platform-ops-confirm-description">
+    {confirm&&<AlertDialog open onOpenChange={open=>{if(!open&&!busyRef.current)setConfirm(null);}}>
+      <AlertDialogContent container={document.querySelector<HTMLElement>('.platform-layout')}
+        className="platform-ops-confirm"
+        aria-labelledby="platform-ops-confirm-title" aria-describedby="platform-ops-confirm-description"
+        onEscapeKeyDown={event=>{if(busyRef.current)event.preventDefault();}}>
         <span className="platform-ops-confirm-icon"><Icon name="activity"/></span>
-        <h2 id="platform-ops-confirm-title">Reprocessar {confirm.companyName}?</h2>
-        <p id="platform-ops-confirm-description">Esta ação registra uma nova tentativa para a empresa com falha. Ela não ativa o cliente nem modifica o plano. Não continue sem revisar a origem do erro.</p>
+        <AlertDialogTitle id="platform-ops-confirm-title">Reprocessar {confirm.companyName}?</AlertDialogTitle>
+        <AlertDialogDescription id="platform-ops-confirm-description">Esta ação registra uma nova tentativa para a empresa com falha. Ela não ativa o cliente nem modifica o plano. Não continue sem revisar a origem do erro.</AlertDialogDescription>
         {retryFeedback?.tenantId===confirm.tenantId&&retryFeedback.kind==='completed'&&<p className="platform-ops-feedback">Já existe uma solicitação confirmada. Se a empresa continua com falha, você pode solicitar outra tentativa explicitamente.</p>}
         <div className="platform-ops-confirm-actions">
-          <button className="company-secondary-button" type="button" disabled={busy} onClick={()=>setConfirm(null)}>Cancelar</button>
-          <button className="company-primary-button" type="button" disabled={busy} onClick={()=>void retry(confirm,retryFeedback?.tenantId===confirm.tenantId&&retryFeedback.kind==='completed')}>
+          <Button className="company-secondary-button" type="button" disabled={busy} onClick={()=>setConfirm(null)} variant="ghost">Cancelar</Button>
+          <Button className="company-primary-button" type="button" disabled={busy} onClick={()=>void retry(confirm,retryFeedback?.tenantId===confirm.tenantId&&retryFeedback.kind==='completed')} variant="ghost">
             {busy?'Enviando…':retryFeedback?.kind==='completed'?'Nova tentativa':'Confirmar reprocessamento'}
-          </button>
+          </Button>
         </div>
-      </section>
-    </div>}
+      </AlertDialogContent>
+    </AlertDialog>}
   </>;
 }

@@ -1,3 +1,5 @@
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import type { ReactNode } from 'react';
 import { ArrowDown, ArrowUp, MagnifyingGlass } from '@phosphor-icons/react';
 
@@ -10,5 +12,5 @@ export function FoodMetric({ icon, label, value, change, down = false, detail }:
   return <article className="fd-metric"><div className="fd-metric-icon">{icon}</div><div className="fd-metric-content"><span>{label}</span><strong>{value}</strong>{change && <small className={down ? 'is-down' : ''}>{down ? <ArrowDown/> : <ArrowUp/>} {change}</small>}{detail}</div></article>;
 }
 export function FoodSearch({ value, onChange, placeholder }: { value: string; onChange: (value: string) => void; placeholder: string }) {
-  return <label className="fd-search"><MagnifyingGlass size={19}/><span className="fd-sr">{placeholder}</span><input value={value} placeholder={placeholder} onChange={event => onChange(event.target.value)}/></label>;
+  return <Label className="fd-search"><MagnifyingGlass size={19}/><span className="fd-sr">{placeholder}</span><Input value={value} placeholder={placeholder} onChange={event => onChange(event.target.value)}/></Label>;
 }

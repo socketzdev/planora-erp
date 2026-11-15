@@ -1,0 +1,101 @@
+/* Preset b2plLkEjY fornecido para Planora. Esta camada prevalece sobre o CSS legado
+   sem precisar apagar regras operacionais de mesas, modal, login ou Superadmin. */
+:root {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.147 0.004 49.3);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.147 0.004 49.3);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.147 0.004 49.3);
+  --primary: oklch(0.527 0.154 150.069);
+  --primary-foreground: oklch(0.982 0.018 155.826);
+  --secondary: oklch(0.967 0.001 286.375);
+  --secondary-foreground: oklch(0.21 0.006 285.885);
+  --muted: oklch(0.96 0.002 17.2);
+  --muted-foreground: oklch(0.547 0.021 43.1);
+  --accent: oklch(0.96 0.002 17.2);
+  --accent-foreground: oklch(0.214 0.009 43.1);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0.005 34.3);
+  --input: oklch(0.922 0.005 34.3);
+  --ring: oklch(0.714 0.014 41.2);
+  --chart-1: oklch(0.871 0.15 154.449);
+  --chart-2: oklch(0.723 0.219 149.579);
+  --chart-3: oklch(0.627 0.194 149.214);
+  --chart-4: oklch(0.527 0.154 150.069);
+  --chart-5: oklch(0.448 0.119 151.328);
+  --radius: 0.875rem;
+  --sidebar: oklch(0.986 0.002 67.8);
+  --sidebar-foreground: oklch(0.147 0.004 49.3);
+  --sidebar-primary: oklch(0.627 0.194 149.214);
+  --sidebar-primary-foreground: oklch(0.982 0.018 155.826);
+  --sidebar-accent: oklch(0.96 0.002 17.2);
+  --sidebar-accent-foreground: oklch(0.214 0.009 43.1);
+  --sidebar-border: oklch(0.922 0.005 34.3);
+  --sidebar-ring: oklch(0.714 0.014 41.2);
+}
+.dark, .platform-layout[data-theme="dark"] {
+  --background: oklch(0.147 0.004 49.3);
+  --foreground: oklch(0.986 0.002 67.8);
+  --card: oklch(0.214 0.009 43.1);
+  --card-foreground: oklch(0.986 0.002 67.8);
+  --popover: oklch(0.214 0.009 43.1);
+  --popover-foreground: oklch(0.986 0.002 67.8);
+  --primary: oklch(0.448 0.119 151.328);
+  --primary-foreground: oklch(0.982 0.018 155.826);
+  --secondary: oklch(0.274 0.006 286.033);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.268 0.011 36.5);
+  --muted-foreground: oklch(0.714 0.014 41.2);
+  --accent: oklch(0.268 0.011 36.5);
+  --accent-foreground: oklch(0.986 0.002 67.8);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.547 0.021 43.1);
+  --chart-1: oklch(0.871 0.15 154.449);
+  --chart-2: oklch(0.723 0.219 149.579);
+  --chart-3: oklch(0.627 0.194 149.214);
+  --chart-4: oklch(0.527 0.154 150.069);
+  --chart-5: oklch(0.448 0.119 151.328);
+  --sidebar: oklch(0.214 0.009 43.1);
+  --sidebar-foreground: oklch(0.986 0.002 67.8);
+  --sidebar-primary: oklch(0.723 0.219 149.579);
+  --sidebar-primary-foreground: oklch(0.982 0.018 155.826);
+  --sidebar-accent: oklch(0.268 0.011 36.5);
+  --sidebar-accent-foreground: oklch(0.986 0.002 67.8);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.547 0.021 43.1);
+}
+/* Nunca alterar os estados semânticos de ocupado, perigo, erro ou alerta para verde. */
+:where(.auth-page,.platform-layout,.fd-app,.fd-access) [data-slot="button"] {
+  touch-action: manipulation;
+}
+:where(.auth-page,.platform-layout,.fd-app,.fd-access) [data-slot="input"],
+:where(.auth-page,.platform-layout,.fd-app,.fd-access) [data-slot="textarea"] {
+  font-family: inherit;
+}
+@media (pointer: coarse) {
+  :where(.auth-page,.platform-layout,.fd-app,.fd-access) [data-slot="button"] { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.auth-page,.platform-layout,.fd-app,.fd-access) [data-slot="button"] { transition: none; }
+}
+
+/* Checkbox is a Radix button; preserve the intrinsic control size after replacing
+   native input[type=checkbox], including consent and print safety acknowledgements. */
+:where(.auth-page,.platform-layout,.fd-app,.fd-access) [data-slot="checkbox"] {
+  min-width: 18px; min-height: 18px;
+  flex: none; border: 1px solid var(--border);
+  background: var(--input); cursor: pointer;
+}
+:where(.auth-page,.platform-layout,.fd-app,.fd-access) [data-slot="checkbox"][data-state="checked"] {
+  background: var(--primary); color: var(--primary-foreground);
+  border-color: var(--primary);
+}
+
+/* Native [hidden] on Radix collapsibles must override existing display:grid/flex
+   in Food and Superadmin domain styles, including during exit transitions. */
+:where(.fd-app,.platform-layout) [data-slot="collapsible-content"][hidden] {
+  display: none !important;
+}

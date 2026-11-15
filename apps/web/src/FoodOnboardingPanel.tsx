@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import {useEffect,useState} from 'react';
 import {CheckCircle,Lightning} from '@phosphor-icons/react';
 import type {FoodCompany} from './food-company-access.mjs';
@@ -36,7 +37,7 @@ export function FoodOnboardingPanel({company,branchId}:{company:FoodCompany;bran
     <li className="fd-inset-row"><div className="fd-inset-main"><strong>{snapshot.tables>0?'✓ ':''}Mesas cadastradas</strong><small>{snapshot.tables} mesas nesta unidade</small></div></li>
     <li className="fd-inset-row"><div className="fd-inset-main"><strong>{snapshot.products>0?'✓ ':''}Cardápio de produtos</strong><small>{snapshot.products} produtos cadastrados. Cadastre apenas preços reais.</small></div></li>
   </ul>}
-  {snapshot?.tables===0&&<button type="button" className="fd-primary" disabled={busy} onClick={()=>void initialize()}>{busy?'Preparando…':'Preparar 6 mesas iniciais'}</button>}
+  {snapshot?.tables===0&&<Button type="button" className="fd-primary" disabled={busy} onClick={()=>void initialize()} variant="ghost">{busy?'Preparando…':'Preparar 6 mesas iniciais'}</Button>}
   <p className="fd-demo-note">Equipe, permissões e cardápio digital são opcionais e exigem configuração explícita. Nenhuma ativação ou aprovação é automática.</p>
   {error&&<p role="alert" className="fd-inline-error">{error}</p>}
   {notice&&<p role="status" className="fd-real-feedback">{notice}</p>}

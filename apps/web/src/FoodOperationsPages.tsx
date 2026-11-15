@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { useEffect, useRef, useState } from 'react';
 import { Bank, ChartBar, ChartLineUp, Receipt, ShoppingCart } from '@phosphor-icons/react';
 import { FoodHeading, FoodMetric, money } from './FoodDashboardUI';
@@ -18,7 +19,7 @@ const feeText = (order: FoodOrder) => order.feeWaived ? 'Taxa removida'
   : order.serviceFeePercent === 0 ? 'Sem taxa de serviço' : `Taxa de ${order.serviceFeePercent}%`;
 
 export function PeriodPicker({ days, onChange, disabled }: { days: number; onChange: (days: number) => void; disabled?: boolean }) {
-  return <div className="fd-segmented" role="group" aria-label="Período">{[[7, '7 dias'], [30, '30 dias'], [90, '90 dias']].map(([value, label]) => <button key={value} type="button" className={days === value ? 'is-active' : ''} aria-pressed={days === value} disabled={disabled} onClick={() => onChange(value as number)}>{label}</button>)}</div>;
+  return <div className="fd-segmented" role="group" aria-label="Período">{[[7, '7 dias'], [30, '30 dias'], [90, '90 dias']].map(([value, label]) => <Button key={value} type="button" className={days === value ? 'is-active' : ''} aria-pressed={days === value} disabled={disabled} onClick={() => onChange(value as number)} variant="ghost">{label}</Button>)}</div>;
 }
 
 export function SalesChart({ series }: { series: { date: string; revenueCents: number }[] }) {
@@ -81,7 +82,7 @@ function useInsights<T>(load: (signal: AbortSignal) => Promise<T>, deps: unknown
 }
 
 function ErrorLine({ message, onRetry }: { message: string; onRetry: () => void }) {
-  return <div className="fd-real-feedback is-error" role="alert">{message}<button type="button" className="fd-secondary" onClick={onRetry}>Tentar novamente</button></div>;
+  return <div className="fd-real-feedback is-error" role="alert">{message}<Button type="button" className="fd-secondary" onClick={onRetry} variant="ghost">Tentar novamente</Button></div>;
 }
 
 export function OrdersPage({ company }: { company: FoodCompany }) {
@@ -93,7 +94,7 @@ export function OrdersPage({ company }: { company: FoodCompany }) {
     {loading && <section className="fd-panel fd-real-empty" role="status">Carregando pedidos…</section>}
     {error && <ErrorLine message={error} onRetry={reload}/>}
     {data && <>
-      <div className="fd-segmented" role="group" aria-label="Filtrar pedidos">{[['all', 'Todos'], ['active', 'Em andamento'], ['closed', 'Encerrados']].map(([value, label]) => <button key={value} type="button" className={filter === value ? 'is-active' : ''} aria-pressed={filter === value} onClick={() => setFilter(value as typeof filter)}>{label}</button>)}</div>
+      <div className="fd-segmented" role="group" aria-label="Filtrar pedidos">{[['all', 'Todos'], ['active', 'Em andamento'], ['closed', 'Encerrados']].map(([value, label]) => <Button key={value} type="button" className={filter === value ? 'is-active' : ''} aria-pressed={filter === value} onClick={() => setFilter(value as typeof filter)} variant="ghost">{label}</Button>)}</div>
       <p className="fd-real-summary"><strong>{active} {active === 1 ? 'atendimento em andamento' : 'atendimentos em andamento'}</strong><span>{data.length} pedidos recentes carregados.</span></p>
       {orders.length === 0 ? <section className="fd-panel fd-real-empty"><span className="fd-metric-icon"><Receipt size={22}/></span><h2>Nenhum pedido neste filtro</h2><p>Abra um atendimento em Mesas para gerar o primeiro pedido.</p></section>
         : <ul className="fd-inset-list">{orders.map(order => <li className="fd-inset-row" key={order.id}>

@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { useEffect, useState } from 'react';
 import { ChartBar, ChartLineUp, Desk as Table, ForkKnife, ShoppingCart } from '@phosphor-icons/react';
 import { FoodHeading, FoodMetric, money } from './FoodDashboardUI';
@@ -28,8 +29,8 @@ export function OverviewPage({ company }: CompanyPageProps) {
   const occupied = summary ? String(summary.occupied) : '—';
   const awaiting = summary ? String(summary.awaitingBill) : '—';
   return <>
-    <FoodHeading title="Visão geral" description={`Acompanhe as informações de ${company.name}.`}><button type="button" className="fd-secondary" onClick={() => setRevision(value => value + 1)} disabled={loading}>Atualizar</button></FoodHeading>
-    {!summary && !loading && <div className="fd-real-feedback is-error" role="alert">Não foi possível carregar os indicadores.<button type="button" className="fd-secondary" onClick={() => setRevision(value => value + 1)}>Tentar novamente</button></div>}
+    <FoodHeading title="Visão geral" description={`Acompanhe as informações de ${company.name}.`}><Button type="button" className="fd-secondary" onClick={() => setRevision(value => value + 1)} disabled={loading} variant="ghost">Atualizar</Button></FoodHeading>
+    {!summary && !loading && <div className="fd-real-feedback is-error" role="alert">Não foi possível carregar os indicadores.<Button type="button" className="fd-secondary" onClick={() => setRevision(value => value + 1)} variant="ghost">Tentar novamente</Button></div>}
     <div className="fd-metric-grid">
       <FoodMetric icon={<ChartLineUp/>} label="Registrado hoje" value={summary ? money(summary.todayRevenueCents) : '—'} detail={summary ? <small className="fd-metric-detail">registros manuais do caixa; não conciliados</small> : undefined}/>
       <FoodMetric icon={<ShoppingCart/>} label="Pedidos hoje" value={summary ? String(summary.todayOrders) : '—'}/>

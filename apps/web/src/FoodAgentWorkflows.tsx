@@ -1,3 +1,6 @@
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
 import {useEffect,useState} from 'react';
 import {Clock,ShieldCheck,ArrowsClockwise,CheckCircle,WarningCircle} from '@phosphor-icons/react';
 import type {FoodCompany} from './food-company-access.mjs';
@@ -61,7 +64,7 @@ export default function FoodAgentWorkflows({company,branchId}:Props){
  return <section className="pai-wf-panel" aria-label="Workflows recorrentes do Planora Agent">
   <div className="pai-wf-heading">
    <div><span className="pai-wf-kicker"><Clock size={14}/> WORKFLOWS</span><h3>Seus monitores</h3></div>
-   <button type="button" onClick={()=>void refresh()} disabled={loading||saving!==null} aria-label="Atualizar workflows"><ArrowsClockwise size={16}/></button>
+   <Button type="button" onClick={()=>void refresh()} disabled={loading||saving!==null} aria-label="Atualizar workflows" variant="ghost"><ArrowsClockwise size={16}/></Button>
   </div>
   <p className="pai-wf-description">Verificações opcionais e automáticas. O sistema só registra contagens: nunca altera pedidos, estoque ou dinheiro.</p>
   {!branchId&&<p className="pai-hub-muted">Selecione uma unidade para começar.</p>}
@@ -74,18 +77,18 @@ export default function FoodAgentWorkflows({company,branchId}:Props){
     <div className="pai-wf-card-title"><strong>{def.name}</strong>
      <span>{item?.enabled?'Ativo':'Desligado'}</span></div>
     <p>{def.description}</p>
-    <label>Frequência
-     <select value={selected[def.kind]} disabled={saving!==null}
+    <Label>Frequência
+     <NativeSelect value={selected[def.kind]} disabled={saving!==null}
        onChange={e=>setSelected(v=>({...v,[def.kind]:Number(e.target.value)}))}>
       {intervals.map(x=><option key={x.value} value={x.value}>{x.label}</option>)}
-     </select>
-    </label>
+     </NativeSelect>
+    </Label>
     {item?.nextRunAt&&<small>Próxima: {new Date(item.nextRunAt).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</small>}
     <div className="pai-wf-buttons">
-     <button type="button" disabled={saving!==null||loading} className="is-primary"
-       onClick={()=>void save(def.kind,true)}>{saving===def.kind?'Salvando…':item?.enabled?'Salvar frequência':'Ativar'}</button>
-     {item?.enabled&&<button type="button" disabled={saving!==null||loading}
-       onClick={()=>void save(def.kind,false)}>Pausar</button>}
+     <Button type="button" disabled={saving!==null||loading} className="is-primary"
+       onClick={()=>void save(def.kind,true)} variant="ghost">{saving===def.kind?'Salvando…':item?.enabled?'Salvar frequência':'Ativar'}</Button>
+     {item?.enabled&&<Button type="button" disabled={saving!==null||loading}
+       onClick={()=>void save(def.kind,false)} variant="ghost">Pausar</Button>}
     </div>
    </article>;
   })}</div>}

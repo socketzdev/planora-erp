@@ -1,3 +1,7 @@
+import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Button } from "@/components/ui/button";
 import { useEffect, useRef, useState } from 'react';
 import {FoodOnboardingPanel} from './FoodOnboardingPanel';
 import {FoodPrintDevicePanel} from './FoodPrintDevicePanel';
@@ -55,9 +59,9 @@ export function SettingsPage({ company }: { company: FoodCompany }) {
   };
 
   const fee = Math.floor((exampleCents * draft + 50) / 100);
-  return <><FoodHeading title="Configurações" description="Regras de atendimento aplicadas a esta unidade.">{branches && branches.length > 1 ? <label className="fd-real-branch">Unidade<select value={branchId} onChange={event => setBranchId(event.target.value)}>{branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label> : branches?.length === 1 ? <span className="fd-static-chip">{branches[0].name}</span> : null}</FoodHeading>
+  return <><FoodHeading title="Configurações" description="Regras de atendimento aplicadas a esta unidade.">{branches && branches.length > 1 ? <Label className="fd-real-branch">Unidade<NativeSelect value={branchId} onChange={event => setBranchId(event.target.value)}>{branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</NativeSelect></Label> : branches?.length === 1 ? <Badge className="fd-static-chip" variant="outline">{branches[0].name}</Badge> : null}</FoodHeading>
     {loading && <section className="fd-panel fd-real-empty" role="status">Carregando configurações…</section>}
-    {error && <div className="fd-real-feedback is-error" role="alert">{error}{!current && <button type="button" className="fd-secondary" onClick={() => setRevision(value => value + 1)}>Tentar novamente</button>}</div>}
+    {error && <div className="fd-real-feedback is-error" role="alert">{error}{!current && <Button type="button" className="fd-secondary" onClick={() => setRevision(value => value + 1)} variant="ghost">Tentar novamente</Button>}</div>}
     {notice && <div className="fd-real-feedback" role="status">{notice}</div>}
     {!loading && branches?.length === 0 && <section className="fd-panel fd-real-empty">Nenhuma unidade disponível para esta empresa.</section>}
     {current && <div className="fd-settings">
@@ -68,8 +72,8 @@ export function SettingsPage({ company }: { company: FoodCompany }) {
           {current.canManage ? <div className="fd-stepper" role="group" aria-labelledby="fd-fee-label">
             <output className="fd-stepper-value" aria-live="polite">{draft}%</output>
             <div className="fd-stepper-buttons">
-              <button type="button" aria-label="Diminuir taxa" disabled={saving || draft <= 0} onClick={() => setDraft(value => Math.max(0, value - 1))}><Minus size={16} weight="bold"/></button>
-              <button type="button" aria-label="Aumentar taxa" disabled={saving || draft >= 20} onClick={() => setDraft(value => Math.min(20, value + 1))}><Plus size={16} weight="bold"/></button>
+              <Button type="button" aria-label="Diminuir taxa" disabled={saving || draft <= 0} onClick={() => setDraft(value => Math.max(0, value - 1))} variant="ghost"><Minus size={16} weight="bold"/></Button>
+              <Button type="button" aria-label="Aumentar taxa" disabled={saving || draft >= 20} onClick={() => setDraft(value => Math.min(20, value + 1))} variant="ghost"><Plus size={16} weight="bold"/></Button>
             </div>
           </div> : <strong className="fd-settings-value">{current.saved}%</strong>}
         </div>
@@ -80,8 +84,8 @@ export function SettingsPage({ company }: { company: FoodCompany }) {
       </section>
       <p className="fd-settings-footer">A taxa aparece em linha separada na comanda e na conta, nunca embutida no preço dos itens. Vale para contas pedidas a partir da alteração; o atendente pode remover a taxa de uma conta específica. Limite de 0 a 20%.</p>
       {current.canManage ? <div className="fd-settings-actions">
-        <button type="button" className="fd-secondary" disabled={!dirty || saving} onClick={() => setDraft(current.saved)}>Descartar</button>
-        <button type="button" className="fd-primary" disabled={!dirty || saving} onClick={save}>{saving ? 'Salvando…' : 'Salvar alterações'}</button>
+        <Button type="button" className="fd-secondary" disabled={!dirty || saving} onClick={() => setDraft(current.saved)} variant="ghost">Descartar</Button>
+        <Button type="button" className="fd-primary" disabled={!dirty || saving} onClick={save} variant="ghost">{saving ? 'Salvando…' : 'Salvar alterações'}</Button>
       </div> : <p className="fd-settings-footer">Somente quem gerencia as mesas desta unidade pode alterar a taxa.</p>}
     </div>}
     {current?.canManage && <FoodOnboardingPanel key={context} company={company} branchId={branchId}/>}

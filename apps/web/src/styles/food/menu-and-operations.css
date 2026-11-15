@@ -566,7 +566,7 @@
 .fd-item-whole-choice{display:grid;gap:5px;max-width:50%;flex-shrink:0;color:var(--apple-secondary,#666);font-size:12px}
 .fd-item-whole-choice select{min-height:42px}
 .fd-item-quantity-details{width:100%;border-top:1px solid rgba(90,100,90,.12);padding-top:9px}
-.fd-item-quantity-details summary{cursor:pointer;font-size:12px;font-weight:650;color:var(--apple-label,#242424);padding:4px 0}
+.fd-item-quantity-details [data-slot="collapsible-trigger"].fd-item-quantity-trigger{display:flex;justify-content:flex-start;cursor:pointer;font-size:12px;font-weight:650;color:var(--apple-label,#242424);padding:8px 4px;min-height:44px;width:100%;text-align:left;white-space:normal}
 .fd-item-quantity-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px;margin-top:11px}
 .fd-item-quantity-grid label{display:grid;gap:5px;font-size:12px;color:var(--apple-secondary,#666)}
 .fd-item-quantity-grid input{width:100%;min-height:42px;border:1px solid rgba(90,105,80,.22);border-radius:10px;background:#fff;color:var(--apple-label,#242424);padding:8px;font:inherit}

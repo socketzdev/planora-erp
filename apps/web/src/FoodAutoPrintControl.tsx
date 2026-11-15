@@ -1,3 +1,6 @@
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import {useEffect,useRef,useState} from 'react';
 import {Printer,Warning} from '@phosphor-icons/react';
 import type {FoodCompany} from './food-company-access.mjs';
@@ -64,15 +67,15 @@ export function FoodAutoPrintControl({company,branchId,paperSize,onDispatched}:{
     <div className="fd-auto-print-title"><Printer size={19}/><strong>Terminal de impressão automática</strong></div>
     <p>Este computador envia comandas novas ao agente ESC/POS enquanto a aba estiver visível e conectada. A chave fica só na memória. Nenhuma via é marcada como impressa sem conferência física.</p>
     <div className="fd-auto-print-fields">
-      <label>Chave local do agente<input type="password" autoComplete="off" value={secret}
-        disabled={enabled||busy} onChange={e=>setSecret(e.target.value)}/></label>
-      <label>Porta<input type="number" min={1024} max={65535} value={port}
-        disabled={enabled||busy} onChange={e=>setPort(e.target.value)}/></label>
-      <button type="button" className={enabled?'fd-secondary':'fd-primary'}
+      <Label>Chave local do agente<Input type="password" autoComplete="off" value={secret}
+        disabled={enabled||busy} onChange={e=>setSecret(e.target.value)}/></Label>
+      <Label>Porta<Input type="number" min={1024} max={65535} value={port}
+        disabled={enabled||busy} onChange={e=>setPort(e.target.value)}/></Label>
+      <Button type="button" className={enabled?'fd-secondary':'fd-primary'}
         disabled={busy||(!enabled&&(secret.length<32||!Number.isInteger(Number(port))||Number(port)<1024||Number(port)>65535))}
-        aria-pressed={enabled} onClick={()=>{setEnabled(v=>!v);setProblem(false);setMessage('');}}>
+        aria-pressed={enabled} onClick={()=>{setEnabled(v=>!v);setProblem(false);setMessage('');}} variant="ghost">
         {busy?'Enviando…':enabled?'Desativar automação':'Ativar neste caixa'}
-      </button>
+      </Button>
     </div>
     {message&&<p role={problem?'alert':'status'} className={problem?'fd-inline-error':'fd-real-feedback'}>
       {problem&&<Warning size={16}/>} {message}</p>}

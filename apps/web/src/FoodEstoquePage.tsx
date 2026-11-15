@@ -1,3 +1,8 @@
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowsDownUp, Plus, X } from '@phosphor-icons/react';
 import { FoodHeading } from './FoodDashboardUI';
@@ -93,22 +98,22 @@ export function EstoquePage({ company }: CompanyPageProps) {
   return <>
     <FoodHeading title="Estoque" description={`Saldos declarados por ${company.name}.`}>
       <BranchPicker branches={branches} branchId={branchId} disabled={saving} onChange={id => { setData(null); setBranchId(id); resetForm(); setAdjusting(null); adjustmentRequest.current = null; setNotice(''); }} />
-      {currentData?.canManage && <button className="fd-primary" type="button" onClick={() => { setName(''); setUnit('un'); setInitial(''); setMin(''); setAdjusting(null); adjustmentRequest.current = null; setNotice(''); setFormOpen(value => !value); }} aria-expanded={formOpen}><Plus size={17}/> Novo item</button>}
+      {currentData?.canManage && <Button className="fd-primary" type="button" onClick={() => { setName(''); setUnit('un'); setInitial(''); setMin(''); setAdjusting(null); adjustmentRequest.current = null; setNotice(''); setFormOpen(value => !value); }} aria-expanded={formOpen} variant="ghost"><Plus size={17}/> Novo item</Button>}
     </FoodHeading>
     {branchError && <div className="fd-real-feedback is-error" role="alert">{branchError}</div>}
     {formOpen && currentData?.canManage && <form className="fd-panel fd-real-form" onSubmit={event => void submit(event)}>
       <h2>Cadastrar item</h2>
       <div>
-        <label>Nome<input value={name} onChange={event => setName(event.target.value)} required maxLength={100} placeholder="Ex.: Muçarela" disabled={saving}/></label>
-        <label>Unidade<select value={unit} onChange={event => setUnit(event.target.value as FoodStockUnit)} disabled={saving}>{stockUnits.map(item => <option key={item} value={item}>{unitLabel[item]}</option>)}</select></label>
-        <label>Saldo inicial<input value={initial} onChange={event => setInitial(event.target.value)} inputMode="decimal" placeholder="Ex.: 10" disabled={saving}/></label>
-        <label>Mínimo <span>(opcional)</span><input value={min} onChange={event => setMin(event.target.value)} inputMode="decimal" placeholder="Ex.: 2" disabled={saving}/></label>
+        <Label>Nome<Input value={name} onChange={event => setName(event.target.value)} required maxLength={100} placeholder="Ex.: Muçarela" disabled={saving}/></Label>
+        <Label>Unidade<NativeSelect value={unit} onChange={event => setUnit(event.target.value as FoodStockUnit)} disabled={saving}>{stockUnits.map(item => <option key={item} value={item}>{unitLabel[item]}</option>)}</NativeSelect></Label>
+        <Label>Saldo inicial<Input value={initial} onChange={event => setInitial(event.target.value)} inputMode="decimal" placeholder="Ex.: 10" disabled={saving}/></Label>
+        <Label>Mínimo <span>(opcional)</span><Input value={min} onChange={event => setMin(event.target.value)} inputMode="decimal" placeholder="Ex.: 2" disabled={saving}/></Label>
       </div>
-      <div className="fd-real-form-actions"><button className="fd-secondary" type="button" disabled={saving} onClick={resetForm}>Cancelar</button><button className="fd-primary" type="submit" disabled={saving}>{saving ? 'Salvando…' : 'Salvar item'}</button></div>
+      <div className="fd-real-form-actions"><Button className="fd-secondary" type="button" disabled={saving} onClick={resetForm} variant="ghost">Cancelar</Button><Button className="fd-primary" type="submit" disabled={saving} variant="ghost">{saving ? 'Salvando…' : 'Salvar item'}</Button></div>
     </form>}
     {loading && <section className="fd-panel fd-real-empty" role="status">Carregando estoque…</section>}
-    {error && <div className="fd-real-feedback is-error" role="alert">{error}{!currentData && <button type="button" className="fd-secondary" onClick={() => { setError(''); setRevision(value => value + 1); }}>Tentar novamente</button>}</div>}
-    {notice && <div className="fd-real-feedback" role="status">{notice}<button type="button" aria-label="Fechar aviso" onClick={() => setNotice('')}><X size={16}/></button></div>}
+    {error && <div className="fd-real-feedback is-error" role="alert">{error}{!currentData && <Button type="button" className="fd-secondary" onClick={() => { setError(''); setRevision(value => value + 1); }} variant="ghost">Tentar novamente</Button>}</div>}
+    {notice && <div className="fd-real-feedback" role="status">{notice}<Button type="button" aria-label="Fechar aviso" onClick={() => setNotice('')} variant="ghost"><X size={16}/></Button></div>}
     {currentData && <>
       <p className="fd-real-summary"><strong>{currentData.items.length} {currentData.items.length === 1 ? 'item' : 'itens'}</strong><span>O saldo muda apenas por cadastro ou ajuste registrado.</span></p>
       {currentData.items.length === 0
@@ -117,18 +122,18 @@ export function EstoquePage({ company }: CompanyPageProps) {
           const low = item.minQuantity > 0 && item.quantity <= item.minQuantity;
           return <li className="fd-inset-row" key={item.id}>
             <div className="fd-inset-main"><strong>{item.name}</strong><small>{formatQuantity(item.quantity)} {unitLabel[item.unit]}{item.minQuantity > 0 ? ` · mínimo ${formatQuantity(item.minQuantity)}` : ''}</small></div>
-            <div className="fd-inset-side">{low && <span className="fd-item-badge is-draft">Repor</span>}{currentData.canManage && <button type="button" className="fd-secondary fd-mini" onClick={() => { setAdjusting(item); adjustmentRequest.current = null; setDelta(''); setReason('compra'); setAdjustNote(''); setError(''); setNotice(''); }}>Ajustar</button>}</div>
+            <div className="fd-inset-side">{low && <Badge className="fd-item-badge is-draft" variant="outline">Repor</Badge>}{currentData.canManage && <Button type="button" className="fd-secondary fd-mini" onClick={() => { setAdjusting(item); adjustmentRequest.current = null; setDelta(''); setReason('compra'); setAdjustNote(''); setError(''); setNotice(''); }} variant="ghost">Ajustar</Button>}</div>
           </li>;
         })}</ul>}
       <FoodRecipesPanel key={context} company={company} branchId={branchId} stockItems={currentData.items} canManage={currentData.canManage}/>
       {adjusting && currentData.canManage && <form className="fd-panel fd-real-form" onSubmit={event => void adjust(event)}>
         <h2>Ajustar {adjusting.name}</h2>
         <div>
-          <label>Quantidade<input value={delta} onChange={event => setDelta(event.target.value)} inputMode="decimal" required placeholder="Ex.: 5" disabled={saving}/></label>
-          <label>Motivo<select value={reason} onChange={event => setReason(event.target.value as typeof reason)} disabled={saving}>{adjustReasons.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <label>Observação <span>(opcional)</span><input value={adjustNote} onChange={event => setAdjustNote(event.target.value)} maxLength={120} placeholder="Ex.: nota 1234" disabled={saving}/></label>
+          <Label>Quantidade<Input value={delta} onChange={event => setDelta(event.target.value)} inputMode="decimal" required placeholder="Ex.: 5" disabled={saving}/></Label>
+          <Label>Motivo<NativeSelect value={reason} onChange={event => setReason(event.target.value as typeof reason)} disabled={saving}>{adjustReasons.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</NativeSelect></Label>
+          <Label>Observação <span>(opcional)</span><Input value={adjustNote} onChange={event => setAdjustNote(event.target.value)} maxLength={120} placeholder="Ex.: nota 1234" disabled={saving}/></Label>
         </div>
-        <div className="fd-real-form-actions"><button className="fd-secondary" type="button" disabled={saving} onClick={() => { setAdjusting(null); adjustmentRequest.current = null; setDelta(''); setAdjustNote(''); setError(''); }}>Cancelar</button><button className="fd-primary" type="submit" disabled={saving}>{saving ? 'Registrando…' : 'Registrar ajuste'}</button></div>
+        <div className="fd-real-form-actions"><Button className="fd-secondary" type="button" disabled={saving} onClick={() => { setAdjusting(null); adjustmentRequest.current = null; setDelta(''); setAdjustNote(''); setError(''); }} variant="ghost">Cancelar</Button><Button className="fd-primary" type="submit" disabled={saving} variant="ghost">{saving ? 'Registrando…' : 'Registrar ajuste'}</Button></div>
       </form>}
     </>}
   </>;

@@ -1,3 +1,9 @@
+import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {ArrowCounterClockwise,CreditCard,CheckCircle,Warning} from '@phosphor-icons/react';
 import type {FoodCompany} from './food-company-access.mjs';
@@ -108,8 +114,8 @@ export function FoodPartialReceiptsPanel({company,branchId,tableId,sessionId,tot
   <p className="fd-demo-note">Registros manuais, não transações bancárias. A mesa permanece ocupada até quitar a conta. Não emite cobrança nem nota fiscal.</p>
   {sessionState!=='awaiting_bill'
    ?<div className="fd-partial-request"><p>Para receber em etapas, primeiro congele a conta.</p>
-      <button type="button" className="fd-secondary" disabled={busy} onClick={()=>void requestBill()}>
-       {busy?'Solicitando…':'Solicitar conta e iniciar parcelas'}</button></div>
+      <Button type="button" className="fd-secondary" disabled={busy} onClick={()=>void requestBill()} variant="ghost">
+       {busy?'Solicitando…':'Solicitar conta e iniciar parcelas'}</Button></div>
    :<>
     <div className="fd-partial-balances" role="group" aria-label="Resumo das parcelas">
      <div><small>Total da conta</small><strong>{money(snapshot?.totalCents??totalCents)}</strong></div>
@@ -120,8 +126,8 @@ export function FoodPartialReceiptsPanel({company,branchId,tableId,sessionId,tot
       aria-valuemin={0} aria-valuemax={snapshot?.totalCents??totalCents} aria-valuenow={paid}>
       <span style={{width:String(snapshot?.totalCents?Math.min(100,paid/snapshot.totalCents*100):0)+'%'}}/></div>
     {loading&&<p role="status">Atualizando histórico…</p>}
-    <button className="fd-secondary" type="button" disabled={busy||loading} onClick={refresh}>
-     <ArrowCounterClockwise size={16}/> Atualizar recebimentos</button>
+    <Button className="fd-secondary" type="button" disabled={busy||loading} onClick={refresh} variant="ghost">
+     <ArrowCounterClockwise size={16}/> Atualizar recebimentos</Button>
     {!!snapshot?.receipts.length&&<section aria-label="Histórico de parcelas"><h3>Histórico imutável</h3>
      <ul className="fd-partial-history">{snapshot.receipts.map(receipt=><li key={receipt.id}>
       <div><strong>{money(receipt.amountCents)}</strong>
@@ -129,37 +135,36 @@ export function FoodPartialReceiptsPanel({company,branchId,tableId,sessionId,tot
        <small>{new Date(receipt.createdAt).toLocaleString('pt-BR')} · {receipt.receivedBy}</small>
        {receipt.reversedAt&&<small>Estornado: {receipt.reversalReason} · {receipt.reversedBy??'gestor'}</small>}
       </div>
-      {!receipt.reversedAt&&!settled&&<button type="button" disabled={busy} className="fd-secondary"
-       onClick={()=>{setReverseId(x=>x===receipt.id?null:receipt.id);setReason('');setReturned(false);}}>
-       Estornar</button>}
+      {!receipt.reversedAt&&!settled&&<Button type="button" disabled={busy} className="fd-secondary"
+       onClick={()=>{setReverseId(x=>x===receipt.id?null:receipt.id);setReason('');setReturned(false);}} variant="ghost">
+       Estornar</Button>}
       {reverseId===receipt.id&&<div className="fd-partial-reverse">
        <p role="alert"><Warning size={16}/> O valor precisa ter sido realmente devolvido. Nenhum banco ou maquininha será acionado.</p>
-       <label>Motivo (mínimo 8 caracteres)<textarea maxLength={200} value={reason} disabled={busy}
-         onChange={e=>setReason(e.target.value)} placeholder="Por que o valor foi devolvido?"/></label>
-       <label><input type="checkbox" checked={returned} disabled={busy} onChange={e=>setReturned(e.target.checked)}/>
-         Confirmo que devolvi {money(receipt.amountCents)} pela forma apropriada</label>
-       <button type="button" className="fd-secondary" disabled={busy||!returned||reason.trim().length<8}
-         onClick={()=>void reverse(receipt.id)}>{busy?'Estornando…':'Confirmar estorno manual'}</button>
+       <Label>Motivo (mínimo 8 caracteres)<Textarea maxLength={200} value={reason} disabled={busy}
+         onChange={e=>setReason(e.target.value)} placeholder="Por que o valor foi devolvido?"/></Label>
+       <Label><Checkbox checked={returned} disabled={busy} onCheckedChange={checked=>setReturned(checked===true)}/>
+         Confirmo que devolvi {money(receipt.amountCents)} pela forma apropriada</Label>
+       <Button type="button" className="fd-secondary" disabled={busy||!returned||reason.trim().length<8}
+         onClick={()=>void reverse(receipt.id)} variant="ghost">{busy?'Estornando…':'Confirmar estorno manual'}</Button>
       </div>}
      </li>)}</ul>
     </section>}
     {!settled&&<section className="fd-partial-new">
      <h3>Registrar próxima parcela</h3>
      <div className="fd-partial-fields">
-      <label>Valor recebido (R$)<input type="text" inputMode="decimal" autoComplete="off"
+      <Label>Valor recebido (R$)<Input type="text" inputMode="decimal" autoComplete="off"
        value={amount} disabled={busy} placeholder="Ex.: 25,50"
-       onChange={e=>{setAmount(e.target.value);setReceived(false);setProblem('');}}/></label>
-      <label>Forma de recebimento<select value={method} disabled={busy}
+       onChange={e=>{setAmount(e.target.value);setReceived(false);setProblem('');}}/></Label>
+      <Label>Forma de recebimento<NativeSelect value={method} disabled={busy}
        onChange={e=>{setMethod(e.target.value as FoodPaymentMethod);setReceived(false);}}>
        {methods.map(x=><option key={x.value} value={x.value}>{x.name}</option>)}
-      </select></label>
+      </NativeSelect></Label>
      </div>
      {cents!==null&&cents>remaining&&<p role="alert" className="fd-inline-error">Valor acima do saldo de {money(remaining)}.</p>}
-     <label className="fd-partial-ack"><input type="checkbox" checked={received} disabled={busy}
-       onChange={e=>setReceived(e.target.checked)}/>
-      Confirmo que já recebi este valor fora do Planora</label>
-     <button type="button" className="fd-pay-btn" disabled={!canReceive} onClick={()=>void record()}>
-      <CreditCard size={19}/>{busy?'Registrando…':cents!==null?'Registrar parcela · '+money(cents):'Registrar parcela'}</button>
+     <Label className="fd-partial-ack"><Checkbox checked={received} disabled={busy} onCheckedChange={checked=>setReceived(checked===true)}/>
+      Confirmo que já recebi este valor fora do Planora</Label>
+     <Button type="button" className="fd-pay-btn" disabled={!canReceive} onClick={()=>void record()} variant="ghost">
+      <CreditCard size={19}/>{busy?'Registrando…':cents!==null?'Registrar parcela · '+money(cents):'Registrar parcela'}</Button>
     </section>}
    </>}
   {notice&&<p className="fd-real-feedback" role="status"><CheckCircle size={16}/> {notice}</p>}

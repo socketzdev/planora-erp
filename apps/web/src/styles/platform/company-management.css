@@ -135,9 +135,9 @@
 .company-create-success > p:not(.platform-eyebrow) { font-size: 14px; line-height: 1.6; color: var(--p-muted); margin: 12px 0 24px; }
 
 .company-optional { margin-top: 20px; border: 1px solid var(--p-line); border-radius: 16px; }
-.company-optional summary { padding: 13px 14px; cursor: pointer; color: var(--p-ink); font-size: 13px; font-weight: 500; }
-.company-optional summary span { font-size: 11px; font-weight: 400; color: var(--p-soft); margin-left: 5px; }
-.company-optional > .company-fields { padding: 4px 14px 16px; }
+.company-optional [data-slot="collapsible-trigger"].company-optional-trigger { padding: 13px 14px; cursor: pointer; color: var(--p-ink); font-size: 13px; font-weight: 500; }
+.company-optional [data-slot="collapsible-trigger"].company-optional-trigger span { font-size: 11px; font-weight: 400; color: var(--p-soft); margin-left: 5px; }
+.company-optional > [data-slot="collapsible-content"].company-fields { padding: 4px 14px 16px; }
 
 /* ==========================================================================
    Detalhes da empresa e preparação do ambiente
@@ -213,3 +213,5 @@
 .company-activation-confirm label{font-size:12px;font-weight:700;color:#365c3c}
 .company-activation-confirm input{width:100%;max-width:350px;border:1px solid #abcaae;border-radius:10px;padding:12px;font:inherit;color:inherit;background:#fff}
 .company-activation-confirm input:focus-visible{outline:3px solid #9cdbab;outline-offset:2px}
+
+.company-optional .company-optional-trigger{width:100%;min-height:44px;justify-content:flex-start;text-align:left;white-space:normal}

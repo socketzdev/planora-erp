@@ -1,3 +1,8 @@
+import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {CalendarCheck,Plus,ArrowClockwise} from '@phosphor-icons/react';
 import type {FoodCompany} from './food-company-access.mjs';
@@ -167,44 +172,44 @@ export function FoodReservationsPage({company}:{company:FoodCompany}){
     <section className="fd-panel fd-reservations">
       <p className="fd-demo-note">Agenda interna da equipe. Uma reserva não bloqueia automaticamente a abertura de mesa, não confirma presença nem cobra o cliente. Horários são exibidos no fuso cadastrado da empresa ({zone}); o formulário interpreta o horário no fuso local deste dispositivo.</p>
       {branchError&&<p role="alert" className="fd-inline-error">{branchError}</p>}
-      {error&&<div role="alert" className="fd-real-feedback is-error">{error}<button type="button" className="fd-secondary" onClick={refresh}>Atualizar</button></div>}
+      {error&&<div role="alert" className="fd-real-feedback is-error">{error}<Button type="button" className="fd-secondary" onClick={refresh} variant="ghost">Atualizar</Button></div>}
       {notice&&<p role="status" className="fd-real-feedback">{notice}</p>}
       <div className="fd-reservation-toolbar">
-        <label>A partir de<input type="date" value={from} disabled={!!busy} onChange={event=>setFrom(event.target.value)}/></label>
-        <label>Intervalo<select value={days} disabled={!!busy} onChange={event=>setDays(Number(event.target.value))}>
+        <Label>A partir de<Input type="date" value={from} disabled={!!busy} onChange={event=>setFrom(event.target.value)}/></Label>
+        <Label>Intervalo<NativeSelect value={days} disabled={!!busy} onChange={event=>setDays(Number(event.target.value))}>
           <option value={7}>7 dias</option><option value={14}>14 dias</option><option value={31}>31 dias</option>
-        </select></label>
-        <button type="button" className="fd-secondary" onClick={refresh} disabled={loading||!!busy}>
-          <ArrowClockwise size={17}/> Atualizar</button>
-        <button type="button" className="fd-primary" disabled={!branchId||loading||!!busy||!tables.length}
-          onClick={()=>{setCreateVisible(x=>!x);setError('');}} aria-expanded={createVisible}>
-          <Plus size={17}/> Nova reserva</button>
+        </NativeSelect></Label>
+        <Button type="button" className="fd-secondary" onClick={refresh} disabled={loading||!!busy} variant="ghost">
+          <ArrowClockwise size={17}/> Atualizar</Button>
+        <Button type="button" className="fd-primary" disabled={!branchId||loading||!!busy||!tables.length}
+          onClick={()=>{setCreateVisible(x=>!x);setError('');}} aria-expanded={createVisible} variant="ghost">
+          <Plus size={17}/> Nova reserva</Button>
       </div>
       {createVisible&&<form className="fd-reservation-form" onSubmit={event=>void create(event)}>
         <h3>Cadastrar reserva</h3>
         <div className="fd-reservation-grid">
-          <label>Mesa<select required value={form.tableId} disabled={!!busy}
+          <Label>Mesa<NativeSelect required value={form.tableId} disabled={!!busy}
             onChange={event=>updateForm('tableId',event.target.value)}>
             <option value="">Selecione</option>
             {tables.map(table=><option value={table.id} key={table.id}>{table.name}{table.capacity!==null?' · até '+table.capacity+' pessoas':''}</option>)}
-          </select></label>
-          <label>Quantidade de pessoas<input required type="number" min={1} max={30} value={form.partySize}
-            disabled={!!busy} onChange={event=>updateForm('partySize',Number(event.target.value))}/></label>
-          <label>Nome do cliente<input required maxLength={100} value={form.customerName}
-            disabled={!!busy} onChange={event=>updateForm('customerName',event.target.value)}/></label>
-          <label>Telefone (opcional)<input inputMode="tel" maxLength={20} value={form.phone}
-            disabled={!!busy} onChange={event=>updateForm('phone',event.target.value)}/></label>
-          <label>Início<input required type="datetime-local" value={form.startsAt} disabled={!!busy}
-            onChange={event=>updateForm('startsAt',event.target.value)}/></label>
-          <label>Fim<input required type="datetime-local" value={form.endsAt} disabled={!!busy}
-            onChange={event=>updateForm('endsAt',event.target.value)}/></label>
+          </NativeSelect></Label>
+          <Label>Quantidade de pessoas<Input required type="number" min={1} max={30} value={form.partySize}
+            disabled={!!busy} onChange={event=>updateForm('partySize',Number(event.target.value))}/></Label>
+          <Label>Nome do cliente<Input required maxLength={100} value={form.customerName}
+            disabled={!!busy} onChange={event=>updateForm('customerName',event.target.value)}/></Label>
+          <Label>Telefone (opcional)<Input inputMode="tel" maxLength={20} value={form.phone}
+            disabled={!!busy} onChange={event=>updateForm('phone',event.target.value)}/></Label>
+          <Label>Início<Input required type="datetime-local" value={form.startsAt} disabled={!!busy}
+            onChange={event=>updateForm('startsAt',event.target.value)}/></Label>
+          <Label>Fim<Input required type="datetime-local" value={form.endsAt} disabled={!!busy}
+            onChange={event=>updateForm('endsAt',event.target.value)}/></Label>
         </div>
-        <label>Observações<input value={form.notes} maxLength={240} disabled={!!busy}
-          onChange={event=>updateForm('notes',event.target.value)}/></label>
-        <div className="fd-reservation-actions"><button type="submit" className="fd-primary"
-          disabled={!canCreate||!!busy}>{busy?'Salvando…':'Confirmar reserva'}</button>
-          <button type="button" className="fd-secondary" disabled={!!busy}
-            onClick={()=>{setCreateVisible(false);setForm(emptyForm);createKey.current=null;}}>Cancelar</button>
+        <Label>Observações<Input value={form.notes} maxLength={240} disabled={!!busy}
+          onChange={event=>updateForm('notes',event.target.value)}/></Label>
+        <div className="fd-reservation-actions"><Button type="submit" className="fd-primary"
+          disabled={!canCreate||!!busy} variant="ghost">{busy?'Salvando…':'Confirmar reserva'}</Button>
+          <Button type="button" className="fd-secondary" disabled={!!busy}
+            onClick={()=>{setCreateVisible(false);setForm(emptyForm);createKey.current=null;}} variant="ghost">Cancelar</Button>
         </div>
       </form>}
       {loading?<p role="status">Carregando agenda…</p>:<>
@@ -222,29 +227,34 @@ export function FoodReservationsPage({company}:{company:FoodCompany}){
           {item.status==='booked'&&<>
             {editing===item.id?<form onSubmit={event=>void reschedule(item,event)} className="fd-reservation-form">
               <div className="fd-reservation-grid">
-                <label>Mesa<select value={changeTable} disabled={!!busy} onChange={event=>setChangeTable(event.target.value)}>
+                <Label>Mesa<NativeSelect value={changeTable} disabled={!!busy} onChange={event=>setChangeTable(event.target.value)}>
                   {tables.map(table=><option key={table.id} value={table.id}>{table.name}</option>)}
-                </select></label>
-                <label>Início<input type="datetime-local" required disabled={!!busy}
-                  value={changeStart} onChange={event=>setChangeStart(event.target.value)}/></label>
-                <label>Fim<input type="datetime-local" required disabled={!!busy}
-                  value={changeEnd} onChange={event=>setChangeEnd(event.target.value)}/></label>
+                </NativeSelect></Label>
+                <Label>Início<Input type="datetime-local" required disabled={!!busy}
+                  value={changeStart} onChange={event=>setChangeStart(event.target.value)}/></Label>
+                <Label>Fim<Input type="datetime-local" required disabled={!!busy}
+                  value={changeEnd} onChange={event=>setChangeEnd(event.target.value)}/></Label>
               </div>
               <div className="fd-reservation-actions">
-                <button className="fd-primary" disabled={!!busy} type="submit">Salvar remarcação</button>
-                <button className="fd-secondary" disabled={!!busy} type="button" onClick={()=>setEditing(null)}>Voltar</button>
+                <Button className="fd-primary" disabled={!!busy} type="submit" variant="ghost">Salvar remarcação</Button>
+                <Button className="fd-secondary" disabled={!!busy} type="button" onClick={()=>setEditing(null)} variant="ghost">Voltar</Button>
               </div>
             </form>:<div className="fd-reservation-actions">
-              <button type="button" className="fd-secondary" disabled={!!busy} onClick={()=>startEdit(item)}>Remarcar</button>
-              <button type="button" className="fd-secondary" disabled={!!busy} onClick={()=>setConfirm(item.id+':completed')}>Marcar atendida</button>
-              <button type="button" className="fd-secondary" disabled={!!busy} onClick={()=>setConfirm(item.id+':cancelled')}>Cancelar reserva</button>
+              <Button type="button" className="fd-secondary" disabled={!!busy} onClick={()=>startEdit(item)} variant="ghost">Remarcar</Button>
+              <Button type="button" className="fd-secondary" disabled={!!busy} onClick={()=>setConfirm(item.id+':completed')} variant="ghost">Marcar atendida</Button>
+              <Button type="button" className="fd-secondary" disabled={!!busy} onClick={()=>setConfirm(item.id+':cancelled')} variant="ghost">Cancelar reserva</Button>
             </div>}
-            {confirm.startsWith(item.id+':')&&<div role="alertdialog" aria-label="Confirmar atualização de reserva" className="fd-reservation-confirm">
-              <p>Confirmar {confirm.endsWith(':cancelled')?'cancelamento':'conclusão'} de {item.customerName}?</p>
-              <button type="button" className="fd-primary" disabled={!!busy}
-                onClick={()=>void transition(item,confirm.endsWith(':cancelled')?'cancelled':'completed')}>Confirmar</button>
-              <button type="button" className="fd-secondary" disabled={!!busy} onClick={()=>setConfirm('')}>Voltar</button>
-            </div>}
+            {confirm.startsWith(item.id+':')&&<AlertDialog open onOpenChange={open=>{if(!open&&!busy)setConfirm('');}}>
+              <AlertDialogContent container={document.querySelector<HTMLElement>('.fd-app')}
+                className="fd-reservation-confirm" aria-label="Confirmar atualização de reserva"
+                onEscapeKeyDown={event=>{if(busy)event.preventDefault();}}>
+              <AlertDialogTitle>Atualizar reserva</AlertDialogTitle>
+              <AlertDialogDescription>Confirmar {confirm.endsWith(':cancelled')?'cancelamento':'conclusão'} de {item.customerName}?</AlertDialogDescription>
+              <Button type="button" className="fd-primary" disabled={!!busy}
+                onClick={()=>void transition(item,confirm.endsWith(':cancelled')?'cancelled':'completed')} variant="ghost">Confirmar</Button>
+              <Button type="button" className="fd-secondary" disabled={!!busy} onClick={()=>setConfirm('')} variant="ghost">Voltar</Button>
+              </AlertDialogContent>
+            </AlertDialog>}
           </>}
         </li>)}</ul>}
       </>}

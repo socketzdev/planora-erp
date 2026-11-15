@@ -1,3 +1,11 @@
+import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
+import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription } from "@/components/ui/alert-dialog";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Input } from "@/components/ui/input";
 import { useState, type ReactNode } from 'react';
 import { ArrowLeft, Bank, CreditCard, Minus, Plus, DeviceMobile, ForkKnife, Receipt } from '@phosphor-icons/react';
 import { money } from './FoodDashboardUI';
@@ -40,28 +48,50 @@ export function PayPanel({ company, branchId, tableId, sessionId, tableName, tot
         :'Não foi possível confirmar se o pagamento foi registrado. Confira Pedidos ou Financeiro antes de lançar outro recebimento. Uma nova tentativa usa a mesma sessão e não cria um segundo lançamento.');
     } finally { setBusy(false); }
   }
-  return <div className="fd-flow" role="dialog" aria-label="Finalizar pagamento">
-    <button type="button" className="fd-flow-back" onClick={onBack}><ArrowLeft size={17}/> Voltar à comanda</button>
+  return <section className="fd-flow" aria-label="Finalizar pagamento">
+    <Button type="button" className="fd-flow-back" onClick={onBack} variant="ghost"><ArrowLeft size={17}/> Voltar à comanda</Button>
     <div className="fd-pay-total"><small>Total a pagar</small><strong>{money(totalCents)}</strong><p className="fd-demo-note">{tableName}</p></div>
-    <div className="fd-segmented" role="group" aria-label="Modalidade de recebimento">
-      <button type="button" aria-pressed={paymentMode==='whole'} className={paymentMode==='whole'?'is-active':''}
-        disabled={busy} onClick={()=>{setPaymentMode('whole');setError('');}}>Pagamento integral</button>
-      <button type="button" aria-pressed={paymentMode==='partial'} className={paymentMode==='partial'?'is-active':''}
-        disabled={busy} onClick={()=>{setPaymentMode('partial');setError('');}}>Receber em parcelas</button>
-    </div>
-    {paymentMode==='partial'?<FoodPartialReceiptsPanel company={company} branchId={branchId}
-      tableId={tableId} sessionId={sessionId} totalCents={totalCents} feeCents={feeCents}
-      sessionState={sessionState} onBillRequested={onBillRequested} onSettled={onDone}/>
-     :<>
+    <Tabs value={paymentMode} onValueChange={value=>{
+      if (!busy && (value==='whole' || value==='partial')) {
+        setPaymentMode(value);
+        setError('');
+      }
+    }} className="fd-payment-tabs">
+      <TabsList className="fd-segmented" aria-label="Modalidade de recebimento">
+        <TabsTrigger value="whole" disabled={busy}
+          className={paymentMode==='whole'?'is-active':''}>Pagamento integral</TabsTrigger>
+        <TabsTrigger value="partial" disabled={busy}
+          className={paymentMode==='partial'?'is-active':''}>Receber em parcelas</TabsTrigger>
+      </TabsList>
+      <TabsContent value="partial" className="fd-payment-panel">
+        <FoodPartialReceiptsPanel company={company} branchId={branchId}
+          tableId={tableId} sessionId={sessionId} totalCents={totalCents} feeCents={feeCents}
+          sessionState={sessionState} onBillRequested={onBillRequested} onSettled={onDone}/>
+      </TabsContent>
+      <TabsContent value="whole" className="fd-payment-panel">
 
-    <div className="fd-method-grid" role="radiogroup" aria-label="Forma de pagamento">{methods.map(item => <button key={item.key} type="button" role="radio" aria-checked={method === item.key} className={method === item.key ? 'is-selected' : ''} onClick={() => setMethod(item.key)}>{item.icon}<span>{item.label}</span></button>)}</div>
+    <RadioGroup className="fd-method-grid" aria-label="Forma de pagamento" value={method}
+      disabled={busy} onValueChange={value => {
+        if (methods.some(option => option.key === value)) setMethod(value as FoodPaymentMethod);
+      }}>
+      {methods.map(item => <Label key={item.key} htmlFor={`fd-pay-${item.key}`}
+        className={`fd-radio-choice ${method === item.key ? 'is-selected' : ''}`}>
+        <RadioGroupItem id={`fd-pay-${item.key}`} value={item.key} className="fd-radio-indicator"/>
+        {item.icon}<span>{item.label}</span>
+      </Label>)}
+    </RadioGroup>
     {!confirming
-      ? <button type="button" className="fd-pay-btn" disabled={!method || busy} onClick={() => setConfirming(true)}><CreditCard size={22}/> Registrar recebimento · {money(totalCents)}</button>
-      : <div className="fd-confirm" role="alertdialog" aria-label="Confirmar pagamento"><p><strong>Pagar e liberar {tableName}?</strong></p><p>Será lançado manualmente {money(totalCents)} e o atendimento será encerrado. Confirme que o valor foi recebido fora do Planora antes de continuar. Esta ação não pode ser desfeita.</p><div className="fd-flow-actions"><button type="button" className="fd-secondary" disabled={busy} onClick={() => setConfirming(false)}>Voltar</button><button type="button" className="fd-pay-btn" disabled={busy} onClick={() => void pay()}>{busy ? 'Registrando…' : 'Registrar pagamento manual'}</button></div></div>}
+      ? <Button type="button" className="fd-pay-btn" disabled={!method || busy} onClick={() => setConfirming(true)} variant="ghost"><CreditCard size={22}/> Registrar recebimento · {money(totalCents)}</Button>
+      : <AlertDialog open={confirming} onOpenChange={open=>{if(!open&&!busy)setConfirming(false);}}>
+          <AlertDialogContent container={document.querySelector<HTMLElement>('.fd-app')} className="fd-confirm"
+            onEscapeKeyDown={event=>{if(busy)event.preventDefault();}} aria-label="Confirmar pagamento">
+            <AlertDialogTitle>Pagar e liberar {tableName}?</AlertDialogTitle>
+            <AlertDialogDescription>Será lançado manualmente {money(totalCents)} e o atendimento será encerrado. Confirme que o valor foi recebido fora do Planora antes de continuar. Esta ação não pode ser desfeita.</AlertDialogDescription><div className="fd-flow-actions"><Button type="button" className="fd-secondary" disabled={busy} onClick={() => setConfirming(false)} variant="ghost">Voltar</Button><Button type="button" className="fd-pay-btn" disabled={busy} onClick={() => void pay()} variant="ghost">{busy ? 'Registrando…' : 'Registrar pagamento manual'}</Button></div></AlertDialogContent></AlertDialog>}
     {error && <p className="fd-inline-error" role="alert">{error}</p>}
     <p className="fd-demo-note">O pagamento é lançado manualmente pelo operador autorizado. Nenhuma cobrança externa é disparada; o comprovante fiscal não é emitido.</p>
-    </>}
-  </div>;
+      </TabsContent>
+    </Tabs>
+  </section>;
 }
 
 export function TransferPanel({ company, branchId, tableId, tableName, tables, onBack, onDone }: {
@@ -84,16 +114,23 @@ export function TransferPanel({ company, branchId, tableId, tableName, tables, o
       setError(code === 'TARGET_UNAVAILABLE' ? 'Esta mesa não está mais livre. Escolha outra.' : 'Não foi possível transferir o atendimento. Tente novamente.');
     } finally { setBusy(false); }
   }
-  return <div className="fd-flow" role="dialog" aria-label="Transferir atendimento">
-    <button type="button" className="fd-flow-back" onClick={onBack}><ArrowLeft size={17}/> Voltar à comanda</button>
+  return <section className="fd-flow" aria-label="Transferir atendimento">
+    <Button type="button" className="fd-flow-back" onClick={onBack} variant="ghost"><ArrowLeft size={17}/> Voltar à comanda</Button>
     <h2 className="fd-flow-title">Transferir atendimento</h2>
     <p className="fd-flow-desc">Escolha a mesa que receberá a comanda de <strong>{tableName}</strong>. Nenhum item ou valor é perdido.</p>
     {free.length === 0 && <p className="fd-inline-empty">Não há mesas livres nesta unidade.</p>}
-    <div className="fd-transfer-list" role="radiogroup" aria-label="Mesas livres">{free.map(table => <button key={table.id} type="button" role="radio" aria-checked={target === table.id} className={target === table.id ? 'is-selected' : ''} onClick={() => setTarget(table.id)}><ForkKnife size={19}/><span><strong>{table.name}</strong><small>{table.area}{table.capacity ? ` · até ${table.capacity} pessoas` : ''}</small></span></button>)}</div>
+    <RadioGroup className="fd-transfer-list" aria-label="Mesas livres" value={target} disabled={busy}
+      onValueChange={value => { if (free.some(table => table.id === value)) setTarget(value); }}>
+      {free.map(table => <Label key={table.id} htmlFor={`fd-transfer-${table.id}`}
+        className={`fd-radio-choice ${target === table.id ? 'is-selected' : ''}`}>
+        <RadioGroupItem id={`fd-transfer-${table.id}`} value={table.id} className="fd-radio-indicator"/>
+        <ForkKnife size={19}/><span><strong>{table.name}</strong><small>{table.area}{table.capacity ? ` · até ${table.capacity} pessoas` : ''}</small></span>
+      </Label>)}
+    </RadioGroup>
     {error && <p className="fd-inline-error" role="alert">{error}</p>}
-    <button type="button" className="fd-pay-btn" disabled={!target || busy} onClick={() => void transfer()}><ForkKnife size={20}/> {busy ? 'Transferindo…' : 'Transferir mesa'}</button>
+    <Button type="button" className="fd-pay-btn" disabled={!target || busy} onClick={() => void transfer()} variant="ghost"><ForkKnife size={20}/> {busy ? 'Transferindo…' : 'Transferir mesa'}</Button>
     <p className="fd-demo-note">A mesa será liberada assim que a transferência for confirmada, com o registro no histórico do atendimento.</p>
-  </div>;
+  </section>;
 }
 
 export function SplitPanel({ company, branchId, tableId, sessionId, totalCents, itemCents, feeCents, items, sessionState, tableName, canSettle, onBack, onDone }: {
@@ -146,25 +183,25 @@ export function SplitPanel({ company, branchId, tableId, sessionId, totalCents, 
         : 'Recebimento incerto. Confira Pedidos e Financeiro antes de tentar novamente com os mesmos dados.');
     } finally { setBusy(false); }
   }
-  return <div className="fd-flow" role="dialog" aria-label="Dividir conta">
-    <button type="button" className="fd-flow-back" disabled={busy} onClick={onBack}>
+  return <section className="fd-flow" aria-label="Dividir conta">
+    <Button type="button" className="fd-flow-back" disabled={busy} onClick={onBack} variant="ghost">
       <ArrowLeft size={17}/> Voltar à comanda
-    </button>
+    </Button>
     <h2 className="fd-flow-title">Dividir conta</h2>
     <p className="fd-flow-desc">{tableName} · Total {money(totalCents)}</p>
     <div className="fd-segmented" role="group" aria-label="Tipo de divisão">
-      <button type="button" aria-pressed={mode === 'equal'} className={mode === 'equal' ? 'is-active' : ''}
-        disabled={busy} onClick={() => { setMode('equal'); setConfirming(false); setError(''); }}>Igualmente</button>
-      <button type="button" aria-pressed={mode === 'items'} className={mode === 'items' ? 'is-active' : ''}
-        disabled={busy} onClick={() => { setMode('items'); setConfirming(false); setError(''); }}>Por itens</button>
+      <Button type="button" aria-pressed={mode === 'equal'} className={mode === 'equal' ? 'is-active' : ''}
+        disabled={busy} onClick={() => { setMode('equal'); setConfirming(false); setError(''); }} variant="ghost">Igualmente</Button>
+      <Button type="button" aria-pressed={mode === 'items'} className={mode === 'items' ? 'is-active' : ''}
+        disabled={busy} onClick={() => { setMode('items'); setConfirming(false); setError(''); }} variant="ghost">Por itens</Button>
     </div>
     <div className="fd-split-stepper">
-      <button type="button" disabled={busy} aria-label="Uma pessoa a menos"
-        onClick={() => { setPeople(value => Math.max(2, value - 1)); setConfirming(false); }}><Minus size={18}/></button>
+      <Button type="button" disabled={busy} aria-label="Uma pessoa a menos"
+        onClick={() => { setPeople(value => Math.max(2, value - 1)); setConfirming(false); }} variant="ghost"><Minus size={18}/></Button>
       <strong>{people}</strong><span>{people === 1 ? 'pessoa' : 'pessoas'}</span>
-      <button type="button" disabled={busy || (mode === 'items' && people >= active.reduce((sum,item)=>sum+item.quantity,0))}
+      <Button type="button" disabled={busy || (mode === 'items' && people >= active.reduce((sum,item)=>sum+item.quantity,0))}
         aria-label="Uma pessoa a mais"
-        onClick={() => { setPeople(value => Math.min(30, value + 1)); setConfirming(false); }}><Plus size={18}/></button>
+        onClick={() => { setPeople(value => Math.min(30, value + 1)); setConfirming(false); }} variant="ghost"><Plus size={18}/></Button>
     </div>
     {mode === 'items' && <>
       <p className="fd-demo-note">Atribua uma linha inteira ou distribua cada unidade do mesmo produto entre pessoas diferentes. A taxa de serviço é rateada proporcionalmente, e o servidor confere a soma exata de todas as quantidades e valores.</p>
@@ -177,8 +214,8 @@ export function SplitPanel({ company, branchId, tableId, sessionId, totalCents, 
             <span><strong>{item.quantity}× {item.name}</strong>
               <small>{money(item.unitPriceCents*item.quantity)}</small>
             </span>
-            <label className="fd-item-whole-choice">Tudo para
-              <select disabled={busy} value={wholePayer||''}
+            <Label className="fd-item-whole-choice">Tudo para
+              <NativeSelect disabled={busy} value={wholePayer||''}
                 aria-label={'Atribuir todas as unidades de '+item.name}
                 onChange={event=>{
                   const payer=Number(event.target.value);
@@ -190,14 +227,19 @@ export function SplitPanel({ company, branchId, tableId, sessionId, totalCents, 
                 {!wholePayer&&<option value="" disabled>Dividido</option>}
                 {Array.from({length:people},(_,index)=>
                   <option key={index} value={index+1}>Pessoa {index+1}</option>)}
-              </select>
-            </label>
-            {item.quantity>1&&<details className="fd-item-quantity-details">
-              <summary>Distribuir {item.quantity} unidades individualmente</summary>
+              </NativeSelect>
+            </Label>
+            {item.quantity>1&&<Collapsible className="fd-item-quantity-details">
+              <CollapsibleTrigger asChild>
+                <Button type="button" className="fd-item-quantity-trigger" variant="ghost">
+                  Distribuir {item.quantity} unidades individualmente
+                </Button>
+              </CollapsibleTrigger>
+              <CollapsibleContent>
               <div className="fd-item-quantity-grid">
-                {Array.from({length:people},(_,index)=><label key={index}>
+                {Array.from({length:people},(_,index)=><Label key={index}>
                   Pessoa {index+1}
-                  <input type="number" min="0" max={item.quantity} step="1" disabled={busy}
+                  <Input type="number" min="0" max={item.quantity} step="1" disabled={busy}
                     aria-label={'Unidades de '+item.name+' para pessoa '+(index+1)}
                     value={counts[index]}
                     onChange={event=>{
@@ -205,10 +247,11 @@ export function SplitPanel({ company, branchId, tableId, sessionId, totalCents, 
                         Math.min(item.quantity,Math.max(0,Number(event.target.value)||0))));
                       setConfirming(false);setError('');
                     }}/>
-                </label>)}
+                </Label>)}
               </div>
               <p className="fd-demo-note">Total distribuído: {counts.reduce((sum,count)=>sum+count,0)} de {item.quantity} unidades.</p>
-            </details>}
+              </CollapsibleContent>
+            </Collapsible>}
           </div>;
         })}
       </div>
@@ -224,36 +267,39 @@ export function SplitPanel({ company, branchId, tableId, sessionId, totalCents, 
     </div>
     {canSettle && people >= 2
       ? <div className="fd-split-payment-list" role="group" aria-label="Recebimento manual por pessoa">
-          {Array.from({ length: people }, (_, index) => <label className="fd-split-payment-row" key={index}>
+          {Array.from({ length: people }, (_, index) => <Label className="fd-split-payment-row" key={index}>
             <span><strong>Pessoa {index + 1}</strong><small>{shares.length ? money(shares[index]) : 'Sem itens'}</small></span>
-            <select value={selectedMethods[index]} disabled={busy || !validShares}
+            <NativeSelect value={selectedMethods[index]} disabled={busy || !validShares}
               aria-label={'Forma de pagamento da pessoa ' + (index + 1)}
               onChange={event => choose(index, event.target.value as FoodPaymentMethod | '')}>
               <option value="">Selecione</option>
               {methods.map(method => <option value={method.key} key={method.key}>{method.label}</option>)}
-            </select>
-          </label>)}
+            </NativeSelect>
+          </Label>)}
         </div>
       : <p className="fd-demo-note">{canSettle
         ? 'Escolha pelo menos 2 pessoas para registrar uma divisão.'
         : 'Esta divisão é apenas uma prévia. O caixa autorizado registra os recebimentos.'}</p>}
     {canSettle && people >= 2 && (!confirming
-      ? <button type="button" className="fd-pay-btn" disabled={!canRecord || busy}
-          onClick={() => setConfirming(true)}>
+      ? <Button type="button" className="fd-pay-btn" disabled={!canRecord || busy}
+          onClick={() => setConfirming(true)} variant="ghost">
           <CreditCard size={20}/> Conferir recebimentos · {money(totalCents)}
-        </button>
-      : <div className="fd-confirm" role="alertdialog" aria-label="Confirmar pagamento dividido">
-          <p><strong>Registrar os {people} recebimentos e liberar {tableName}?</strong></p>
-          <p>Todos os valores serão registrados juntos. Confirme que cada pessoa pagou fora do Planora. Não há cobrança externa nem emissão fiscal.</p>
+        </Button>
+      : <AlertDialog open={confirming} onOpenChange={open=>{if(!open&&!busy)setConfirming(false);}}>
+          <AlertDialogContent container={document.querySelector<HTMLElement>('.fd-app')} className="fd-confirm"
+            onEscapeKeyDown={event=>{if(busy)event.preventDefault();}} aria-label="Confirmar pagamento dividido">
+          <AlertDialogTitle>Registrar os {people} recebimentos e liberar {tableName}?</AlertDialogTitle>
+          <AlertDialogDescription>Todos os valores serão registrados juntos. Confirme que cada pessoa pagou fora do Planora. Não há cobrança externa nem emissão fiscal.</AlertDialogDescription>
           <div className="fd-flow-actions">
-            <button className="fd-secondary" type="button" disabled={busy} onClick={() => setConfirming(false)}>Revisar</button>
-            <button className="fd-pay-btn" type="button" disabled={busy || !canRecord}
-              onClick={() => void settle()}>{busy ? 'Registrando…' : 'Registrar e liberar mesa'}</button>
+            <Button className="fd-secondary" type="button" disabled={busy} onClick={() => setConfirming(false)} variant="ghost">Revisar</Button>
+            <Button className="fd-pay-btn" type="button" disabled={busy || !canRecord}
+              onClick={() => void settle()} variant="ghost">{busy ? 'Registrando…' : 'Registrar e liberar mesa'}</Button>
           </div>
-        </div>)}
+          </AlertDialogContent>
+        </AlertDialog>)}
     {error && <p className="fd-inline-error" role="alert">{error}</p>}
     <p className="fd-demo-note">Operação manual, atômica e auditada. A divisão por itens exige conta solicitada; os meios de pagamento são confirmados pelo caixa.</p>
-  </div>;
+  </section>;
 }
 
 export function DonePanel({ title, message, onClose }: { title: string; message: string; onClose: () => void }) {
@@ -261,6 +307,6 @@ export function DonePanel({ title, message, onClose }: { title: string; message:
     <div className="fd-done-icon" aria-hidden="true"><Receipt size={34}/></div>
     <h2>{title}</h2>
     <p>{message}</p>
-    <button type="button" className="fd-pay-btn" onClick={onClose}>Concluir</button>
+    <Button type="button" className="fd-pay-btn" onClick={onClose} variant="ghost">Concluir</Button>
   </div>;
 }

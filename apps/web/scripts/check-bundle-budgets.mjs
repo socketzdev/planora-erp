@@ -5,7 +5,10 @@ import {resolve} from 'node:path';
 
 // Gzip de artefatos reais do build: não é uma estimativa de latência do navegador.
 const lazyChunks=['PlatformDashboard','PlatformShell','FoodDashboard','FoodMesasPage','PlatformAIPage','FoodAIPage'];
-export const maxGzipBytes={entryJs:102400,foodJs:40960,entryCss:14336};
+// Tailwind CSS 4 + shadcn/ui generate one shared, tree-shaken stylesheet.
+// Previous 14 KiB ceiling described the pre-Tailwind entry and no longer fits.
+// Keep an explicit 32 KiB CSS ceiling; measured migration baseline was 22,031 B gzip.
+export const maxGzipBytes={entryJs:102400,foodJs:40960,entryCss:32768};
 function findAsset(names,prefix,ext){
   const found=names.filter(n=>n.startsWith(prefix+'-')&&n.endsWith('.'+ext));
   if(found.length!==1)throw Error('BUNDLE_CHUNK_MISSING_OR_DUPLICATED: '+prefix+'.'+ext);

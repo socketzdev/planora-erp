@@ -1,0 +1,182 @@
+/* shadcn Sheet preserves the Food panel's original modal on desktop and
+   its bottom sheet on mobile. Portal is nested in .fd-app for scoped tokens. */
+.fd-app [data-slot="sheet-overlay"] { z-index: 1490; }
+.fd-app [data-slot="sheet-content"].fd-table-detail {
+  position: fixed; z-index: 1500; top: 50%; left: 50%; right: auto; bottom: auto;
+  transform: translate(-50%, -50%); display: flex; flex-direction: column;
+  width: min(650px, calc(100vw - 40px)); max-width: min(650px,calc(100vw - 40px));
+  height: auto; max-height: min(88dvh, 840px);
+  padding: 22px 24px calc(24px + env(safe-area-inset-bottom));
+  overflow: auto; overscroll-behavior: contain; animation: none;
+  border: 1px solid var(--hig-stroke); border-radius: 24px;
+  background: #fff; box-shadow: var(--hig-pop-shadow);
+}
+.fd-app [data-slot="tabs-list"].fd-detail-tabs {
+  width: 100%; height: auto;
+  border-radius: 14px; background: var(--apple-fill-tertiary);
+}
+.fd-app [data-slot="tabs-trigger"].is-active {
+  color: var(--hig-brand-ink); background: #fff;
+}
+@media (max-width: 700px) {
+  .fd-app [data-slot="sheet-content"].fd-table-detail {
+    top: auto; left: 0; right: 0; bottom: 0; transform: none;
+    width: 100%; max-width: 100%; height: auto; max-height: min(92dvh, 100%);
+    border-radius: 25px 25px 0 0; border: 0;
+    padding: 20px 18px calc(24px + env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fd-app [data-slot="sheet-content"].fd-table-detail { animation: none; transition: none; }
+}
+
+/* Printed tickets and QR layouts use Dialog, not old hand-written overlay divs. */
+.fd-app [data-slot="dialog-overlay"] { z-index: 1550; }
+.fd-app [data-slot="dialog-content"].fd-ticket-dialog {
+  position: fixed; z-index: 1560; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; gap: 0;
+  width: min(480px, calc(100vw - 20px));
+  max-width: min(480px, calc(100vw - 20px));
+  height: auto; max-height: min(96dvh,920px); overflow: auto;
+  padding: 18px; border-radius: 24px; background: #fff;
+  color: #1b211b; animation: none;
+}
+.fd-app [data-slot="dialog-content"].fd-qr-print-dialog {
+  position: fixed; z-index: 1560; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  display: block; gap: 0; padding: 0; animation: none;
+  width: min(1000px, calc(100vw - 24px));
+  max-width: min(1000px, calc(100vw - 24px));
+  height: auto; max-height: calc(100dvh - 24px);
+  overflow: auto; background: #edf2ee; color: #183324;
+}
+@media(max-width:700px) {
+  .fd-app [data-slot="dialog-content"].fd-ticket-dialog {padding:14px;max-height:95dvh;}
+  .fd-app [data-slot="dialog-content"].fd-qr-print-dialog {
+    top:0; left:0; transform:none;
+    width:100%;max-width:100%;max-height:100dvh;min-height:100dvh;border-radius:0;
+  }
+}
+@media print {
+  .fd-app [data-slot="dialog-content"].fd-ticket-dialog,
+  body.fd-qr-printing .fd-app [data-slot="dialog-content"].fd-qr-print-dialog {
+    position:static!important;transform:none!important;animation:none!important;
+    display:block!important;overflow:visible!important;
+    width:auto!important;max-width:none!important;max-height:none!important;
+    margin:0!important;padding:0!important;border:0!important;
+    background:transparent!important;box-shadow:none!important;
+  }
+  .fd-app [data-slot="dialog-overlay"] { display:none!important; }
+}
+
+.fd-app [data-slot="alert-dialog-overlay"] { z-index: 1580; }
+.fd-app [data-slot="alert-dialog-content"].fd-reservation-confirm {
+  position: fixed; z-index: 1590; top: 50%; left: 50%;
+  transform: translate(-50%,-50%); display: grid; gap: 14px;
+  width: min(440px,calc(100vw - 24px));
+  max-width: min(440px,calc(100vw - 24px));
+  background:#fff; color:var(--hig-ink); padding:24px;
+  border:1px solid var(--hig-stroke); border-radius:20px;
+}
+.fd-app [data-slot="alert-dialog-content"].fd-reservation-confirm [data-slot="alert-dialog-title"] {
+  font-size:18px;font-weight:700;
+}
+.fd-app [data-slot="alert-dialog-content"].fd-reservation-confirm [data-slot="alert-dialog-description"] {
+  font-size:14px;color:var(--hig-secondary);
+}
+
+.fd-app [data-slot="alert-dialog-content"].fd-confirm {
+  position:fixed; z-index: 1600; top: 50%;left: 50%;
+  transform: translate(-50%,-50%);display:grid;gap:12px;
+  width:min(470px,calc(100vw - 24px)); max-width:min(470px,calc(100vw - 24px));
+  max-height:calc(100dvh - 32px); overflow:auto;
+  padding:24px;border-radius:22px;border:1px solid var(--hig-stroke);
+  background:#fff;color:var(--hig-ink);
+}
+.fd-app [data-slot="alert-dialog-content"].fd-confirm [data-slot="alert-dialog-title"] {font-size:19px;font-weight:720;}
+.fd-app [data-slot="alert-dialog-content"].fd-confirm [data-slot="alert-dialog-description"] {font-size:13px;line-height:1.55;color:var(--hig-secondary);}
+
+/* Full-card radio choices use the Radix radio primitive for keyboard arrows,
+   tab stops and announced selected state. Do not fake radio semantics on buttons. */
+.fd-app [data-slot="radio-group"].fd-method-grid {
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;
+}
+.fd-app [data-slot="radio-group"].fd-transfer-list {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:8px;
+  max-height:280px;overflow-y:auto;
+}
+.fd-app .fd-radio-choice {
+  position:relative;min-width:0;min-height:54px;cursor:pointer;
+  border:1px solid var(--hig-stroke);border-radius:15px;
+  background:#fff;color:var(--hig-ink);
+  transition:background-color .14s,border-color .14s,box-shadow .14s;
+}
+.fd-app .fd-radio-choice:hover:not(:has([data-disabled])) { background:var(--hig-group); }
+.fd-app .fd-radio-choice.is-selected {
+  border-color:var(--hig-brand);background:var(--hig-brand-bright);
+  box-shadow:inset 0 0 0 1px var(--hig-brand);
+  color:var(--hig-brand-ink);
+}
+.fd-app .fd-radio-choice:has([data-disabled]) {cursor:not-allowed;opacity:.55;}
+.fd-app .fd-radio-choice:has([data-slot="radio-group-item"]:focus-visible) {
+  outline:3px solid var(--hig-focus);outline-offset:2px;
+}
+.fd-app [data-slot="radio-group-item"].fd-radio-indicator {
+  position:absolute;top:9px;right:9px;width:16px;height:16px;
+  background:#fff;border:1px solid var(--hig-stroke);border-radius:50%;
+}
+.fd-app .fd-method-grid .fd-radio-choice {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:7px;padding:14px 7px;min-height:88px;text-align:center;
+  font-size:12px;font-weight:600;
+}
+.fd-app .fd-method-grid .fd-radio-choice>svg {width:23px;height:23px;}
+.fd-app .fd-transfer-list .fd-radio-choice {
+  display:flex;align-items:center;gap:12px;
+  padding:13px 38px 13px 15px;text-align:left;
+}
+.fd-app .fd-transfer-list .fd-radio-choice>span {display:grid;min-width:0;gap:3px;}
+.fd-app .fd-transfer-list .fd-radio-choice small {font-size:12px;color:var(--hig-secondary);}
+@media (max-width: 520px) {
+  .fd-app [data-slot="radio-group"].fd-method-grid {grid-template-columns:repeat(3,minmax(0,1fr));}
+}
+@media (prefers-reduced-motion: reduce) {
+  .fd-app .fd-radio-choice {transition:none;}
+}
+
+/* At mobile widths only the Radix Sheet is interactive; the desktop aside is
+   removed from the accessibility tree using display:none. */
+@media (max-width: 700px) {
+  .fd-app > aside.fd-sidebar { display:none!important; }
+  .fd-app [data-slot="sheet-overlay"].fd-mobile-sheet-overlay { z-index:1490; }
+  .fd-app [data-slot="sheet-content"].fd-mobile-sheet {
+    position:fixed;z-index:1500;inset:0 auto 0 0;
+    top:0;left:0;right:auto;bottom:0;transform:none;
+    width:min(326px,88vw);max-width:min(326px,88vw);
+    height:100dvh;max-height:100dvh;overflow-y:auto;
+    display:flex;flex-direction:column;
+    padding:18px 16px calc(18px + env(safe-area-inset-bottom));
+    border:0;border-radius:0;
+    background:#fff;color:var(--hig-ink);animation:none;
+  }
+}
+@media (min-width: 701px) {
+  .fd-app [data-slot="sheet-content"].fd-mobile-sheet,
+  .fd-app [data-slot="sheet-overlay"].fd-mobile-sheet-overlay {display:none!important;}
+}
+@media (prefers-reduced-motion:reduce) {
+  .fd-app [data-slot="sheet-content"].fd-mobile-sheet {transition:none;animation:none;}
+}
+
+/* Payment mode is an accessible tabset, not a pseudo-segmented button group. */
+.fd-app [data-slot="tabs"].fd-payment-tabs {display:grid;gap:14px;min-width:0;}
+.fd-app [data-slot="tabs-list"].fd-segmented {width:max-content;max-width:100%;height:auto;}
+.fd-app [data-slot="tabs-trigger"].is-active {background:#fff;color:var(--hig-brand-ink);}
+.fd-app [data-slot="tabs-content"].fd-payment-panel {min-width:0;margin:0;}
+@media(max-width:520px) {
+  .fd-app [data-slot="tabs-list"].fd-segmented {display:flex;width:100%;}
+  .fd-app [data-slot="tabs-list"].fd-segmented [data-slot="tabs-trigger"] {
+    flex:1;min-width:0;white-space:normal;padding-inline:8px;
+  }
+}
