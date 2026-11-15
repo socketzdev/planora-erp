@@ -96,3 +96,51 @@
 }
 .fd-app [data-slot="alert-dialog-content"].fd-confirm [data-slot="alert-dialog-title"] {font-size:19px;font-weight:720;}
 .fd-app [data-slot="alert-dialog-content"].fd-confirm [data-slot="alert-dialog-description"] {font-size:13px;line-height:1.55;color:var(--hig-secondary);}
+
+/* Full-card radio choices use the Radix radio primitive for keyboard arrows,
+   tab stops and announced selected state. Do not fake radio semantics on buttons. */
+.fd-app [data-slot="radio-group"].fd-method-grid {
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;
+}
+.fd-app [data-slot="radio-group"].fd-transfer-list {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:8px;
+  max-height:280px;overflow-y:auto;
+}
+.fd-app .fd-radio-choice {
+  position:relative;min-width:0;min-height:54px;cursor:pointer;
+  border:1px solid var(--hig-stroke);border-radius:15px;
+  background:#fff;color:var(--hig-ink);
+  transition:background-color .14s,border-color .14s,box-shadow .14s;
+}
+.fd-app .fd-radio-choice:hover:not(:has([data-disabled])) { background:var(--hig-group); }
+.fd-app .fd-radio-choice.is-selected {
+  border-color:var(--hig-brand);background:var(--hig-brand-bright);
+  box-shadow:inset 0 0 0 1px var(--hig-brand);
+  color:var(--hig-brand-ink);
+}
+.fd-app .fd-radio-choice:has([data-disabled]) {cursor:not-allowed;opacity:.55;}
+.fd-app .fd-radio-choice:has([data-slot="radio-group-item"]:focus-visible) {
+  outline:3px solid var(--hig-focus);outline-offset:2px;
+}
+.fd-app [data-slot="radio-group-item"].fd-radio-indicator {
+  position:absolute;top:9px;right:9px;width:16px;height:16px;
+  background:#fff;border:1px solid var(--hig-stroke);border-radius:50%;
+}
+.fd-app .fd-method-grid .fd-radio-choice {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:7px;padding:14px 7px;min-height:88px;text-align:center;
+  font-size:12px;font-weight:600;
+}
+.fd-app .fd-method-grid .fd-radio-choice>svg {width:23px;height:23px;}
+.fd-app .fd-transfer-list .fd-radio-choice {
+  display:flex;align-items:center;gap:12px;
+  padding:13px 38px 13px 15px;text-align:left;
+}
+.fd-app .fd-transfer-list .fd-radio-choice>span {display:grid;min-width:0;gap:3px;}
+.fd-app .fd-transfer-list .fd-radio-choice small {font-size:12px;color:var(--hig-secondary);}
+@media (max-width: 520px) {
+  .fd-app [data-slot="radio-group"].fd-method-grid {grid-template-columns:repeat(3,minmax(0,1fr));}
+}
+@media (prefers-reduced-motion: reduce) {
+  .fd-app .fd-radio-choice {transition:none;}
+}
