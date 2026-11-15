@@ -1,4 +1,4 @@
-import { Bell, ChevronRight, PanelLeft, RefreshCw } from "lucide-react"
+import { Bell, ChevronRight, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
