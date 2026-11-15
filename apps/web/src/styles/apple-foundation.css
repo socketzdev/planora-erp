@@ -18,7 +18,7 @@
   --surface-subtle: #f5f9f3;
   --line: #dde7da;
   --line-soft: #e8eee7;
-  --accent: var(--planora-green);
+  --planora-legacy-accent: var(--planora-green);
   --accent-hover: #64ab54;
   --accent-ink: var(--planora-green-deep);
   --accent-soft: #e8f7e2;
