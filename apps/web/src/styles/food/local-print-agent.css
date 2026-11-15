@@ -1,5 +1,5 @@
 .fd-local-agent{margin:12px 0;padding:12px;border:1px solid rgba(80,90,80,.16);border-radius:14px;background:rgba(255,255,255,.8);color:var(--apple-label,#1c1c1e)}
-.fd-local-agent summary{display:flex;align-items:center;gap:9px;cursor:pointer;font-weight:650;font-size:13px}
+.fd-local-agent [data-slot="collapsible-trigger"].fd-local-agent-trigger{display:flex;align-items:center;justify-content:flex-start;gap:9px;width:100%;min-height:44px;padding:7px 9px;cursor:pointer;font-weight:650;font-size:13px;color:inherit;white-space:normal;text-align:left}
 .fd-local-agent-body{display:grid;gap:10px;margin-top:10px}
 .fd-local-agent-body p{margin:0;font-size:12px;line-height:1.5;color:var(--apple-secondary,#666)}
 .fd-local-agent-body label{display:grid;gap:4px;font-size:12px}
