@@ -59,3 +59,33 @@
 .platform-layout [data-slot="collapsible-content"].platform-group-items {
   overflow: hidden;
 }
+
+/* Radix Sheet replaces the handwritten mobile nav focus trap/scrim.
+   Desktop navigation remains a normal landmark and never becomes a modal. */
+@media (max-width:700px) {
+  .platform-layout > aside.platform-sidebar { display:none!important; }
+  .platform-layout [data-slot="sheet-overlay"].platform-mobile-sheet-overlay {
+    position:fixed;z-index:1330;background:rgba(10,25,13,.42);
+  }
+  .platform-layout [data-slot="sheet-content"].platform-mobile-sheet,
+  .platform-layout.is-collapsed [data-slot="sheet-content"].platform-mobile-sheet {
+    position:fixed;z-index:1340;display:flex!important;flex-direction:column;
+    top:0;left:0;right:auto;bottom:0;transform:none;
+    width:min(326px,88vw);max-width:min(326px,88vw);height:100dvh;max-height:100dvh;
+    flex-basis:auto;align-items:stretch;
+    padding:18px 13px calc(18px + env(safe-area-inset-bottom));
+    border:0;border-radius:0 24px 24px 0;overflow-y:auto;
+    background:var(--p-card);color:var(--p-ink);animation:none;
+  }
+  .platform-layout.is-collapsed [data-slot="sheet-content"].platform-mobile-sheet :is(
+    .platform-brand-copy,.platform-menu-label,.platform-group-toggle span,
+    .platform-group-items,.platform-side-bottom,.platform-workspace-card
+  ) {display:revert;}
+}
+@media (min-width:701px) {
+  .platform-layout [data-slot="sheet-content"].platform-mobile-sheet,
+  .platform-layout [data-slot="sheet-overlay"].platform-mobile-sheet-overlay {display:none!important;}
+}
+@media (prefers-reduced-motion:reduce) {
+  .platform-layout [data-slot="sheet-content"].platform-mobile-sheet {animation:none;transition:none;}
+}
