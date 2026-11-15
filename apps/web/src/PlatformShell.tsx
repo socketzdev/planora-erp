@@ -1,3 +1,4 @@
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -72,9 +73,6 @@ export default function PlatformShell({ permissions, viewerId, draftStore, onAcc
   const [filter, setFilter] = useState('');
   const [signingOut, setSigningOut] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
-  const accountRoot = useRef<HTMLDivElement>(null);
-  const accountTrigger = useRef<HTMLButtonElement>(null);
-  const accountMenu = useRef<HTMLDivElement>(null);
   const [error, setError] = useState('');
   const [dark, setDark] = useState(() => { try { return window.localStorage.getItem('planora-theme') === 'dark'; } catch { return false; } });
   async function loadCatalog(signal?: AbortSignal) {
@@ -141,23 +139,6 @@ export default function PlatformShell({ permissions, viewerId, draftStore, onAcc
     };
     window.addEventListener('keydown', handleKey); return () => window.removeEventListener('keydown', handleKey);
   }, []);
-  useEffect(() => {
-    if (!accountOpen) return;
-    accountMenu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
-  }, [accountOpen]);
-  useEffect(() => {
-    if (!accountOpen) return;
-    const handlePointer = (event: PointerEvent) => { if (!accountRoot.current?.contains(event.target as Node)) setAccountOpen(false); };
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      event.stopPropagation();
-      setAccountOpen(false);
-      accountTrigger.current?.focus();
-    };
-    document.addEventListener('pointerdown', handlePointer);
-    document.addEventListener('keydown', handleEscape);
-    return () => { document.removeEventListener('pointerdown', handlePointer); document.removeEventListener('keydown', handleEscape); };
-  }, [accountOpen]);
   function toggleTheme() { setDark(previous => { try { window.localStorage.setItem('planora-theme', previous ? 'light' : 'dark'); } catch { /* Theme still changes for this session. */ } return !previous; }); }
   async function signOut() {
     setSigningOut(true); setError('');
@@ -190,7 +171,36 @@ export default function PlatformShell({ permissions, viewerId, draftStore, onAcc
       <div className="platform-side-bottom"><span className="platform-side-icon"><Icon name="shield"/></span><div><strong>Área interna</strong><small>Acesso protegido</small></div></div>
     </aside>
     {mobileOpen && <Button type="button" className="platform-mobile-scrim" aria-label="Fechar navegação" onClick={()=>setMobileOpen(false)} variant="ghost"/>}
-    <div className="platform-content" inert={mobileOpen ? true : undefined}><header className="platform-topbar"><div className="platform-top-left"><Button ref={mobileMenuButton} className="platform-mobile-menu" type="button" onClick={()=>setMobileOpen(!mobileOpen)} aria-label={mobileOpen ? 'Fechar menu' : 'Abrir menu'} aria-expanded={mobileOpen} aria-controls="platform-navigation" variant="ghost"><Icon name="menu"/></Button><div className="platform-breadcrumb">Plataforma <span>/</span> {companyCreatePage ? 'Empresas / Criar empresa' : companyDetail ? 'Empresas / Detalhes' : companiesPage ? 'Empresas' : catalogPage ? 'Produtos e módulos' : securityPage ? 'Segurança' : sessionsPage ? 'Minhas sessões' : totpPage ? 'Autenticador' : operationsPage ? 'Centro de operações' : aiPage ? 'Planora AI' : plansPage ? 'Planos comerciais' : contractsPage ? 'Assinaturas e contratos' : 'Dashboard'}</div></div><div className="platform-top-actions"><Button className="platform-search-trigger" type="button" onClick={openSearch} aria-label="Buscar páginas" variant="ghost"><Icon name="search"/><span>Buscar páginas</span><kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd></Button><Button className="platform-icon-button" type="button" onClick={toggleTheme} aria-label={dark ? 'Ativar tema claro' : 'Ativar tema escuro'} variant="ghost"><Icon name={dark ? 'sun' : 'moon'}/></Button><div className="platform-account" ref={accountRoot}><Button ref={accountTrigger} className="platform-icon-button platform-account-trigger" type="button" aria-haspopup="menu" aria-expanded={accountOpen} aria-controls="platform-account-menu" aria-label={accountOpen ? 'Fechar menu da conta' : 'Abrir menu da conta'} onClick={()=>setAccountOpen(open=>!open)} variant="ghost"><Icon name="person"/></Button>{accountOpen && <div id="platform-account-menu" className="platform-account-menu" role="menu" aria-label="Conta da plataforma" ref={accountMenu}><div className="platform-account-head" role="none"><span className="platform-account-avatar" aria-hidden="true"><Icon name="person"/></span><span><strong>Conta da plataforma</strong><small>{mfaLimited?'Consulta temporária':'Sessão verificada'}</small></span></div><div className="platform-account-separator" role="separator"/><a className="platform-account-item" href="/configurar-celular" role="menuitem"><Icon name="shield"/>Segurança e celular</a>{mfaLimited&&<a className="platform-account-item" role="menuitem" href="/app/autenticador"><Icon name="shield"/>Ativar autenticador</a>}{sessionsAllowed && <a className="platform-account-item" href="/app/sessoes" role="menuitem"><Icon name="monitor"/>Minhas sessões</a>}<Button className="platform-account-item" type="button" role="menuitem" onClick={()=>{setAccountOpen(false);void signOut();}} variant="ghost"><Icon name="logout"/>Sair da conta</Button></div>}</div><Button className="platform-signout" type="button" onClick={signOut} disabled={signingOut} aria-label={signingOut ? 'Saindo' : 'Sair da conta'} variant="ghost"><Icon name="logout"/><span>{signingOut ? 'Saindo…' : 'Sair'}</span></Button></div></header>
+    <div className="platform-content" inert={mobileOpen ? true : undefined}><header className="platform-topbar"><div className="platform-top-left"><Button ref={mobileMenuButton} className="platform-mobile-menu" type="button" onClick={()=>setMobileOpen(!mobileOpen)} aria-label={mobileOpen ? 'Fechar menu' : 'Abrir menu'} aria-expanded={mobileOpen} aria-controls="platform-navigation" variant="ghost"><Icon name="menu"/></Button><div className="platform-breadcrumb">Plataforma <span>/</span> {companyCreatePage ? 'Empresas / Criar empresa' : companyDetail ? 'Empresas / Detalhes' : companiesPage ? 'Empresas' : catalogPage ? 'Produtos e módulos' : securityPage ? 'Segurança' : sessionsPage ? 'Minhas sessões' : totpPage ? 'Autenticador' : operationsPage ? 'Centro de operações' : aiPage ? 'Planora AI' : plansPage ? 'Planos comerciais' : contractsPage ? 'Assinaturas e contratos' : 'Dashboard'}</div></div><div className="platform-top-actions"><Button className="platform-search-trigger" type="button" onClick={openSearch} aria-label="Buscar páginas" variant="ghost"><Icon name="search"/><span>Buscar páginas</span><kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd></Button><Button className="platform-icon-button" type="button" onClick={toggleTheme} aria-label={dark ? 'Ativar tema claro' : 'Ativar tema escuro'} variant="ghost"><Icon name={dark ? 'sun' : 'moon'}/></Button><DropdownMenu open={accountOpen} onOpenChange={setAccountOpen}>
+  <DropdownMenuTrigger asChild>
+    <Button className="platform-icon-button platform-account-trigger" type="button"
+      aria-label="Abrir menu da conta" variant="ghost">
+      <Icon name="person"/>
+    </Button>
+  </DropdownMenuTrigger>
+  <DropdownMenuContent container={document.querySelector<HTMLElement>('.platform-layout')}
+    align="end" sideOffset={10} id="platform-account-menu" className="platform-account-menu"
+    aria-label="Conta da plataforma">
+    <div className="platform-account-head">
+      <span className="platform-account-avatar" aria-hidden="true"><Icon name="person"/></span>
+      <span><strong>Conta da plataforma</strong><small>{mfaLimited?'Consulta temporária':'Sessão verificada'}</small></span>
+    </div>
+    <DropdownMenuSeparator className="platform-account-separator"/>
+    <DropdownMenuItem asChild className="platform-account-item">
+      <a href="/configurar-celular"><Icon name="shield"/>Segurança e celular</a>
+    </DropdownMenuItem>
+    {mfaLimited&&<DropdownMenuItem asChild className="platform-account-item">
+      <a href="/app/autenticador"><Icon name="shield"/>Ativar autenticador</a>
+    </DropdownMenuItem>}
+    {sessionsAllowed&&<DropdownMenuItem asChild className="platform-account-item">
+      <a href="/app/sessoes"><Icon name="monitor"/>Minhas sessões</a>
+    </DropdownMenuItem>}
+    <DropdownMenuItem className="platform-account-item" disabled={signingOut}
+      onSelect={()=>{setAccountOpen(false);void signOut();}}>
+      <Icon name="logout"/>{signingOut?'Saindo…':'Sair da conta'}
+    </DropdownMenuItem>
+  </DropdownMenuContent>
+</DropdownMenu><Button className="platform-signout" type="button" onClick={signOut} disabled={signingOut} aria-label={signingOut ? 'Saindo' : 'Sair da conta'} variant="ghost"><Icon name="logout"/><span>{signingOut ? 'Saindo…' : 'Sair'}</span></Button></div></header>
       <main id="platform-content-main" tabIndex={-1} className="platform-main">
        {error && <p className="platform-error" role="alert">{error}</p>}
        {mfaLimited&&<div className="platform-mfa-limited" role="status"><div><strong>Autenticador não ativado</strong><p>Você está no modo de consulta por até 1 hora. Para cadastrar empresas, alterar dados ou gerenciar sessões, ative a verificação em duas etapas.</p></div><a href="/app/autenticador">Configurar agora</a></div>}
