@@ -1,3 +1,4 @@
+import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -40,9 +41,9 @@ export function FoodLocalPrintPanel({company,branchId,job,paperSize,onDispatched
       onDispatched();
     }finally{setBusy(false);}
   }
-  return <details className="fd-local-agent">
-    <summary><Printer size={17}/> Impressão direta ESC/POS com controle de tentativa</summary>
-    <div className="fd-local-agent-body">
+  return <Collapsible className="fd-local-agent">
+    <CollapsibleTrigger asChild><Button type="button" className="fd-local-agent-trigger" variant="ghost"><Printer size={17}/> Impressão direta ESC/POS com controle de tentativa</Button></CollapsibleTrigger>
+    <CollapsibleContent className="fd-local-agent-body">
       <p>Disponível somente no caixa com agente local. Toda tentativa é registrada no servidor. O resultado do socket não equivale à confirmação do papel.</p>
       <Label>Chave local<Input type="password" autoComplete="off" value={secret} disabled={busy}
         onChange={event=>setSecret(event.target.value)} placeholder="Chave configurada no agente"/></Label>
@@ -59,6 +60,6 @@ export function FoodLocalPrintPanel({company,branchId,job,paperSize,onDispatched
         disabled={busy||secret.length<32||(retry&&(!acknowledged||reason.trim().length<8))}
         onClick={()=>void send()} variant="ghost"><Printer size={16}/>{busy?'Enviando…':retry?'Reimprimir com auditoria':'Enviar via '+paperSize+' mm'}</Button>
       {notice&&<p role={problem?'alert':'status'} className={problem?'fd-inline-error':'fd-real-feedback'}>{notice}</p>}
-    </div>
-  </details>;
+    </CollapsibleContent>
+  </Collapsible>;
 }
