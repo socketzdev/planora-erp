@@ -1,3 +1,4 @@
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
@@ -285,7 +286,7 @@ export function FoodAIPage({company}:{company:FoodCompany}){
         </div>
         {error&&<div className="pai-error" role="alert">{error}</div>}
         <div className="pai-composer-wrap">
-          <Label className="pai-consent"><input type="checkbox" checked={consent} onChange={event=>setConsent(event.target.checked)}/>
+          <Label className="pai-consent"><Checkbox checked={consent} onCheckedChange={checked=>setConsent(checked===true)}/>
             <span>Autorizo o envio da minha pergunta e de um resumo limitado da unidade ao Google Gemini. Evite inserir dados pessoais.</span></Label>
           <form className="pai-composer" onSubmit={event=>{event.preventDefault();void send(prompt);}}>
             <Label className="pai-sr" htmlFor="pai-question">Sua pergunta</Label>
