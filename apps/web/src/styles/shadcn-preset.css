@@ -93,3 +93,9 @@
   background: var(--primary); color: var(--primary-foreground);
   border-color: var(--primary);
 }
+
+/* Native [hidden] on Radix collapsibles must override existing display:grid/flex
+   in Food and Superadmin domain styles, including during exit transitions. */
+:where(.fd-app,.platform-layout) [data-slot="collapsible-content"][hidden] {
+  display: none !important;
+}
