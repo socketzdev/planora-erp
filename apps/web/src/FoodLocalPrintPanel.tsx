@@ -1,3 +1,4 @@
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -49,7 +50,7 @@ export function FoodLocalPrintPanel({company,branchId,job,paperSize,onDispatched
         onChange={event=>setPort(event.target.value)}/></Label>
       {retry&&<div className="fd-print-retry-warning">
         <p><strong>Atenção:</strong> já existe uma tentativa ({job.dispatchStatus}). O resultado físico pode ser desconhecido. Reimprimir pode duplicar o preparo.</p>
-        <Label><input type="checkbox" checked={acknowledged} onChange={e=>setAcknowledged(e.target.checked)}
+        <Label><Checkbox checked={acknowledged} onCheckedChange={checked=>setAcknowledged(checked===true)}
           disabled={busy}/> Conferi a impressora e assumo o risco de nova via</Label>
         <Label>Justificativa da reimpressão<Input type="text" maxLength={120} value={reason}
           disabled={busy} onChange={e=>setReason(e.target.value)} placeholder="Ex.: faltou papel no terminal"/></Label>
