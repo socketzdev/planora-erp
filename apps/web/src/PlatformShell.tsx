@@ -63,9 +63,7 @@ export default function PlatformShell({ permissions, viewerId, draftStore, onAcc
   const rolesRequest = useRef(0);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const mobileFirstLink = useRef<HTMLAnchorElement>(null);
   const mobileMenuButton = useRef<HTMLButtonElement>(null);
-  const mobileFirstGroup = useRef<HTMLButtonElement>(null);
   const [openGroups, setOpenGroups] = useState(() => new Set(['Visão geral', 'Clientes', ...(catalogPage || plansPage || contractsPage || (!overviewAllowed && catalogAllowed) ? ['Comercial'] : []), ...(securityPage || sessionsPage || (!overviewAllowed && !catalogAllowed && securityAllowed) ? ['Administração'] : []),...((operationsPage||aiPage)?['Operações']:[])]));
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -137,7 +135,7 @@ export default function PlatformShell({ permissions, viewerId, draftStore, onAcc
 
       <div className="platform-sidebar-head"><a className="platform-brand" href="/app"><span className="platform-mark">✳</span><span className="platform-brand-copy">planora<small>SUPERADMIN</small></span></a><Button className="platform-collapse" type="button" onClick={()=>setCollapsed(!collapsed)} aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'} variant="ghost"><Icon name="menu"/></Button><Button className="platform-mobile-close" type="button" onClick={()=>setMobileOpen(false)} aria-label="Fechar navegação" variant="ghost"><span aria-hidden="true">×</span></Button></div>
       <Card className="platform-workspace-card"><span className="platform-workspace-symbol"><Icon name="shield"/></span><span><strong>Superadmin</strong><small>Controle da plataforma</small></span></Card><div className="platform-menu-label">ÁREAS DA PLATAFORMA</div>
-      <nav className="platform-nav" aria-label="Áreas da plataforma">{navigation.map((group,index)=>{
+      <nav className="platform-nav" aria-label="Áreas da plataforma">{navigation.map(group=>{
         const opened = openGroups.has(group.label);
         return <Collapsible key={group.label} open={opened}
           onOpenChange={open=>setOpenGroups(previous=>{
@@ -145,16 +143,14 @@ export default function PlatformShell({ permissions, viewerId, draftStore, onAcc
             if(open) next.add(group.label); else next.delete(group.label);
             return next;
           })} className="platform-nav-group">
-          <CollapsibleTrigger asChild><Button ref={index === 0 ? mobileFirstGroup : undefined}
-            className="platform-group-toggle" type="button" aria-expanded={opened}
+          <CollapsibleTrigger asChild><Button             className="platform-group-toggle" type="button" aria-expanded={opened}
             title={group.label} variant="ghost">
             <Icon name={group.icon}/><span>{group.label}</span><i aria-hidden="true">{opened ? '−' : '+'}</i>
           </Button></CollapsibleTrigger>
           <CollapsibleContent className="platform-group-items">{group.items.map(item=>{
             const allowed = item.href === '/app' ? overviewAllowed : item.href === '/app/empresas' ? companiesAllowed : item.href === '/app/ecossistemas' ? catalogAllowed : item.href === '/app/seguranca' ? securityAllowed : item.href === '/app/sessoes' ? sessionsAllowed : item.href === '/app/operacoes' ? companiesAllowed : item.href === '/app/ai' ? companiesAllowed : item.href === '/app/planos' ? plansAllowed : item.href === '/app/assinaturas' ? plansAllowed : false;
             const active = item.href === '/app' ? !catalogPage && !securityPage && !sessionsPage && !companiesPage && !operationsPage && !aiPage && !plansPage && !contractsPage : item.href === '/app/empresas' ? companiesPage : item.href === '/app/ecossistemas' ? catalogPage : item.href === '/app/seguranca' ? securityPage : item.href === '/app/operacoes' ? operationsPage : item.href === '/app/ai' ? aiPage : item.href === '/app/planos' ? plansPage : item.href === '/app/assinaturas' ? contractsPage : item.href === '/app/sessoes' && sessionsPage;
-            const first = (item.href === '/app' && overviewAllowed) || (item.href === '/app/empresas' && !overviewAllowed && companiesAllowed) || (item.href === '/app/ecossistemas' && !overviewAllowed && !companiesAllowed && catalogAllowed) || (item.href === '/app/planos' && !overviewAllowed && !companiesAllowed && !catalogAllowed && plansAllowed) || (item.href === '/app/seguranca' && !overviewAllowed && !companiesAllowed && !catalogAllowed && !plansAllowed && securityAllowed);
-            return item.href && allowed ? <a ref={first ? mobileFirstLink : undefined} key={item.label} href={item.href} title={item.label} aria-current={active ? 'page' : undefined} className={active ? 'platform-nav-current' : 'platform-nav-link'}><Icon name={item.icon}/><span>{item.label}</span></a> : <span key={item.label} className="platform-nav-disabled" aria-disabled="true" title={`${item.label}: ${item.href ? 'sem permissão' : 'em desenvolvimento'}`}><Icon name={item.icon}/><span>{item.label}</span><small>{item.href ? 'Sem acesso' : 'Em breve'}</small></span>;
+            return item.href && allowed ? <a key={item.label} href={item.href} title={item.label} aria-current={active ? 'page' : undefined} className={active ? 'platform-nav-current' : 'platform-nav-link'}><Icon name={item.icon}/><span>{item.label}</span></a> : <span key={item.label} className="platform-nav-disabled" aria-disabled="true" title={`${item.label}: ${item.href ? 'sem permissão' : 'em desenvolvimento'}`}><Icon name={item.icon}/><span>{item.label}</span><small>{item.href ? 'Sem acesso' : 'Em breve'}</small></span>;
           })}</CollapsibleContent>
         </Collapsible>;
       })}</nav>
@@ -172,10 +168,6 @@ export default function PlatformShell({ permissions, viewerId, draftStore, onAcc
         container={document.querySelector<HTMLElement>('.platform-layout')}
         className="platform-sidebar is-open platform-mobile-sheet"
         aria-label="Menu de navegação do Superadmin"
-        onOpenAutoFocus={event=>{
-          event.preventDefault();
-          (mobileFirstLink.current ?? mobileFirstGroup.current)?.focus();
-        }}
         onCloseAutoFocus={event=>{
           event.preventDefault();
           mobileMenuButton.current?.focus();
