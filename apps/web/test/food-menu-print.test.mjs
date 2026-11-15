@@ -60,14 +60,16 @@ test('alerta para QR localhost e para servidores HTTP sem bloquear desenvolvimen
  assert.equal(localMenuPrintWarning(url),null);
 });
 
-test('prévia real tem impressão nativa, foco, Escape e arquivo CSS exclusivo',async()=>{
+test('prévia real usa Dialog shadcn para foco/Escape e conserva impressão A4',async()=>{
  const view=await readFile(new URL('../src/FoodOptionalMenuPanel.tsx',import.meta.url),'utf8');
  const css=await readFile(new URL('../src/styles/food/public-menu.css',import.meta.url),'utf8');
  const menuPage=await readFile(new URL('../src/FoodCardapioPage.tsx',import.meta.url),'utf8');
  assert.match(view,/Imprimir QR Code/);
  assert.match(view,/window\.print\(\)/);
- assert.match(view,/aria-modal="true"/);
- assert.match(view,/event\.key==='Escape'/);
+ assert.match(view,/<Dialog open onOpenChange=\{setPrintOpen\}>/);
+ assert.match(view,/<DialogContent/);
+ const radix=await readFile(new URL('../src/components/ui/dialog.tsx',import.meta.url),'utf8');
+ assert.match(radix,/DialogPrimitive\.Content/);
  assert.match(view,/document\.body\.classList\.remove\('fd-qr-printing'\)/);
  assert.match(view,/printLayout==='cards'|menuPrintCopies\(printLayout\)/);
  assert.match(view,/MenuQr matrix=\{qr\}/);
