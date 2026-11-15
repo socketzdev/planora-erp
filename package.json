@@ -1,5 +1,5 @@
 {
-  "name": "planora",
+  "name": "planora-visual-preview",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -14,7 +14,7 @@
     "auth:revoke-superadmin": "node server/cli.mjs revoke-superadmin",
     "test:auth": "node --test tests/*.test.mjs",
     "test": "npm run test:auth",
-    "build": "tsc -b && vite build",
+    "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "setup:preset": "shadcn apply --preset b2pjIZwOW --yes"
