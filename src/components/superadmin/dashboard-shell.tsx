@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import {
   ArrowUpRight, BarChart3, Building2, ChevronDown, CircleHelp, Command,
-  LayoutDashboard, LogOut, Menu, Plus, RefreshCw, Search, Settings2,
-  Store, Wallet,
+  LayoutDashboard, LogOut, Menu, RefreshCw, Search, Settings2,
+  Wallet,
   type LucideIcon,
 } from "lucide-react"
 
@@ -63,19 +63,18 @@ function PlanoraLogo() {
 type NavProps = {
   activeSection: Section
   onNavigate: (section: Section) => void
-  onCreate: () => void
   closeMobile?: () => void
   searchRef?: React.RefObject<HTMLInputElement | null>
 }
-function SidebarBody({ activeSection, onNavigate, onCreate, closeMobile, searchRef }: NavProps) {
+function SidebarBody({ activeSection, onNavigate, closeMobile, searchRef }: NavProps) {
   const [query, setQuery] = useState("")
   const filter = query.trim().toLocaleLowerCase("pt-BR")
   return (
-    <Sidebar className="px-4 pb-4 pt-5">
-      <SidebarHeader className="mb-7 flex items-center px-2">
+    <Sidebar className="px-3 pb-5 pt-6">
+      <SidebarHeader className="mb-8 flex items-center px-3">
         <PlanoraLogo />
       </SidebarHeader>
-      <div className="relative mb-6 shrink-0">
+      <div className="relative mb-7 shrink-0 px-1">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#8b978f]" />
         <Input ref={searchRef} value={query} onChange={event => setQuery(event.target.value)}
           placeholder="Pesquisar no menu" aria-label="Pesquisar no menu"
@@ -83,7 +82,7 @@ function SidebarBody({ activeSection, onNavigate, onCreate, closeMobile, searchR
         <Command className="pointer-events-none absolute right-3 top-1/2 size-3.5 -translate-y-1/2 text-[#a0aaa2]" aria-hidden="true" />
       </div>
 
-      <SidebarContent className="space-y-6" aria-label="Navegação do Superadmin">
+      <SidebarContent className="space-y-7 px-1" aria-label="Navegação do Superadmin">
         {sections.map(group => {
           const items = group.items.filter(item => item.label.toLocaleLowerCase("pt-BR").includes(filter))
           if (!items.length) return null
@@ -120,25 +119,10 @@ function SidebarBody({ activeSection, onNavigate, onCreate, closeMobile, searchR
           <p className="px-3 text-xs text-muted-foreground">Nenhuma página encontrada.</p>}
       </SidebarContent>
 
-      <SidebarFooter className="mt-4">
-        <div className="overflow-hidden rounded-2xl border border-[#e4f0e7] bg-gradient-to-br from-[#edf9f0] via-[#f8fcf9] to-white p-4">
-          <div className="flex items-center justify-between">
-            <div className="flex size-9 items-center justify-center rounded-xl border border-[#d7ebdd] bg-white text-[#058052] shadow-sm">
-              <Store className="size-[18px]" />
-            </div>
-            <Badge variant="success" className="bg-white/70">Planora Food</Badge>
-          </div>
-          <p className="mt-3 text-[13px] font-semibold tracking-[-.025em]">Sua próxima empresa.</p>
-          <p className="mt-1 text-[11px] leading-[1.55] text-[#7c8b81]">Cadastre um novo negócio em poucos passos.</p>
-          <Button onClick={() => { onCreate(); closeMobile?.() }}
-            className="mt-3.5 h-8 w-full rounded-lg bg-[#087950] text-[11px] text-white shadow-none hover:bg-[#066440]">
-            <Plus className="size-3.5" /> Criar empresa
-          </Button>
-        </div>
-        <Separator className="my-4 bg-[#edf0ed]" />
-        <div className="flex items-center justify-between px-2 text-[10px] text-[#a3aea6]">
+      <SidebarFooter className="mt-4 border-t border-[#f0f2f0] px-2 pt-4">
+        <div className="flex items-center justify-between text-[11px] text-[#99a59c]">
           <span>© {new Date().getFullYear()} Planora</span>
-          <span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-[#16a46d]" /> Superadmin</span>
+          <span>Superadmin</span>
         </div>
       </SidebarFooter>
     </Sidebar>
@@ -146,12 +130,11 @@ function SidebarBody({ activeSection, onNavigate, onCreate, closeMobile, searchR
 }
 
 export function DashboardShell({
-  user, activeSection, onNavigate, onCreate, onRefresh, refreshing, onLogout, loggingOut, children,
+  user, activeSection, onNavigate, onRefresh, refreshing, onLogout, loggingOut, children,
 }: {
   user: AuthUser
   activeSection: Section
   onNavigate: (section: Section) => void
-  onCreate: () => void
   onRefresh: () => void
   refreshing: boolean
   onLogout: () => Promise<void>
@@ -177,31 +160,31 @@ export function DashboardShell({
   }, [])
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-[#fafbfa] text-[#1b2720] antialiased">
-      <aside className="hidden h-dvh w-[250px] shrink-0 border-r border-[#e9eeea] md:block">
-        <SidebarBody activeSection={activeSection} onNavigate={onNavigate} onCreate={onCreate} searchRef={searchRef} />
+    <div className="flex h-dvh w-full overflow-hidden bg-[#f6f8f7] text-[#1b2720] antialiased">
+      <aside className="hidden h-dvh w-[238px] shrink-0 border-r border-[#ecf0ed] md:block">
+        <SidebarBody activeSection={activeSection} onNavigate={onNavigate} searchRef={searchRef} />
       </aside>
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent className="p-0">
           <SheetTitle className="sr-only">Menu do Superadmin</SheetTitle>
           <SheetDescription className="sr-only">Navegação da plataforma Planora.</SheetDescription>
           <SidebarBody activeSection={activeSection} onNavigate={onNavigate}
-            onCreate={onCreate} closeMobile={() => setMobileOpen(false)} />
+            closeMobile={() => setMobileOpen(false)} />
         </SheetContent>
       </Sheet>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="z-20 flex h-[70px] shrink-0 items-center justify-between border-b border-[#edf0ed] bg-white px-5 sm:px-7 lg:px-9">
+        <header className="z-20 flex h-[64px] shrink-0 items-center justify-between border-b border-[#edf0ed] bg-white px-5 sm:px-7 lg:px-9">
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="icon-sm" className="rounded-lg md:hidden" aria-label="Abrir menu"
               onClick={() => setMobileOpen(true)}><Menu className="size-5" /></Button>
             <div className="flex items-center gap-3">
-              <div className="hidden size-9 items-center justify-center rounded-[11px] border border-[#e6ece7] bg-[#f8faf8] text-[#0a7c51] sm:flex">
+              <div className="hidden size-8 items-center justify-center rounded-[10px] border border-[#e6ece7] bg-[#f8faf8] text-[#0a7c51] sm:flex">
                 <LayoutDashboard className="size-[17px]" strokeWidth={1.8} />
               </div>
               <div>
-                <div className="text-[13px] font-semibold tracking-[-.02em]">Visão geral</div>
-                <div className="hidden text-[10px] text-[#9ba69e] sm:block">Painel da plataforma</div>
+                <div className="text-[13px] font-semibold tracking-[-.02em]">Workspace</div>
+                <div className="hidden text-[10px] text-[#9ba69e] sm:block">Administração global</div>
               </div>
             </div>
           </div>
@@ -246,8 +229,8 @@ export function DashboardShell({
             </DropdownMenu>
           </div>
         </header>
-        <main id="planora-main-scroll" className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#fafbfa]">
-          <div className="mx-auto w-full max-w-[1700px] px-5 py-7 sm:px-7 sm:py-9 lg:px-9 xl:px-11">
+        <main id="planora-main-scroll" className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#f6f8f7]">
+          <div className="mx-auto w-full max-w-[1700px] px-5 py-6 sm:px-7 sm:py-7 lg:px-9 xl:px-10">
             {children}
           </div>
         </main>

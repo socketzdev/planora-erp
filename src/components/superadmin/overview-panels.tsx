@@ -48,31 +48,31 @@ function Statistic({
 }) {
   return (
     <Card className={cn(
-      "group gap-0 overflow-hidden rounded-[19px] border-[#e7ece8] py-0 shadow-[0_3px_16px_rgba(25,55,35,.025)] transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-md",
-      primary ? "border-[#087d50] bg-[radial-gradient(ellipse_at_90%_10%,rgba(93,216,157,.33),transparent_65%),linear-gradient(125deg,#006c46,#058357)] text-white" : "bg-white",
+      "group gap-0 overflow-hidden rounded-[18px] border-[#e4ebe6] py-0 shadow-none transition-all duration-200 hover:-translate-y-0.5 hover:border-[#bedccb] hover:shadow-[0_12px_27px_-20px_rgba(5,66,36,.2)]",
+      primary ? "border-[#c9e8d4] bg-[linear-gradient(135deg,#ffffff,#eaf7ef)]" : "bg-white",
     )}>
       <CardHeader className="flex flex-row items-start gap-3 px-5 pb-0 pt-5">
         <span className={cn(
           "flex size-10 shrink-0 items-center justify-center rounded-[12px] border",
-          primary ? "border-white/20 bg-white/95 text-[#0a8153]" : "border-[#e3eee6] bg-[#f2f9f4] text-[#0b8655]",
+          primary ? "border-[#ccecd6] bg-white text-[#0a8153]" : "border-[#e3eee6] bg-[#f2f9f4] text-[#0b8655]",
         )}>
           <Icon className="size-[19px]" strokeWidth={1.75} />
         </span>
         <div className="min-w-0 flex-1 pt-0.5">
-          <CardTitle className={cn("text-sm font-semibold tracking-[-.035em]", primary && "text-white")}>{title}</CardTitle>
-          <CardDescription className={cn("mt-1 text-[11px]", primary ? "text-white/65" : "text-[#9ba69e]")}>{caption}</CardDescription>
+          <CardTitle className="text-[13px] font-semibold tracking-[-.035em] text-[#213b2b]">{title}</CardTitle>
+          <CardDescription className="mt-1 text-[11px] text-[#8c9b92]">{caption}</CardDescription>
         </div>
-        <ArrowUpRight className={cn("size-4 shrink-0", primary ? "text-white/60" : "text-[#a5afa7]")} />
+        <ArrowUpRight className="size-4 shrink-0 text-[#9daea2]" />
       </CardHeader>
-      <CardContent className="flex-1 px-5 pb-5 pt-6">
-        {loading ? <Skeleton className={cn("h-10 w-20", primary && "bg-white/20")} /> :
-          <p className={cn("text-[35px] font-semibold leading-none tracking-[-.065em] tabular-nums", primary ? "text-white" : "text-[#1c2a21]")}>
+      <CardContent className="flex-1 px-5 pb-6 pt-6">
+        {loading ? <Skeleton className="h-10 w-20" /> :
+          <p className="text-[37px] font-semibold leading-none tracking-[-.065em] tabular-nums text-[#193024]">
             {formatNumber.format(value)}
           </p>}
       </CardContent>
       <CardFooter className={cn(
         "flex min-h-11 items-center justify-between border-t px-5 py-3",
-        primary ? "border-emerald-100 bg-[#f7fbf8] text-[#086a46]" : "border-[#eef1ee] text-[#718078]",
+        primary ? "border-[#d9eede] bg-white/70 text-[#08784e]" : "border-[#eef1ee] text-[#718078]",
       )}>
         <button onClick={onExplore} type="button"
           className="flex w-full items-center justify-between gap-2 text-left text-[11px] font-medium outline-none hover:underline focus-visible:rounded focus-visible:ring-2 focus-visible:ring-emerald-300">
@@ -94,7 +94,7 @@ export function OverviewStats({
 }) {
   const kpi = data?.summary
   return (
-    <section aria-label="Indicadores da plataforma" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <section aria-label="Indicadores da plataforma" className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:gap-5">
       <Statistic title="Empresas cadastradas" caption="Total de negócios na Planora"
         value={kpi?.totalCompanies ?? 0} icon={Building2} primary
         onExplore={onCompanies} loading={loading && !data} />
