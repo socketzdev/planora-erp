@@ -7,6 +7,7 @@ import {
   resetAccountLimit, revokeAllSessions, pruneOldData,
 } from './store.mjs'
 import { inTransaction } from './db.mjs'
+import { adminOverview, createCompany } from './admin.mjs'
 
 const DUMMY_PASSWORD_HASH = 'scrypt$v1$4707d8065d23fc6a27a316931e40e8e8$a9884adecf1024a46e9efeb990fc8b2900eaacd4bf6a26fdae1bc2a609ebb9281a3f8786c9c6450ac943528cf09927d20e4bdb27f09bb4ffc67aaaf9c0ebe87e'
 const COOKIE_AGE = 7 * 24 * 60 * 60
@@ -73,6 +74,12 @@ function requireUser(db, req, config) {
   if (!current) throw new ApiError(401, 'UNAUTHENTICATED', 'Faça login novamente.')
   const user = db.prepare('SELECT * FROM users WHERE id = ? AND active = 1').get(current.id)
   if (!user) throw new ApiError(401, 'UNAUTHENTICATED', 'Faça login novamente.')
+  return user
+}
+
+function requireSuperadmin(db, req, config) {
+  const user = requireUser(db, req, config)
+  if (user.role !== 'superadmin') throw new ApiError(403, 'FORBIDDEN', 'Acesso reservado ao Superadmin.')
   return user
 }
 
@@ -235,6 +242,20 @@ export function createApiServer({ config, db }) {
       if (path === '/api/health' && req.method === 'GET') {
         db.prepare('SELECT 1').get()
         respond(res, 200, { ok: true })
+        return
+      }
+      if (path === '/api/admin/overview' && req.method === 'GET') {
+        requireSuperadmin(db, req, config)
+        respond(res, 200, adminOverview(db))
+        return
+      }
+      if (path === '/api/admin/companies' && req.method === 'POST') {
+        if (req.headers.origin !== config.origin) throw new ApiError(403, 'ORIGIN_REJECTED', 'Origem não permitida.')
+        const user = requireSuperadmin(db, req, config)
+        const body = await readJson(req)
+        const result = createCompany(db, user, body)
+        if (result.error) throw new ApiError(400, result.error, 'Verifique os dados da empresa.')
+        respond(res, 201, { company: result.company })
         return
       }
       if (!path.startsWith('/api/auth/')) { respond(res, 404, { code: 'NOT_FOUND' }); return }

@@ -35,7 +35,7 @@ export function deleteSession(db, token) {
 export function currentUser(db, token, now = Date.now()) {
   if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null
   const hash = digestToken(token)
-  const row = db.prepare(`SELECT u.id, u.email, u.active, u.mfa_secret_cipher, s.last_seen_at
+  const row = db.prepare(`SELECT u.id, u.email, u.role, u.active, u.mfa_secret_cipher, s.last_seen_at
     FROM sessions s JOIN users u ON u.id = s.user_id
     WHERE s.token_hash = ? AND s.idle_until > ? AND s.expires_at > ? AND u.active = 1`).get(hash, now, now)
   if (!row) return null
@@ -43,11 +43,11 @@ export function currentUser(db, token, now = Date.now()) {
     db.prepare('UPDATE sessions SET last_seen_at = ?, idle_until = ? WHERE token_hash = ?')
       .run(now, now + SESSION_IDLE_MS, hash)
   }
-  return { id: row.id, email: row.email, mfaEnabled: Boolean(row.mfa_secret_cipher) }
+  return { id: row.id, email: row.email, role: row.role, mfaEnabled: Boolean(row.mfa_secret_cipher) }
 }
 
 export function publicUser(user) {
-  return { id: user.id, email: user.email, mfaEnabled: Boolean(user.mfa_secret_cipher ?? user.mfaEnabled) }
+  return { id: user.id, email: user.email, role: user.role ?? 'user', mfaEnabled: Boolean(user.mfa_secret_cipher ?? user.mfaEnabled) }
 }
 
 function bucket(key, config) {

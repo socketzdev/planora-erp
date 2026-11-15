@@ -42,6 +42,17 @@ export function openDatabase(filePath) {
       code_hash TEXT NOT NULL,
       PRIMARY KEY (user_id, code_hash)
     );
+    CREATE TABLE IF NOT EXISTS companies (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      slug TEXT NOT NULL UNIQUE,
+      phone TEXT,
+      platform TEXT NOT NULL DEFAULT 'food' CHECK (platform IN ('food')),
+      status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive')),
+      created_at INTEGER NOT NULL,
+      created_by TEXT NOT NULL REFERENCES users(id) ON DELETE RESTRICT
+    );
+    CREATE INDEX IF NOT EXISTS companies_by_created ON companies(created_at);
     CREATE TABLE IF NOT EXISTS auth_audit (
       id TEXT PRIMARY KEY,
       user_id TEXT,
@@ -50,6 +61,10 @@ export function openDatabase(filePath) {
     );
     CREATE INDEX IF NOT EXISTS audit_by_user_time ON auth_audit(user_id, created_at);
   `)
+  const columns = db.prepare('PRAGMA table_info(users)').all()
+  if (!columns.some(column => column.name === 'role')) {
+    db.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user' CHECK(role IN ('user', 'superadmin'))")
+  }
   return db
 }
 

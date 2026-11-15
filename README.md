@@ -1,77 +1,76 @@
 # Planora
 
-**Escopo atual: somente uma tela de login do shadcn/ui e seu backend real de autenticação.** Sem Superadmin, dashboard, Planora Food ou componentes visuais legados.
+SaaS ERP em reconstrução, com frontend Vite + React + TypeScript + shadcn/ui e backend Node.js + SQLite. O projeto continua se chamando **Planora**.
+
+## Estado atual
+
+- Autenticação real com e-mail/senha, sessão HttpOnly, proteção de origem e MFA opcional.
+- **Superadmin: Visão geral** com visual inspirado na referência de dashboard financeiro, adaptado à gestão da Planora.
+- KPIs verdadeiros de empresas cadastradas, ativas e novas no mês.
+- Gráfico de crescimento dos últimos 7 ou 12 meses, distribuição por plataforma, busca e filtro na tabela de empresas.
+- Modal para cadastrar empresas da plataforma **Planora Food** usando a API real.
+- Interface responsiva, com sidebar, navegação e tokens existentes do shadcn/ui.
+
+**Ainda não incluído:** ERP operacional Food, provisionamento automático de tenants, vendas, planos, assinaturas, cobrança e faturamento. Nenhuma receita financeira fictícia é exibida no dashboard.
 
 ## Iniciar no Fedora / Linux
 
-Requisitos: Node.js **22.16+** (preferencialmente Node.js 24 LTS para ambientes novos), npm e um navegador. O backend usa `node:sqlite`, ainda experimental no Node.js 22; os avisos de experimentalidade não significam que a autenticação seja fictícia.
+Requer Node.js **22.16+** (recomendado Node.js 24 LTS), npm e navegador.
 
-```bash
+~~~bash
 npm install
 npm run auth:setup
 npm run auth:create -- seu@email.com
-```
+npm run auth:grant-superadmin -- seu@email.com
+~~~
 
-O comando `auth:create` solicita a senha **sem exibi-la no terminal**. O mínimo é 12 caracteres; guarde-a em um gerenciador de senhas. Nunca passe a senha como argumento na linha de comando.
+O comando de criação solicita uma senha de pelo menos 12 caracteres sem exibi-la no terminal. A promoção deve ser executada somente por um operador autorizado com acesso local ao servidor. **Nenhuma conta recebe automaticamente privilégios administrativos**. Conceder ou revogar privilégios invalida as sessões da conta.
 
-Abra dois terminais na raiz do projeto:
+Em terminais separados:
 
-```bash
-# Terminal 1: backend real
+~~~bash
 npm run dev:api
-```
-
-```bash
-# Terminal 2: tela shadcn/ui
 npm run dev
-```
+~~~
 
-Abra `http://localhost:5173`. Entre com o e-mail e a senha criados. A tela passa a mostrar a sessão autenticada e um botão para sair. Nenhuma outra página é criada.
+Abra http://localhost:5173 e entre com a conta promovida. O dashboard aparecerá após o login.
 
-Se você **já tiver** um arquivo `.env`, `auth:setup` não o modifica. Para recuperar uma senha perdida, um operador com acesso à máquina pode executar:
+Se o arquivo .env já existir, auth:setup não o sobrescreve. Para revogar acesso administrativo:
 
-```bash
-npm run auth:reset -- seu@email.com
-```
+~~~bash
+npm run auth:revoke-superadmin -- seu@email.com
+~~~
 
-Para executar testes **sem instalar dependências frontend**, rode `node --test tests/*.test.mjs`. Para validar também a interface, rode `npm run build` depois de `npm install`.
+## Verificação
 
-## Preset do visual
+~~~bash
+npm test
+npm run build
+~~~
 
-O visual é derivado do bloco oficial `login-01` do shadcn/ui. Os componentes estão em `src/components/ui`, sem CSS legado.
+Os testes incluem autorização da API administrativa, criação de empresa, validação de entrada, persistência, autenticação, sessão e MFA. O workflow de GitHub Actions também executa testes de API e build.
 
-**Preset solicitado:** `b2pjIZwOW`.
+## Organização
 
-```bash
-npm run setup:preset
-```
+- src/components/login-form.tsx: login shadcn.
+- src/components/superadmin/: dashboard e estilos.
+- src/components/ui/: componentes básicos shadcn/ui.
+- src/lib/auth-client.ts: cliente HTTP tipado.
+- server/admin.mjs: métricas e criação de empresas.
+- server/: autenticação, sessão, banco e CLI.
+- tests/: integração de API.
+- docs/: arquitetura, contrato da API, operação, segurança e testes.
 
-Esse comando executa `shadcn apply --preset b2pjIZwOW --yes` para aplicar a configuração exata do preset à base. **Não foi possível executá-lo neste ambiente**, porque o registro npm não estava acessível; aplique-o localmente e verifique com `npm run build`.
+### Design
 
-## Funcionalidades realmente implementadas
+O dashboard mantém a tela branca com sidebar, bordas suaves, áreas cinza-claro, gráficos e acento verde. Usa os componentes existentes Card, Button, Input, Separator e um diálogo Radix/shadcn compatível. O preset solicitado continua sendo **b2pjIZwOW** (configurado em components.json). Para reaplicá-lo localmente: npm run setup:preset.
 
-- Login por e-mail e senha com hash scrypt (memória intensiva, sal individual).
-- Sessão aleatória armazenada por hash no SQLite, cookie HttpOnly / SameSite=Strict e Secure em produção.
-- Consulta da sessão (`/api/auth/me`), logout e revogação de todas as sessões.
-- Troca de senha com reautenticação e encerramento de todas as sessões antigas.
-- Limitação de tentativas por IP **e** por conta, mensagens de credenciais genéricas e auditoria mínima.
-- Autenticação opcional em dois fatores por aplicativo TOTP, com segredo cifrado AES-GCM e códigos de recuperação de uso único.
-- Criação de contas e recuperação emergencial de senha pelo terminal, **sem cadastro público**.
-- API local sem serviços pagos ou keys expostas no navegador.
+## Segurança e limites
 
-A configuração do 2FA é feita via endpoints documentados. A interface continua **somente o login** e pede código automaticamente se o usuário já habilitou o autenticador. Não existe uma tela de configurações nem QR code visual nesta fase.
+- Sessões validadas no backend; somente usuários com role='superadmin' acessam /api/admin/*.
+- Criação de empresas exige sessão Superadmin, método POST, origem autorizada e dados validados.
+- Cadastro de empresa **não equivale a provisionamento completo de tenant**. Isolamento entre empresas deve ser implementado antes dos endpoints operacionais.
+- Banco local SQLite, sem dados falsos nem gateway. Necessários infraestrutura, backups, monitoramento, testes de carga e revisão antes de produção com dados reais.
+- Segredos, tokens de sessão e senha não são armazenados no localStorage.
 
-## Documentação essencial
-
-- [Arquitetura e modelo de ameaças](docs/AUTH_ARCHITECTURE.md)
-- [Contrato da API](docs/API.md)
-- [Operação e recuperação](docs/RUNBOOK.md)
-- [Implantação segura](docs/DEPLOYMENT.md)
-- [Estratégia e limites de testes](docs/TESTING.md)
-- [Regras permanentes do projeto](AGENTS.md)
-
-## Limites e produção
-
-O login já tem backend funcional e testes de integração locais. **Isso não equivale a uma homologação de produção.** O banco SQLite foi escolhido para um servidor simples e local; para múltiplas instâncias/alto volume, será necessária uma arquitetura com banco externo, limites distribuídos e testes de carga. Faltam ainda instalação real de dependências e build do frontend neste ambiente, supervisão de processos, HTTPS/proxy de produção, backups automatizados, monitoramento externo e auditoria de infraestrutura. Não use dados reais até validar essa infraestrutura.
-
-Os arquivos anteriores foram removidos da **árvore atual**; o Git mantém commits antigos no histórico e backups em outras branches. Isso é intencional, para segurança contra perda acidental, e não coloca código legado no aplicativo.
+Leia AGENTS.md e docs/API.md antes de ampliar o sistema.
