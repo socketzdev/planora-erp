@@ -1,6 +1,6 @@
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle, Printer, Warning, X } from '@phosphor-icons/react';
 import {FoodLocalPrintPanel} from './FoodLocalPrintPanel';
 import {FoodAutoPrintControl} from './FoodAutoPrintControl';
