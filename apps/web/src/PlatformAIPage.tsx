@@ -1,3 +1,4 @@
+import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -165,7 +166,7 @@ export default function PlatformAIPage({onAccessChange}:{onAccessChange:()=>void
         </div>
         {error&&<p className="pai-error" role="alert">{error}</p>}
         <div className="pai-composer-wrap">
-          <Label className="pai-consent"><input type="checkbox" checked={consent} onChange={event=>setConsent(event.target.checked)}/>
+          <Label className="pai-consent"><Checkbox checked={consent} onCheckedChange={checked=>setConsent(checked===true)}/>
             <span>Autorizo o envio da pergunta e de indicadores administrativos resumidos ao Google Gemini. Não inclua informações pessoais, chaves ou dados sensíveis.</span>
           </Label>
           <form className="pai-composer" onSubmit={event=>{event.preventDefault();void send(prompt);}}>
