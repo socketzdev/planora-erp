@@ -102,7 +102,7 @@ export default function PlatformPlans({viewerId,canManage,onAccessChange}:{
         <Button type="button" className="company-secondary-button" disabled={loading} onClick={()=>setRevision(value=>value+1)} variant="ghost">
           <Icon name="activity"/>{loading?'Atualizando…':'Atualizar'}
         </Button>
-        {canManage&&<Button type="button" className="company-primary-button" onClick={create} variant="ghost"><Icon name="package"/>Novo plano</Button>}
+        {canManage&&<Button type="button" className="company-primary-button" onClick={create} variant="default"><Icon name="package"/>Novo plano</Button>}
       </div>
     </header>
     {error&&<p className="platform-ops-error" role="alert">{error} <Button type="button" onClick={()=>setRevision(value=>value+1)} variant="ghost">Tentar novamente</Button></p>}
@@ -152,7 +152,7 @@ export default function PlatformPlans({viewerId,canManage,onAccessChange}:{
           <p className="platform-plans-disclaimer">Não habilita módulos automaticamente nem confirma pagamento. O catálogo é administrativo e o vínculo comercial será tratado separadamente.</p>
           <div className="platform-plans-form-actions">
             <Button type="button" className="company-secondary-button" disabled={saving} onClick={cancel} variant="ghost">Cancelar</Button>
-            <Button type="submit" className="company-primary-button" disabled={saving} variant="ghost">{saving?'Salvando…':'Salvar plano'}</Button>
+            <Button type="submit" className="company-primary-button" disabled={saving} variant="default">{saving?'Salvando…':'Salvar plano'}</Button>
           </div>
         </div>
       </form>
