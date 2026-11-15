@@ -7,6 +7,15 @@ Este relatório conta as **tags** transformadas, incluindo fechamento. Não repr
 Fonte preservada: eventos, handlers, rotas, aria, classes de negócio e domínio.
 Controles nativos especiais (checkbox/radio/file/hidden/range/color e type dinâmico) preservados para migração manual.
 
+## Histórico acumulado
+
+- Primeira execução: **51 arquivos TSX**, com **1.021 tags JSX** transformadas.
+- Refinamento de cards e badges: **28 tags JSX adicionais**.
+- **Total acumulado: 1.049 tags JSX** (abertura e fechamento contadas separadamente).
+- Ambas as execuções do gerador oficial completaram typecheck, testes do frontend e build com sucesso.
+
+Os números abaixo detalham somente o **refinamento**, não todo o conjunto migrado. A relação da primeira execução está no histórico do GitHub do documento.
+
 ## Arquivos alterados
 
 | Arquivo | Tags modificadas |
