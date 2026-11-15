@@ -1,3 +1,4 @@
+import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -141,7 +142,7 @@ export function FoodPartialReceiptsPanel({company,branchId,tableId,sessionId,tot
        <p role="alert"><Warning size={16}/> O valor precisa ter sido realmente devolvido. Nenhum banco ou maquininha será acionado.</p>
        <Label>Motivo (mínimo 8 caracteres)<Textarea maxLength={200} value={reason} disabled={busy}
          onChange={e=>setReason(e.target.value)} placeholder="Por que o valor foi devolvido?"/></Label>
-       <Label><input type="checkbox" checked={returned} disabled={busy} onChange={e=>setReturned(e.target.checked)}/>
+       <Label><Checkbox checked={returned} disabled={busy} onCheckedChange={checked=>setReturned(checked===true)}/>
          Confirmo que devolvi {money(receipt.amountCents)} pela forma apropriada</Label>
        <Button type="button" className="fd-secondary" disabled={busy||!returned||reason.trim().length<8}
          onClick={()=>void reverse(receipt.id)} variant="ghost">{busy?'Estornando…':'Confirmar estorno manual'}</Button>
@@ -160,8 +161,7 @@ export function FoodPartialReceiptsPanel({company,branchId,tableId,sessionId,tot
       </NativeSelect></Label>
      </div>
      {cents!==null&&cents>remaining&&<p role="alert" className="fd-inline-error">Valor acima do saldo de {money(remaining)}.</p>}
-     <Label className="fd-partial-ack"><input type="checkbox" checked={received} disabled={busy}
-       onChange={e=>setReceived(e.target.checked)}/>
+     <Label className="fd-partial-ack"><Checkbox checked={received} disabled={busy} onCheckedChange={checked=>setReceived(checked===true)}/>
       Confirmo que já recebi este valor fora do Planora</Label>
      <Button type="button" className="fd-pay-btn" disabled={!canReceive} onClick={()=>void record()} variant="ghost">
       <CreditCard size={19}/>{busy?'Registrando…':cents!==null?'Registrar parcela · '+money(cents):'Registrar parcela'}</Button>
