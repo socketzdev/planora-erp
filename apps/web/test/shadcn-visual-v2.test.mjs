@@ -19,7 +19,7 @@ test('login tem visual shadcn v2 após todas as regras antigas',async()=>{
 });
 test('Food redesenhado usa superfícies brancas e Card real',async()=>{
   const [css,ui]=await Promise.all([read('styles/food/shadcn-visual-v2.css'),read('FoodDashboardUI.tsx')]);
-  assert.match(css,/\.fd-app \.fd-metric:first-child[^\n]*\{ background: #fff;/);
+  assert.match(css,/\.fd-app \.fd-metric:first-child:hover \{ background: #fff;/);
   assert.match(css,/grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
   assert.match(css,/\.fd-app > \.fd-sidebar/);
   assert.match(css,/\.fd-app \.fd-content/);
