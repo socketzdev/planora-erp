@@ -144,3 +144,27 @@
 @media (prefers-reduced-motion: reduce) {
   .fd-app .fd-radio-choice {transition:none;}
 }
+
+/* At mobile widths only the Radix Sheet is interactive; the desktop aside is
+   removed from the accessibility tree using display:none. */
+@media (max-width: 700px) {
+  .fd-app > aside.fd-sidebar { display:none!important; }
+  .fd-app [data-slot="sheet-overlay"] { z-index:1490; }
+  .fd-app [data-slot="sheet-content"].fd-mobile-sheet {
+    position:fixed;z-index:1500;inset:0 auto 0 0;
+    top:0;left:0;right:auto;bottom:0;transform:none;
+    width:min(326px,88vw);max-width:min(326px,88vw);
+    height:100dvh;max-height:100dvh;overflow-y:auto;
+    display:flex;flex-direction:column;
+    padding:18px 16px calc(18px + env(safe-area-inset-bottom));
+    border:0;border-radius:0;
+    background:#fff;color:var(--hig-ink);animation:none;
+  }
+}
+@media (min-width: 701px) {
+  .fd-app [data-slot="sheet-content"].fd-mobile-sheet,
+  .fd-app [data-slot="sheet-overlay"] {display:none!important;}
+}
+@media (prefers-reduced-motion:reduce) {
+  .fd-app [data-slot="sheet-content"].fd-mobile-sheet {transition:none;animation:none;}
+}
