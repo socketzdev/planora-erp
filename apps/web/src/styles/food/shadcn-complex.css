@@ -149,7 +149,7 @@
    removed from the accessibility tree using display:none. */
 @media (max-width: 700px) {
   .fd-app > aside.fd-sidebar { display:none!important; }
-  .fd-app [data-slot="sheet-overlay"] { z-index:1490; }
+  .fd-app [data-slot="sheet-overlay"].fd-mobile-sheet-overlay { z-index:1490; }
   .fd-app [data-slot="sheet-content"].fd-mobile-sheet {
     position:fixed;z-index:1500;inset:0 auto 0 0;
     top:0;left:0;right:auto;bottom:0;transform:none;
@@ -163,7 +163,7 @@
 }
 @media (min-width: 701px) {
   .fd-app [data-slot="sheet-content"].fd-mobile-sheet,
-  .fd-app [data-slot="sheet-overlay"] {display:none!important;}
+  .fd-app [data-slot="sheet-overlay"].fd-mobile-sheet-overlay {display:none!important;}
 }
 @media (prefers-reduced-motion:reduce) {
   .fd-app [data-slot="sheet-content"].fd-mobile-sheet {transition:none;animation:none;}
