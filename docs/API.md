@@ -42,3 +42,30 @@ Status HTTP `401`. Isso **não cria uma sessão**. O cliente mostra apenas o cam
 ### Criar contas e resetar senhas
 
 **Não há endpoint público**. Use CLI local (`auth:create`, `auth:reset`, `auth:disable-mfa`) com acesso autorizado ao servidor. A futura tela Superadmin não deve expor esse privilégio diretamente; será necessário backend de convites e permissões.
+
+
+## Endpoints Superadmin
+
+**Exigem sessão autenticada com papel superadmin, validado no banco a cada requisição.** Papel ausente retorna 403 FORBIDDEN; sessão ausente retorna 401 UNAUTHENTICATED.
+
+| Método e caminho | Entrada | Saída |
+|---|---|---|
+| GET /api/admin/overview | Nenhuma | Objeto com summary, trend, platforms e companies. Indicadores reais |
+| POST /api/admin/companies | JSON name, phone (opcional) e platform='food' | 201 com objeto company: id, name, phone, platform, status e createdAt |
+
+POST exige Origin igual a APP_ORIGIN e corpo JSON válido. name exige de 3 a 100 caracteres; phone é opcional e validado; platform só aceita food. Erros de validação usam 400 e os códigos INVALID_COMPANY_NAME, INVALID_PHONE ou INVALID_PLATFORM.
+
+A resposta de visão geral contém summary.totalCompanies, activeCompanies, inactiveCompanies e newThisMonth; trend traz 12 meses, com acumulado total e novas empresas newCompanies por mês. platforms atualmente inclui apenas Planora Food. A lista de empresas contém as 100 mais recentes. Nenhuma estatística financeira é fabricada.
+
+O endpoint POST /api/admin/companies **cadastra o negócio no banco** e registra auditoria, mas ainda não cria automaticamente banco por tenant, colaboradores ou operações Food.
+
+### Papéis de acesso
+
+GET /api/auth/me e POST /api/auth/login incluem user.role (user ou superadmin) para permitir navegação adequada no cliente. A API **não confia no valor enviado pelo navegador**: a autorização sempre consulta o banco.
+
+A promoção/revogação de Superadmin só existe na CLI local:
+
+- npm run auth:grant-superadmin -- usuario@exemplo.com
+- npm run auth:revoke-superadmin -- usuario@exemplo.com
+
+Essas ações encerram todas as sessões atuais da conta.

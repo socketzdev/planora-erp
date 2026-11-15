@@ -1,7 +1,29 @@
 export type AuthUser = {
   id: string
   email: string
+  role: 'user' | 'superadmin'
   mfaEnabled: boolean
+}
+
+export type Company = {
+  id: string
+  name: string
+  phone: string
+  platform: 'food'
+  status: 'active' | 'inactive'
+  createdAt: number
+}
+
+export type AdminOverview = {
+  summary: {
+    totalCompanies: number
+    activeCompanies: number
+    inactiveCompanies: number
+    newThisMonth: number
+  }
+  trend: Array<{ month: string; label: string; total: number; newCompanies: number }>
+  platforms: Array<{ id: string; name: string; companies: number }>
+  companies: Company[]
 }
 
 type ErrorPayload = { code?: string; message?: string; mfaRequired?: boolean }
@@ -27,7 +49,7 @@ async function request<T>(path: string, body?: Record<string, unknown>): Promise
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
-    throw new AuthApiError('NETWORK', 'Servidor de autenticação indisponível. Confira se a API está ligada.')
+    throw new AuthApiError('NETWORK', 'Não foi possível acessar o servidor. Verifique se a API está ligada.')
   }
   if (response.status === 204) return undefined as T
   let payload: unknown
@@ -45,4 +67,10 @@ export const authClient = {
   login: (email: string, password: string, code?: string) =>
     request<{ user: AuthUser }>('/api/auth/login', { email, password, ...(code ? { code } : {}) }),
   logout: () => request<void>('/api/auth/logout', {}),
+}
+
+export const adminClient = {
+  overview: () => request<AdminOverview>('/api/admin/overview'),
+  createCompany: (name: string, phone: string) =>
+    request<{ company: Company }>('/api/admin/companies', { name, phone, platform: 'food' }),
 }

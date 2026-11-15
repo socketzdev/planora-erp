@@ -10,6 +10,8 @@
     "auth:create": "node server/cli.mjs create-user",
     "auth:reset": "node server/cli.mjs reset-password",
     "auth:disable-mfa": "node server/cli.mjs disable-mfa",
+    "auth:grant-superadmin": "node server/cli.mjs grant-superadmin",
+    "auth:revoke-superadmin": "node server/cli.mjs revoke-superadmin",
     "test:auth": "node --test tests/*.test.mjs",
     "test": "npm run test:auth",
     "build": "tsc -b && vite build",
@@ -20,6 +22,7 @@
   "dependencies": {
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "lucide-react": "^0.468.0",
     "radix-ui": "^1.8.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

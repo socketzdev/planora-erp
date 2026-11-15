@@ -13,6 +13,8 @@ function usage() {
   node server/cli.mjs create-user email@example.com
   node server/cli.mjs reset-password email@example.com
   node server/cli.mjs disable-mfa email@example.com
+  node server/cli.mjs grant-superadmin email@example.com
+  node server/cli.mjs revoke-superadmin email@example.com
 
 Passwords are never passed as command line arguments.`)
 }
@@ -64,7 +66,7 @@ async function main() {
     console.log('Próximo passo: npm run auth:create -- seu@email.com')
     return
   }
-  if (!['create-user', 'reset-password', 'disable-mfa'].includes(command)) { usage(); process.exitCode = 1; return }
+  if (!['create-user', 'reset-password', 'disable-mfa', 'grant-superadmin', 'revoke-superadmin'].includes(command)) { usage(); process.exitCode = 1; return }
   const email = normalizeEmail(rawEmail)
   if (!email) throw new Error('Informe um e-mail válido como argumento.')
   loadLocalEnv()
@@ -87,6 +89,16 @@ async function main() {
       return
     }
     if (!existing) throw new Error('Conta não encontrada.')
+    if (command === 'grant-superadmin' || command === 'revoke-superadmin') {
+      const role = command === 'grant-superadmin' ? 'superadmin' : 'user'
+      inTransaction(db, () => {
+        db.prepare('UPDATE users SET role = ? WHERE id = ?').run(role, existing.id)
+        revokeAllSessions(db, existing.id)
+        audit(db, command === 'grant-superadmin' ? 'auth.role_granted' : 'auth.role_revoked', existing.id)
+      })
+      console.log('Permissão atualizada para ' + role + '. Sessões anteriores revogadas.')
+      return
+    }
     if (command === 'reset-password') {
       const password = await askNewPassword()
       const encoded = await hashPassword(password)
