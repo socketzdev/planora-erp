@@ -51,7 +51,7 @@ export default function PlatformCompanies({ onAccessChange, canCreate, canViewDe
   }
 
   return <>
-    <div className="platform-intro"><div><p className="platform-eyebrow">CLIENTES DA PLATAFORMA</p><h1>Empresas</h1><p>Consulte as empresas cadastradas nos espaços do Planora.</p></div>{canCreate ? <Button className="company-primary-button company-create-launch" type="button" onClick={onCreate} variant="ghost"><span aria-hidden="true">+</span> Criar empresa</Button> : <span className="platform-version">DIRETÓRIO DE CLIENTES</span>}</div>
+    <div className="platform-intro"><div><p className="platform-eyebrow">CLIENTES DA PLATAFORMA</p><h1>Empresas</h1><p>Consulte as empresas cadastradas nos espaços do Planora.</p></div>{canCreate ? <Button className="company-primary-button company-create-launch" type="button" onClick={onCreate} variant="default"><span aria-hidden="true">+</span> Criar empresa</Button> : <span className="platform-version">DIRETÓRIO DE CLIENTES</span>}</div>
     <section className="company-directory" aria-labelledby="companies-title">
       <div className="company-directory-top"><div><h2 id="companies-title">Diretório de empresas</h2><p>Cadastros mais recentes aparecem primeiro.</p></div>
         <form className="company-search" onSubmit={search}><Label className="platform-filter"><span className="sr-only">Buscar empresa pelo início do nome</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><Input type="search" maxLength={100} value={draft} onChange={event => setDraft(event.target.value)} placeholder="Buscar pelo nome"/></Label><Button type="submit" variant="ghost">Buscar</Button></form>
