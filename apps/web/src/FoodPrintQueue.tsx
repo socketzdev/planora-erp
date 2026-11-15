@@ -1,3 +1,4 @@
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle, Printer, Warning, X } from '@phosphor-icons/react';
@@ -23,7 +24,6 @@ export function FoodPrintQueue({company,branchId,focusedJobId,onFocusConsumed}:{
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   const [notice,setNotice]=useState('');
-  const dialogClose=useRef<HTMLButtonElement>(null);
   const selectedJob=selected?.scope===scope?selected.job:null;
   const jobs=snapshot.scope===scope?snapshot.jobs:[];
   const pendingCount=snapshot.scope===scope?snapshot.pendingCount:0;
@@ -62,24 +62,6 @@ export function FoodPrintQueue({company,branchId,focusedJobId,onFocusConsumed}:{
     if(job){setSelected({scope,job});setNotice('');onFocusConsumed();}
   },[focusedJobId,jobs,scope,onFocusConsumed]);
 
-  useEffect(()=>{
-    if(!selectedJob)return;
-    const previous=document.activeElement instanceof HTMLElement?document.activeElement:null;
-    const previousOverflow=document.body.style.overflow;
-    document.body.style.overflow='hidden';
-    dialogClose.current?.focus();
-    const onKey=(event:KeyboardEvent)=>{
-      if(event.key==='Escape'&&!busy){event.preventDefault();setSelected(null);}
-      if(event.key!=='Tab')return;
-      const dialog=document.querySelector<HTMLElement>('#fd-print-queue-dialog');
-      const buttons=Array.from(dialog?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')??[]);
-      if(!buttons.length)return;
-      if(event.shiftKey&&document.activeElement===buttons[0]){event.preventDefault();buttons.at(-1)?.focus();}
-      else if(!event.shiftKey&&document.activeElement===buttons.at(-1)){event.preventDefault();buttons[0]?.focus();}
-    };
-    window.addEventListener('keydown',onKey);
-    return()=>{document.body.style.overflow=previousOverflow;window.removeEventListener('keydown',onKey);previous?.focus();};
-  },[selectedJob?.id,busy]);
 
   function changePaper(next:TicketPaperSize){
     setPaperSize(next);
@@ -116,11 +98,14 @@ export function FoodPrintQueue({company,branchId,focusedJobId,onFocusConsumed}:{
       {pendingCount>jobs.length&&<p className="fd-demo-note">Exibindo as 100 pendências mais antigas. Confirme as anteriores para liberar as próximas.</p>}
     </section>}
 
-    {selectedJob&&<div className="fd-ticket-overlay" role="presentation">
-      <section className="fd-ticket-dialog" id="fd-print-queue-dialog" role="dialog" aria-modal="true" aria-labelledby="fd-print-job-title">
+    {selectedJob&&<Dialog open onOpenChange={open=>{if(!open&&!busy)setSelected(null);}}>
+      <DialogContent container={document.querySelector<HTMLElement>('.fd-app')}
+        className="fd-ticket-dialog" showCloseButton={false} id="fd-print-queue-dialog"
+        aria-labelledby="fd-print-job-title" onEscapeKeyDown={event=>{if(busy)event.preventDefault();}}>
+        <DialogTitle className="fd-sr">Via de produção pendente</DialogTitle>
         <div className="fd-ticket-preview-heading">
           <div><strong id="fd-print-job-title">Via de produção pendente</strong><p>Esta via foi salva no servidor no instante do envio. Reabrir não duplica os pedidos.</p></div>
-          <Button ref={dialogClose} type="button" aria-label="Fechar prévia" disabled={busy} onClick={()=>setSelected(null)} variant="ghost"><X size={20}/></Button>
+          <Button type="button" aria-label="Fechar prévia" disabled={busy} onClick={()=>setSelected(null)} variant="ghost"><X size={20}/></Button>
         </div>
         <fieldset className="fd-ticket-paper" aria-label="Largura da bobina">
           <legend>Bobina da impressora</legend>
@@ -153,7 +138,7 @@ export function FoodPrintQueue({company,branchId,focusedJobId,onFocusConsumed}:{
           <Button type="button" className="fd-secondary" disabled={busy} onClick={()=>window.print()} variant="ghost"><Printer size={18}/> Imprimir / Reimprimir</Button>
           <Button type="button" className="fd-primary" disabled={busy} onClick={()=>void confirm()} variant="ghost"><CheckCircle size={18}/>{busy?'Salvando…':'Conferi o papel'}</Button>
         </div>
-      </section>
-    </div>}
+      </DialogContent>
+    </Dialog>}
   </>;
 }
