@@ -33,7 +33,7 @@
   --line-soft: rgba(0, 0, 0, 0.08);
 
   /* Ação e foco */
-  --accent: #0071e3;
+  --planora-legacy-accent: #0071e3;
   --accent-hover: #0077ed;
   --accent-ink: #0066cc;
   --accent-soft: rgba(0, 113, 227, 0.12);
