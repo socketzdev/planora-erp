@@ -73,3 +73,15 @@ test('consentimento e confirmação crítica usam Checkbox controlado', async ()
     assert.match(source, /onCheckedChange=/);
   }
 });
+
+test('formas de pagamento e transferência usam RadioGroup Radix, sem role=radio manual', async () => {
+  const source=await read('FoodServiceActions.tsx');
+  const css=await read('styles/food/shadcn-complex.css');
+  assert.match(source, /<RadioGroup className="fd-method-grid"/);
+  assert.match(source, /<RadioGroup className="fd-transfer-list"/);
+  assert.match(source, /<RadioGroupItem id=/);
+  assert.doesNotMatch(source, /role="radio"/);
+  assert.doesNotMatch(source, /role="radiogroup"/);
+  assert.doesNotMatch(source, /className="fd-flow" role="dialog"/);
+  assert.match(css,/fd-radio-choice:has\(\[data-slot="radio-group-item"\]:focus-visible\)/);
+});
