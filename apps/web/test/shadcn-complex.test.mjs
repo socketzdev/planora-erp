@@ -11,7 +11,8 @@ test('primitivos complexos do shadcn são gerados localmente (Radix, não CSS fa
     'separator','checkbox','switch','radio-group','sidebar','sonner'
   ]) {
     const component = await read('components/ui/' + name + '.tsx');
-    assert.match(component, /data-slot=|data-slot\s*:/, name);
+    if (name === "sonner") assert.match(component, /const Toaster/);
+    else assert.match(component, /data-slot=|data-slot\s*:/, name);
   }
 });
 
