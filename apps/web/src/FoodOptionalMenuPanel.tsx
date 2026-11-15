@@ -1,8 +1,9 @@
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useEffect,useMemo,useState} from 'react';
 import {QrCode,Link as LinkIcon,ArrowClockwise,Printer,X} from '@phosphor-icons/react';
 import type {FoodCompany} from './food-company-access.mjs';
 import {readPublicMenuConfig,updatePublicMenuConfig,publicMenuHref,type PublicMenuConfig} from './food-public-menu-api.mjs';
@@ -23,8 +24,6 @@ export function FoodOptionalMenuPanel({company,branchId,branchName}:{company:Foo
  const [error,setError]=useState(''),[notice,setNotice]=useState('');
  const [printOpen,setPrintOpen]=useState(false);
  const [printLayout,setPrintLayout]=useState<MenuPrintLayout>('cards');
- const printDialog=useRef<HTMLDivElement>(null);
- const printButton=useRef<HTMLButtonElement>(null);
  useEffect(()=>{
   const controller=new AbortController();setConfig(null);setPrintOpen(false);setLoading(true);setError('');
   void readPublicMenuConfig(fetch,company,branchId,controller.signal).then(v=>{
@@ -49,29 +48,11 @@ export function FoodOptionalMenuPanel({company,branchId,branchName}:{company:Foo
   try{return createMenuPrintMatrix(href);}catch{return null;}
  },[href]);
  const printWarning=useMemo(()=>href?localMenuPrintWarning(href):null,[href]);
+ // Printing CSS needs the body class; Radix owns focus and scroll-lock.
  useEffect(()=>{
   if(!printOpen)return;
-  const previous=document.activeElement instanceof HTMLElement?document.activeElement:null;
-  const overflow=document.body.style.overflow;
   document.body.classList.add('fd-qr-printing');
-  document.body.style.overflow='hidden';
-  printButton.current?.focus();
-  const keydown=(event:KeyboardEvent)=>{
-   if(event.key==='Escape'){event.preventDefault();setPrintOpen(false);return;}
-   if(event.key!=='Tab')return;
-   const controls=Array.from(printDialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled),select:not(:disabled),a[href]')??[])
-    .filter(el=>el.getClientRects().length>0);
-   if(!controls.length)return;
-   if(event.shiftKey&&document.activeElement===controls[0]){event.preventDefault();controls.at(-1)?.focus();}
-   else if(!event.shiftKey&&document.activeElement===controls.at(-1)){event.preventDefault();controls[0]?.focus();}
-  };
-  document.addEventListener('keydown',keydown);
-  return()=>{
-   document.body.classList.remove('fd-qr-printing');
-   document.body.style.overflow=overflow;
-   document.removeEventListener('keydown',keydown);
-   previous?.focus();
-  };
+  return()=>document.body.classList.remove('fd-qr-printing');
  },[printOpen]);
  const copies=menuPrintCopies(printLayout);
  return <section className="fd-panel fd-public-menu-admin" aria-label="Cardápio digital opcional">
@@ -95,8 +76,10 @@ export function FoodOptionalMenuPanel({company,branchId,branchName}:{company:Foo
     <small>O QR continua opcional. Trocar ou desativar o link invalida os códigos impressos anteriormente.</small>
    </div>
   </div>}
-  {printOpen&&href&&qr&&<div className="fd-qr-print-overlay" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setPrintOpen(false);}}>
-   <div className="fd-qr-print-dialog" ref={printDialog} role="dialog" aria-modal="true" aria-labelledby="fd-qr-print-title">
+  {printOpen&&href&&qr&&<Dialog open onOpenChange={setPrintOpen}>
+   <DialogContent container={document.querySelector<HTMLElement>('.fd-app')}
+     showCloseButton={false} className="fd-qr-print-dialog" aria-labelledby="fd-qr-print-title">
+     <DialogTitle className="fd-sr">Imprimir QR do cardápio</DialogTitle>
     <div className="fd-qr-print-toolbar">
      <div><h2 id="fd-qr-print-title">Imprimir QR do cardápio</h2><p>Pré-visualização pronta para impressão.</p></div>
      <Label>Formato
@@ -106,7 +89,7 @@ export function FoodOptionalMenuPanel({company,branchId,branchName}:{company:Foo
       </NativeSelect>
      </Label>
      <div className="fd-qr-print-toolbar-actions">
-      <Button type="button" className="fd-primary" ref={printButton} onClick={()=>window.print()} variant="ghost"><Printer size={17}/> Imprimir</Button>
+      <Button type="button" className="fd-primary" onClick={()=>window.print()} variant="ghost"><Printer size={17}/> Imprimir</Button>
       <Button type="button" className="fd-secondary" onClick={()=>setPrintOpen(false)} aria-label="Fechar visualização de impressão" variant="ghost"><X size={18}/></Button>
      </div>
     </div>
@@ -123,7 +106,7 @@ export function FoodOptionalMenuPanel({company,branchId,branchName}:{company:Foo
       <small>Consulta de produtos e preços. Faça seu pedido com a equipe.</small>
      </article>)}
     </div>
-   </div>
-  </div>}
+   </DialogContent>
+  </Dialog>}
  </section>;
 }
