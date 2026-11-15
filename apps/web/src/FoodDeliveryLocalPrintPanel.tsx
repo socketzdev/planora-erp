@@ -1,3 +1,4 @@
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -31,8 +32,7 @@ export function FoodDeliveryLocalPrintPanel({job,paperSize}:{job:FoodPrintJob;pa
         onChange={e=>setSecret(e.target.value)}/></Label>
       <Label>Porta<Input type="number" min={1024} max={65535} disabled={busy} value={port}
         onChange={e=>setPort(e.target.value)}/></Label>
-      <Label><input type="checkbox" disabled={busy} checked={ack}
-        onChange={e=>setAck(e.target.checked)}/> Verifiquei a impressora para evitar duplicar o pedido</Label>
+      <Label><Checkbox disabled={busy} checked={ack} onCheckedChange={checked=>setAck(checked===true)}/> Verifiquei a impressora para evitar duplicar o pedido</Label>
       <Button className="fd-secondary" type="button" disabled={busy||!ack||secret.length<32}
         onClick={()=>void send()} variant="ghost">{busy?'Enviando…':'Enviar via '+paperSize+' mm'}</Button>
       {notice&&<p role={problem?'alert':'status'} className={problem?'fd-inline-error':'fd-real-feedback'}>{notice}</p>}
