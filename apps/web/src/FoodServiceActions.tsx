@@ -1,3 +1,4 @@
+import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -61,7 +62,11 @@ export function PayPanel({ company, branchId, tableId, sessionId, tableName, tot
     <div className="fd-method-grid" role="radiogroup" aria-label="Forma de pagamento">{methods.map(item => <Button key={item.key} type="button" role="radio" aria-checked={method === item.key} className={method === item.key ? 'is-selected' : ''} onClick={() => setMethod(item.key)} variant="ghost">{item.icon}<span>{item.label}</span></Button>)}</div>
     {!confirming
       ? <Button type="button" className="fd-pay-btn" disabled={!method || busy} onClick={() => setConfirming(true)} variant="ghost"><CreditCard size={22}/> Registrar recebimento · {money(totalCents)}</Button>
-      : <div className="fd-confirm" role="alertdialog" aria-label="Confirmar pagamento"><p><strong>Pagar e liberar {tableName}?</strong></p><p>Será lançado manualmente {money(totalCents)} e o atendimento será encerrado. Confirme que o valor foi recebido fora do Planora antes de continuar. Esta ação não pode ser desfeita.</p><div className="fd-flow-actions"><Button type="button" className="fd-secondary" disabled={busy} onClick={() => setConfirming(false)} variant="ghost">Voltar</Button><Button type="button" className="fd-pay-btn" disabled={busy} onClick={() => void pay()} variant="ghost">{busy ? 'Registrando…' : 'Registrar pagamento manual'}</Button></div></div>}
+      : <AlertDialog open={confirming} onOpenChange={open=>{if(!open&&!busy)setConfirming(false);}}>
+          <AlertDialogContent container={document.querySelector<HTMLElement>('.fd-app')} className="fd-confirm"
+            onEscapeKeyDown={event=>{if(busy)event.preventDefault();}} aria-label="Confirmar pagamento">
+            <AlertDialogTitle>Pagar e liberar {tableName}?</AlertDialogTitle>
+            <AlertDialogDescription>Será lançado manualmente {money(totalCents)} e o atendimento será encerrado. Confirme que o valor foi recebido fora do Planora antes de continuar. Esta ação não pode ser desfeita.</AlertDialogDescription><div className="fd-flow-actions"><Button type="button" className="fd-secondary" disabled={busy} onClick={() => setConfirming(false)} variant="ghost">Voltar</Button><Button type="button" className="fd-pay-btn" disabled={busy} onClick={() => void pay()} variant="ghost">{busy ? 'Registrando…' : 'Registrar pagamento manual'}</Button></div></AlertDialogContent></AlertDialog>}
     {error && <p className="fd-inline-error" role="alert">{error}</p>}
     <p className="fd-demo-note">O pagamento é lançado manualmente pelo operador autorizado. Nenhuma cobrança externa é disparada; o comprovante fiscal não é emitido.</p>
     </>}
@@ -246,15 +251,18 @@ export function SplitPanel({ company, branchId, tableId, sessionId, totalCents, 
           onClick={() => setConfirming(true)} variant="ghost">
           <CreditCard size={20}/> Conferir recebimentos · {money(totalCents)}
         </Button>
-      : <div className="fd-confirm" role="alertdialog" aria-label="Confirmar pagamento dividido">
-          <p><strong>Registrar os {people} recebimentos e liberar {tableName}?</strong></p>
-          <p>Todos os valores serão registrados juntos. Confirme que cada pessoa pagou fora do Planora. Não há cobrança externa nem emissão fiscal.</p>
+      : <AlertDialog open={confirming} onOpenChange={open=>{if(!open&&!busy)setConfirming(false);}}>
+          <AlertDialogContent container={document.querySelector<HTMLElement>('.fd-app')} className="fd-confirm"
+            onEscapeKeyDown={event=>{if(busy)event.preventDefault();}} aria-label="Confirmar pagamento dividido">
+          <AlertDialogTitle>Registrar os {people} recebimentos e liberar {tableName}?</AlertDialogTitle>
+          <AlertDialogDescription>Todos os valores serão registrados juntos. Confirme que cada pessoa pagou fora do Planora. Não há cobrança externa nem emissão fiscal.</AlertDialogDescription>
           <div className="fd-flow-actions">
             <Button className="fd-secondary" type="button" disabled={busy} onClick={() => setConfirming(false)} variant="ghost">Revisar</Button>
             <Button className="fd-pay-btn" type="button" disabled={busy || !canRecord}
               onClick={() => void settle()} variant="ghost">{busy ? 'Registrando…' : 'Registrar e liberar mesa'}</Button>
           </div>
-        </div>)}
+          </AlertDialogContent>
+        </AlertDialog>)}
     {error && <p className="fd-inline-error" role="alert">{error}</p>}
     <p className="fd-demo-note">Operação manual, atômica e auditada. A divisão por itens exige conta solicitada; os meios de pagamento são confirmados pelo caixa.</p>
   </div>;
