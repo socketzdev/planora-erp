@@ -47,7 +47,12 @@ test('both workspaces provide keyboard main-content skip links and accessible la
   assert.match(platform,/href="#platform-content-main"/);
   assert.match(platform,/<main id="platform-content-main" tabIndex=\{-1\}/);
   assert.match(platform,/inert=\{mobileOpen \? true : undefined\}/);
-  assert.match(platform,/querySelectorAll<HTMLElement>\('a\[href\],button:not\(:disabled\)'\)/);
+  // Radix Sheet owns focus trapping and Escape behavior instead of manual Tab handling.
+  const sheet=await code('components/ui/sheet.tsx');
+  assert.match(platform,/<Sheet open=\{mobileOpen\} onOpenChange=\{setMobileOpen\}>/);
+  assert.match(platform,/onCloseAutoFocus=\{event=>/);
+  assert.match(sheet,/SheetPrimitive\.Content/);
+  assert.doesNotMatch(platform,/querySelectorAll<HTMLElement>\('a\[href\],button:not\(:disabled\)'\)/);
 });
 
 test('waiter section highlight follows state and touch-friendly controls stay at least 44px',async()=>{
