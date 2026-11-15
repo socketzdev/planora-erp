@@ -85,3 +85,19 @@ test('formas de pagamento e transferência usam RadioGroup Radix, sem role=radio
   assert.doesNotMatch(source, /className="fd-flow" role="dialog"/);
   assert.match(css,/fd-radio-choice:has\(\[data-slot="radio-group-item"\]:focus-visible\)/);
 });
+
+test('navegação mobile Food e Superadmin é Sheet Radix com foco e overlay isolado',async()=>{
+  const [food,platform,foodCss,platformCss]=await Promise.all([
+    read('FoodDashboard.tsx'),read('PlatformShell.tsx'),
+    read('styles/food/shadcn-complex.css'),read('styles/platform/shadcn-complex.css')
+  ]);
+  assert.match(food,/<Sheet open=\{sidebar\} onOpenChange=\{setSidebar\}>/);
+  assert.match(food,/overlayClassName="fd-mobile-sheet-overlay"/);
+  assert.match(platform,/<Sheet open=\{mobileOpen\} onOpenChange=\{setMobileOpen\}>/);
+  assert.match(platform,/overlayClassName="platform-mobile-sheet-overlay"/);
+  assert.match(platform,/onCloseAutoFocus=\{event=>/);
+  assert.doesNotMatch(food,/sidebarElement\.current/);
+  assert.doesNotMatch(platform,/mobileSidebar\.current/);
+  assert.match(foodCss,/aside\.fd-sidebar \{ display:none!important; \}/);
+  assert.match(platformCss,/aside\.platform-sidebar \{ display:none!important; \}/);
+});
