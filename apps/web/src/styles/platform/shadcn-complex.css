@@ -113,3 +113,33 @@
     .platform-group-items .platform-nav-disabled
   ) {width:100%;justify-content:flex-start;}
 }
+
+/* shadcn CommandPalette: aria-driven keyboard navigation and direct page actions. */
+.platform-layout [data-slot="command"].platform-search-command {
+  display:flex;flex-direction:column;gap:0;min-width:0;
+  background:var(--p-card);color:var(--p-ink);border-radius:20px;
+}
+.platform-layout .platform-search-head [data-slot="command-input-wrapper"] {
+  flex:1;min-width:0;padding:0;
+}
+.platform-layout .platform-search-head [data-slot="input-group"] {
+  border:0;background:transparent;box-shadow:none;
+  min-height:42px;width:100%;
+}
+.platform-layout .platform-search-head [data-slot="command-input"] {
+  width:100%;min-width:0;color:var(--p-ink);
+  background:transparent;font-size:15px;
+}
+.platform-layout [data-slot="command-list"].platform-search-results {
+  max-height:min(55dvh,460px);overflow-y:auto;padding:8px;
+}
+.platform-layout [data-slot="command-item"] {
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  min-height:46px;border-radius:12px;padding:10px 12px;
+  background:transparent;color:var(--p-ink);
+  font-size:14px;cursor:pointer;
+}
+.platform-layout [data-slot="command-item"][data-selected="true"] {
+  background:var(--p-accent-soft);color:var(--p-accent-ink);
+}
+.platform-layout [data-slot="command-empty"] {padding:18px;color:var(--p-muted);font-size:13px;}
