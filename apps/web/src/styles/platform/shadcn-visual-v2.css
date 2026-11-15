@@ -389,6 +389,10 @@
   .platform-layout .overview-indicators {grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 @media(max-width:700px) {
+  .platform-layout > aside.platform-sidebar {
+    width: min(324px, 86vw);
+    flex-basis: auto;
+  }
   .platform-layout .platform-main {padding:24px 16px 90px;}
   .platform-layout .platform-topbar {height:61px;padding:0 16px;}
   .platform-layout :is(.overview-header,.platform-intro) {
