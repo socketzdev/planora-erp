@@ -5,11 +5,11 @@ SaaS ERP em reconstrução, com frontend Vite + React + TypeScript + shadcn/ui e
 ## Estado atual
 
 - Autenticação real com e-mail/senha, sessão HttpOnly, proteção de origem e MFA opcional.
-- **Superadmin: Visão geral** com visual inspirado na referência de dashboard financeiro, adaptado à gestão da Planora.
+- **Superadmin: Visão geral** com design autoral de console administrativo minimalista em branco, cinza suave e acentos verde-mate.
 - KPIs verdadeiros de empresas cadastradas, ativas e novas no mês.
-- Gráfico com dados reais, alternância shadcn Tabs entre 6 e 12 meses, painel Planora Food com progresso de empresas ativas e tabela shadcn com busca e Select de status.
+- Painel em bento grid com KPIs reais (empresas cadastradas, ativas e novas no mês), gráfico shadcn Chart + Recharts v3 com período de 6/12 meses, painel Food com Progress e tabela com filtros Select.
 - Modal para cadastrar empresas da plataforma **Planora Food** usando a API real.
-- Interface reconstruída em módulos, usando Card, Button, Input, Badge, Avatar, Dropdown Menu, Sheet, Progress, Skeleton, Table, Tabs, Select e Dialog com primitivas Radix e tokens shadcn.
+- Interface com componentes shadcn/ui locais: Card, Button, Input, Badge, Avatar, Dropdown Menu, Sheet, Progress, Skeleton, Table, Tabs, Select, Dialog e Chart; Lucide para ícones.
 - Layout full-screen com um único scroll na área principal, sidebar desktop independente e menu Sheet no mobile. Gráfico sem dados exibe estado vazio explícito.
 
 **Ainda não incluído:** ERP operacional Food, provisionamento automático de tenants, vendas, planos, assinaturas, cobrança e faturamento. Nenhuma receita financeira fictícia é exibida no dashboard.
@@ -56,7 +56,8 @@ Os testes incluem autorização da API administrativa, criação de empresa, val
 - src/components/login-form.tsx: login shadcn.
 - src/components/superadmin/dashboard.tsx: carregamento da visão geral e estado de navegação.
 - src/components/superadmin/dashboard-shell.tsx: layout responsivo, menu e perfil.
-- src/components/superadmin/overview-panels.tsx: indicadores, gráfico, plataforma e tabela.
+- src/components/superadmin/overview-panels.tsx: painel bento, gráfico Recharts, plataforma e tabela.
+- src/components/ui/chart.tsx: contêiner e tooltip para Recharts, no padrão composicional shadcn.
 - src/components/superadmin/create-company-dialog.tsx: formulário de cadastro.
 - src/components/ui/: componentes básicos shadcn/ui.
 - src/lib/auth-client.ts: cliente HTTP tipado.
@@ -67,7 +68,7 @@ Os testes incluem autorização da API administrativa, criação de empresa, val
 
 ### Design
 
-O dashboard foi refeito em Tailwind CSS e primitivas shadcn, sem o antigo arquivo dashboard.css de estilos globais da página. Mantém fundo branco, acentos verde-esmeralda, sombras suaves, bordas discretas e componentes acessíveis. A janela é inteiramente ocupada pelo aplicativo; a rolagem vertical fica apenas na área principal. Os estados de carregamento usam Skeleton e não exibem métricas fictícias. O preset solicitado continua sendo **b2pjIZwOW** (configurado em components.json). Para reaplicá-lo localmente: npm run setup:preset.
+O dashboard foi reconstruído com layout editorial minimalista próprio, usando Tailwind CSS e componentes shadcn/Radix, sem CSS legado da página. Mantém fundo branco puro, verde apenas nos detalhes, tipografia de alto contraste e hierarquia clara. A janela é inteiramente ocupada pelo aplicativo; a rolagem vertical fica apenas na área principal. Os estados de carregamento usam Skeleton e não exibem métricas fictícias. O preset solicitado continua sendo **b2pjIZwOW** (configurado em components.json). Para reaplicá-lo localmente: npm run setup:preset.
 
 ## Segurança e limites
 
@@ -78,3 +79,7 @@ O dashboard foi refeito em Tailwind CSS e primitivas shadcn, sem o antigo arquiv
 - Segredos, tokens de sessão e senha não são armazenados no localStorage.
 
 Leia AGENTS.md e docs/API.md antes de ampliar o sistema.
+
+## Verificação do visual
+
+A nova composição é identificada por `data-planora-design="console-nov2026"` na visão geral. Após atualizar a branch e executar `npm install`, valide com `npm run build`, `npm test` e `npm run dev`. Se o npm ou o runner do GitHub Actions estiver indisponível, o build deve ser considerado **não verificado** até rodar localmente. A nova dependência frontend para gráficos é `recharts` v3.

@@ -1,14 +1,13 @@
-import { useMemo, useState, type ComponentType, type ReactNode } from "react"
+import { useMemo, useState, type ReactNode } from "react"
 import {
-  ArrowRight, ArrowUpRight, Building2, CheckCircle2, ChevronRight, CirclePlus,
-  Layers3, Search, ShieldCheck, Store, TrendingUp,
+  Activity, ArrowRight, ArrowUpRight, Building2, CheckCircle2,
+  CirclePlus, Search, Store, TrendingUp,
 } from "lucide-react"
-
+import { Area, AreaChart, CartesianGrid, XAxis } from "recharts"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
 import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -17,189 +16,179 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { AdminOverview, Company } from "@/lib/auth-client"
-import { cn } from "@/lib/utils"
 
-type IconType = ComponentType<{ className?: string; strokeWidth?: number }>
-const formatNumber = new Intl.NumberFormat("pt-BR")
-const formatDate = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", year: "numeric" })
+const integer = new Intl.NumberFormat("pt-BR")
+const dateFormat = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", year: "numeric" })
+const chartConfig = {
+  total: { label: "Total acumulado", color: "#219362" },
+} satisfies ChartConfig
 
-function Heading({ title, subtitle, action }: { title: string; subtitle: string; action?: ReactNode }) {
+function PanelHeading({
+  eyebrow, title, description, action,
+}: { eyebrow?: string; title: string; description: string; action?: ReactNode }) {
   return (
     <CardHeader className="flex flex-row items-start justify-between gap-4 px-6 pb-0 pt-6">
-      <div className="min-w-0 space-y-1.5">
-        <CardTitle className="text-[15px] font-semibold tracking-[-.035em] text-[#202b23]">{title}</CardTitle>
-        <CardDescription className="text-xs text-[#9aa69d]">{subtitle}</CardDescription>
+      <div className="min-w-0">
+        {eyebrow && <p className="mb-2 text-[10px] font-semibold tracking-[.12em] text-[#95A39A]">{eyebrow}</p>}
+        <CardTitle className="text-[15px] font-semibold tracking-[-.035em] text-[#19251D]">{title}</CardTitle>
+        <CardDescription className="mt-1.5 text-[12px] text-[#92A097]">{description}</CardDescription>
       </div>
       {action}
     </CardHeader>
   )
 }
 
-function Statistic({
-  title, caption, value, icon: Icon, primary = false, onExplore, loading,
-}: {
-  title: string
-  caption: string
-  value: number
-  icon: IconType
-  primary?: boolean
-  onExplore: () => void
-  loading: boolean
-}) {
-  return (
-    <Card className={cn(
-      "group gap-0 overflow-hidden rounded-[18px] border-[#e4ebe6] py-0 shadow-none transition-all duration-200 hover:-translate-y-0.5 hover:border-[#bedccb] hover:shadow-[0_12px_27px_-20px_rgba(5,66,36,.2)]",
-      primary ? "border-[#c9e8d4] bg-[linear-gradient(135deg,#ffffff,#eaf7ef)]" : "bg-white",
-    )}>
-      <CardHeader className="flex flex-row items-start gap-3 px-5 pb-0 pt-5">
-        <span className={cn(
-          "flex size-10 shrink-0 items-center justify-center rounded-[12px] border",
-          primary ? "border-[#ccecd6] bg-white text-[#0a8153]" : "border-[#e3eee6] bg-[#f2f9f4] text-[#0b8655]",
-        )}>
-          <Icon className="size-[19px]" strokeWidth={1.75} />
-        </span>
-        <div className="min-w-0 flex-1 pt-0.5">
-          <CardTitle className="text-[13px] font-semibold tracking-[-.035em] text-[#213b2b]">{title}</CardTitle>
-          <CardDescription className="mt-1 text-[11px] text-[#8c9b92]">{caption}</CardDescription>
-        </div>
-        <ArrowUpRight className="size-4 shrink-0 text-[#9daea2]" />
-      </CardHeader>
-      <CardContent className="flex-1 px-5 pb-6 pt-6">
-        {loading ? <Skeleton className="h-10 w-20" /> :
-          <p className="text-[37px] font-semibold leading-none tracking-[-.065em] tabular-nums text-[#193024]">
-            {formatNumber.format(value)}
-          </p>}
-      </CardContent>
-      <CardFooter className={cn(
-        "flex min-h-11 items-center justify-between border-t px-5 py-3",
-        primary ? "border-[#d9eede] bg-white/70 text-[#08784e]" : "border-[#eef1ee] text-[#718078]",
-      )}>
-        <button onClick={onExplore} type="button"
-          className="flex w-full items-center justify-between gap-2 text-left text-[11px] font-medium outline-none hover:underline focus-visible:rounded focus-visible:ring-2 focus-visible:ring-emerald-300">
-          <span>{primary ? "Explorar empresas" : "Ver detalhes"}</span>
-          <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
-        </button>
-      </CardFooter>
-    </Card>
-  )
+function Figure({ value, loading, className = "" }: { value: string; loading: boolean; className?: string }) {
+  if (loading) return <Skeleton className="h-12 w-32 rounded-xl" />
+  return <span className={"font-semibold tabular-nums tracking-[-.075em] " + className}>{value}</span>
 }
 
-export function OverviewStats({
-  data, loading, onCompanies, onChart,
+export function OperationsBento({
+  data, loading, onCompanies, onGrowth,
 }: {
   data: AdminOverview | null
   loading: boolean
   onCompanies: () => void
-  onChart: () => void
+  onGrowth: () => void
 }) {
-  const kpi = data?.summary
+  const summary = data?.summary
+  const pending = loading && !data
+  const total = summary?.totalCompanies ?? 0
+  const active = summary?.activeCompanies ?? 0
+  const rate = total ? Math.round((active / total) * 100) : 0
+  const created = summary?.newThisMonth ?? 0
+
   return (
-    <section aria-label="Indicadores da plataforma" className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:gap-5">
-      <Statistic title="Empresas cadastradas" caption="Total de negócios na Planora"
-        value={kpi?.totalCompanies ?? 0} icon={Building2} primary
-        onExplore={onCompanies} loading={loading && !data} />
-      <Statistic title="Empresas ativas" caption="Negócios ativos na plataforma"
-        value={kpi?.activeCompanies ?? 0} icon={ShieldCheck}
-        onExplore={onCompanies} loading={loading && !data} />
-      <Statistic title="Novas neste mês" caption="Empresas criadas no período"
-        value={kpi?.newThisMonth ?? 0} icon={TrendingUp}
-        onExplore={onChart} loading={loading && !data} />
+    <section aria-label="Indicadores gerais" className="grid gap-4 lg:grid-cols-12">
+      <Card className="relative isolate min-h-[282px] overflow-hidden rounded-[21px] border-[#E7EDE8] bg-[#FCFEFC] py-0 shadow-none lg:col-span-7">
+        <div className="pointer-events-none absolute inset-y-0 right-0 -z-10 w-1/2 bg-[radial-gradient(ellipse_at_60%_38%,#DFF2E4_0%,#F8FCF9_55%,transparent_78%)]" />
+        <div className="pointer-events-none absolute right-[-64px] top-[-100px] -z-10 size-[330px] rounded-full border border-[#D8EDE0]/70" />
+        <div className="pointer-events-none absolute right-[-25px] top-[-62px] -z-10 size-[250px] rounded-full border border-[#CDE5D5]/65" />
+        <CardHeader className="flex flex-row items-start justify-between gap-4 px-7 pb-0 pt-7">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[.16em] text-[#7D9586]">Visão da operação</p>
+            <CardTitle className="mt-2 text-[16px] font-semibold tracking-[-.04em]">Empresas na Planora</CardTitle>
+          </div>
+          <Badge variant="outline" className="gap-1.5 border-[#DDECE1] bg-white/90 text-[10px] text-[#39865A]">
+            <span className="size-1.5 rounded-full bg-[#22AB71]" /> Planora Food
+          </Badge>
+        </CardHeader>
+        <CardContent className="flex flex-1 flex-col justify-end px-7 pb-7 pt-5">
+          <Figure value={integer.format(total)} loading={pending} className="text-[68px] leading-none text-[#12251A] sm:text-[80px]" />
+          <p className="mt-2 text-[12px] text-[#819488]">empresas cadastradas no ecossistema</p>
+          <Separator className="my-6 w-[min(100%,440px)] bg-[#E4ECE6]" />
+          <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+            <div>
+              <p className="text-[10px] font-medium text-[#8EA094]">ATIVIDADE</p>
+              <p className="mt-1 text-[14px] font-semibold tabular-nums text-[#243B2B]">{rate}% ativas</p>
+            </div>
+            <div>
+              <p className="text-[10px] font-medium text-[#8EA094]">CADASTROS NO MÊS</p>
+              <p className="mt-1 text-[14px] font-semibold tabular-nums text-[#243B2B]">{integer.format(created)}</p>
+            </div>
+            <Button variant="ghost" onClick={onCompanies} className="ml-auto h-9 rounded-lg px-2 text-xs font-medium text-[#087C4B] hover:bg-[#EAF6EE] hover:text-[#087C4B]">
+              Ver empresas <ArrowUpRight className="size-4" />
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1">
+        <Card className="gap-0 rounded-[20px] border-[#E7ECE8] bg-white py-0 shadow-none">
+          <CardHeader className="flex flex-row items-start justify-between gap-3 px-6 pb-0 pt-5">
+            <div>
+              <CardDescription className="text-[12px] font-medium text-[#829388]">Empresas ativas</CardDescription>
+              <CardTitle className="mt-2 text-[11px] font-medium text-[#A0AFA5]">Negócios em operação</CardTitle>
+            </div>
+            <div className="flex size-9 items-center justify-center rounded-xl bg-[#EFF9F1] text-[#168759]">
+              <CheckCircle2 className="size-[19px]" strokeWidth={1.7} />
+            </div>
+          </CardHeader>
+          <CardContent className="flex items-end justify-between px-6 pb-5 pt-3">
+            <Figure value={integer.format(active)} loading={pending} className="text-[41px] leading-none text-[#18291E]" />
+            <Badge variant="success" className="mb-1">{rate}% do total</Badge>
+          </CardContent>
+        </Card>
+
+        <Card className="gap-0 rounded-[20px] border-[#E7ECE8] bg-white py-0 shadow-none">
+          <CardHeader className="flex flex-row items-start justify-between gap-3 px-6 pb-0 pt-5">
+            <div>
+              <CardDescription className="text-[12px] font-medium text-[#829388]">Novos cadastros</CardDescription>
+              <CardTitle className="mt-2 text-[11px] font-medium text-[#A0AFA5]">Durante o mês atual</CardTitle>
+            </div>
+            <div className="flex size-9 items-center justify-center rounded-xl bg-[#F1F5F2] text-[#607F68]">
+              <TrendingUp className="size-[19px]" strokeWidth={1.7} />
+            </div>
+          </CardHeader>
+          <CardContent className="flex items-end justify-between px-6 pb-5 pt-3">
+            <Figure value={integer.format(created)} loading={pending} className="text-[41px] leading-none text-[#18291E]" />
+            <Button size="sm" variant="ghost" onClick={onGrowth}
+              className="mb-0.5 h-7 rounded-md px-2 text-[11px] text-[#668474] hover:bg-[#F3F7F4]">Histórico <ArrowRight className="size-3.5" /></Button>
+          </CardContent>
+        </Card>
+      </div>
     </section>
   )
 }
 
-function ChartBars({ points }: { points: AdminOverview["trend"] }) {
-  const max = Math.max(1, ...points.map(point => point.total))
-  return (
-    <div className="relative h-[220px] w-full pt-4">
-      <div className="pointer-events-none absolute inset-x-0 bottom-8 top-4 flex flex-col justify-between" aria-hidden="true">
-        {[0, 1, 2, 3].map(line => <div key={line} className="border-t border-dashed border-[#e9eeea]" />)}
-      </div>
-      <div className="relative flex h-full items-stretch justify-around gap-2 sm:gap-3" role="img"
-        aria-label={"Histórico mensal de empresas: " + points.map(point => point.label + " " + point.month.slice(0, 4) + ", " + point.total).join("; ")}>
-        {points.map((point, index) => {
-          const height = Math.max(3, (point.total / max) * 100)
-          const selected = index === points.length - 1
-          return (
-            <div className="group relative flex min-w-0 flex-1 flex-col items-center justify-end" key={point.month}>
-              <div className="relative flex h-full w-full max-w-[74px] items-end">
-                <div tabIndex={0}
-                  aria-label={point.label + " " + point.month.slice(0, 4) + ": " + point.total + " empresas; " + point.newCompanies + " novas"}
-                  className={cn(
-                    "relative w-full cursor-default rounded-t-[10px] outline-none transition-[height,background] duration-300 focus-visible:ring-2 focus-visible:ring-[#0a9961]",
-                    selected
-                      ? "bg-gradient-to-b from-[#078d5b] via-[#77c6a1] to-[#eef9f1]"
-                      : "bg-gradient-to-b from-[#c7e3d2] via-[#e2f1e7] to-[#f3faf5] group-hover:from-[#4cad7e] group-hover:via-[#b7deca]",
-                  )}
-                  style={{ height: height + "%" }}>
-                  <div className="pointer-events-none absolute bottom-[calc(100%+12px)] left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded-xl bg-[#17241b] px-3 py-2 text-[11px] text-white shadow-xl group-hover:block group-focus-within:block">
-                    <div className="text-white/65">{point.label} {point.month.slice(0, 4)}</div>
-                    <div className="mt-1 font-semibold">{formatNumber.format(point.total)} empresas</div>
-                    <div className="mt-0.5 text-[10px] text-[#a9dfbf]">+{point.newCompanies} neste mês</div>
-                  </div>
-                </div>
-              </div>
-              <span className={cn("mt-3 text-[10px] font-medium capitalize", selected ? "text-[#128358]" : "text-[#9aa59d]")}>
-                {point.label}
-              </span>
-            </div>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
-export function GrowthChart({ data, loading, onCreate }: {
+export function GrowthPanel({ data, loading, onCreate }: {
   data: AdminOverview | null
   loading: boolean
   onCreate: () => void
 }) {
-  const [range, setRange] = useState("6")
-  const points = data?.trend.slice(-Number(range)) ?? []
-  const hasCompanies = (data?.summary.totalCompanies ?? 0) > 0
+  const [months, setMonths] = useState("6")
+  const points = (data?.trend ?? []).slice(-Number(months))
+  const hasData = (data?.summary.totalCompanies ?? 0) > 0
   return (
-    <Card id="growth-chart" className="min-w-0 gap-0 rounded-[20px] border-[#e7ece8] bg-white py-0 shadow-none">
-      <Heading title="Crescimento da plataforma" subtitle="Evolução de empresas cadastradas"
-        action={<Tabs value={range} onValueChange={setRange} aria-label="Período do gráfico">
-          <TabsList className="h-8 bg-[#f4f6f4]">
-            <TabsTrigger value="6" className="h-6 px-2.5 text-[11px]">6 meses</TabsTrigger>
-            <TabsTrigger value="12" className="h-6 px-2.5 text-[11px]">12 meses</TabsTrigger>
+    <Card id="growth-chart" className="min-w-0 gap-0 rounded-[20px] border-[#E7ECE8] bg-white py-0 shadow-none">
+      <PanelHeading eyebrow="ANÁLISE" title="Evolução de empresas" description="Cadastros acumulados ao longo do tempo"
+        action={<Tabs value={months} onValueChange={setMonths}>
+          <TabsList className="h-8 bg-[#F4F7F4]">
+            <TabsTrigger value="6" className="h-6 px-3 text-[11px]">6 meses</TabsTrigger>
+            <TabsTrigger value="12" className="h-6 px-3 text-[11px]">12 meses</TabsTrigger>
           </TabsList>
         </Tabs>} />
       <CardContent className="px-6 pb-6 pt-5">
         {loading && !data ? (
-          <div className="space-y-7">
-            <Skeleton className="h-10 w-28" />
-            <div className="flex h-[220px] items-end gap-4">
-              {[42, 58, 76, 55, 80, 68].map((h, i) => <Skeleton key={i} className="flex-1" style={{ height: h + "%" }} />)}
-            </div>
-          </div>
-        ) : (
+          <div className="space-y-6"><Skeleton className="h-10 w-28" /><Skeleton className="h-[250px] w-full rounded-lg" /></div>
+        ) : hasData ? (
           <>
-            <div className="flex items-end gap-3">
-              <p className="text-[33px] font-semibold leading-none tracking-[-.065em] tabular-nums text-[#1b2b20]">
-                {formatNumber.format(data?.summary.totalCompanies ?? 0)}
-              </p>
-              <Badge variant="success" className="mb-0.5 gap-1.5">
-                <TrendingUp className="size-3" /> Empresas no total
-              </Badge>
+            <div className="flex items-baseline gap-3">
+              <span className="text-[36px] font-semibold tracking-[-.065em] tabular-nums">{integer.format(data?.summary.totalCompanies ?? 0)}</span>
+              <Badge variant="success"><Activity className="size-3" /> empresas</Badge>
             </div>
-            {hasCompanies ? <ChartBars points={points} /> : (
-              <div className="relative mt-5 flex min-h-[224px] flex-col items-center justify-center overflow-hidden rounded-[16px] border border-dashed border-[#dce9df] bg-[linear-gradient(180deg,#f9fdfa,#fff)] px-4 text-center">
-                <div className="mb-3 flex size-11 items-center justify-center rounded-2xl border border-[#dcf0e2] bg-[#ecf8ef] text-[#098253]">
-                  <TrendingUp className="size-5" strokeWidth={1.75} />
-                </div>
-                <p className="text-[13px] font-semibold text-[#26382c]">O crescimento começa aqui</p>
-                <p className="mt-1 max-w-[270px] text-[11px] leading-5 text-[#8b9b8f]">
-                  Assim que cadastrar uma empresa, o gráfico mostrará os dados reais da plataforma.
-                </p>
-                <Button variant="outline" size="sm" className="mt-3.5 rounded-lg border-[#d6e7db] text-[11px] text-[#077e50] shadow-none hover:bg-[#ebf7ee]" onClick={onCreate}>
-                  <CirclePlus className="size-3.5" /> Criar empresa
-                </Button>
-              </div>
-            )}
+            <ChartContainer config={chartConfig} className="mt-3 h-[290px] w-full">
+              <AreaChart accessibilityLayer data={points} margin={{ top: 18, right: 10, left: 10, bottom: 3 }}>
+                <defs>
+                  <linearGradient id="planora-overview-gradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#76C99A" stopOpacity={0.32} />
+                    <stop offset="96%" stopColor="#E9F7EE" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid vertical={false} stroke="#E8EFEA" strokeDasharray="3 6" />
+                <XAxis dataKey="label" axisLine={false} tickLine={false} tickMargin={15}
+                  tick={{ fill: "#97A49A", fontSize: 11 }} />
+                <ChartTooltip content={<ChartTooltipContent />} />
+                <Area dataKey="total" name="Empresas" type="monotone" stroke="#219362"
+                  strokeWidth={2.5} fill="url(#planora-overview-gradient)" fillOpacity={1} dot={{ r: 3, strokeWidth: 2, fill: "#fff" }} activeDot={{ r: 5 }} />
+              </AreaChart>
+            </ChartContainer>
           </>
+        ) : (
+          <div className="flex min-h-[305px] flex-col items-center justify-center rounded-xl border border-dashed border-[#DBE8DE] bg-[#FCFEFC] px-6 text-center">
+            <div className="relative mb-5 flex size-16 items-center justify-center rounded-2xl border border-[#DFEEE3] bg-[#F1F9F3] text-[#3A9B66]">
+              <Activity className="size-7" strokeWidth={1.5} />
+              <span className="absolute -right-1 -top-1 size-3 rounded-full border-[3px] border-white bg-[#92D4A7]" />
+            </div>
+            <p className="text-[14px] font-semibold text-[#21382A]">Sem histórico de empresas</p>
+            <p className="mt-2 max-w-[270px] text-[12px] leading-5 text-[#96A79B]">
+              O gráfico será preenchido automaticamente após o primeiro cadastro.
+            </p>
+            <Button variant="outline" size="sm" onClick={onCreate}
+              className="mt-5 rounded-lg border-[#DCEBE0] text-[11px] text-[#197A50] shadow-none hover:bg-[#EFF8F1]">
+              <CirclePlus className="size-3.5" /> Cadastrar empresa
+            </Button>
+          </div>
         )}
       </CardContent>
     </Card>
@@ -211,93 +200,112 @@ export function PlatformPanel({ data, loading, onCompanies }: {
   loading: boolean
   onCompanies: () => void
 }) {
-  const total = data?.summary.totalCompanies ?? 0
-  const active = data?.summary.activeCompanies ?? 0
-  const inactive = data?.summary.inactiveCompanies ?? 0
-  const share = total > 0 ? Math.round((active / total) * 100) : 0
-
+  const summary = data?.summary
+  const total = summary?.totalCompanies ?? 0
+  const active = summary?.activeCompanies ?? 0
+  const percent = total ? Math.round(active / total * 100) : 0
   return (
-    <Card className="min-w-0 gap-0 rounded-[20px] border-[#e7ece8] bg-white py-0 shadow-none">
-      <Heading title="Sua plataforma" subtitle="Operação e distribuição dos negócios"
-        action={<Badge variant="success" className="text-[10px]"><span className="size-1.5 rounded-full bg-[#10aa68]" /> Disponível</Badge>} />
-      <CardContent className="flex flex-1 flex-col px-6 pb-6 pt-5">
-        <div className="flex items-center gap-3 rounded-2xl border border-[#edf2ee] bg-[#f8faf8] p-4">
-          <div className="flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-[#e2f3e7] text-[#0c8353]">
-            <Store className="size-6" strokeWidth={1.6} />
+    <Card className="min-w-0 gap-0 rounded-[20px] border-[#E7ECE8] bg-white py-0 shadow-none">
+      <PanelHeading eyebrow="ECOSSISTEMA" title="Plataformas" description="Produtos disponíveis na Planora"
+        action={<Badge variant="outline" className="border-[#E4EDE6] bg-[#F9FBF9] text-[10px] text-[#658071]">01 produto</Badge>} />
+      <CardContent className="px-6 pb-6 pt-6">
+        <div className="flex items-center gap-3 rounded-[15px] border border-[#E7EEE9] bg-[#FBFDFB] p-4">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-[#E7F4EB] text-[#178351]">
+            <Store className="size-[21px]" strokeWidth={1.65} />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold tracking-[-.035em]">Planora Food</p>
-            <p className="mt-1 text-[11px] text-[#94a098]">Restaurantes e delivery</p>
+            <p className="text-[13px] font-semibold text-[#23342A]">Planora Food</p>
+            <p className="mt-1 text-[11px] text-[#97A89D]">Restaurantes e delivery</p>
           </div>
-          <Badge variant="outline" className="border-[#dce8df] bg-white text-[#55725c]">Ativa</Badge>
+          <Badge variant="success">Disponível</Badge>
         </div>
-        <div className="mt-6">
-          <div className="flex items-end justify-between">
-            <div>
-              <p className="text-[11px] text-[#92a097]">Empresas na plataforma</p>
-              {loading && !data ? <Skeleton className="mt-2 h-9 w-16" /> :
-                <p className="mt-1 text-[29px] font-semibold tracking-[-.065em] tabular-nums">{formatNumber.format(total)}</p>}
-            </div>
-            <Badge variant="muted">Único módulo</Badge>
+        <div className="mt-7 flex items-end justify-between gap-3">
+          <div>
+            <p className="text-[11px] text-[#91A197]">Empresas na plataforma</p>
+            {loading && !data ? <Skeleton className="mt-2 h-9 w-14" /> :
+              <p className="mt-1 text-[30px] font-semibold tracking-[-.06em] tabular-nums text-[#1D3024]">{integer.format(total)}</p>}
           </div>
-          <Progress value={share} className="mt-4 h-2.5" aria-label={share + "% de empresas ativas"} />
-          <p className="mt-2 text-[11px] text-[#9ba69f]">{share}% das empresas cadastradas estão ativas</p>
+          <Badge variant="outline" className="mb-1 border-[#DCEBE0] text-[#698674]">{percent}% ativas</Badge>
         </div>
-        <Separator className="my-5 bg-[#eef1ee]" />
-        <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-xl border border-[#eaf0eb] bg-[#f9fbf9] p-3.5">
-            <CheckCircle2 className="size-4 text-[#08955e]" />
-            <p className="mt-3 text-[23px] font-semibold tracking-[-.05em] tabular-nums">{formatNumber.format(active)}</p>
-            <p className="mt-1 text-[11px] text-[#9aa59b]">Empresas ativas</p>
+        <Progress value={percent} className="mt-4 h-[7px]" aria-label={"Porcentagem de empresas ativas: " + percent + "%"} />
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <div className="rounded-xl bg-[#F7FAF8] px-4 py-3">
+            <span className="text-[10px] text-[#93A39A]">Ativas</span>
+            <p className="mt-1 text-[18px] font-semibold tabular-nums">{integer.format(active)}</p>
           </div>
-          <div className="rounded-xl border border-[#eaf0eb] bg-[#f9fbf9] p-3.5">
-            <Layers3 className="size-4 text-[#8e9e92]" />
-            <p className="mt-3 text-[23px] font-semibold tracking-[-.05em] tabular-nums">{formatNumber.format(inactive)}</p>
-            <p className="mt-1 text-[11px] text-[#9aa59b]">Inativas</p>
+          <div className="rounded-xl bg-[#F7FAF8] px-4 py-3">
+            <span className="text-[10px] text-[#93A39A]">Inativas</span>
+            <p className="mt-1 text-[18px] font-semibold tabular-nums">{integer.format(summary?.inactiveCompanies ?? 0)}</p>
           </div>
         </div>
-        <Button variant="ghost" onClick={onCompanies}
-          className="mt-4 h-9 w-full justify-between rounded-xl px-2 text-xs font-medium text-[#0b7c50] hover:bg-[#f1f8f2] hover:text-[#076541]">
-          Ver empresas <ChevronRight className="size-4" />
+        <Separator className="my-5 bg-[#EEF2EE]" />
+        <Button variant="ghost" onClick={onCompanies} className="h-9 w-full justify-between rounded-lg px-2 text-[12px] text-[#197D50] hover:bg-[#F1F8F3] hover:text-[#197D50]">
+          Explorar empresas <ArrowUpRight className="size-4" />
         </Button>
       </CardContent>
     </Card>
   )
 }
 
-export function CompaniesTable({ data, loading, onCreate }: {
+function CompanyRow({ company }: { company: Company }) {
+  return (
+    <TableRow>
+      <TableCell>
+        <div className="flex items-center gap-3">
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-[#E3EEE5] bg-[#F1F8F3] text-[#36875A]">
+            <Building2 className="size-[15px]" />
+          </div>
+          <span className="max-w-[230px] truncate text-[12px] font-semibold text-[#23372A]">{company.name}</span>
+        </div>
+      </TableCell>
+      <TableCell className="text-[12px] text-[#7B8E80]">Planora Food</TableCell>
+      <TableCell className="text-[12px] text-[#7B8E80]">{dateFormat.format(company.createdAt)}</TableCell>
+      <TableCell>
+        <Badge variant={company.status === "active" ? "success" : "muted"} className="gap-1.5">
+          <span className={"size-1.5 rounded-full " + (company.status === "active" ? "bg-emerald-500" : "bg-gray-400")} />
+          {company.status === "active" ? "Ativa" : "Inativa"}
+        </Badge>
+      </TableCell>
+      <TableCell className="text-[12px] text-[#7B8E80]">{company.phone || "Não informado"}</TableCell>
+    </TableRow>
+  )
+}
+
+export function CompaniesTable({
+  data, loading, onCreate,
+}: {
   data: AdminOverview | null
   loading: boolean
   onCreate: () => void
 }) {
   const [query, setQuery] = useState("")
   const [status, setStatus] = useState("all")
-  const [expanded, setExpanded] = useState(false)
-  const filtered = useMemo(() => {
+  const [all, setAll] = useState(false)
+  const companies = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase("pt-BR")
-    return (data?.companies ?? []).filter(item => {
-      return (status === "all" || item.status === status) &&
-        (!normalized || item.name.toLocaleLowerCase("pt-BR").includes(normalized) || item.phone.includes(normalized))
-    })
+    return (data?.companies ?? []).filter(company =>
+      (status === "all" || status === company.status) &&
+      (!normalized || company.name.toLocaleLowerCase("pt-BR").includes(normalized) || company.phone.includes(normalized))
+    )
   }, [data, query, status])
-  const visible = filtered.slice(0, expanded ? 100 : 6)
-
+  const visible = companies.slice(0, all ? 100 : 7)
+  const emptyText = query.trim() || status !== "all" ? "Nenhum resultado encontrado" : "Nenhuma empresa cadastrada"
   return (
-    <Card id="companies-table" className="gap-0 rounded-[20px] border-[#e7ece8] bg-white py-0 shadow-none">
-      <CardHeader className="flex flex-col gap-4 px-6 pb-5 pt-6 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
+    <Card id="companies-table" className="gap-0 scroll-mt-5 rounded-[20px] border-[#E7ECE8] bg-white py-0 shadow-none">
+      <CardHeader className="flex flex-col justify-between gap-4 px-6 pb-5 pt-6 md:flex-row md:items-center">
+        <div>
           <CardTitle className="text-[15px] font-semibold tracking-[-.035em]">Empresas recentes</CardTitle>
-          <CardDescription className="mt-1.5 text-xs text-[#9ba59d]">Acompanhe os negócios cadastrados na Planora.</CardDescription>
+          <CardDescription className="mt-1.5 text-[12px] text-[#96A59B]">Cadastros mais recentes no ecossistema Planora</CardDescription>
         </div>
-        <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
-          <div className="relative min-w-0 sm:w-[220px] lg:w-[255px]">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#a1ada4]" />
-            <Input value={query} onChange={e => { setQuery(e.target.value); setExpanded(false) }}
-              placeholder="Buscar empresa..." aria-label="Buscar empresa"
-              className="h-9 rounded-lg border-[#e5ebe6] bg-white pl-9 text-xs shadow-none focus-visible:ring-emerald-200/80" />
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#9DAC9F]" />
+            <Input aria-label="Buscar empresas" placeholder="Buscar empresa..." value={query}
+              onChange={event => { setQuery(event.target.value); setAll(false) }}
+              className="h-9 w-full rounded-lg border-[#E6ECE7] bg-[#FCFDFC] pl-9 text-[12px] shadow-none sm:w-[220px]" />
           </div>
-          <Select value={status} onValueChange={value => { setStatus(value); setExpanded(false) }}>
-            <SelectTrigger className="w-full sm:w-[118px]" aria-label="Filtrar empresas por status">
+          <Select value={status} onValueChange={value => { setStatus(value); setAll(false) }}>
+            <SelectTrigger aria-label="Filtrar empresas por status" className="h-9 w-full rounded-lg sm:w-[124px]">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
@@ -308,82 +316,49 @@ export function CompaniesTable({ data, loading, onCreate }: {
           </Select>
         </div>
       </CardHeader>
-      <div className="mx-6 mb-6 overflow-hidden rounded-xl border border-[#edf0ed]">
-        <Table className="min-w-[660px]">
-          <TableHeader className="bg-[#f8faf8]">
+      <div className="mx-6 overflow-hidden rounded-[13px] border border-[#EEF1EF]">
+        <Table className="min-w-[720px]">
+          <TableHeader className="bg-[#FAFCFA]">
             <TableRow className="hover:bg-transparent">
-              <TableHead>Empresa</TableHead>
-              <TableHead>Plataforma</TableHead>
-              <TableHead>Criada em</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Contato</TableHead>
+              <TableHead>EMPRESA</TableHead>
+              <TableHead>PLATAFORMA</TableHead>
+              <TableHead>CRIADA EM</TableHead>
+              <TableHead>STATUS</TableHead>
+              <TableHead>CONTATO</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {loading && !data && Array.from({ length: 3 }).map((_, i) => (
-              <TableRow key={i}>
-                {Array.from({ length: 5 }).map((_, j) => (
-                  <TableCell key={j}><Skeleton className="h-5 w-full max-w-28" /></TableCell>
-                ))}
-              </TableRow>
-            ))}
+            {loading && !data && [0,1,2].map(index => <TableRow key={index}>{[0,1,2,3,4].map(cell => <TableCell key={cell}><Skeleton className="h-5 w-24" /></TableCell>)}</TableRow>)}
             {visible.map(company => <CompanyRow key={company.id} company={company} />)}
           </TableBody>
         </Table>
-        {!loading && filtered.length === 0 && (
-          <div className="flex min-h-[220px] flex-col items-center justify-center px-5 py-8 text-center">
-            <span className="flex size-12 items-center justify-center rounded-2xl border border-[#e4f1e8] bg-[#f1faf3] text-[#14865a]">
-              {query || status !== "all" ? <Search className="size-[22px]" /> : <Building2 className="size-[22px]" />}
-            </span>
-            <p className="mt-4 text-[13px] font-semibold text-[#263429]">
-              {query || status !== "all" ? "Nenhuma empresa encontrada" : "Tudo pronto para sua primeira empresa"}
+        {!loading && companies.length === 0 && (
+          <div className="flex min-h-[210px] flex-col items-center justify-center px-5 py-9 text-center">
+            <div className="mb-3 flex size-11 items-center justify-center rounded-[14px] border border-[#E3EEE7] bg-[#F5FAF6] text-[#458C62]">
+              <Building2 className="size-5" strokeWidth={1.7} />
+            </div>
+            <p className="text-[13px] font-semibold">{emptyText}</p>
+            <p className="mt-1.5 max-w-[330px] text-[12px] leading-5 text-[#98A79B]">
+              {query || status !== "all" ? "Tente outros termos ou altere o filtro." :
+                "Adicione sua primeira empresa para começar a acompanhar os indicadores."}
             </p>
-            <p className="mt-1.5 max-w-[350px] text-xs leading-5 text-[#95a198]">
-              {query || status !== "all"
-                ? "Tente buscar outro nome ou alterar o filtro."
-                : "Quando cadastrar empresas, todas aparecerão aqui com os respectivos status."}
-            </p>
-            {!(query || status !== "all") &&
+            {!query && status === "all" &&
               <Button size="sm" variant="outline" onClick={onCreate}
-                className="mt-4 rounded-lg border-[#dceade] text-xs text-[#0d8054] shadow-none hover:bg-[#eff9f1]">
-                <CirclePlus className="size-3.5" /> Criar primeira empresa
+                className="mt-4 rounded-lg border-[#DDEBE0] text-[11px] text-[#197D50] shadow-none">
+                <CirclePlus className="size-3.5" /> Criar empresa
               </Button>}
           </div>
         )}
       </div>
-      {filtered.length > 6 && (
-        <CardFooter className="flex items-center justify-between border-t border-[#eff1ee] px-6 py-3">
-          <p className="text-[11px] text-[#99a79c]">Mostrando {visible.length} de {filtered.length} empresas recentes</p>
-          <Button variant="ghost" size="sm" onClick={() => setExpanded(old => !old)}
-            className="rounded-lg text-xs text-[#11845b] hover:bg-[#f1f8f2]">
-            {expanded ? "Mostrar menos" : "Ver todas"} <ArrowRight className="size-3.5" />
-          </Button>
-        </CardFooter>
-      )}
+      <CardFooter className="flex items-center justify-between px-6 py-4">
+        <span className="text-[11px] text-[#9CAC9E]">
+          {companies.length > 0 ? "Mostrando " + visible.length + " de " + companies.length + " empresas recentes" : "Dados atualizados pela plataforma"}
+        </span>
+        {companies.length > 7 && <Button variant="ghost" size="sm" onClick={() => setAll(previous => !previous)}
+          className="h-8 rounded-md text-[11px] text-[#187D50]">
+          {all ? "Ver menos" : "Ver mais"} <ArrowRight className="size-3.5" />
+        </Button>}
+      </CardFooter>
     </Card>
-  )
-}
-
-function CompanyRow({ company }: { company: Company }) {
-  return (
-    <TableRow>
-      <TableCell>
-        <div className="flex items-center gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-[#e2f1e6] bg-[#f2faf4] text-[#0c8756]">
-            <Store className="size-4" strokeWidth={1.8} />
-          </div>
-          <p className="max-w-64 truncate text-xs font-semibold text-[#2c392f]">{company.name}</p>
-        </div>
-      </TableCell>
-      <TableCell className="text-xs text-[#77857a]">Planora Food</TableCell>
-      <TableCell className="text-xs text-[#77857a]">{formatDate.format(new Date(company.createdAt))}</TableCell>
-      <TableCell>
-        <Badge variant={company.status === "active" ? "success" : "muted"}>
-          <span className={cn("size-1.5 rounded-full", company.status === "active" ? "bg-[#13a66c]" : "bg-[#a3aea4]")} />
-          {company.status === "active" ? "Ativa" : "Inativa"}
-        </Badge>
-      </TableCell>
-      <TableCell className="text-xs text-[#77857a]">{company.phone || <span className="text-[#b0b9b1]">Não informado</span>}</TableCell>
-    </TableRow>
   )
 }

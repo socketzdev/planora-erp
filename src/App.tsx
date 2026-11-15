@@ -34,6 +34,10 @@ export default function App() {
   }, [])
   const sessionExpired = useCallback(() => setUser(null), [])
 
+  useEffect(() => {
+    document.title = user?.role === "superadmin" ? "Superadmin | Planora" : "Entrar | Planora"
+  }, [user])
+
   if (checking) {
     return <div className="flex min-h-svh items-center justify-center text-sm text-muted-foreground" role="status">Verificando sessão...</div>
   }
