@@ -18,7 +18,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - run: npm test
+      - name: Instalar dependências
+        run: npm install --no-audit --no-fund
+      - name: Validar tipos e build
+        run: npm run build
+      - name: Executar testes
+        run: npm test

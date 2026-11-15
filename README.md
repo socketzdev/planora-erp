@@ -1,45 +1,79 @@
 # Planora
 
-**Planora** é um ERP SaaS em reconstrução, com uma interface administrativa moderna, minimalista e responsiva. Este repositório é uma nova base, não uma migração do código antigo.
+Nova base do **Planora**, ERP SaaS em reconstrução. A interface é minimalista, responsiva, com superfícies brancas e composição modular em React + TypeScript + Vite + Tailwind CSS v4 + shadcn/ui.
 
-## Estado atual
+> **Estado:** frontend demonstrativo local. Não está pronto para produção. Autenticação, banco de dados, isolamento por empresa, processamento de pagamento e impressoras **não** foram implementados nesta reconstrução.
 
-A nova base contém navegação, Superadmin, empresas, Planora Food (mesas e comandas) e configurações. **O estado é uma demonstração local em localStorage.** Criar empresa e fechar comanda aqui não provisiona infraestrutura, emite documentos, registra pagamentos reais ou autentica usuários. Não use esta base com dados reais até integrar e testar o backend seguro.
+## Começar
 
-## Design system
-
-O scaffold e os componentes são gerados pelo shadcn/ui, usando o preset oficial `b2pjIZwOW` e Vite:
+Requer Node.js 22.12+ e npm.
 
 ```bash
-npx shadcn@latest init --preset b2pjIZwOW --template vite --name planora --no-monorepo
-```
-
-A branch de reconstrução utiliza um workflow descartável para executar esse comando, instalar os componentes de interface e validar a compilação.
-
-## Rodar no computador
-
-Requer Node.js 22+ e npm.
-
-```bash
-npm ci
+npm install
 npm run dev
 ```
 
-Abra o endereço indicado pelo Vite (normalmente `http://localhost:5173`). Para validar: `npm run build` e `npm test`.
+Abra o endereço mostrado pelo Vite, geralmente `http://localhost:5173`.
 
-## Organização
+```bash
+npm run build
+npm test
+```
 
-- `src/app`: layout, roteamento e navegação.
-- `src/components/ui`: componentes gerados pelo shadcn (não reescrever sem necessidade).
-- `src/components/shared`: componentes visuais reutilizáveis do Planora.
-- `src/features`: recursos organizados por domínio.
-- `src/lib`: tipos, dados de demonstração, store e regras puras.
-- `src/styles`: personalização mínima sobre os tokens do preset.
+**Importante:** o ambiente de execução desta reconstrução estava sem acesso ao registro do npm e o runner do GitHub Actions falhou antes de iniciar etapas. Assim, as dependências e os testes **não foram executados aqui**; a instalação no seu PC é necessária para confirmar a build. O `package-lock.json` será criado no primeiro `npm install` e deve ser versionado em seguida.
 
-## Próximas etapas até produção
+## Sobre o preset shadcn
 
-Criar backend e banco multi-tenant com isolamento comprovado, autenticação real (com MFA opcional), autorização por função, provisionamento idempotente, operações Food transacionais, impressão confiável de comandas, auditoria, testes de integração, migrações, observabilidade e controles de segurança. O aplicativo atual é uma base frontend funcional, **não um ERP pronto para produção**.
+Preset escolhido: **`b2pjIZwOW`**.
 
-## Segurança
+Este é o comando de inicialização exato para um projeto vazio:
 
-Não inclua credenciais de banco, tokens, chave Gemini ou segredos no frontend. Usar rotas protegidas na interface não substitui autorização no servidor. O código antigo está preservado apenas na branch `backup/planora-legacy-2026-11-15`.
+```bash
+npx shadcn@latest init --preset b2pjIZwOW --template vite
+```
+
+Os componentes de `src/components/ui` foram incorporados da fonte oficial do shadcn/ui, com imports locais compatíveis. A estrutura Vite foi configurada manualmente como alternativa porque a execução do CLI ficou bloqueada. **Não seria correto dizer que o preset personalizado já foi aplicado.**
+
+Para aplicar as escolhas exatas de tema/fontes do preset **nesta base já existente**, faça no seu computador:
+
+```bash
+npx shadcn@latest apply b2pjIZwOW
+npm run build
+npm test
+```
+
+Faça um commit após verificar o resultado. A aplicação foi organizada de modo a manter a maior parte do estilo próprio em `src/styles/planora.css`, sem reescrever os componentes oficiais.
+
+## Recursos da base
+
+- Dashboard do Superadmin, com métricas demonstrativas.
+- Empresas: listagem, busca e cadastro de demonstração validado.
+- Planora Food: salão de mesas responsivo, adição e remoção de itens, encerramento de comandas.
+- Histórico de comandas com filtros.
+- Configurações para exportar e restaurar dados de demonstração.
+- Painel do futuro agente, sem simular respostas de IA nem expor chave de API.
+
+**Tudo neste momento é local:** `localStorage` via Zustand. O cadastro de uma empresa não cria um tenant real, o fechamento de uma comanda não recebe pagamentos e o painel não oferece autenticação segura.
+
+## Estrutura
+
+```text
+src/
+  app/                 navegação e layout
+  components/
+    ui/                shadcn/ui oficial
+    shared/            blocos visuais Planora
+  features/
+    overview/          dashboard Superadmin
+    companies/         diretório e cadastro
+    food/              mesas, comandas e itens
+    settings/          preferências demonstrativas
+  lib/                 domínio, regras, store, fixtures e testes
+  styles/              ajustes visuais mínimos
+```
+
+## Segurança e roadmap
+
+Para produção, desenvolver backend isolado, PostgreSQL com controles multi-tenant, login por telefone, MFA opcional, RBAC server-side, provisionamento idempotente, transações operacionais, auditoria, impressão térmica com fila confiável, mensageria/eventos em tempo real, testes de autorização e concorrência e observabilidade. A futura IA deverá usar Gemini somente no servidor, com acesso por ferramentas autorizadas e auditoria.
+
+O código legado foi preservado na branch `backup/planora-legacy-2026-11-15`. A marca permanece **Planora**, sem “2.0” no nome.
