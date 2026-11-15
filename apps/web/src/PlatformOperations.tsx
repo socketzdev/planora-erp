@@ -1,3 +1,4 @@
+import { Checkbox } from "@/components/ui/checkbox";
 import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription } from "@/components/ui/alert-dialog";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -187,7 +188,7 @@ export default function PlatformOperations({viewerId,onAccessChange,canViewDetai
       <div><p className="platform-eyebrow">OPERAÇÕES DA PLATAFORMA</p><h1>Centro de operações</h1>
         <p>Preparação das empresas em tempo quase real, alertas e controle das tentativas do sistema.</p></div>
       <div className="platform-ops-heading-actions">
-        <Label className="platform-ops-auto"><input type="checkbox" checked={auto} onChange={event=>setAuto(event.target.checked)}/>
+        <Label className="platform-ops-auto"><Checkbox checked={auto} onCheckedChange={checked=>setAuto(checked===true)}/>
           Atualizar automaticamente</Label>
         <Button type="button" className="company-secondary-button" onClick={()=>setRevision(value=>value+1)} disabled={refreshing || busy} variant="ghost">
           <Icon name="activity"/>{refreshing?'Atualizando…':'Atualizar'}
