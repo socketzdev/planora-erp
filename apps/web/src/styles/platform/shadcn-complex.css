@@ -93,7 +93,7 @@
 .platform-layout .platform-mobile-close {display:none;}
 @media (max-width:700px) {
   .platform-layout [data-slot="sheet-content"].platform-mobile-sheet .platform-mobile-close {
-    display:grid;place-items:center;width:40px;height:40px;margin-left:auto;
+    display:grid;place-items:center;width:44px;height:44px;margin-left:auto;
     border:1px solid var(--p-line);border-radius:13px;
     background:var(--p-subtle);font-size:26px;font-weight:400;cursor:pointer;
   }
