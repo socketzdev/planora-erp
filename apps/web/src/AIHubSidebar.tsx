@@ -1,3 +1,4 @@
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -45,18 +46,19 @@ export default function AIHubSidebar({domain,open,onToggle,chats,activeId,onOpen
    {open&&<>
      <Button className="pai-hub-new" type="button" onClick={onNewChat} disabled={disabled} variant="ghost">
        <Plus size={17} weight="bold"/> Nova conversa</Button>
-     <div className={"pai-hub-tabs "+(workflowPanel?"has-workflows":"")} role="tablist" aria-label="Área da inteligência">
-       <Button type="button" role="tab" aria-selected={tab==='chats'} className={tab==='chats'?'is-selected':''} onClick={()=>setTab('chats')} variant="ghost">
-         <ChatCircleDots size={17}/> <span>Chats</span></Button>
-       <Button type="button" role="tab" aria-selected={tab==='tools'} className={tab==='tools'?'is-selected':''} onClick={()=>setTab('tools')} variant="ghost">
-         <Wrench size={17}/> <span>Ferramentas</span></Button>
-       <Button type="button" role="tab" aria-selected={tab==='activity'} className={tab==='activity'?'is-selected':''} onClick={()=>setTab('activity')} variant="ghost">
-         <ChartBar size={17}/> <span>Atividade</span></Button>
-       {workflowPanel&&<Button type="button" role="tab" aria-selected={tab==='workflows'} className={tab==='workflows'?'is-selected':''} onClick={()=>setTab('workflows')} variant="ghost">
-         <Clock size={17}/> <span>Fluxos</span></Button>}
-     </div>
-     {tab==='workflows'&&workflowPanel&&<div role="tabpanel" aria-label="Workflows automáticos">{workflowPanel}</div>}
-     {tab==='chats'&&<section className="pai-hub-rail-section" role="tabpanel" aria-label="Conversas recentes">
+     <Tabs value={tab} onValueChange={value=>setTab(value as Tab)} className="pai-hub-tabs-root">
+        <TabsList className={"pai-hub-tabs "+(workflowPanel?"has-workflows":"")} aria-label="Área da inteligência">
+       <TabsTrigger value="chats" className={tab==='chats'?'is-selected':''}>
+         <ChatCircleDots size={17}/> <span>Chats</span></TabsTrigger>
+       <TabsTrigger value="tools" className={tab==='tools'?'is-selected':''}>
+         <Wrench size={17}/> <span>Ferramentas</span></TabsTrigger>
+       <TabsTrigger value="activity" className={tab==='activity'?'is-selected':''}>
+         <ChartBar size={17}/> <span>Atividade</span></TabsTrigger>
+       {workflowPanel&&<TabsTrigger value="workflows" className={tab==='workflows'?'is-selected':''}>
+         <Clock size={17}/> <span>Fluxos</span></TabsTrigger>}
+     </TabsList>
+     {workflowPanel&&<TabsContent value="workflows" aria-label="Workflows automáticos">{workflowPanel}</TabsContent>}
+     <TabsContent value="chats" className="pai-hub-rail-section" aria-label="Conversas recentes">
        <Label className="pai-hub-search"><MagnifyingGlass size={17} aria-hidden="true"/>
          <span className="pai-sr">Buscar conversas desta sessão</span>
          <Input type="search" value={filter} onChange={e=>setFilter(e.target.value)} placeholder="Buscar conversa…" maxLength={64}/></Label>
@@ -73,8 +75,8 @@ export default function AIHubSidebar({domain,open,onToggle,chats,activeId,onOpen
        <p className="pai-hub-rail-title"><Sparkle size={15}/> Para começar</p>
        <div className="pai-hub-quick">{prompts.map(prompt=><Button key={prompt} type="button" disabled={disabled} onClick={()=>onPrompt(prompt)} variant="ghost">
          {prompt}</Button>)}</div>
-     </section>}
-     {tab==='tools'&&<section className="pai-hub-rail-section" role="tabpanel" aria-label="Ferramentas disponíveis">
+     </TabsContent>
+     <TabsContent value="tools" className="pai-hub-rail-section" aria-label="Ferramentas disponíveis">
        <p className="pai-hub-rail-title"><Wrench size={15}/> Capacidades reais</p>
        {tools.map(tool=><div key={tool.title} className="pai-hub-tool">
          <div className="pai-hub-tool-head"><strong>{tool.title}</strong>
@@ -82,8 +84,8 @@ export default function AIHubSidebar({domain,open,onToggle,chats,activeId,onOpen
          <p>{tool.description}</p>
        </div>)}
        <p className="pai-hub-disclaimer"><Lock size={15}/> O agente só usa ferramentas permitidas pelo servidor.</p>
-     </section>}
-     {tab==='activity'&&<section className="pai-hub-rail-section" role="tabpanel" aria-label="Atividade da conversa atual">
+     </TabsContent>
+     <TabsContent value="activity" className="pai-hub-rail-section" aria-label="Atividade da conversa atual">
        <p className="pai-hub-rail-title"><ChartBar size={15}/> Etapas recentes</p>
        {!active?.events.length&&<p className="pai-hub-muted">Quando você usar o agente, as etapas desta conversa aparecerão aqui.</p>}
        <ol className="pai-hub-events">
@@ -107,8 +109,9 @@ export default function AIHubSidebar({domain,open,onToggle,chats,activeId,onOpen
            </li>)}
          </ol>}
        </div>}
-     </section>}
-     <footer className="pai-hub-rail-footer"><ShieldCheck size={15}/> Conversas temporárias nesta página, sem salvamento permanente.</footer>
+     </TabsContent>
+     </Tabs>
+      <footer className="pai-hub-rail-footer"><ShieldCheck size={15}/> Conversas temporárias nesta página, sem salvamento permanente.</footer>
    </>}
  </nav>;
 }
