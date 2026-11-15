@@ -81,12 +81,12 @@ export function PayPanel({ company, branchId, tableId, sessionId, tableName, tot
       </Label>)}
     </RadioGroup>
     {!confirming
-      ? <Button type="button" className="fd-pay-btn" disabled={!method || busy} onClick={() => setConfirming(true)} variant="ghost"><CreditCard size={22}/> Registrar recebimento · {money(totalCents)}</Button>
+      ? <Button type="button" className="fd-pay-btn" disabled={!method || busy} onClick={() => setConfirming(true)} variant="default"><CreditCard size={22}/> Registrar recebimento · {money(totalCents)}</Button>
       : <AlertDialog open={confirming} onOpenChange={open=>{if(!open&&!busy)setConfirming(false);}}>
           <AlertDialogContent container={document.querySelector<HTMLElement>('.fd-app')} className="fd-confirm"
             onEscapeKeyDown={event=>{if(busy)event.preventDefault();}} aria-label="Confirmar pagamento">
             <AlertDialogTitle>Pagar e liberar {tableName}?</AlertDialogTitle>
-            <AlertDialogDescription>Será lançado manualmente {money(totalCents)} e o atendimento será encerrado. Confirme que o valor foi recebido fora do Planora antes de continuar. Esta ação não pode ser desfeita.</AlertDialogDescription><div className="fd-flow-actions"><Button type="button" className="fd-secondary" disabled={busy} onClick={() => setConfirming(false)} variant="ghost">Voltar</Button><Button type="button" className="fd-pay-btn" disabled={busy} onClick={() => void pay()} variant="ghost">{busy ? 'Registrando…' : 'Registrar pagamento manual'}</Button></div></AlertDialogContent></AlertDialog>}
+            <AlertDialogDescription>Será lançado manualmente {money(totalCents)} e o atendimento será encerrado. Confirme que o valor foi recebido fora do Planora antes de continuar. Esta ação não pode ser desfeita.</AlertDialogDescription><div className="fd-flow-actions"><Button type="button" className="fd-secondary" disabled={busy} onClick={() => setConfirming(false)} variant="ghost">Voltar</Button><Button type="button" className="fd-pay-btn" disabled={busy} onClick={() => void pay()} variant="default">{busy ? 'Registrando…' : 'Registrar pagamento manual'}</Button></div></AlertDialogContent></AlertDialog>}
     {error && <p className="fd-inline-error" role="alert">{error}</p>}
     <p className="fd-demo-note">O pagamento é lançado manualmente pelo operador autorizado. Nenhuma cobrança externa é disparada; o comprovante fiscal não é emitido.</p>
       </TabsContent>
@@ -128,7 +128,7 @@ export function TransferPanel({ company, branchId, tableId, tableName, tables, o
       </Label>)}
     </RadioGroup>
     {error && <p className="fd-inline-error" role="alert">{error}</p>}
-    <Button type="button" className="fd-pay-btn" disabled={!target || busy} onClick={() => void transfer()} variant="ghost"><ForkKnife size={20}/> {busy ? 'Transferindo…' : 'Transferir mesa'}</Button>
+    <Button type="button" className="fd-pay-btn" disabled={!target || busy} onClick={() => void transfer()} variant="default"><ForkKnife size={20}/> {busy ? 'Transferindo…' : 'Transferir mesa'}</Button>
     <p className="fd-demo-note">A mesa será liberada assim que a transferência for confirmada, com o registro no histórico do atendimento.</p>
   </section>;
 }
@@ -282,7 +282,7 @@ export function SplitPanel({ company, branchId, tableId, sessionId, totalCents, 
         : 'Esta divisão é apenas uma prévia. O caixa autorizado registra os recebimentos.'}</p>}
     {canSettle && people >= 2 && (!confirming
       ? <Button type="button" className="fd-pay-btn" disabled={!canRecord || busy}
-          onClick={() => setConfirming(true)} variant="ghost">
+          onClick={() => setConfirming(true)} variant="default">
           <CreditCard size={20}/> Conferir recebimentos · {money(totalCents)}
         </Button>
       : <AlertDialog open={confirming} onOpenChange={open=>{if(!open&&!busy)setConfirming(false);}}>
@@ -293,7 +293,7 @@ export function SplitPanel({ company, branchId, tableId, sessionId, totalCents, 
           <div className="fd-flow-actions">
             <Button className="fd-secondary" type="button" disabled={busy} onClick={() => setConfirming(false)} variant="ghost">Revisar</Button>
             <Button className="fd-pay-btn" type="button" disabled={busy || !canRecord}
-              onClick={() => void settle()} variant="ghost">{busy ? 'Registrando…' : 'Registrar e liberar mesa'}</Button>
+              onClick={() => void settle()} variant="default">{busy ? 'Registrando…' : 'Registrar e liberar mesa'}</Button>
           </div>
           </AlertDialogContent>
         </AlertDialog>)}
@@ -307,6 +307,6 @@ export function DonePanel({ title, message, onClose }: { title: string; message:
     <div className="fd-done-icon" aria-hidden="true"><Receipt size={34}/></div>
     <h2>{title}</h2>
     <p>{message}</p>
-    <Button type="button" className="fd-pay-btn" onClick={onClose} variant="ghost">Concluir</Button>
+    <Button type="button" className="fd-pay-btn" onClick={onClose} variant="default">Concluir</Button>
   </div>;
 }
