@@ -64,3 +64,27 @@
     @apply bg-background text-foreground;
   }
 }
+
+
+/* Sidebar tokens for the official shadcn/ui Sidebar component. */
+:root {
+  --sidebar: oklch(0.991 0.003 151);
+  --sidebar-foreground: oklch(0.235 0.023 151);
+  --sidebar-primary: oklch(0.405 0.115 154);
+  --sidebar-primary-foreground: oklch(0.99 0.004 150);
+  --sidebar-accent: oklch(0.958 0.015 153);
+  --sidebar-accent-foreground: oklch(0.373 0.106 151);
+  --sidebar-border: oklch(0.93 0.008 151);
+  --sidebar-ring: oklch(0.78 0.1 156);
+}
+
+@theme inline {
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
