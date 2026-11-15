@@ -295,11 +295,6 @@ export function SuperadminDashboard({ user, onLogout, onSessionExpired, busy, lo
             <div className="topbar-left">
               <Button variant="outline" size="icon" onClick={() => setSidebarOpen(true)}
                 className="mobile-menu-toggle" aria-label="Abrir menu"><Menu size={19} /></Button>
-              <span className="breadcrumb-muted">Planora</span>
-              <ChevronDown className="breadcrumb-separator" size={15} />
-              <span className="breadcrumb-current">Superadmin</span>
-              <ChevronDown className="breadcrumb-separator" size={15} />
-              <span className="breadcrumb-current">Visão geral</span>
             </div>
             <div className="topbar-right">
               <button type="button" className="topbar-refresh" onClick={refresh} disabled={loading} title="Atualizar dados" aria-label="Atualizar dados">
