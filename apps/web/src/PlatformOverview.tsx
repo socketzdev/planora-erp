@@ -1,3 +1,4 @@
+import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 type Ecosystem = { id: string; name: string; description: string; segments: {name: string}[] };
@@ -105,15 +106,15 @@ export default function PlatformOverview({catalog, catalogAllowed, catalogError,
   return <>
     <header className="overview-header">
       <div><p className="overview-kicker">ÁREA DA PLATAFORMA</p><h1>Dashboard</h1><p>Visão geral da sua plataforma.</p></div>
-      <div className="overview-header-actions"><div className="overview-session"><span aria-hidden="true"/> Sessão protegida</div>{companyCreateAllowed && <Button className="company-primary-button company-create-launch" type="button" onClick={onCreate} variant="ghost"><span aria-hidden="true">+</span> Criar empresa</Button>}</div>
+      <div className="overview-header-actions"><div className="overview-session"><span aria-hidden="true"/> Sessão protegida</div>{companyCreateAllowed && <Button className="company-primary-button company-create-launch" type="button" onClick={onCreate} variant="default"><span aria-hidden="true">+</span> Criar empresa</Button>}</div>
     </header>
 
     <section className="overview-indicators" aria-label="Indicadores principais">
-      {indicators.map((item, index)=><article className="overview-indicator" key={item.label}>
+      {indicators.map((item, index)=><Card className="overview-indicator" key={item.label}>
         <div className="overview-indicator-top"><span>{item.label}</span><span className="overview-indicator-dot" aria-hidden="true"/></div>
         <strong>{liveValues[index]===null ? '—' : new Intl.NumberFormat('pt-BR').format(liveValues[index]??0)}</strong><p>{item.detail}</p>
         <small>{!companiesAllowed?'Seu perfil não tem acesso':index===0?(companyLoading?'Carregando dados…':companyError?'Dados indisponíveis':'Atualizado pelo diretório'):operationsError?'Atualização temporariamente indisponível':operations?'Dados reais do provisionamento':'Carregando operações…'}</small>
-      </article>)}
+      </Card>)}
     </section>
 
     <div className="overview-primary-grid">
