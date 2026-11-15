@@ -40,6 +40,7 @@ type ShellProps = {
   activeSection: Section
   onNavigate: (section: Section) => void
   onCreate: () => void
+  showCreateButton?: boolean
   onRefresh: () => void
   refreshing: boolean
   onLogout: () => Promise<void>
@@ -182,7 +183,7 @@ function AppSidebar(props: ShellProps) {
 }
 
 export function DashboardShell(props: ShellProps) {
-  const { user, onRefresh, refreshing, onCreate, children } = props
+  const { onRefresh, refreshing, onCreate, showCreateButton = true, children } = props
 
   return (
     <SidebarProvider defaultOpen style={{ "--sidebar-width": "14.5rem", "--sidebar-width-icon": "3rem" } as CSSProperties}
@@ -193,8 +194,7 @@ export function DashboardShell(props: ShellProps) {
           <div className="flex items-center gap-2.5">
             <SidebarTrigger className="-ml-1 size-8 rounded-lg text-muted-foreground hover:bg-muted" aria-label="Recolher ou expandir menu" />
             <Separator orientation="vertical" className="mx-0.5 h-4 bg-[#E8ECE8]" />
-            <span className="text-[12px] font-semibold text-[#25342A]">Visão geral</span>
-            <span className="hidden text-[11px] text-muted-foreground sm:inline">/ Superadmin</span>
+            <span className="text-[12px] font-semibold text-[#25342A]">Superadmin</span>
           </div>
           <div className="flex items-center gap-2">
             <Badge variant="outline" className="hidden border-[#E4EEE6] bg-[#F7FBF8] px-2 text-[10px] font-medium text-[#497D58] sm:inline-flex">
@@ -204,14 +204,16 @@ export function DashboardShell(props: ShellProps) {
               aria-label="Atualizar dados" className="size-8 rounded-lg border-[#E5EAE5] shadow-none">
               <RefreshCw className={cn("size-3.5", refreshing && "animate-spin")} />
             </Button>
-            <Button size="sm" onClick={onCreate}
-              className="h-8 rounded-lg bg-[#157F50] px-3 text-[11px] text-white shadow-none hover:bg-[#0C6941]">
-              <CirclePlus className="size-3.5" /> Nova empresa
-            </Button>
+            {showCreateButton && (
+              <Button size="sm" onClick={onCreate}
+                className="h-8 rounded-lg bg-[#157F50] px-3 text-[11px] text-white shadow-none hover:bg-[#0C6941]">
+                <CirclePlus className="size-3.5" /> Nova empresa
+              </Button>
+            )}
           </div>
         </header>
         <div id="planora-main-scroll" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          <div className="mx-auto w-full max-w-[1550px] px-4 pb-10 pt-5 sm:px-6 lg:px-8">
+          <div className="mx-auto w-full max-w-[1500px] px-5 pb-9 pt-6 sm:px-8 lg:px-10">
             {children}
           </div>
         </div>

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react"
 import { AlertCircle, Check, RefreshCw, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Card, CardContent } from "@/components/ui/card"
 import { adminClient, AuthApiError, type AdminOverview, type AuthUser } from "@/lib/auth-client"
 import { CreateCompanyDialog } from "./create-company-dialog"
 import { DashboardShell } from "./dashboard-shell"
-import { CompanyGrowth, OverviewMetrics, PlatformOverview, RecentCompanies } from "./overview-panels"
+import { FirstRunOverview, PopulatedOverview } from "./overview-experience"
 
 type Props = {
   user: AuthUser
@@ -60,37 +61,38 @@ export function SuperadminDashboard({ user, onLogout, onSessionExpired, busy, lo
   }, [])
 
   const navigate = useCallback((section: Section) => {
+    if (section === "companies" && overview?.summary.totalCompanies === 0) {
+      setCreateOpen(true)
+      return
+    }
     setActiveSection(section)
     if (section === "overview") {
       document.getElementById("planora-main-scroll")?.scrollTo({ top: 0, behavior: "smooth" })
     } else {
       document.getElementById("companies-table")?.scrollIntoView({ behavior: "smooth", block: "start" })
     }
-  }, [])
-
-  function goGrowth() {
-    setActiveSection("overview")
-    document.getElementById("growth-chart")?.scrollIntoView({ behavior: "smooth", block: "start" })
-  }
+  }, [overview?.summary.totalCompanies])
 
   function created(name: string) {
     setNotice("Empresa “" + name + "” cadastrada com sucesso.")
+    setActiveSection("overview")
+    document.getElementById("planora-main-scroll")?.scrollTo({ top: 0, behavior: "smooth" })
     refresh()
-    navigate("companies")
   }
 
   return (
     <DashboardShell user={user} activeSection={activeSection} onNavigate={navigate}
-      onCreate={() => setCreateOpen(true)} onRefresh={refresh} refreshing={loading}
+      onCreate={() => setCreateOpen(true)} showCreateButton={(overview?.summary.totalCompanies ?? 0) > 0} onRefresh={refresh} refreshing={loading}
       onLogout={onLogout} loggingOut={busy}>
-      <div data-planora-design="compact-shadcn-sidebar" className="space-y-4">
-        <section className="flex items-end justify-between gap-3">
+      <div data-planora-design="purposeful-overview-2026" className="space-y-6">
+        <section className="flex items-end justify-between gap-4">
           <div>
-            <p className="mb-1 text-[10px] font-medium tracking-[.07em] text-[#8D9A90]">{greeting()}, {firstName(user.email)} 👋</p>
-            <h1 className="text-[23px] font-semibold tracking-[-.05em] text-[#1D2E22] sm:text-[25px]">Visão geral</h1>
-            <p className="mt-1 text-[11px] text-[#95A197]">Acompanhe os números da sua plataforma.</p>
+            <p className="mb-2 text-[11px] font-medium text-[#859688]">{greeting()}, {firstName(user.email)} <span role="img" aria-label="Aceno">👋</span></p>
+            <h1 className="text-[26px] font-semibold tracking-[-.055em] text-[#17281D] sm:text-[29px]">Visão geral</h1>
+            <p className="mt-1.5 text-[12px] text-[#87978B]">
+              {overview?.summary.totalCompanies === 0 ? "Vamos começar a estruturar sua plataforma." : "Um panorama dos negócios da Planora."}
+            </p>
           </div>
-          <span className="hidden text-[10px] text-[#A1ACA3] sm:inline">Planora / Superadmin</span>
         </section>
 
         {notice && (
@@ -115,12 +117,16 @@ export function SuperadminDashboard({ user, onLogout, onSessionExpired, busy, lo
             {error && <p role="alert" className="rounded-lg border border-rose-100 bg-rose-50 px-3 py-2 text-[11px] text-rose-700">
               Falha ao atualizar. Exibindo os últimos dados carregados: {error}
             </p>}
-            <OverviewMetrics data={overview} loading={loading} onCompanies={() => navigate("companies")} onGrowth={goGrowth} />
-            <section className="grid min-w-0 grid-cols-1 items-stretch gap-3 xl:grid-cols-[minmax(0,1.75fr)_minmax(285px,1fr)]" aria-label="Análise e plataformas">
-              <CompanyGrowth data={overview} loading={loading} onCreate={() => setCreateOpen(true)} />
-              <PlatformOverview data={overview} loading={loading} onCompanies={() => navigate("companies")} />
-            </section>
-            <RecentCompanies data={overview} loading={loading} onCreate={() => setCreateOpen(true)} />
+            {loading && !overview ? (
+              <div className="grid gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(300px,.85fr)]" aria-label="Carregando visão geral" role="status">
+                <Skeleton className="h-[415px] rounded-[20px]" />
+                <Skeleton className="h-[415px] rounded-[20px]" />
+              </div>
+            ) : overview?.summary.totalCompanies === 0 ? (
+              <FirstRunOverview onCreate={() => setCreateOpen(true)} />
+            ) : overview ? (
+              <PopulatedOverview data={overview} onCompanies={() => navigate("companies")} />
+            ) : null}
           </>
         )}
         <footer className="flex items-center justify-between pt-1 text-[10px] text-[#B2BBB3]">
