@@ -1,3 +1,4 @@
+import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -243,12 +244,17 @@ export function FoodReservationsPage({company}:{company:FoodCompany}){
               <Button type="button" className="fd-secondary" disabled={!!busy} onClick={()=>setConfirm(item.id+':completed')} variant="ghost">Marcar atendida</Button>
               <Button type="button" className="fd-secondary" disabled={!!busy} onClick={()=>setConfirm(item.id+':cancelled')} variant="ghost">Cancelar reserva</Button>
             </div>}
-            {confirm.startsWith(item.id+':')&&<div role="alertdialog" aria-label="Confirmar atualização de reserva" className="fd-reservation-confirm">
-              <p>Confirmar {confirm.endsWith(':cancelled')?'cancelamento':'conclusão'} de {item.customerName}?</p>
+            {confirm.startsWith(item.id+':')&&<AlertDialog open onOpenChange={open=>{if(!open&&!busy)setConfirm('');}}>
+              <AlertDialogContent container={document.querySelector<HTMLElement>('.fd-app')}
+                className="fd-reservation-confirm" aria-label="Confirmar atualização de reserva"
+                onEscapeKeyDown={event=>{if(busy)event.preventDefault();}}>
+              <AlertDialogTitle>Atualizar reserva</AlertDialogTitle>
+              <AlertDialogDescription>Confirmar {confirm.endsWith(':cancelled')?'cancelamento':'conclusão'} de {item.customerName}?</AlertDialogDescription>
               <Button type="button" className="fd-primary" disabled={!!busy}
                 onClick={()=>void transition(item,confirm.endsWith(':cancelled')?'cancelled':'completed')} variant="ghost">Confirmar</Button>
               <Button type="button" className="fd-secondary" disabled={!!busy} onClick={()=>setConfirm('')} variant="ghost">Voltar</Button>
-            </div>}
+              </AlertDialogContent>
+            </AlertDialog>}
           </>}
         </li>)}</ul>}
       </>}
