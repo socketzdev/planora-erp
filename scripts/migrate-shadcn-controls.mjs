@@ -62,10 +62,12 @@ function eligibleInput(node, sf) {
   return !nativeInputTypes.has(clean);
 }
 function isCardClass(cls) {
-  return /(?:^|\s)(?:fd-card|fd-stat-card|platform-card|platform-metric-card|fd-panel-card)(?:\s|$)/.test(cls);
+  const className=cls.trim().replace(/^["']|["']$/g,"");
+  return /(?:^|\s)(?:fd-card|fd-stat-card|platform-card|platform-metric-card|fd-panel-card|fd-access-card|platform-workspace-card)(?:\s|$)/.test(className);
 }
 function isBadgeClass(cls) {
-  return /(?:^|\s)(?:fd-item-badge|fd-badge|platform-status-badge|fd-state-pill)(?:\s|$)/.test(cls);
+  const className=cls.trim().replace(/^["']|["']$/g,"");
+  return /(?:^|\s)(?:fd-item-badge|fd-badge|platform-status-badge|fd-state-pill|fd-static-chip|fd-occupied-pill|overview-state)(?:\s|$)/.test(className);
 }
 
 for (const path of await getTsxPaths(sourceRoot)) {
@@ -105,6 +107,10 @@ for (const path of await getTsxPaths(sourceRoot)) {
       // O default "ghost" evita pintar indiscriminadamente todas as tabs.
       const insertionAt = content[opening.end-2] === "/" ? opening.end-2 : opening.end-1;
       edits.push({start:insertionAt,end:insertionAt,text:' variant="ghost"'});
+    }
+    if (name==="span" && mapping[0]==="Badge" && !getAttribute(opening,"variant")) {
+      const insertionAt = content[opening.end-2] === "/" ? opening.end-2 : opening.end-1;
+      edits.push({start:insertionAt,end:insertionAt,text:' variant="outline"'});
     }
   }
   function visit(node) {
