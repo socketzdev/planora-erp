@@ -1,3 +1,4 @@
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -67,9 +68,7 @@ export default function PlatformShell({ permissions, viewerId, draftStore, onAcc
   const [openGroups, setOpenGroups] = useState(() => new Set(['Visão geral', 'Clientes', ...(catalogPage || plansPage || contractsPage || (!overviewAllowed && catalogAllowed) ? ['Comercial'] : []), ...(securityPage || sessionsPage || (!overviewAllowed && !catalogAllowed && securityAllowed) ? ['Administração'] : []),...((operationsPage||aiPage)?['Operações']:[])]));
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const searchDialog = useRef<HTMLElement>(null);
-  const previousFocus = useRef<HTMLElement | null>(null);
-  function openSearch() { previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setSearchOpen(true); }
+  function openSearch() { setSearchOpen(true); }
   const [filter, setFilter] = useState('');
   const [signingOut, setSigningOut] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -143,18 +142,6 @@ export default function PlatformShell({ permissions, viewerId, draftStore, onAcc
     window.addEventListener('keydown', handleKey); return () => window.removeEventListener('keydown', handleKey);
   }, []);
   useEffect(() => {
-    if (!searchOpen) return;
-    const handleTab = (event: KeyboardEvent) => {
-      if (event.key !== 'Tab' || !searchDialog.current) return;
-      const items = Array.from(searchDialog.current.querySelectorAll<HTMLElement>('input:not([disabled]),button:not([disabled]),a[href]'));
-      if (!items.length) return;
-      if (event.shiftKey && document.activeElement === items[0]) { event.preventDefault(); items[items.length - 1].focus(); }
-      else if (!event.shiftKey && document.activeElement === items[items.length - 1]) { event.preventDefault(); items[0].focus(); }
-    };
-    document.addEventListener('keydown', handleTab);
-    return () => { document.removeEventListener('keydown', handleTab); previousFocus.current?.focus(); };
-  }, [searchOpen]);
-  useEffect(() => {
     if (!accountOpen) return;
     accountMenu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
   }, [accountOpen]);
@@ -224,6 +211,8 @@ export default function PlatformShell({ permissions, viewerId, draftStore, onAcc
         onCreated={()=>setCompanyRefreshKey(previous=>previous+1)}
         onClose={()=>setQuickCreateOpen(false)}/>
     </Suspense>}
-    {searchOpen && <div className="platform-search-overlay" onClick={()=>setSearchOpen(false)}><section ref={searchDialog} role="dialog" aria-modal="true" aria-labelledby="search-title" className="platform-search-dialog" onClick={event=>event.stopPropagation()}><div className="platform-search-head"><Icon name="search"/><Label htmlFor="platform-search" id="search-title" className="sr-only">Buscar páginas do console</Label><Input id="platform-search" autoFocus placeholder="Buscar páginas do console…" value={search} onChange={event=>setSearch(event.target.value)}/><Button type="button" onClick={()=>setSearchOpen(false)} aria-label="Fechar busca" variant="ghost">Esc</Button></div><div className="platform-search-results">{pageLinks.length ? pageLinks.map(item=><a href={item.href} key={item.href}><span>{item.name}</span><Icon name="arrow"/></a>) : <p>Nenhuma página encontrada.</p>}</div></section></div>}
+    <Dialog open={searchOpen} onOpenChange={setSearchOpen}><DialogContent container={document.querySelector<HTMLElement>('.platform-layout')}
+      showCloseButton={false} className="platform-search-dialog" aria-labelledby="search-title">
+      <DialogTitle className="sr-only">Buscar páginas do console</DialogTitle><div className="platform-search-head"><Icon name="search"/><Label htmlFor="platform-search" id="search-title" className="sr-only">Buscar páginas do console</Label><Input id="platform-search" autoFocus placeholder="Buscar páginas do console…" value={search} onChange={event=>setSearch(event.target.value)}/><Button type="button" onClick={()=>setSearchOpen(false)} aria-label="Fechar busca" variant="ghost">Esc</Button></div><div className="platform-search-results">{pageLinks.length ? pageLinks.map(item=><a href={item.href} key={item.href}><span>{item.name}</span><Icon name="arrow"/></a>) : <p>Nenhuma página encontrada.</p>}</div></DialogContent></Dialog>
   </div>;
 }
