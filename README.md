@@ -7,9 +7,10 @@ SaaS ERP em reconstrução, com frontend Vite + React + TypeScript + shadcn/ui e
 - Autenticação real com e-mail/senha, sessão HttpOnly, proteção de origem e MFA opcional.
 - **Superadmin: Visão geral** com visual inspirado na referência de dashboard financeiro, adaptado à gestão da Planora.
 - KPIs verdadeiros de empresas cadastradas, ativas e novas no mês.
-- Gráfico de crescimento dos últimos 7 ou 12 meses, distribuição por plataforma, busca e filtro na tabela de empresas.
+- Gráfico com dados reais, alternância shadcn Tabs entre 6 e 12 meses, painel Planora Food com progresso de empresas ativas e tabela shadcn com busca e Select de status.
 - Modal para cadastrar empresas da plataforma **Planora Food** usando a API real.
-- Interface responsiva, com sidebar, navegação e tokens existentes do shadcn/ui.
+- Interface reconstruída em módulos, usando Card, Button, Input, Badge, Avatar, Dropdown Menu, Sheet, Progress, Skeleton, Table, Tabs, Select e Dialog com primitivas Radix e tokens shadcn.
+- Layout full-screen com um único scroll na área principal, sidebar desktop independente e menu Sheet no mobile. Gráfico sem dados exibe estado vazio explícito.
 
 **Ainda não incluído:** ERP operacional Food, provisionamento automático de tenants, vendas, planos, assinaturas, cobrança e faturamento. Nenhuma receita financeira fictícia é exibida no dashboard.
 
@@ -53,7 +54,10 @@ Os testes incluem autorização da API administrativa, criação de empresa, val
 ## Organização
 
 - src/components/login-form.tsx: login shadcn.
-- src/components/superadmin/: dashboard e estilos.
+- src/components/superadmin/dashboard.tsx: carregamento da visão geral e estado de navegação.
+- src/components/superadmin/dashboard-shell.tsx: layout responsivo, menu e perfil.
+- src/components/superadmin/overview-panels.tsx: indicadores, gráfico, plataforma e tabela.
+- src/components/superadmin/create-company-dialog.tsx: formulário de cadastro.
 - src/components/ui/: componentes básicos shadcn/ui.
 - src/lib/auth-client.ts: cliente HTTP tipado.
 - server/admin.mjs: métricas e criação de empresas.
@@ -63,7 +67,7 @@ Os testes incluem autorização da API administrativa, criação de empresa, val
 
 ### Design
 
-O dashboard mantém a tela branca com sidebar, bordas suaves, áreas cinza-claro, gráficos e acento verde. Usa os componentes existentes Card, Button, Input, Separator e um diálogo Radix/shadcn compatível. O preset solicitado continua sendo **b2pjIZwOW** (configurado em components.json). Para reaplicá-lo localmente: npm run setup:preset.
+O dashboard foi refeito em Tailwind CSS e primitivas shadcn, sem o antigo arquivo dashboard.css de estilos globais da página. Mantém fundo branco, acentos verde-esmeralda, sombras suaves, bordas discretas e componentes acessíveis. A janela é inteiramente ocupada pelo aplicativo; a rolagem vertical fica apenas na área principal. Os estados de carregamento usam Skeleton e não exibem métricas fictícias. O preset solicitado continua sendo **b2pjIZwOW** (configurado em components.json). Para reaplicá-lo localmente: npm run setup:preset.
 
 ## Segurança e limites
 
