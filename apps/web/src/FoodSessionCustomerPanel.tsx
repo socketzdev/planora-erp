@@ -1,3 +1,6 @@
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Button } from "@/components/ui/button";
 import { useEffect,useState,type FormEvent } from 'react';
 import type { FoodCompany } from './food-company-access.mjs';
 import { FoodCustomersError,getFoodCustomers,type FoodCustomer } from './food-customers-api.mjs';
@@ -44,16 +47,16 @@ export function FoodSessionCustomerPanel({company,branchId,tableId,sessionId,cus
   return <form className="fd-real-form fd-session-customer" onSubmit={event=>void submit(event)}>
     <h3>Vincular cliente à comanda</h3>
     <p className="fd-demo-note">Use um cliente já cadastrado nesta unidade. Você pode remover o vínculo sem apagar o cadastro.</p>
-    <label>Cliente
-      <select value={choice} disabled={loading||saving} onChange={event=>{setChoice(event.target.value);setNotice('');}}>
+    <Label>Cliente
+      <NativeSelect value={choice} disabled={loading||saving} onChange={event=>{setChoice(event.target.value);setNotice('');}}>
         <option value="">Nenhum cliente</option>
         {customers.map(customer=><option key={customer.id} value={customer.id}>{customer.name}{customer.phone ? ` · ${customer.phone}` : ''}</option>)}
-      </select>
-    </label>
+      </NativeSelect>
+    </Label>
     {error && <p role="alert" className="fd-inline-error">{error}</p>}
     {notice && <p role="status" className="fd-real-feedback">{notice}</p>}
-    <div className="fd-real-form-actions"><button type="submit" className="fd-primary" disabled={saving||loading}>
+    <div className="fd-real-form-actions"><Button type="submit" className="fd-primary" disabled={saving||loading} variant="ghost">
       {saving?'Salvando…':loading?'Carregando clientes…':'Salvar vínculo'}
-    </button></div>
+    </Button></div>
   </form>;
 }

@@ -1,3 +1,6 @@
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import './platform.css';
 const PlatformShell = lazy(() => import('./PlatformShell'));
@@ -29,23 +32,23 @@ function MfaGate({mode,onVerified,onSkip,onSignOut,signOutError,skipError}:{
  return <main className="auth-page single-page mfa-page"><div className="orb orb-top"/>
   <section className="auth-shell single-card mfa-card">
    <header className="single-header"><a className="brand" href="/login"><span className="brand-mark">✳</span><span>planora</span></a>
-    <button className="mfa-signout" type="button" onClick={onSignOut}>Sair</button></header>
+    <Button className="mfa-signout" type="button" onClick={onSignOut} variant="ghost">Sair</Button></header>
    <div className="single-content"><div className="icon-tile tile-green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg></div>
     <p className="eyebrow muted">SEGURANÇA DA PLATAFORMA</p>
     <h1>{mode==='setup'?'Proteção extra, no seu tempo.':'Confirme que é você.'}</h1>
     {mode==='setup'?<>
       <p className="description">Você pode configurar o aplicativo autenticador agora ou pular por enquanto. Sem ativá-lo, o Superadmin fica disponível somente para consultas.</p>
       <PlatformTotpSetup onConfigured={onVerified}/>
-      <button className="mfa-skip-option" type="button" onClick={onSkip}>Pular por enquanto · somente leitura</button>
+      <Button className="mfa-skip-option" type="button" onClick={onSkip} variant="ghost">Pular por enquanto · somente leitura</Button>
       {skipError&&<p role="alert" className="feedback error">{skipError}</p>}
     </>:<>
       <p className="description">Você ativou o autenticador nesta conta. Informe o código de seis dígitos para continuar.</p>
       <form onSubmit={verify}>
-       <label htmlFor="mfa-code">Código do autenticador</label>
-       <div className="input-wrap plain"><input id="mfa-code" type="text" inputMode="numeric"
+       <Label htmlFor="mfa-code">Código do autenticador</Label>
+       <div className="input-wrap plain"><Input id="mfa-code" type="text" inputMode="numeric"
         autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} placeholder="000000"
         value={code} onChange={event=>setCode(event.target.value.replace(/\D/g,'').slice(0,6))} required/></div>
-       <button className="action" disabled={busy||code.length!==6}>{busy?'Verificando…':'Confirmar acesso'}</button>
+       <Button className="action" disabled={busy||code.length!==6} variant="ghost">{busy?'Verificando…':'Confirmar acesso'}</Button>
        {error&&<p role="alert" className="feedback error">{error}</p>}
       </form>
     </>}
@@ -118,6 +121,6 @@ export default function PlatformDashboard() {
   const description = access === 'forbidden' ? 'O console da plataforma é exclusivo para administradores autorizados.' : access === 'mfa-unavailable' ? 'A verificação em duas etapas está indisponível. Entre em contato com o responsável pela plataforma.' : access === 'unavailable' ? 'Tente novamente em alguns instantes.' : 'Entre com sua conta para continuar.';
   if (access === 'ready' && viewerId) return <Suspense fallback={<div className="platform-empty-state" role="status">Carregando console seguro…</div>}><PlatformShell key={viewerId} viewerId={viewerId} draftStore={draftStore.current} permissions={permissions} mfaLimited={limited} onAccessChange={() => void refresh()}/></Suspense>;
   if (access === 'setup' || access === 'verify') return <MfaGate key={access} mode={access} onVerified={() => { setAccess('loading'); void refresh(); }} onSkip={()=>void skipSetup()} skipError={skipError} onSignOut={() => void signOut()} signOutError={signOutError}/>;
-  if (access === 'customer') return <main className="auth-page single-page"><section className="auth-shell single-card"><a className="brand" href="/login"><span className="brand-mark">✳</span><span>planora</span></a><div className="single-content"><h1>Escolha seu ambiente.</h1><p className="description">As empresas de alimentação vinculadas à sua conta aparecem no Planora Food.</p><a className="action" href="/food">Abrir Planora Food</a><button className="mfa-signout" type="button" onClick={signOut}>Sair da conta</button>{signOutError && <p className="feedback error" role="alert">{signOutError}</p>}</div></section></main>;
-  return <main className="auth-page single-page"><section className="auth-shell single-card"><a className="brand" href="/login"><span className="brand-mark">✳</span><span>planora</span></a><div className="single-content"><h1>{title}</h1><p className="description">{access !== 'loading' && description}</p>{access === 'forbidden' ? <button className="action" type="button" onClick={signOut}>Sair da conta</button> : access !== 'loading' && <a href="/login">Voltar ao login</a>}{signOutError && <p className="feedback error" role="alert">{signOutError}</p>}</div></section></main>;
+  if (access === 'customer') return <main className="auth-page single-page"><section className="auth-shell single-card"><a className="brand" href="/login"><span className="brand-mark">✳</span><span>planora</span></a><div className="single-content"><h1>Escolha seu ambiente.</h1><p className="description">As empresas de alimentação vinculadas à sua conta aparecem no Planora Food.</p><a className="action" href="/food">Abrir Planora Food</a><Button className="mfa-signout" type="button" onClick={signOut} variant="ghost">Sair da conta</Button>{signOutError && <p className="feedback error" role="alert">{signOutError}</p>}</div></section></main>;
+  return <main className="auth-page single-page"><section className="auth-shell single-card"><a className="brand" href="/login"><span className="brand-mark">✳</span><span>planora</span></a><div className="single-content"><h1>{title}</h1><p className="description">{access !== 'loading' && description}</p>{access === 'forbidden' ? <Button className="action" type="button" onClick={signOut} variant="ghost">Sair da conta</Button> : access !== 'loading' && <a href="/login">Voltar ao login</a>}{signOutError && <p className="feedback error" role="alert">{signOutError}</p>}</div></section></main>;
 }

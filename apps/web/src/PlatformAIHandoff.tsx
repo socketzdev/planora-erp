@@ -1,3 +1,6 @@
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
 import {useEffect,useRef,useState} from 'react';
 import {getPlatformOperations,PlatformOperationsError,type PlatformJob} from './platform-operations.mjs';
 import {getActivationReadiness,ActivationReadinessError} from './platform-activation-readiness.mjs';
@@ -53,24 +56,24 @@ export default function PlatformAIHandoff({onAccessChange}:{onAccessChange:()=>v
     <span className="pai-side-kicker">Plano de ação seguro</span>
     <h2>Planejar antes de executar.</h2>
     <p>Escolha explicitamente uma empresa. A prévia consulta fontes autenticadas; a IA não escolhe IDs, não recebe credenciais nem executa alterações.</p>
-    {!jobs&&<button className="pai-action-primary" type="button" onClick={()=>void load()} disabled={busy}>
+    {!jobs&&<Button className="pai-action-primary" type="button" onClick={()=>void load()} disabled={busy} variant="ghost">
       {busy?'Consultando…':'Carregar empresas da operação'}
-    </button>}
+    </Button>}
     {jobs&&<div className="pai-action-form">
-      <label htmlFor="pai-action-target">Empresa</label>
-      <select id="pai-action-target" value={target} disabled={busy} onChange={e=>{setTarget(e.target.value);resetSelection();}}>
+      <Label htmlFor="pai-action-target">Empresa</Label>
+      <NativeSelect id="pai-action-target" value={target} disabled={busy} onChange={e=>{setTarget(e.target.value);resetSelection();}}>
         {jobs.map(job=><option key={`${job.tenantId}:${job.companyId}`} value={`${job.tenantId}:${job.companyId}`}>
           {job.companyName} · {job.state}
         </option>)}
-      </select>
-      <label htmlFor="pai-action-kind">Ação planejada</label>
-      <select id="pai-action-kind" value={action} disabled={busy}
+      </NativeSelect>
+      <Label htmlFor="pai-action-kind">Ação planejada</Label>
+      <NativeSelect id="pai-action-kind" value={action} disabled={busy}
         onChange={e=>{setAction(e.target.value as PlatformHandoffAction);resetSelection();}}>
         {Object.entries(actionTypes).map(([id,config])=><option key={id} value={id}>{config.label}</option>)}
-      </select>
-      <button className="pai-action-primary" type="button" disabled={busy||!target}
-        onClick={()=>void preview()}>{busy?'Conferindo requisitos…':'Gerar prévia auditável'}</button>
-      <button className="pai-action-secondary" type="button" disabled={busy} onClick={()=>void load()}>Atualizar dados do servidor</button>
+      </NativeSelect>
+      <Button className="pai-action-primary" type="button" disabled={busy||!target}
+        onClick={()=>void preview()} variant="ghost">{busy?'Conferindo requisitos…':'Gerar prévia auditável'}</Button>
+      <Button className="pai-action-secondary" type="button" disabled={busy} onClick={()=>void load()} variant="ghost">Atualizar dados do servidor</Button>
     </div>}
     {jobs?.length===0&&<p role="status">Nenhuma empresa encontrada na amostra de operações.</p>}
     {error&&<p className="pai-action-error" role="alert">{error}</p>}

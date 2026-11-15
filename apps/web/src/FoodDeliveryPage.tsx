@@ -1,3 +1,7 @@
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {CheckCircle,Minus,Plus,Motorcycle,Printer} from '@phosphor-icons/react';
 import {FoodHeading,FoodSearch,money} from './FoodDashboardUI';
@@ -160,7 +164,7 @@ export function FoodDeliveryPage({company}:{company:FoodCompany}){
       <BranchPicker branches={branches} branchId={branchId} disabled={!!busy} onChange={changeBranch}/>
     </FoodHeading>
     {branchError&&<p className="fd-inline-error" role="alert">{branchError}</p>}
-    {error&&<p className="fd-inline-error" role="alert">{error} <button type="button" className="fd-secondary" onClick={()=>setRevision(n=>n+1)}>Atualizar</button></p>}
+    {error&&<p className="fd-inline-error" role="alert">{error} <Button type="button" className="fd-secondary" onClick={()=>setRevision(n=>n+1)} variant="ghost">Atualizar</Button></p>}
     {notice&&<p className="fd-real-feedback" role="status"><CheckCircle size={17}/>{notice}</p>}
     {loading?<section className="fd-panel fd-real-empty" role="status">Carregando entregas e cardápio…</section>:
     !branchId?<section className="fd-panel fd-real-empty">Nenhuma unidade disponível.</section>:
@@ -169,24 +173,24 @@ export function FoodDeliveryPage({company}:{company:FoodCompany}){
         <div className="fd-panel-heading"><h2>Novo pedido</h2><Motorcycle size={22}/></div>
         <form onSubmit={event=>void create(event)}>
           <div className="fd-delivery-fields">
-            <label>Nome do cliente<input required maxLength={100} value={customerName} onChange={e=>setCustomerName(e.target.value)} disabled={!!busy}/></label>
-            <label>Telefone com DDD<input required type="tel" maxLength={20} value={phone} onChange={e=>setPhone(e.target.value)} disabled={!!busy} placeholder="11999998888"/></label>
-            <label>Endereço completo<input required maxLength={240} value={address} onChange={e=>setAddress(e.target.value)} disabled={!!busy} placeholder="Rua, número, bairro, referência"/></label>
-            <label>Observações<input maxLength={300} value={notes} onChange={e=>setNotes(e.target.value)} disabled={!!busy}/></label>
+            <Label>Nome do cliente<Input required maxLength={100} value={customerName} onChange={e=>setCustomerName(e.target.value)} disabled={!!busy}/></Label>
+            <Label>Telefone com DDD<Input required type="tel" maxLength={20} value={phone} onChange={e=>setPhone(e.target.value)} disabled={!!busy} placeholder="11999998888"/></Label>
+            <Label>Endereço completo<Input required maxLength={240} value={address} onChange={e=>setAddress(e.target.value)} disabled={!!busy} placeholder="Rua, número, bairro, referência"/></Label>
+            <Label>Observações<Input maxLength={300} value={notes} onChange={e=>setNotes(e.target.value)} disabled={!!busy}/></Label>
           </div>
           <h3>Itens do pedido</h3>
           <FoodSearch value={query} onChange={setQuery} placeholder="Buscar no cardápio…"/>
           <div className="fd-delivery-catalog">{visibleProducts.map(product=><div key={product.id} className="fd-delivery-product">
             <div><strong>{product.name}</strong><small>{money(product.priceCents)}</small></div>
             <div className="fd-pos-stepper">
-              <button type="button" aria-label={'Retirar '+product.name} disabled={!cart[product.id]||!!busy} onClick={()=>add(product.id,-1)}><Minus size={15}/></button>
+              <Button type="button" aria-label={'Retirar '+product.name} disabled={!cart[product.id]||!!busy} onClick={()=>add(product.id,-1)} variant="ghost"><Minus size={15}/></Button>
               <span>{cart[product.id]??0}</span>
-              <button type="button" aria-label={'Adicionar '+product.name} disabled={!!busy||((cart[product.id]??0)===0&&Object.keys(cart).length>=50)||(cart[product.id]??0)>=99} onClick={()=>add(product.id,1)}><Plus size={15}/></button>
+              <Button type="button" aria-label={'Adicionar '+product.name} disabled={!!busy||((cart[product.id]??0)===0&&Object.keys(cart).length>=50)||(cart[product.id]??0)>=99} onClick={()=>add(product.id,1)} variant="ghost"><Plus size={15}/></Button>
             </div>
           </div>)}</div>
           <div className="fd-delivery-total"><span>Total dos produtos</span><strong>{money(total)}</strong></div>
           <p className="fd-demo-note">Não há frete calculado, cobrança automática ou emissão fiscal. O pagamento só entra no financeiro depois da confirmação manual de recebimento.</p>
-          <button className="fd-primary" type="submit" disabled={!canManage||!items.length||!!busy}>{busy==='create'?'Salvando…':'Cadastrar entrega'}</button>
+          <Button className="fd-primary" type="submit" disabled={!canManage||!items.length||!!busy} variant="ghost">{busy==='create'?'Salvando…':'Cadastrar entrega'}</Button>
         </form>
       </section>
       <section className="fd-panel fd-delivery-list">
@@ -206,24 +210,24 @@ export function FoodDeliveryPage({company}:{company:FoodCompany}){
             <span>{order.paidAt?'Recebido manualmente · '+(options.find(x=>x.value===order.paidMethod)?.label??''):'Recebimento pendente'}</span>
           </div>
           <div className="fd-delivery-actions">
-            {nextState[order.state]&&<button className="fd-primary" type="button" disabled={!!busy} onClick={()=>void advance(order,nextState[order.state]!)}>
+            {nextState[order.state]&&<Button className="fd-primary" type="button" disabled={!!busy} onClick={()=>void advance(order,nextState[order.state]!)} variant="ghost">
               {stateNames[nextState[order.state]!]}
-            </button>}
-            {['received','preparing','ready'].includes(order.state)&&<button className="fd-secondary" type="button" disabled={!!busy} onClick={()=>void advance(order,'cancelled')}>Cancelar</button>}
-            <button type="button" className="fd-secondary" onClick={()=>setPrintId(current=>current===order.id?'':order.id)}><Printer size={16}/> Comanda</button>
-            {order.state==='delivered'&&!order.paidAt&&<button type="button" className="fd-primary" disabled={!!busy} onClick={()=>setConfirmId(order.id)}>Registrar recebimento</button>}
+            </Button>}
+            {['received','preparing','ready'].includes(order.state)&&<Button className="fd-secondary" type="button" disabled={!!busy} onClick={()=>void advance(order,'cancelled')} variant="ghost">Cancelar</Button>}
+            <Button type="button" className="fd-secondary" onClick={()=>setPrintId(current=>current===order.id?'':order.id)} variant="ghost"><Printer size={16}/> Comanda</Button>
+            {order.state==='delivered'&&!order.paidAt&&<Button type="button" className="fd-primary" disabled={!!busy} onClick={()=>setConfirmId(order.id)} variant="ghost">Registrar recebimento</Button>}
           </div>
           {printId===order.id&&<div className="fd-delivery-print">
-            <label>Bobina <select value={paper} onChange={e=>setPaper(e.target.value as '58'|'80')}><option value="58">58 mm</option><option value="80">80 mm</option></select></label>
+            <Label>Bobina <NativeSelect value={paper} onChange={e=>setPaper(e.target.value as '58'|'80')}><option value="58">58 mm</option><option value="80">80 mm</option></NativeSelect></Label>
             <FoodDeliveryLocalPrintPanel job={deliveryPrintJob(order)} paperSize={paper}/>
           </div>}
           {confirmId===order.id&&order.state==='delivered'&&!order.paidAt&&<div className="fd-delivery-confirm" role="group" aria-label="Confirmar recebimento manual">
             <p>Confirme que os {money(order.totalCents)} foram recebidos fora do Planora. O registro não pode ser desfeito automaticamente.</p>
-            <label>Forma recebida<select value={method} disabled={!!busy} onChange={e=>setMethod(e.target.value as DeliveryMethod)}>
+            <Label>Forma recebida<NativeSelect value={method} disabled={!!busy} onChange={e=>setMethod(e.target.value as DeliveryMethod)}>
               {options.map(x=><option key={x.value} value={x.value}>{x.label}</option>)}
-            </select></label>
-            <button className="fd-primary" type="button" disabled={!!busy} onClick={()=>void receive(order)}>{busy===order.id?'Registrando…':'Confirmar recebimento'}</button>
-            <button className="fd-secondary" type="button" disabled={!!busy} onClick={()=>setConfirmId('')}>Voltar</button>
+            </NativeSelect></Label>
+            <Button className="fd-primary" type="button" disabled={!!busy} onClick={()=>void receive(order)} variant="ghost">{busy===order.id?'Registrando…':'Confirmar recebimento'}</Button>
+            <Button className="fd-secondary" type="button" disabled={!!busy} onClick={()=>setConfirmId('')} variant="ghost">Voltar</Button>
           </div>}
         </article>)}</div>
       </section>

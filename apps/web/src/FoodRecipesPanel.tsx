@@ -1,3 +1,7 @@
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {BookOpen,Plus,Trash} from '@phosphor-icons/react';
 import type {FoodCompany} from './food-company-access.mjs';
@@ -84,49 +88,49 @@ export function FoodRecipesPanel({company,branchId,stockItems,canManage}:{
     <p className="fd-demo-note">Defina a quantidade de cada insumo consumida por uma unidade do produto. Baixa automática ao enviar a comanda, vender no balcão ou cadastrar entrega. Sem ficha cadastrada, não há baixa. Cancelamentos já enviados exigem ajuste manual de perda/devolução.</p>
     {products.length===0&&!loading?<p className="fd-inline-empty">Cadastre produtos no Cardápio para montar fichas.</p>:null}
     {products.length>0&&<form onSubmit={event=>void save(event)}>
-      <label className="fd-recipe-choice">Produto
-        <select value={productId} disabled={loading||busy} onChange={event=>setProductId(event.target.value)}>
+      <Label className="fd-recipe-choice">Produto
+        <NativeSelect value={productId} disabled={loading||busy} onChange={event=>setProductId(event.target.value)}>
           {products.map(product=><option value={product.id} key={product.id}>{product.name}</option>)}
-        </select>
-      </label>
+        </NativeSelect>
+      </Label>
       {loading?<p role="status">Carregando ingredientes…</p>:<>
         <div className="fd-recipe-list">
           {draft.map((entry,index)=><div key={index} className="fd-recipe-line">
-            <label>Insumo
-              <select disabled={busy} value={entry.stockItemId}
+            <Label>Insumo
+              <NativeSelect disabled={busy} value={entry.stockItemId}
                 onChange={event=>change(index,'stockItemId',event.target.value)}>
                 {stockItems.map(item=><option key={item.id} value={item.id}
                   disabled={draft.some((row,i)=>i!==index&&row.stockItemId===item.id)}>
                   {item.name} ({item.unit})
                 </option>)}
-              </select>
-            </label>
-            <label>Por produto ({names.get(entry.stockItemId)?.unit??'un'})
-              <input value={entry.quantity} inputMode="decimal" required
+              </NativeSelect>
+            </Label>
+            <Label>Por produto ({names.get(entry.stockItemId)?.unit??'un'})
+              <Input value={entry.quantity} inputMode="decimal" required
                 onChange={event=>change(index,'quantity',event.target.value)}
                 placeholder="Ex.: 0,125" disabled={busy}/>
-            </label>
-            <button type="button" className="fd-secondary" aria-label="Retirar ingrediente"
-              disabled={busy} onClick={()=>{setDraft(before=>before.filter((_,i)=>i!==index));setEmptyConfirmation(false);}}>
+            </Label>
+            <Button type="button" className="fd-secondary" aria-label="Retirar ingrediente"
+              disabled={busy} onClick={()=>{setDraft(before=>before.filter((_,i)=>i!==index));setEmptyConfirmation(false);}} variant="ghost">
               <Trash size={16}/>
-            </button>
+            </Button>
           </div>)}
         </div>
         {draft.length===0&&<p className="fd-inline-empty">Nenhum insumo vinculado. Este produto não reduz estoque automaticamente.</p>}
         {stockItems.length>0&&draft.length<Math.min(30,stockItems.length)&&
-          <button className="fd-secondary" type="button" disabled={busy} onClick={()=>{
+          <Button className="fd-secondary" type="button" disabled={busy} onClick={()=>{
             const next=stockItems.find(item=>!ids.has(item.id));if(next)setDraft(rows=>[...rows,{stockItemId:next.id,quantity:'1'}]);
             setEmptyConfirmation(false);
-          }}><Plus size={17}/> Adicionar ingrediente</button>}
+          }} variant="ghost"><Plus size={17}/> Adicionar ingrediente</Button>}
         {draft.length===0&&original.length>0&&!emptyConfirmation&&
-          <button type="button" className="fd-secondary" disabled={busy} onClick={()=>setEmptyConfirmation(true)}>
+          <Button type="button" className="fd-secondary" disabled={busy} onClick={()=>setEmptyConfirmation(true)} variant="ghost">
             Confirmar remoção de toda a ficha
-          </button>}
+          </Button>}
         <div className="fd-recipe-actions">
-          <button type="submit" className="fd-primary" disabled={busy||!valid||loading||
-            (draft.length===0&&original.length>0&&!emptyConfirmation)}>
+          <Button type="submit" className="fd-primary" disabled={busy||!valid||loading||
+            (draft.length===0&&original.length>0&&!emptyConfirmation)} variant="ghost">
             {busy?'Salvando…':'Salvar ficha técnica'}
-          </button>
+          </Button>
         </div>
       </>}
     </form>}

@@ -1,3 +1,6 @@
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import PlatformCompanyCreate, {companyDraftKey, type CompanyDraftStore} from './PlatformCompanyCreate';
 import { companyDate, tenantStatus, type CompanyDetails } from './platform-company-data';
@@ -251,7 +254,7 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
   if (loading || loadedIdentity.current!==`${viewerId}:${tenantId}:${companyId}`
     || (company && (company.tenantId.toLowerCase()!==tenantId.toLowerCase() || company.id.toLowerCase()!==companyId.toLowerCase())))
     return <div className="platform-empty-state" role="status">Carregando empresa…</div>;
-  if (error || !company) return <div className="platform-empty-state" role="alert">{error || 'Empresa não encontrada.'} <button type="button" onClick={()=>setRevision(value=>value+1)}>Tentar novamente</button> <a href="/app/empresas">Voltar ao diretório</a></div>;
+  if (error || !company) return <div className="platform-empty-state" role="alert">{error || 'Empresa não encontrada.'} <Button type="button" onClick={()=>setRevision(value=>value+1)} variant="ghost">Tentar novamente</Button> <a href="/app/empresas">Voltar ao diretório</a></div>;
   if ((editing || draftStore.has(companyDraftKey(company))) && canEdit) return <PlatformCompanyCreate viewerId={viewerId} draftStore={draftStore} editing={company} directoryAllowed catalog={catalog} catalogAllowed={catalogAllowed} catalogError={catalogError} reloadCatalog={reloadCatalog} onAccessChange={onAccessChange}/>;
   const product=catalog?.find(item=>item.id===company.ecosystemId)?.name;
   const value=(label:string,content:string | null | undefined) => <div><dt>{label}</dt><dd>{content || 'Não informado'}</dd></div>;
@@ -261,7 +264,7 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
   const stepStatus:Record<string,string>={waiting:'Aguardando',completed:'Concluída',failed:'Falhou'};
   return <>
     <a className="platform-back" href="/app/empresas">← Voltar para empresas</a>
-    <div className="platform-intro"><div><p className="platform-eyebrow">CADASTRO DA EMPRESA</p><h1>{company.name}</h1><p>Dados e situação do espaço cadastrado.</p></div>{canEdit && <button type="button" className="company-primary-button" onClick={()=>setEditing(true)}>Editar dados</button>}</div>
+    <div className="platform-intro"><div><p className="platform-eyebrow">CADASTRO DA EMPRESA</p><h1>{company.name}</h1><p>Dados e situação do espaço cadastrado.</p></div>{canEdit && <Button type="button" className="company-primary-button" onClick={()=>setEditing(true)} variant="ghost">Editar dados</Button>}</div>
     <section className="company-details-panel" aria-labelledby="company-details-title"><div className="company-details-heading"><div><h2 id="company-details-title">Informações da empresa</h2><p>Cadastrada em {companyDate(company.createdAt)}</p></div><span className={`company-status ${company.tenantStatus==='active' ? 'is-active' : ''}`}>{tenantStatus(company.tenantStatus)}</span></div>
       {!company.profileAvailable && <div className="company-form-notice">Este cadastro antigo ainda não possui dados complementares. {canEdit && 'Use a edição para adicioná-los.'}</div>}
       <dl className="company-review company-details-list">{value('Nome fantasia',company.name)}{value('Razão social',company.legalName)}{value('CPF ou CNPJ',company.document)}{value('E-mail corporativo',company.email)}{value('Telefone',company.phone)}{value('WhatsApp',company.whatsapp)}{value('Site',company.website)}{value('Inscrição estadual',company.stateRegistration)}{value('Inscrição municipal',company.municipalRegistration)}{value('Endereço',company.address)}{value('Cidade',company.city)}{value('Estado',company.state)}{value('CEP',company.postalCode)}{value('País',company.country)}{value('Fuso horário',company.timezone)}{value('Moeda',company.currency)}{value('Idioma',company.locale)}{value('Produto',product ?? (company.ecosystemId ? 'Produto associado' : null))}{value('Segmento',company.segmentName)}</dl>
@@ -272,11 +275,11 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
         {syncing ? 'Sincronizando andamento…' : syncedAt ? `Última consulta: ${new Date(syncedAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}` : 'Aguardando primeira consulta…'}
         {companyProgressInterval(company) ? ' · Atualização automática ativa com a página visível.' : ' · Acompanhamento automático concluído.'}
       </p>
-      {syncError && <p className="company-form-error" role="alert">{syncError} <button type="button" className="company-secondary-button" disabled={syncing} onClick={()=>setRevision(value=>value+1)}>Tentar novamente</button></p>}
+      {syncError && <p className="company-form-error" role="alert">{syncError} <Button type="button" className="company-secondary-button" disabled={syncing} onClick={()=>setRevision(value=>value+1)} variant="ghost">Tentar novamente</Button></p>}
       {provisioning ? <><ol className="company-provision-steps">{provisioning.steps.map((step,index)=><li key={step.step}><span className={step.state==='completed' ? 'is-complete' : ''} aria-hidden="true">{step.state==='completed' ? '✓' : index+1}</span><strong>{stepLabels[step.step] ?? step.step}</strong><small>{stepStatus[step.state] ?? 'Situação desconhecida'}</small></li>)}</ol>
         {provisioning.blockedReason==='OWNER_AND_PLAN_REQUIRED' && <div className="company-form-notice">A estrutura inicial foi conferida. O ambiente ainda aguarda a definição do responsável e do plano comercial.</div>}
         {provisioning.blockedReason==='PLAN_REQUIRED' && <div className="company-form-notice">A estrutura inicial foi conferida e o responsável está vinculado. O ambiente ainda aguarda o plano comercial, que será disponibilizado na etapa de planos.</div>}
-        <div className="company-provision-actions"><button className="company-secondary-button" type="button" disabled={syncing} onClick={()=>setRevision(value=>value+1)}>{syncing?'Atualizando…':'Atualizar andamento'}</button>{provisioning.state==='failed' && company.tenantStatus==='pending' && canEdit && <button className="company-primary-button" type="button" disabled={retrying} onClick={()=>void retryProvision()}>{retrying ? 'Solicitando…' : 'Tentar novamente'}</button>}</div>{provisioning.state==='failed' && company.tenantStatus!=='pending' && <p className="platform-caption">Uma nova tentativa só está disponível enquanto o cadastro estiver pendente.</p>}{retryMessage && <p className="company-form-notice" role="status">{retryMessage}</p>}{duplicateRetry && provisioning.state==='failed' && company.tenantStatus==='pending' && canEdit && <button className="company-secondary-button" type="button" disabled={retrying} onClick={()=>void retryProvision(true)}>Solicitar outra tentativa</button>}{retryError && <p className="company-form-error" role="alert">{retryError}</p>}</> : <div className="company-form-notice">Ainda não há uma preparação registrada para esta empresa.</div>}
+        <div className="company-provision-actions"><Button className="company-secondary-button" type="button" disabled={syncing} onClick={()=>setRevision(value=>value+1)} variant="ghost">{syncing?'Atualizando…':'Atualizar andamento'}</Button>{provisioning.state==='failed' && company.tenantStatus==='pending' && canEdit && <Button className="company-primary-button" type="button" disabled={retrying} onClick={()=>void retryProvision()} variant="ghost">{retrying ? 'Solicitando…' : 'Tentar novamente'}</Button>}</div>{provisioning.state==='failed' && company.tenantStatus!=='pending' && <p className="platform-caption">Uma nova tentativa só está disponível enquanto o cadastro estiver pendente.</p>}{retryMessage && <p className="company-form-notice" role="status">{retryMessage}</p>}{duplicateRetry && provisioning.state==='failed' && company.tenantStatus==='pending' && canEdit && <Button className="company-secondary-button" type="button" disabled={retrying} onClick={()=>void retryProvision(true)} variant="ghost">Solicitar outra tentativa</Button>}{retryError && <p className="company-form-error" role="alert">{retryError}</p>}</> : <div className="company-form-notice">Ainda não há uma preparação registrada para esta empresa.</div>}
     </section>
     <section className="company-details-panel company-activation-panel" aria-labelledby="activation-check-title">
       <div className="company-details-heading"><div><h2 id="activation-check-title">Pré-requisitos de ativação</h2>
@@ -286,7 +289,7 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
         </span>}</div>
       {readinessLoading&&<p className="platform-caption" role="status">Conferindo cadastro, responsável, contrato e provisionamento…</p>}
       {readinessError&&<p className="company-form-error" role="alert">{readinessError}
-        <button className="company-secondary-button" type="button" onClick={()=>setRevision(value=>value+1)}>Reverificar</button></p>}
+        <Button className="company-secondary-button" type="button" onClick={()=>setRevision(value=>value+1)} variant="ghost">Reverificar</Button></p>}
       {readiness&&!readiness.readyForManualApproval&&<>
         <p className="platform-caption">Antes da aprovação humana, estes pontos precisam ser resolvidos:</p>
         <ul className="company-activation-blockers">{readiness.blockers.map(blocker=>
@@ -301,29 +304,29 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
         (showActivationConfirm?<div className="company-activation-confirm" role="group" aria-label="Confirmar ativação de empresa">
           <p><strong>Confirme a ativação de {company.name}.</strong> A mudança libera o espaço pendente para uso.
             Confira o contrato manual, responsável e acesso dos funcionários antes de continuar.</p>
-          <label htmlFor="company-activation-phrase">Digite ATIVAR EMPRESA para autorizar a mudança</label>
-          <input id="company-activation-phrase" autoComplete="off" value={activationPhrase}
+          <Label htmlFor="company-activation-phrase">Digite ATIVAR EMPRESA para autorizar a mudança</Label>
+          <Input id="company-activation-phrase" autoComplete="off" value={activationPhrase}
             onChange={event=>setActivationPhrase(event.target.value)} maxLength={20} disabled={activationBusy}/>
           <div className="company-provision-actions">
-            <button type="button" className="company-secondary-button" disabled={activationBusy} onClick={()=>{
+            <Button type="button" className="company-secondary-button" disabled={activationBusy} onClick={()=>{
               setShowActivationConfirm(false);setActivationPhrase('');setActivationError('');
-            }}>Cancelar</button>
-            <button type="button" className="company-primary-button" disabled={activationBusy||activationPhrase!=='ATIVAR EMPRESA'}
-              onClick={()=>void activateCompany()}>{activationBusy?'Confirmando…':'Aprovar ativação'}</button>
+            }} variant="ghost">Cancelar</Button>
+            <Button type="button" className="company-primary-button" disabled={activationBusy||activationPhrase!=='ATIVAR EMPRESA'}
+              onClick={()=>void activateCompany()} variant="ghost">{activationBusy?'Confirmando…':'Aprovar ativação'}</Button>
           </div>
-        </div>:<button type="button" className="company-primary-button" onClick={()=>{
+        </div>:<Button type="button" className="company-primary-button" onClick={()=>{
           setShowActivationConfirm(true);setActivationError('');setActivationPhrase('');
-        }}>Revisar e aprovar ativação</button>)}
+        }} variant="ghost">Revisar e aprovar ativação</Button>)}
       {mfaStepUp&&readiness?.readyForManualApproval&&showActivationConfirm&&
         <div className="company-activation-confirm" role="group" aria-label="Confirmar MFA recente">
           <p><strong>Segurança adicional.</strong> Valide novamente o código temporário do autenticador
              antes de autorizar a ativação. O código não é enviado ao Gemini.</p>
-          <label htmlFor="company-activation-mfa-code">Código TOTP de seis dígitos</label>
-          <input id="company-activation-mfa-code" inputMode="numeric" pattern="[0-9]{6}"
+          <Label htmlFor="company-activation-mfa-code">Código TOTP de seis dígitos</Label>
+          <Input id="company-activation-mfa-code" inputMode="numeric" pattern="[0-9]{6}"
             type="text" maxLength={6} autoComplete="one-time-code" value={mfaCode}
             onChange={event=>setMfaCode(event.target.value.replace(/\D/g,'').slice(0,6))}/>
-          <button type="button" className="company-primary-button" disabled={mfaBusy||mfaCode.length!==6}
-            onClick={()=>void refreshActivationMfa()}>{mfaBusy?'Validando…':'Validar autenticador'}</button>
+          <Button type="button" className="company-primary-button" disabled={mfaBusy||mfaCode.length!==6}
+            onClick={()=>void refreshActivationMfa()} variant="ghost">{mfaBusy?'Validando…':'Validar autenticador'}</Button>
           {mfaError&&<p className="company-form-error" role="alert">{mfaError}</p>}
         </div>}
       {activationNotice&&<p className="company-form-notice" role="status">{activationNotice}</p>}
@@ -338,8 +341,8 @@ export default function PlatformCompanyDetails({viewerId, draftStore, tenantId, 
       {company.ownerLink?.state === 'pending' && <p className="company-owner-line">Aguardando aceite por <strong>{company.ownerLink.email}</strong> · indicado em {companyDate(company.ownerLink.createdAt)}</p>}
       {company.ownerLink?.state === 'refused' && <p className="company-owner-line">{company.ownerLink.email} recusou o vínculo{company.ownerLink.resolvedAt && <> em {companyDate(company.ownerLink.resolvedAt)}</>}.</p>}
       {company.ownerLink?.state === 'revoked' && <p className="company-owner-line">O vínculo anterior com {company.ownerLink.email} foi revogado.</p>}
-      {canOwner && (!company.ownerLink || ['refused', 'revoked'].includes(company.ownerLink.state)) && <form className="company-owner-form" onSubmit={event => void indicateOwner(event)}><label htmlFor="owner-email">E-mail da pessoa responsável<input id="owner-email" type="email" autoComplete="off" required maxLength={254} value={ownerEmail} onChange={event => setOwnerEmail(event.target.value)} disabled={ownerBusy} placeholder="nome@empresa.com.br"/></label><p className="platform-caption">A pessoa precisa ter conta no Planora; se ainda não tiver, crie a conta antes de indicá-la.</p><button className="company-primary-button" type="submit" disabled={ownerBusy}>{ownerBusy ? 'Registrando…' : 'Indicar responsável'}</button></form>}
-      {canOwner && company.ownerLink && ['pending', 'accepted'].includes(company.ownerLink.state) && (confirmRevoke ? <div className="company-form-notice" role="alert"><p>{company.ownerLink.state === 'accepted' ? 'Revogar o vínculo encerra o acesso da pessoa responsável a esta empresa.' : 'Revogar encerra esta indicação; uma nova indicação poderá ser feita.'}</p><div className="company-provision-actions"><button className="company-secondary-button" type="button" disabled={ownerBusy} onClick={() => setConfirmRevoke(false)}>Manter</button><button className="company-primary-button" type="button" disabled={ownerBusy} onClick={() => void revokeOwner()}>{ownerBusy ? 'Revogando…' : 'Confirmar revogação'}</button></div></div> : <div className="company-provision-actions"><button className="company-secondary-button" type="button" disabled={ownerBusy} onClick={() => setConfirmRevoke(true)}>{company.ownerLink.state === 'accepted' ? 'Revogar vínculo' : 'Revogar indicação'}</button></div>)}
+      {canOwner && (!company.ownerLink || ['refused', 'revoked'].includes(company.ownerLink.state)) && <form className="company-owner-form" onSubmit={event => void indicateOwner(event)}><Label htmlFor="owner-email">E-mail da pessoa responsável<Input id="owner-email" type="email" autoComplete="off" required maxLength={254} value={ownerEmail} onChange={event => setOwnerEmail(event.target.value)} disabled={ownerBusy} placeholder="nome@empresa.com.br"/></Label><p className="platform-caption">A pessoa precisa ter conta no Planora; se ainda não tiver, crie a conta antes de indicá-la.</p><Button className="company-primary-button" type="submit" disabled={ownerBusy} variant="ghost">{ownerBusy ? 'Registrando…' : 'Indicar responsável'}</Button></form>}
+      {canOwner && company.ownerLink && ['pending', 'accepted'].includes(company.ownerLink.state) && (confirmRevoke ? <div className="company-form-notice" role="alert"><p>{company.ownerLink.state === 'accepted' ? 'Revogar o vínculo encerra o acesso da pessoa responsável a esta empresa.' : 'Revogar encerra esta indicação; uma nova indicação poderá ser feita.'}</p><div className="company-provision-actions"><Button className="company-secondary-button" type="button" disabled={ownerBusy} onClick={() => setConfirmRevoke(false)} variant="ghost">Manter</Button><Button className="company-primary-button" type="button" disabled={ownerBusy} onClick={() => void revokeOwner()} variant="ghost">{ownerBusy ? 'Revogando…' : 'Confirmar revogação'}</Button></div></div> : <div className="company-provision-actions"><Button className="company-secondary-button" type="button" disabled={ownerBusy} onClick={() => setConfirmRevoke(true)} variant="ghost">{company.ownerLink.state === 'accepted' ? 'Revogar vínculo' : 'Revogar indicação'}</Button></div>)}
       {ownerMessage && <p className="company-form-notice" role="status">{ownerMessage}</p>}
       {ownerError && <p className="company-form-error" role="alert">{ownerError}</p>}
       <p className="platform-caption">O espaço permanece pendente até o provisionamento concluir e a empresa ser ativada; o vínculo não libera o acesso por si só.</p>

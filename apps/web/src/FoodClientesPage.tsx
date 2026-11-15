@@ -1,3 +1,6 @@
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Plus, UsersThree, X } from '@phosphor-icons/react';
 import { FoodHeading, FoodSearch } from './FoodDashboardUI';
@@ -66,21 +69,21 @@ export function ClientesPage({ company }: CompanyPageProps) {
   return <>
     <FoodHeading title="Clientes" description={`Cadastro de clientes de ${company.name}.`}>
       <BranchPicker branches={branches} branchId={branchId} disabled={saving} onChange={id => { setData(null); setBranchId(id); resetForm(); setNotice(''); }} />
-      {currentData?.canManage && <button className="fd-primary" type="button" onClick={() => { setFormOpen(value => !value); setEditing(null); setName(''); setPhone(''); setNotes(''); setError(''); setNotice(''); }} aria-expanded={formOpen}><Plus size={17}/> Novo cliente</button>}
+      {currentData?.canManage && <Button className="fd-primary" type="button" onClick={() => { setFormOpen(value => !value); setEditing(null); setName(''); setPhone(''); setNotes(''); setError(''); setNotice(''); }} aria-expanded={formOpen} variant="ghost"><Plus size={17}/> Novo cliente</Button>}
     </FoodHeading>
     {branchError && <div className="fd-real-feedback is-error" role="alert">{branchError}</div>}
     {formOpen && currentData?.canManage && <form className="fd-panel fd-real-form" onSubmit={event => void submit(event)}>
       <h2>{editing ? `Editar ${editing.name}` : 'Cadastrar cliente'}</h2>
       <div>
-        <label>Nome<input value={name} onChange={event => setName(event.target.value)} required maxLength={100} placeholder="Ex.: Maria Souza" disabled={saving}/></label>
-        <label>Telefone <span>(opcional)</span><input value={phone} onChange={event => setPhone(event.target.value)} inputMode="tel" maxLength={20} placeholder="Ex.: (11) 98888-7777" disabled={saving}/></label>
-        <label>Observações <span>(opcional)</span><input value={notes} onChange={event => setNotes(event.target.value)} maxLength={200} placeholder="Ex.: sem cebola" disabled={saving}/></label>
+        <Label>Nome<Input value={name} onChange={event => setName(event.target.value)} required maxLength={100} placeholder="Ex.: Maria Souza" disabled={saving}/></Label>
+        <Label>Telefone <span>(opcional)</span><Input value={phone} onChange={event => setPhone(event.target.value)} inputMode="tel" maxLength={20} placeholder="Ex.: (11) 98888-7777" disabled={saving}/></Label>
+        <Label>Observações <span>(opcional)</span><Input value={notes} onChange={event => setNotes(event.target.value)} maxLength={200} placeholder="Ex.: sem cebola" disabled={saving}/></Label>
       </div>
-      <div className="fd-real-form-actions"><button className="fd-secondary" type="button" disabled={saving} onClick={resetForm}>Cancelar</button><button className="fd-primary" type="submit" disabled={saving}>{saving ? 'Salvando…' : editing ? 'Salvar alterações' : 'Salvar cliente'}</button></div>
+      <div className="fd-real-form-actions"><Button className="fd-secondary" type="button" disabled={saving} onClick={resetForm} variant="ghost">Cancelar</Button><Button className="fd-primary" type="submit" disabled={saving} variant="ghost">{saving ? 'Salvando…' : editing ? 'Salvar alterações' : 'Salvar cliente'}</Button></div>
     </form>}
     {loading && <section className="fd-panel fd-real-empty" role="status">Carregando clientes…</section>}
-    {error && <div className="fd-real-feedback is-error" role="alert">{error}{!currentData && <button type="button" className="fd-secondary" onClick={() => { setError(''); setRevision(value => value + 1); }}>Tentar novamente</button>}</div>}
-    {notice && <div className="fd-real-feedback" role="status">{notice}<button type="button" aria-label="Fechar aviso" onClick={() => setNotice('')}><X size={16}/></button></div>}
+    {error && <div className="fd-real-feedback is-error" role="alert">{error}{!currentData && <Button type="button" className="fd-secondary" onClick={() => { setError(''); setRevision(value => value + 1); }} variant="ghost">Tentar novamente</Button>}</div>}
+    {notice && <div className="fd-real-feedback" role="status">{notice}<Button type="button" aria-label="Fechar aviso" onClick={() => setNotice('')} variant="ghost"><X size={16}/></Button></div>}
     {currentData && <>
       <FoodSearch value={query} onChange={setQuery} placeholder="Buscar cliente por nome ou telefone"/>
       <p className="fd-real-summary"><strong>{visible.length} {visible.length === 1 ? 'cliente' : 'clientes'}</strong><span>{term ? 'no filtro atual' : 'cadastrados nesta unidade'}</span></p>
@@ -88,7 +91,7 @@ export function ClientesPage({ company }: CompanyPageProps) {
         ? <section className="fd-panel fd-real-empty"><span className="fd-metric-icon"><UsersThree size={22}/></span><h2>{term ? 'Nenhum cliente encontrado' : 'Nenhum cliente cadastrado'}</h2><p>{term ? 'Tente outro nome ou telefone.' : 'Cadastre o primeiro cliente para reutilizar os dados no atendimento.'}</p></section>
         : <ul className="fd-inset-list">{visible.map(customer => <li className="fd-inset-row" key={customer.id}>
           <div className="fd-inset-main"><strong>{customer.name}</strong><small>{customer.phone ? phoneLabel(customer.phone) : 'Sem telefone'}{customer.notes ? ` · ${customer.notes}` : ''}</small></div>
-          {currentData.canManage && <div className="fd-inset-side"><button type="button" className="fd-secondary fd-mini" onClick={() => { setEditing(customer); setName(customer.name); setPhone(phoneLabel(customer.phone)); setNotes(customer.notes); setFormOpen(true); setError(''); setNotice(''); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Editar</button></div>}
+          {currentData.canManage && <div className="fd-inset-side"><Button type="button" className="fd-secondary fd-mini" onClick={() => { setEditing(customer); setName(customer.name); setPhone(phoneLabel(customer.phone)); setNotes(customer.notes); setFormOpen(true); setError(''); setNotice(''); window.scrollTo({ top: 0, behavior: 'smooth' }); }} variant="ghost">Editar</Button></div>}
         </li>)}</ul>}
       <p className="fd-real-summary"><span>O vínculo do cliente com a mesa será adicionado em uma próxima etapa; hoje o cadastro é independente do atendimento.</span></p>
     </>}

@@ -1,3 +1,6 @@
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import {useState,type ReactNode} from 'react';
 import {ChatCircleDots,Plus,MagnifyingGlass,ClockCounterClockwise,Wrench,ChartBar,
   ShieldCheck,CheckCircle,WarningCircle,ArrowCounterClockwise,CaretLeft,CaretRight,
@@ -35,41 +38,41 @@ export default function AIHubSidebar({domain,open,onToggle,chats,activeId,onOpen
    <header className="pai-hub-rail-head">
      {open&&<div className="pai-hub-brand"><span className="pai-hub-brand-icon"><Sparkle size={18} weight="fill"/></span>
        <span><strong>Planora Agent</strong><small>{domain==='food'?'Espaço Food':'Superadmin'}</small></span></div>}
-     <button className="pai-hub-collapse" type="button" onClick={onToggle}
+     <Button className="pai-hub-collapse" type="button" onClick={onToggle}
        aria-expanded={open} aria-label={open?'Recolher central do agente':'Expandir central do agente'}
-       title={open?'Recolher painel':'Mostrar painel'}>{open?<CaretLeft size={17}/>:<CaretRight size={17}/>}</button>
+       title={open?'Recolher painel':'Mostrar painel'} variant="ghost">{open?<CaretLeft size={17}/>:<CaretRight size={17}/>}</Button>
    </header>
    {open&&<>
-     <button className="pai-hub-new" type="button" onClick={onNewChat} disabled={disabled}>
-       <Plus size={17} weight="bold"/> Nova conversa</button>
+     <Button className="pai-hub-new" type="button" onClick={onNewChat} disabled={disabled} variant="ghost">
+       <Plus size={17} weight="bold"/> Nova conversa</Button>
      <div className={"pai-hub-tabs "+(workflowPanel?"has-workflows":"")} role="tablist" aria-label="Área da inteligência">
-       <button type="button" role="tab" aria-selected={tab==='chats'} className={tab==='chats'?'is-selected':''} onClick={()=>setTab('chats')}>
-         <ChatCircleDots size={17}/> <span>Chats</span></button>
-       <button type="button" role="tab" aria-selected={tab==='tools'} className={tab==='tools'?'is-selected':''} onClick={()=>setTab('tools')}>
-         <Wrench size={17}/> <span>Ferramentas</span></button>
-       <button type="button" role="tab" aria-selected={tab==='activity'} className={tab==='activity'?'is-selected':''} onClick={()=>setTab('activity')}>
-         <ChartBar size={17}/> <span>Atividade</span></button>
-       {workflowPanel&&<button type="button" role="tab" aria-selected={tab==='workflows'} className={tab==='workflows'?'is-selected':''} onClick={()=>setTab('workflows')}>
-         <Clock size={17}/> <span>Fluxos</span></button>}
+       <Button type="button" role="tab" aria-selected={tab==='chats'} className={tab==='chats'?'is-selected':''} onClick={()=>setTab('chats')} variant="ghost">
+         <ChatCircleDots size={17}/> <span>Chats</span></Button>
+       <Button type="button" role="tab" aria-selected={tab==='tools'} className={tab==='tools'?'is-selected':''} onClick={()=>setTab('tools')} variant="ghost">
+         <Wrench size={17}/> <span>Ferramentas</span></Button>
+       <Button type="button" role="tab" aria-selected={tab==='activity'} className={tab==='activity'?'is-selected':''} onClick={()=>setTab('activity')} variant="ghost">
+         <ChartBar size={17}/> <span>Atividade</span></Button>
+       {workflowPanel&&<Button type="button" role="tab" aria-selected={tab==='workflows'} className={tab==='workflows'?'is-selected':''} onClick={()=>setTab('workflows')} variant="ghost">
+         <Clock size={17}/> <span>Fluxos</span></Button>}
      </div>
      {tab==='workflows'&&workflowPanel&&<div role="tabpanel" aria-label="Workflows automáticos">{workflowPanel}</div>}
      {tab==='chats'&&<section className="pai-hub-rail-section" role="tabpanel" aria-label="Conversas recentes">
-       <label className="pai-hub-search"><MagnifyingGlass size={17} aria-hidden="true"/>
+       <Label className="pai-hub-search"><MagnifyingGlass size={17} aria-hidden="true"/>
          <span className="pai-sr">Buscar conversas desta sessão</span>
-         <input type="search" value={filter} onChange={e=>setFilter(e.target.value)} placeholder="Buscar conversa…" maxLength={64}/></label>
+         <Input type="search" value={filter} onChange={e=>setFilter(e.target.value)} placeholder="Buscar conversa…" maxLength={64}/></Label>
        <p className="pai-hub-rail-title"><ClockCounterClockwise size={15}/> Recentes nesta página</p>
        <div className="pai-hub-chats">
          {items.length===0&&<p className="pai-hub-muted">Nenhuma conversa encontrada.</p>}
-         {items.map(chat=><button className={'pai-hub-chat-item '+(chat.id===activeId?'is-active':'')} type="button"
+         {items.map(chat=><Button className={'pai-hub-chat-item '+(chat.id===activeId?'is-active':'')} type="button"
             key={chat.id} disabled={disabled} aria-current={chat.id===activeId?'page':undefined}
-            onClick={()=>onOpenChat(chat.id)} title={chat.title}>
+            onClick={()=>onOpenChat(chat.id)} title={chat.title} variant="ghost">
             <ChatCircleDots size={16}/><span>{chat.title}</span>
             {chat.id===activeId&&<span className="pai-hub-current-dot" aria-hidden="true"/>}
-          </button>)}
+          </Button>)}
        </div>
        <p className="pai-hub-rail-title"><Sparkle size={15}/> Para começar</p>
-       <div className="pai-hub-quick">{prompts.map(prompt=><button key={prompt} type="button" disabled={disabled} onClick={()=>onPrompt(prompt)}>
-         {prompt}</button>)}</div>
+       <div className="pai-hub-quick">{prompts.map(prompt=><Button key={prompt} type="button" disabled={disabled} onClick={()=>onPrompt(prompt)} variant="ghost">
+         {prompt}</Button>)}</div>
      </section>}
      {tab==='tools'&&<section className="pai-hub-rail-section" role="tabpanel" aria-label="Ferramentas disponíveis">
        <p className="pai-hub-rail-title"><Wrench size={15}/> Capacidades reais</p>
@@ -93,7 +96,7 @@ export default function AIHubSidebar({domain,open,onToggle,chats,activeId,onOpen
        {auditEvents&&<div className="pai-hub-server-audit" aria-label="Auditoria persistente do servidor">
          <div className="pai-hub-server-audit-head">
            <strong><ShieldCheck size={15}/> Histórico confirmado pelo servidor</strong>
-           <button type="button" onClick={onAuditRefresh} aria-label="Atualizar auditoria" disabled={!onAuditRefresh}>Atualizar</button>
+           <Button type="button" onClick={onAuditRefresh} aria-label="Atualizar auditoria" disabled={!onAuditRefresh} variant="ghost">Atualizar</Button>
          </div>
          <p>Operações de cadastro desta unidade. Sem conteúdo de conversas.</p>
          {auditEvents.length===0?<p className="pai-hub-muted">Nenhum evento disponível para este acesso.</p>:<ol className="pai-hub-events">

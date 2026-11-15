@@ -1,3 +1,5 @@
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
 import { useEffect, useState } from 'react';
 import type { FoodCompany } from './food-company-access.mjs';
 import { getFoodBranches, type FoodBranch } from './food-tables-api.mjs';
@@ -20,6 +22,6 @@ export function useBranches(company: FoodCompany) {
 }
 
 export function BranchPicker({ branches, branchId, onChange, disabled }: { branches: FoodBranch[] | null; branchId: string; onChange: (id: string) => void; disabled: boolean }) {
-  if (branches && branches.length > 1) return <label className="fd-real-branch">Unidade<select value={branchId} disabled={disabled} onChange={event => onChange(event.target.value)}>{branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>;
+  if (branches && branches.length > 1) return <Label className="fd-real-branch">Unidade<NativeSelect value={branchId} disabled={disabled} onChange={event => onChange(event.target.value)}>{branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</NativeSelect></Label>;
   return branches?.length === 1 ? <span className="fd-static-chip">{branches[0].name}</span> : null;
 }

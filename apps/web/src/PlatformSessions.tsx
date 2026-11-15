@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { useEffect, useRef, useState } from 'react';
 
 type Session={id:string;createdAt:string;expiresAt:string;userAgent?:string | null};
@@ -59,12 +60,12 @@ export default function PlatformSessions({viewerId,onAccessChange}:{viewerId:str
     finally {if (!controller.signal.aborted) setBusy(false);if (action.current===controller) action.current=null;}
   }
   return <>
-    <div className="platform-intro"><div><p className="platform-eyebrow">SEGURANÇA DA CONTA</p><h1>Suas sessões</h1><p>Confira onde sua conta está conectada e encerre acessos que não reconhece.</p></div><button className="company-secondary-button" type="button" onClick={()=>setRevision(value=>value+1)} disabled={loading || busy}>Atualizar</button></div>
+    <div className="platform-intro"><div><p className="platform-eyebrow">SEGURANÇA DA CONTA</p><h1>Suas sessões</h1><p>Confira onde sua conta está conectada e encerre acessos que não reconhece.</p></div><Button className="company-secondary-button" type="button" onClick={()=>setRevision(value=>value+1)} disabled={loading || busy} variant="ghost">Atualizar</Button></div>
     {message && <p className="company-form-notice" role="status">{message}</p>}
     {error && <p className="platform-error" role="alert">{error}</p>}
     {loading ? <div className="platform-empty-state" role="status">Carregando sessões…</div> : sessions?.length ? <div className="platform-session-list">{sessions.map(session=><article className="platform-session-card" key={session.id}>
       <div><div className="platform-session-heading"><h2>{session.id===current ? 'Este dispositivo' : 'Outro dispositivo'}</h2>{session.id===current && <span className="company-status is-active">Sessão atual</span>}</div><p className="platform-session-agent">{session.userAgent?.slice(0,160) || 'Dispositivo não identificado'}</p><p>Criada em {date(session.createdAt)} · Expira em {date(session.expiresAt)}</p></div>
-      {confirm===session.id ? <div className="platform-session-confirm"><span>{session.id===current ? 'Você será desconectado deste dispositivo.' : 'Este acesso será encerrado.'}</span><div><button className="company-secondary-button" type="button" onClick={()=>setConfirm(null)} disabled={busy}>Cancelar</button><button className="company-primary-button" type="button" onClick={()=>void revoke(session.id)} disabled={busy}>{busy?'Encerrando…':'Confirmar encerramento'}</button></div></div> : <button className="company-secondary-button" type="button" onClick={()=>setConfirm(session.id)} disabled={busy}>Encerrar sessão</button>}
+      {confirm===session.id ? <div className="platform-session-confirm"><span>{session.id===current ? 'Você será desconectado deste dispositivo.' : 'Este acesso será encerrado.'}</span><div><Button className="company-secondary-button" type="button" onClick={()=>setConfirm(null)} disabled={busy} variant="ghost">Cancelar</Button><Button className="company-primary-button" type="button" onClick={()=>void revoke(session.id)} disabled={busy} variant="ghost">{busy?'Encerrando…':'Confirmar encerramento'}</Button></div></div> : <Button className="company-secondary-button" type="button" onClick={()=>setConfirm(session.id)} disabled={busy} variant="ghost">Encerrar sessão</Button>}
     </article>)}</div> : !error && <div className="platform-empty-state">Nenhuma sessão ativa encontrada.</div>}
     <p className="platform-caption">As informações de dispositivo são fornecidas pelo navegador e podem não identificá-lo com precisão.</p>
   </>;

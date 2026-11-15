@@ -1,3 +1,6 @@
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {useEffect,useRef,useState} from 'react';
 import {Icon} from './PlatformNavigation';
 import {exportOperationsCsv,getPlatformOperations,PlatformOperationsError,type PlatformJob,type PlatformJobState,type PlatformOperationsSnapshot} from './platform-operations.mjs';
@@ -217,15 +220,15 @@ export default function PlatformOperations({viewerId,onAccessChange,canViewDetai
       <div><p className="platform-eyebrow">OPERAÇÕES DA PLATAFORMA</p><h1>Centro de operações</h1>
         <p>Preparação das empresas em tempo quase real, alertas e controle das tentativas do sistema.</p></div>
       <div className="platform-ops-heading-actions">
-        <label className="platform-ops-auto"><input type="checkbox" checked={auto} onChange={event=>setAuto(event.target.checked)}/>
-          Atualizar automaticamente</label>
-        <button type="button" className="company-secondary-button" onClick={()=>setRevision(value=>value+1)} disabled={refreshing || busy}>
+        <Label className="platform-ops-auto"><input type="checkbox" checked={auto} onChange={event=>setAuto(event.target.checked)}/>
+          Atualizar automaticamente</Label>
+        <Button type="button" className="company-secondary-button" onClick={()=>setRevision(value=>value+1)} disabled={refreshing || busy} variant="ghost">
           <Icon name="activity"/>{refreshing?'Atualizando…':'Atualizar'}
-        </button>
+        </Button>
       </div>
     </header>
     {message&&<div className="platform-ops-feedback" role="status">{message}</div>}
-    {error&&<div className="platform-ops-error" role="alert">{error} <button type="button" onClick={()=>setRevision(value=>value+1)}>Tentar novamente</button></div>}
+    {error&&<div className="platform-ops-error" role="alert">{error} <Button type="button" onClick={()=>setRevision(value=>value+1)} variant="ghost">Tentar novamente</Button></div>}
     {summary&&<section className="platform-ops-metrics" aria-label="Indicadores do provisionamento">
       {summaryCards(summary).map((card,index)=><article key={card.label} className={`platform-ops-metric${index===2&&card.value>0?' is-attention':''}`}>
         <div className="platform-ops-metric-top"><span>{card.label}</span><span className="platform-ops-metric-icon"><Icon name={card.icon}/></span></div>
@@ -244,16 +247,16 @@ export default function PlatformOperations({viewerId,onAccessChange,canViewDetai
         <div><span className="platform-eyebrow">WORKFLOW AUTOMATIZADO</span><h2>Fila de provisionamento</h2>
           <p>Eventos reais do banco. As empresas com falha ou pendência aparecem primeiro.</p></div>
         <div className="platform-ops-controls">
-          <label className="platform-ops-search"><Icon name="search"/><span className="sr-only">Buscar empresa, estado ou erro</span>
-            <input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Buscar empresas…" maxLength={100}/></label>
-          <button className="company-secondary-button" type="button" disabled={!visible.length}
-            onClick={()=>download(visible)}><Icon name="chart"/>Exportar CSV</button>
+          <Label className="platform-ops-search"><Icon name="search"/><span className="sr-only">Buscar empresa, estado ou erro</span>
+            <Input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Buscar empresas…" maxLength={100}/></Label>
+          <Button className="company-secondary-button" type="button" disabled={!visible.length}
+            onClick={()=>download(visible)} variant="ghost"><Icon name="chart"/>Exportar CSV</Button>
         </div>
       </div>
       <div className="platform-ops-filters" role="group" aria-label="Filtrar a fila">
         {([{key:'all',label:'Todas'},{key:'attention',label:'Atenção'},{key:'running',label:'Em andamento'},{key:'completed',label:'Concluídas'}] as const)
-          .map(item=><button key={item.key} type="button" className={filter===item.key?'is-active':''}
-            aria-pressed={filter===item.key} onClick={()=>setFilter(item.key)}>{item.label}</button>)}
+          .map(item=><Button key={item.key} type="button" className={filter===item.key?'is-active':''}
+            aria-pressed={filter===item.key} onClick={()=>setFilter(item.key)} variant="ghost">{item.label}</Button>)}
       </div>
       {!snapshot&&!error?<div className="platform-ops-empty" role="status"><span className="platform-ops-loading" aria-hidden="true"/>Consultando eventos de provisionamento…</div>
         :!visible.length?<div className="platform-ops-empty" role="status">
@@ -282,8 +285,8 @@ export default function PlatformOperations({viewerId,onAccessChange,canViewDetai
             {job.state==='completed'&&<small>Preparação concluída. Confirme separadamente a ativação e o plano.</small>}
             <div className="platform-ops-job-actions">
               {canViewDetails&&<a href={`/app/empresas/${encodeURIComponent(job.tenantId)}/${encodeURIComponent(job.companyId)}`} className="company-secondary-button">Ver empresa <Icon name="arrow"/></a>}
-              {canRetry&&job.state==='failed'&&job.tenantStatus==='pending'&&<button type="button" className="company-primary-button"
-                onClick={()=>{setConfirm(job);setRetryFeedback(null);}} disabled={busy}>Reprocessar</button>}
+              {canRetry&&job.state==='failed'&&job.tenantStatus==='pending'&&<Button type="button" className="company-primary-button"
+                onClick={()=>{setConfirm(job);setRetryFeedback(null);}} disabled={busy} variant="ghost">Reprocessar</Button>}
             </div>
           </div>
         </article>)}</div>}
@@ -310,10 +313,10 @@ export default function PlatformOperations({viewerId,onAccessChange,canViewDetai
         <p id="platform-ops-confirm-description">Esta ação registra uma nova tentativa para a empresa com falha. Ela não ativa o cliente nem modifica o plano. Não continue sem revisar a origem do erro.</p>
         {retryFeedback?.tenantId===confirm.tenantId&&retryFeedback.kind==='completed'&&<p className="platform-ops-feedback">Já existe uma solicitação confirmada. Se a empresa continua com falha, você pode solicitar outra tentativa explicitamente.</p>}
         <div className="platform-ops-confirm-actions">
-          <button className="company-secondary-button" type="button" disabled={busy} onClick={()=>setConfirm(null)}>Cancelar</button>
-          <button className="company-primary-button" type="button" disabled={busy} onClick={()=>void retry(confirm,retryFeedback?.tenantId===confirm.tenantId&&retryFeedback.kind==='completed')}>
+          <Button className="company-secondary-button" type="button" disabled={busy} onClick={()=>setConfirm(null)} variant="ghost">Cancelar</Button>
+          <Button className="company-primary-button" type="button" disabled={busy} onClick={()=>void retry(confirm,retryFeedback?.tenantId===confirm.tenantId&&retryFeedback.kind==='completed')} variant="ghost">
             {busy?'Enviando…':retryFeedback?.kind==='completed'?'Nova tentativa':'Confirmar reprocessamento'}
-          </button>
+          </Button>
         </div>
       </section>
     </div>}

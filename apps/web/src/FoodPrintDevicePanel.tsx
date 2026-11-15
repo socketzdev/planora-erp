@@ -1,3 +1,6 @@
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import {useEffect,useState} from 'react';
 import {Printer,ShieldCheck,ArrowClockwise} from '@phosphor-icons/react';
 import type {FoodCompany} from './food-company-access.mjs';
@@ -42,17 +45,17 @@ export function FoodPrintDevicePanel({company,branchId}:{company:FoodCompany;bra
   <div className="fd-panel-heading"><h2><Printer size={19}/> Impressão automática sem navegador</h2></div>
   <p>O serviço local na máquina da cozinha busca comandas mesmo com o caixa fechado. Requer impressora ESC/POS TCP e um processo local ativo.</p>
   {status&&<p className="fd-demo-note"><ShieldCheck size={17}/> {status.enabled?'Dispositivo habilitado: '+(status.deviceName??'Impressora'):'Nenhum dispositivo ativo nesta unidade'}</p>}
-  <label>Nome do dispositivo<input value={name} maxLength={60} autoComplete="off" disabled={busy} onChange={e=>setName(e.target.value)}/></label>
+  <Label>Nome do dispositivo<Input value={name} maxLength={60} autoComplete="off" disabled={busy} onChange={e=>setName(e.target.value)}/></Label>
   <div style={{display:'flex',gap:10,flexWrap:'wrap'}}>
-   <button type="button" className="fd-primary" disabled={busy||!name.trim()} onClick={()=>void update('enroll')}>
+   <Button type="button" className="fd-primary" disabled={busy||!name.trim()} onClick={()=>void update('enroll')} variant="ghost">
     <ArrowClockwise size={16}/> {status?.enabled?'Substituir dispositivo':'Cadastrar dispositivo'}
-   </button>
-   {status?.enabled&&<button type="button" className="fd-secondary" disabled={busy} onClick={()=>void update('disable')}>Revogar acesso</button>}
+   </Button>
+   {status?.enabled&&<Button type="button" className="fd-secondary" disabled={busy} onClick={()=>void update('disable')} variant="ghost">Revogar acesso</Button>}
   </div>
   {visibleToken&&<div className="fd-real-feedback"><strong>Chave de configuração (exibição única)</strong>
    <p>Configure a variável <code>PLANORA_PRINT_DEVICE_TOKEN</code> no computador da impressora, sem compartilhar a chave com garçons.</p>
    <code style={{display:'block',overflowWrap:'anywhere',padding:10,background:'#f5f8f5',borderRadius:12}}>{visibleToken}</code>
-   <button type="button" className="fd-secondary" onClick={()=>void navigator.clipboard.writeText(visibleToken).then(()=>setNotice('Chave copiada.')).catch(()=>setError('Copie a chave manualmente.'))}>Copiar chave</button>
+   <Button type="button" className="fd-secondary" onClick={()=>void navigator.clipboard.writeText(visibleToken).then(()=>setNotice('Chave copiada.')).catch(()=>setError('Copie a chave manualmente.'))} variant="ghost">Copiar chave</Button>
   </div>}
   <p className="fd-demo-note">Inicie <code>node scripts/planora-headless-print.mjs</code> com as variáveis do guia <code>docs/runbooks/food-headless-print.md</code>. O status “enviado ao socket” NÃO significa impressão física.</p>
   {error&&<p role="alert" className="fd-inline-error">{error}</p>}

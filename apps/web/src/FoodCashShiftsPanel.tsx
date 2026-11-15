@@ -1,3 +1,6 @@
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {Bank,ArrowDown,ArrowUp,CheckCircle} from '@phosphor-icons/react';
 import type {FoodCompany} from './food-company-access.mjs';
@@ -141,17 +144,17 @@ export function FoodCashShiftsPanel({company}:{company:FoodCompany}){
     </div>
     <p className="fd-demo-note">Controle apenas de dinheiro físico registrado pelo operador. Não comprova liquidação de Pix, cartão ou adquirente. Vendas feitas fora de um turno aberto não são atribuídas retroativamente.</p>
     {branchError&&<p role="alert" className="fd-inline-error">{branchError}</p>}
-    {error&&<p role="alert" className="fd-inline-error">{error} <button className="fd-secondary" onClick={()=>setRevision(v=>v+1)} type="button">Atualizar</button></p>}
+    {error&&<p role="alert" className="fd-inline-error">{error} <Button className="fd-secondary" onClick={()=>setRevision(v=>v+1)} type="button" variant="ghost">Atualizar</Button></p>}
     {notice&&<p role="status" className="fd-real-feedback"><CheckCircle size={16}/>{notice}</p>}
     {loading?<p role="status">Carregando movimentos do caixa…</p>:!branchId?
       <p className="fd-inline-empty">Selecione uma unidade para gerenciar o caixa.</p>:
       !active?<form className="fd-cash-form" onSubmit={event=>void begin(event)}>
         <h3>Abrir turno</h3>
-        <label>Troco inicial (R$)
-          <input value={opening} inputMode="decimal" disabled={busy}
+        <Label>Troco inicial (R$)
+          <Input value={opening} inputMode="decimal" disabled={busy}
             onChange={event=>{setOpening(event.target.value);openKey.current=null;}} placeholder="0,00" required/>
-        </label>
-        <button type="submit" className="fd-primary" disabled={busy}>{busy?'Abrindo…':'Abrir caixa'}</button>
+        </Label>
+        <Button type="submit" className="fd-primary" disabled={busy} variant="ghost">{busy?'Abrindo…':'Abrir caixa'}</Button>
       </form>:
       <>
         <div className="fd-cash-stats">
@@ -165,39 +168,39 @@ export function FoodCashShiftsPanel({company}:{company:FoodCompany}){
         <form className="fd-cash-form" onSubmit={event=>void move(event)}>
           <h3>Movimentar dinheiro</h3>
           <div className="fd-cash-movement-types">
-            <button type="button" className={kind==='suprimento'?'is-selected':''}
+            <Button type="button" className={kind==='suprimento'?'is-selected':''}
               aria-pressed={kind==='suprimento'} disabled={busy}
-              onClick={()=>{setKind('suprimento');moveKey.current=null;}}>
+              onClick={()=>{setKind('suprimento');moveKey.current=null;}} variant="ghost">
               <ArrowDown size={16}/> Suprimento
-            </button>
-            <button type="button" className={kind==='sangria'?'is-selected':''}
+            </Button>
+            <Button type="button" className={kind==='sangria'?'is-selected':''}
               aria-pressed={kind==='sangria'} disabled={busy}
-              onClick={()=>{setKind('sangria');moveKey.current=null;}}>
+              onClick={()=>{setKind('sangria');moveKey.current=null;}} variant="ghost">
               <ArrowUp size={16}/> Sangria
-            </button>
+            </Button>
           </div>
           <div className="fd-cash-inputs">
-            <label>Valor (R$)<input inputMode="decimal" value={amount} placeholder="50,00" required
-              disabled={busy} onChange={event=>{setAmount(event.target.value);moveKey.current=null;}}/></label>
-            <label>Observação<input value={note} placeholder="Motivo do movimento" maxLength={120}
-              disabled={busy} onChange={event=>{setNote(event.target.value);moveKey.current=null;}}/></label>
+            <Label>Valor (R$)<Input inputMode="decimal" value={amount} placeholder="50,00" required
+              disabled={busy} onChange={event=>{setAmount(event.target.value);moveKey.current=null;}}/></Label>
+            <Label>Observação<Input value={note} placeholder="Motivo do movimento" maxLength={120}
+              disabled={busy} onChange={event=>{setNote(event.target.value);moveKey.current=null;}}/></Label>
           </div>
-          <button type="submit" className="fd-secondary" disabled={busy}>{busy?'Salvando…':'Registrar movimento'}</button>
+          <Button type="submit" className="fd-secondary" disabled={busy} variant="ghost">{busy?'Salvando…':'Registrar movimento'}</Button>
         </form>
         <form className="fd-cash-form" onSubmit={event=>void close(event)}>
           <h3>Fechar turno</h3>
-          <label>Dinheiro contado fisicamente (R$)
-            <input inputMode="decimal" value={counted} placeholder="0,00" required
+          <Label>Dinheiro contado fisicamente (R$)
+            <Input inputMode="decimal" value={counted} placeholder="0,00" required
               disabled={busy} onChange={event=>{setCounted(event.target.value);setConfirmClose(false);}}/>
-          </label>
+          </Label>
           {parseCashCents(counted)!==null&&
             <p className="fd-demo-note">Diferença prevista: {money((parseCashCents(counted)??0)-active.expectedCashCents)}</p>}
-          {!confirmClose?<button type="button" className="fd-secondary" disabled={busy||parseCashCents(counted)===null}
-            onClick={()=>setConfirmClose(true)}>Conferir fechamento</button>:
+          {!confirmClose?<Button type="button" className="fd-secondary" disabled={busy||parseCashCents(counted)===null}
+            onClick={()=>setConfirmClose(true)} variant="ghost">Conferir fechamento</Button>:
             <div className="fd-cash-confirm">
               <p>Confirma a contagem física e encerra o turno? O lançamento não movimenta dinheiro bancário e não pode ser editado depois.</p>
-              <button className="fd-primary" type="submit" disabled={busy}>{busy?'Fechando…':'Confirmar fechamento'}</button>
-              <button className="fd-secondary" type="button" disabled={busy} onClick={()=>setConfirmClose(false)}>Revisar</button>
+              <Button className="fd-primary" type="submit" disabled={busy} variant="ghost">{busy?'Fechando…':'Confirmar fechamento'}</Button>
+              <Button className="fd-secondary" type="button" disabled={busy} onClick={()=>setConfirmClose(false)} variant="ghost">Revisar</Button>
             </div>}
         </form>
       </>}

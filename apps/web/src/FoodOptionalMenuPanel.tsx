@@ -1,3 +1,6 @@
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {QrCode,Link as LinkIcon,ArrowClockwise,Printer,X} from '@phosphor-icons/react';
 import type {FoodCompany} from './food-company-access.mjs';
@@ -76,16 +79,16 @@ export function FoodOptionalMenuPanel({company,branchId,branchName}:{company:Foo
   {loading&&<p role="status">Consultando publicação…</p>}
   {error&&<p role="alert" className="fd-inline-error">{error}</p>}
   {notice&&<p role="status" className="fd-real-feedback">{notice}</p>}
-  {config&&!config.enabled&&<button type="button" className="fd-primary" disabled={busy} onClick={()=>void save('enable')}>Ativar cardápio digital</button>}
+  {config&&!config.enabled&&<Button type="button" className="fd-primary" disabled={busy} onClick={()=>void save('enable')} variant="ghost">Ativar cardápio digital</Button>}
   {config?.enabled&&href&&<div className="fd-public-menu-share">
    {qr&&<div className="fd-qr-screen-preview"><MenuQr matrix={qr} label="QR Code do cardápio público desta unidade"/></div>}
    <div><strong>Link público da unidade</strong><p>Imprima uma placa A4 ou quatro cartões para colocar nas mesas. Apenas o QR e as instruções aparecem no papel.</p>
     <a href={href} target="_blank" rel="noopener noreferrer"><LinkIcon size={16}/> Abrir cardápio</a>
     <div className="fd-public-menu-actions">
-     {qr&&<button type="button" className="fd-primary" disabled={busy} onClick={()=>setPrintOpen(true)}><Printer size={17}/> Imprimir QR Code</button>}
-     <button type="button" className="fd-secondary" onClick={()=>void navigator.clipboard.writeText(href).then(()=>setNotice('Link copiado.')).catch(()=>setError('Copie o endereço diretamente do link.'))}>Copiar link</button>
-     <button type="button" className="fd-secondary" disabled={busy} onClick={()=>void save('rotate')}><ArrowClockwise size={16}/> Trocar QR</button>
-     <button type="button" className="fd-secondary" disabled={busy} onClick={()=>void save('disable')}>Desativar</button>
+     {qr&&<Button type="button" className="fd-primary" disabled={busy} onClick={()=>setPrintOpen(true)} variant="ghost"><Printer size={17}/> Imprimir QR Code</Button>}
+     <Button type="button" className="fd-secondary" onClick={()=>void navigator.clipboard.writeText(href).then(()=>setNotice('Link copiado.')).catch(()=>setError('Copie o endereço diretamente do link.'))} variant="ghost">Copiar link</Button>
+     <Button type="button" className="fd-secondary" disabled={busy} onClick={()=>void save('rotate')} variant="ghost"><ArrowClockwise size={16}/> Trocar QR</Button>
+     <Button type="button" className="fd-secondary" disabled={busy} onClick={()=>void save('disable')} variant="ghost">Desativar</Button>
     </div>
     {printWarning&&<small role="note" className="fd-qr-print-warning">{printWarning}</small>}
     <small>O QR continua opcional. Trocar ou desativar o link invalida os códigos impressos anteriormente.</small>
@@ -95,15 +98,15 @@ export function FoodOptionalMenuPanel({company,branchId,branchName}:{company:Foo
    <div className="fd-qr-print-dialog" ref={printDialog} role="dialog" aria-modal="true" aria-labelledby="fd-qr-print-title">
     <div className="fd-qr-print-toolbar">
      <div><h2 id="fd-qr-print-title">Imprimir QR do cardápio</h2><p>Pré-visualização pronta para impressão.</p></div>
-     <label>Formato
-      <select value={printLayout} onChange={event=>setPrintLayout(event.target.value as MenuPrintLayout)}>
+     <Label>Formato
+      <NativeSelect value={printLayout} onChange={event=>setPrintLayout(event.target.value as MenuPrintLayout)}>
        <option value="cards">4 cartões para mesas</option>
        <option value="poster">Placa A4</option>
-      </select>
-     </label>
+      </NativeSelect>
+     </Label>
      <div className="fd-qr-print-toolbar-actions">
-      <button type="button" className="fd-primary" ref={printButton} onClick={()=>window.print()}><Printer size={17}/> Imprimir</button>
-      <button type="button" className="fd-secondary" onClick={()=>setPrintOpen(false)} aria-label="Fechar visualização de impressão"><X size={18}/></button>
+      <Button type="button" className="fd-primary" ref={printButton} onClick={()=>window.print()} variant="ghost"><Printer size={17}/> Imprimir</Button>
+      <Button type="button" className="fd-secondary" onClick={()=>setPrintOpen(false)} aria-label="Fechar visualização de impressão" variant="ghost"><X size={18}/></Button>
      </div>
     </div>
     {printWarning&&<p role="note" className="fd-qr-print-preview-warning">{printWarning}</p>}

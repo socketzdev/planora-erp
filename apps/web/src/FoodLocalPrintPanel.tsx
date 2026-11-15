@@ -1,3 +1,6 @@
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import {useRef,useState} from 'react';
 import {Printer} from '@phosphor-icons/react';
 import type {FoodCompany} from './food-company-access.mjs';
@@ -40,20 +43,20 @@ export function FoodLocalPrintPanel({company,branchId,job,paperSize,onDispatched
     <summary><Printer size={17}/> Impressão direta ESC/POS com controle de tentativa</summary>
     <div className="fd-local-agent-body">
       <p>Disponível somente no caixa com agente local. Toda tentativa é registrada no servidor. O resultado do socket não equivale à confirmação do papel.</p>
-      <label>Chave local<input type="password" autoComplete="off" value={secret} disabled={busy}
-        onChange={event=>setSecret(event.target.value)} placeholder="Chave configurada no agente"/></label>
-      <label>Porta local<input type="number" min="1024" max="65535" value={port} disabled={busy}
-        onChange={event=>setPort(event.target.value)}/></label>
+      <Label>Chave local<Input type="password" autoComplete="off" value={secret} disabled={busy}
+        onChange={event=>setSecret(event.target.value)} placeholder="Chave configurada no agente"/></Label>
+      <Label>Porta local<Input type="number" min="1024" max="65535" value={port} disabled={busy}
+        onChange={event=>setPort(event.target.value)}/></Label>
       {retry&&<div className="fd-print-retry-warning">
         <p><strong>Atenção:</strong> já existe uma tentativa ({job.dispatchStatus}). O resultado físico pode ser desconhecido. Reimprimir pode duplicar o preparo.</p>
-        <label><input type="checkbox" checked={acknowledged} onChange={e=>setAcknowledged(e.target.checked)}
-          disabled={busy}/> Conferi a impressora e assumo o risco de nova via</label>
-        <label>Justificativa da reimpressão<input type="text" maxLength={120} value={reason}
-          disabled={busy} onChange={e=>setReason(e.target.value)} placeholder="Ex.: faltou papel no terminal"/></label>
+        <Label><input type="checkbox" checked={acknowledged} onChange={e=>setAcknowledged(e.target.checked)}
+          disabled={busy}/> Conferi a impressora e assumo o risco de nova via</Label>
+        <Label>Justificativa da reimpressão<Input type="text" maxLength={120} value={reason}
+          disabled={busy} onChange={e=>setReason(e.target.value)} placeholder="Ex.: faltou papel no terminal"/></Label>
       </div>}
-      <button type="button" className="fd-secondary"
+      <Button type="button" className="fd-secondary"
         disabled={busy||secret.length<32||(retry&&(!acknowledged||reason.trim().length<8))}
-        onClick={()=>void send()}><Printer size={16}/>{busy?'Enviando…':retry?'Reimprimir com auditoria':'Enviar via '+paperSize+' mm'}</button>
+        onClick={()=>void send()} variant="ghost"><Printer size={16}/>{busy?'Enviando…':retry?'Reimprimir com auditoria':'Enviar via '+paperSize+' mm'}</Button>
       {notice&&<p role={problem?'alert':'status'} className={problem?'fd-inline-error':'fd-real-feedback'}>{notice}</p>}
     </div>
   </details>;

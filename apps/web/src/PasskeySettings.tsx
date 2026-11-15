@@ -1,3 +1,6 @@
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { useEffect, useState, type FormEvent } from 'react';
 import { passkeyAuth } from './passkey-client';
 
@@ -74,15 +77,15 @@ export default function PasskeySettings() {
     {keys.length>0 && <div aria-label="Passkeys cadastradas"><h3>Dispositivos confiáveis</h3>
       <ul>{keys.map(item=><li key={item.id}>
         <strong>{item.name||'Passkey cadastrada'}</strong>{' '}
-        <button type="button" disabled={busy||!password} onClick={()=>void remove(item.id)}>Revogar</button>
+        <Button type="button" disabled={busy||!password} onClick={()=>void remove(item.id)} variant="ghost">Revogar</Button>
       </li>)}</ul>
     </div>}
     <form onSubmit={add}>
-      <label htmlFor="passkey-name">Nome do dispositivo (opcional)</label>
-      <div className="input-wrap plain"><input id="passkey-name" type="text" maxLength={60} value={name} onChange={e=>setName(e.target.value)} placeholder="Meu celular"/></div>
-      <label htmlFor="passkey-password">Senha atual para autorizar alterações</label>
-      <div className="input-wrap plain"><input id="passkey-password" type="password" autoComplete="current-password" maxLength={128} required value={password} onChange={e=>setPassword(e.target.value)}/></div>
-      <button className="action" type="submit" disabled={busy}>{busy?'Aguarde…':'Cadastrar nova passkey'}</button>
+      <Label htmlFor="passkey-name">Nome do dispositivo (opcional)</Label>
+      <div className="input-wrap plain"><Input id="passkey-name" type="text" maxLength={60} value={name} onChange={e=>setName(e.target.value)} placeholder="Meu celular"/></div>
+      <Label htmlFor="passkey-password">Senha atual para autorizar alterações</Label>
+      <div className="input-wrap plain"><Input id="passkey-password" type="password" autoComplete="current-password" maxLength={128} required value={password} onChange={e=>setPassword(e.target.value)}/></div>
+      <Button className="action" type="submit" disabled={busy} variant="ghost">{busy?'Aguarde…':'Cadastrar nova passkey'}</Button>
     </form>
     {error && <p role="alert" className="feedback error">{error}</p>}
     {notice && <p role="status" className="feedback">{notice}</p>}

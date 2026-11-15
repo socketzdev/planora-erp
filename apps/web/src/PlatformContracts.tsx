@@ -1,3 +1,7 @@
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {Icon} from './PlatformNavigation';
 import {getCommercialPlans,type CommercialPlan} from './platform-plans.mjs';
@@ -129,13 +133,13 @@ export default function PlatformContracts({viewerId,canManage,onAccessChange}:{
       <div><p className="platform-eyebrow">COMERCIAL · VÍNCULOS</p><h1>Assinaturas e contratos</h1>
         <p>Vincule uma oferta à empresa, acompanhe testes e registre acordos manuais sem criar cobranças fictícias.</p></div>
       <div className="platform-contracts-actions">
-        <button className="company-secondary-button" type="button" onClick={()=>setRevision(value=>value+1)} disabled={loading}>
-          <Icon name="activity"/>{loading?'Carregando…':'Atualizar'}</button>
-        {canManage&&<button className="company-primary-button" type="button" onClick={create}><Icon name="briefcase"/>Vincular contrato</button>}
+        <Button className="company-secondary-button" type="button" onClick={()=>setRevision(value=>value+1)} disabled={loading} variant="ghost">
+          <Icon name="activity"/>{loading?'Carregando…':'Atualizar'}</Button>
+        {canManage&&<Button className="company-primary-button" type="button" onClick={create} variant="ghost"><Icon name="briefcase"/>Vincular contrato</Button>}
       </div>
     </header>
     {notice&&<p className="platform-ops-feedback" role="status">{notice}</p>}
-    {error&&<p className="platform-ops-error" role="alert">{error} <button type="button" onClick={()=>setRevision(value=>value+1)}>Atualizar</button></p>}
+    {error&&<p className="platform-ops-error" role="alert">{error} <Button type="button" onClick={()=>setRevision(value=>value+1)} variant="ghost">Atualizar</Button></p>}
     {summary&&<div className="platform-contracts-metrics">
       {([{label:'Empresas com contrato',value:summary.total,detail:'Vínculos comerciais'},
         {label:'Em teste',value:summary.trial,detail:'Testes ainda no prazo'},
@@ -149,14 +153,14 @@ export default function PlatformContracts({viewerId,canManage,onAccessChange}:{
       <div className="platform-plans-editor-heading"><div><p className="platform-eyebrow">REGISTRO COMERCIAL</p>
         <h2 id="contract-edit-title">{draft.expectedVersion?'Atualizar contrato':'Vincular empresa a um plano'}</h2>
         <p>O preço e o período serão congelados na atribuição. Não é uma cobrança.</p></div>
-        <button type="button" className="platform-plans-close" aria-label="Fechar formulário" onClick={close}>×</button></div>
+        <Button type="button" className="platform-plans-close" aria-label="Fechar formulário" onClick={close} variant="ghost">×</Button></div>
       <form className="platform-plans-form" onSubmit={event=>void submit(event)}>
         {draft.expectedVersion===0?<div className="platform-contracts-company-search platform-plans-wide">
-          <label>Buscar empresa existente
-            <input value={companySearch} maxLength={100} onChange={event=>setCompanySearch(event.target.value)}
-              placeholder="Nome da empresa…" disabled={saving}/></label>
-          <label>Empresa
-            <select required value={draft.tenantId&&draft.companyId?`${draft.tenantId}:${draft.companyId}`:''}
+          <Label>Buscar empresa existente
+            <Input value={companySearch} maxLength={100} onChange={event=>setCompanySearch(event.target.value)}
+              placeholder="Nome da empresa…" disabled={saving}/></Label>
+          <Label>Empresa
+            <NativeSelect required value={draft.tenantId&&draft.companyId?`${draft.tenantId}:${draft.companyId}`:''}
               onChange={event=>{
                 const selected=choices.find(option=>`${option.tenantId}:${option.id}`===event.target.value);
                 setDraft({...draft,tenantId:selected?.tenantId??'',companyId:selected?.id??''});
@@ -164,41 +168,41 @@ export default function PlatformContracts({viewerId,canManage,onAccessChange}:{
               }} disabled={saving||searchingCompanies}>
               <option value="">{searchingCompanies?'Consultando empresas…':'Selecione uma empresa'}</option>
               {choices.map(company=><option key={company.tenantId+company.id} value={`${company.tenantId}:${company.id}`}>{company.name}</option>)}
-            </select>
-          </label>
+            </NativeSelect>
+          </Label>
           <small>Busca limitada aos primeiros 50 resultados. Refine o nome se necessário.</small>
         </div>:<div className="platform-contracts-company-static platform-plans-wide">
           <span>Empresa</span><strong>{companyName}</strong>
           <small>O identificador da empresa não pode ser trocado nesta edição.</small>
         </div>}
-        <label>Plano
-          <select required value={draft.planId} disabled={saving}
+        <Label>Plano
+          <NativeSelect required value={draft.planId} disabled={saving}
             onChange={event=>setDraft({...draft,planId:event.target.value})}>
             <option value="">Selecione o plano</option>
             {plans.filter(plan=>plan.state==='published'||plan.id===draft.planId).map(plan=>
               <option key={plan.id} value={plan.id}>{plan.name} · {money(plan.priceCents)}/{plan.billingPeriod==='monthly'?'mês':'ano'}{plan.state!=='published'?' (indisponível)':''}</option>)}
-          </select>
-        </label>
-        <label>Situação comercial
-          <select value={draft.status} disabled={saving}
+          </NativeSelect>
+        </Label>
+        <Label>Situação comercial
+          <NativeSelect value={draft.status} disabled={saving}
             onChange={event=>setDraft({...draft,status:event.target.value as ContractStatus,
               trialDays:event.target.value==='trial'?14:null})}>
             <option value="proposed">Proposta registrada</option><option value="trial">Teste cadastrado</option>
             <option value="manual">Acordo manual, sem cobrança</option>
             {draft.expectedVersion>0&&<option value="cancelled">Cancelar vínculo</option>}
-          </select>
-        </label>
-        {draft.status==='trial'&&<label>Dias de teste (1–90)
-          <input type="number" min={1} max={90} required value={trialDays}
+          </NativeSelect>
+        </Label>
+        {draft.status==='trial'&&<Label>Dias de teste (1–90)
+          <Input type="number" min={1} max={90} required value={trialDays}
             onChange={event=>setTrialDays(event.target.value)} disabled={saving}/>
-        </label>}
+        </Label>}
         <div className="platform-plans-wide">
           {formError&&<p className="platform-ops-error" role="alert">{formError}</p>}
           <p className="platform-plans-disclaimer">Esta ação salva uma relação comercial interna. Não emite boleto, não cobra Pix,
             não libera módulos automaticamente e não comprova pagamento.</p>
           <div className="platform-plans-form-actions">
-            <button type="button" className="company-secondary-button" onClick={close} disabled={saving}>Cancelar</button>
-            <button type="submit" className="company-primary-button" disabled={saving}>{saving?'Registrando…':'Confirmar registro'}</button>
+            <Button type="button" className="company-secondary-button" onClick={close} disabled={saving} variant="ghost">Cancelar</Button>
+            <Button type="submit" className="company-primary-button" disabled={saving} variant="ghost">{saving?'Registrando…':'Confirmar registro'}</Button>
           </div>
         </div>
       </form>
@@ -207,15 +211,15 @@ export default function PlatformContracts({viewerId,canManage,onAccessChange}:{
       <div className="platform-plans-board-heading">
         <div><p className="platform-eyebrow">ACORDOS REGISTRADOS</p><h2>Empresas e planos</h2></div>
         <div className="platform-plans-filters">
-          <label className="platform-plans-search"><Icon name="search"/>
+          <Label className="platform-plans-search"><Icon name="search"/>
             <span className="sr-only">Buscar contratos</span>
-            <input value={search} maxLength={100} onChange={event=>setSearch(event.target.value)}
-              placeholder="Buscar contrato…"/></label>
-          <select aria-label="Filtrar contratos" value={filter} onChange={event=>setFilter(event.target.value as Filter)}>
+            <Input value={search} maxLength={100} onChange={event=>setSearch(event.target.value)}
+              placeholder="Buscar contrato…"/></Label>
+          <NativeSelect aria-label="Filtrar contratos" value={filter} onChange={event=>setFilter(event.target.value as Filter)}>
             <option value="all">Todos</option><option value="attention">Exigem atenção</option>
             <option value="trial">Em teste</option><option value="manual">Manuais</option>
             <option value="proposed">Propostas</option>
-          </select>
+          </NativeSelect>
         </div>
       </div>
       {!snapshot&&!error?<div className="platform-ops-empty" role="status">Carregando vínculos comerciais…</div>
@@ -229,8 +233,8 @@ export default function PlatformContracts({viewerId,canManage,onAccessChange}:{
             {contract.trialEndsAt&&<p className="platform-contract-expiry">Fim do teste: {date(contract.trialEndsAt)}</p>}
             <footer className="platform-contract-footer">
               <small>Versão {contract.version} · {date(contract.updatedAt)}</small>
-              {canManage&&<button className="company-secondary-button" type="button" onClick={()=>edit(contract)}>
-                <Icon name="settings"/>Editar</button>}
+              {canManage&&<Button className="company-secondary-button" type="button" onClick={()=>edit(contract)} variant="ghost">
+                <Icon name="settings"/>Editar</Button>}
             </footer>
           </article>)}</div>:<div className="platform-ops-empty"><span className="platform-ops-empty-icon"><Icon name="briefcase"/></span>
           <strong>{snapshot?.contracts.length?'Nenhum vínculo neste filtro':'Nenhum contrato cadastrado'}</strong>

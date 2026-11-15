@@ -1,3 +1,6 @@
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {tokenUsageLabel} from './ai-token-usage.mjs';
 import {useEffect,useRef,useState} from 'react';
 import AIHubSidebar from './AIHubSidebar';
@@ -140,14 +143,14 @@ export default function PlatformAIPage({onAccessChange}:{onAccessChange:()=>void
             <span className="pai-agent-orbit"><Robot size={19}/></span>
             <div><strong>Planora Agent</strong><small>Contexto e decisões supervisionadas</small></div>
           </div>
-          <button className="pai-quiet-button" type="button" onClick={clear} aria-label="Limpar conversa"><Trash size={18}/></button>
+          <Button className="pai-quiet-button" type="button" onClick={clear} aria-label="Limpar conversa" variant="ghost"><Trash size={18}/></Button>
         </header>
         <div className="pai-thread" role="log" aria-live="polite" aria-relevant="additions text">
           {messages.length===0&&<div className="pai-empty">
             <div className="pai-empty-logo"><Sparkle weight="fill" size={28}/></div>
             <h2>Qual decisão vamos esclarecer?</h2>
             <p>Consulte apenas indicadores operacionais permitidos. Nenhuma empresa é criada, ativada ou editada por esta conversa.</p>
-            <div className="pai-suggestions">{suggestions.map(question=><button key={question} type="button" onClick={()=>setPrompt(question)}>{question}</button>)}</div>
+            <div className="pai-suggestions">{suggestions.map(question=><Button key={question} type="button" onClick={()=>setPrompt(question)} variant="ghost">{question}</Button>)}</div>
           </div>}
           {messages.map((message,index)=><div key={index} className={`pai-message ${message.role==='user'?'is-user':'is-ai'}`}>
             <span className="pai-message-avatar" aria-hidden="true">{message.role==='model'?<Sparkle size={16}/>:<span>EU</span>}</span>
@@ -162,16 +165,16 @@ export default function PlatformAIPage({onAccessChange}:{onAccessChange:()=>void
         </div>
         {error&&<p className="pai-error" role="alert">{error}</p>}
         <div className="pai-composer-wrap">
-          <label className="pai-consent"><input type="checkbox" checked={consent} onChange={event=>setConsent(event.target.checked)}/>
+          <Label className="pai-consent"><input type="checkbox" checked={consent} onChange={event=>setConsent(event.target.checked)}/>
             <span>Autorizo o envio da pergunta e de indicadores administrativos resumidos ao Google Gemini. Não inclua informações pessoais, chaves ou dados sensíveis.</span>
-          </label>
+          </Label>
           <form className="pai-composer" onSubmit={event=>{event.preventDefault();void send(prompt);}}>
-            <label className="pai-sr" htmlFor="pai-admin-question">Perguntar sobre o Superadmin</label>
-            <textarea ref={composerRef} id="pai-admin-question" maxLength={2400} rows={2} value={prompt} onChange={event=>setPrompt(event.target.value)}
+            <Label className="pai-sr" htmlFor="pai-admin-question">Perguntar sobre o Superadmin</Label>
+            <Textarea ref={composerRef} id="pai-admin-question" maxLength={2400} rows={2} value={prompt} onChange={event=>setPrompt(event.target.value)}
               disabled={busy} placeholder="Ex.: Por que há empresas pendentes?"
               onKeyDown={event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();void send(prompt);}}}/>
-            {busy?<button className="pai-send-button" type="button" onClick={stop}>Parar</button>
-              :<button className="pai-send-button" type="submit" aria-label="Enviar ao Planora AI" disabled={!consent||!prompt.trim()}><PaperPlaneTilt size={20} weight="fill"/></button>}
+            {busy?<Button className="pai-send-button" type="button" onClick={stop} variant="ghost">Parar</Button>
+              :<Button className="pai-send-button" type="submit" aria-label="Enviar ao Planora AI" disabled={!consent||!prompt.trim()} variant="ghost"><PaperPlaneTilt size={20} weight="fill"/></Button>}
           </form>
           <p className="pai-composer-note"><kbd>Alt + K</kbd> para escrever. Sugestões não executam provisionamento, alterações de contas, permissões ou pagamentos.</p>
         </div>

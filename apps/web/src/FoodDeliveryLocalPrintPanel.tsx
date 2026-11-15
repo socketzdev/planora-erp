@@ -1,3 +1,6 @@
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 // Delivery ainda não usa a fila transacional de comandas de mesa.
 // Impressão EXPRESSAMENTE manual; nenhuma alegação de impressão física ou dedupe global.
 import {useState} from 'react';
@@ -24,14 +27,14 @@ export function FoodDeliveryLocalPrintPanel({job,paperSize}:{job:FoodPrintJob;pa
   return <details className="fd-local-agent"><summary><Printer size={16}/> Enviar via de entrega (manual)</summary>
     <div className="fd-local-agent-body">
       <p>Entrega não está na fila automática de mesas. Não há deduplicação entre terminais: confirme a via física antes de repetir.</p>
-      <label>Chave local<input type="password" autoComplete="off" disabled={busy} value={secret}
-        onChange={e=>setSecret(e.target.value)}/></label>
-      <label>Porta<input type="number" min={1024} max={65535} disabled={busy} value={port}
-        onChange={e=>setPort(e.target.value)}/></label>
-      <label><input type="checkbox" disabled={busy} checked={ack}
-        onChange={e=>setAck(e.target.checked)}/> Verifiquei a impressora para evitar duplicar o pedido</label>
-      <button className="fd-secondary" type="button" disabled={busy||!ack||secret.length<32}
-        onClick={()=>void send()}>{busy?'Enviando…':'Enviar via '+paperSize+' mm'}</button>
+      <Label>Chave local<Input type="password" autoComplete="off" disabled={busy} value={secret}
+        onChange={e=>setSecret(e.target.value)}/></Label>
+      <Label>Porta<Input type="number" min={1024} max={65535} disabled={busy} value={port}
+        onChange={e=>setPort(e.target.value)}/></Label>
+      <Label><input type="checkbox" disabled={busy} checked={ack}
+        onChange={e=>setAck(e.target.checked)}/> Verifiquei a impressora para evitar duplicar o pedido</Label>
+      <Button className="fd-secondary" type="button" disabled={busy||!ack||secret.length<32}
+        onClick={()=>void send()} variant="ghost">{busy?'Enviando…':'Enviar via '+paperSize+' mm'}</Button>
       {notice&&<p role={problem?'alert':'status'} className={problem?'fd-inline-error':'fd-real-feedback'}>{notice}</p>}
     </div>
   </details>;

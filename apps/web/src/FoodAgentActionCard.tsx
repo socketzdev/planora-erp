@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import {ShieldCheck,CheckCircle, X, Sparkle,Clock} from '@phosphor-icons/react';
 import {useEffect,useState} from 'react';
 import type {AgentPlan} from './food-agent-api.mjs';
@@ -48,9 +49,9 @@ export default function FoodAgentActionCard({
       {expired?'Esta proposta expirou. Solicite uma nova para continuar.':'Tempo para aprovar: '+countdown}
    </p>
    <div className="pai-agent-buttons">
-     <button className="pai-agent-approve" type="button" disabled={busy||expired}
-       onClick={onConfirm}><ShieldCheck size={17}/> {busy?'Executando…':expired?'Proposta expirada':'Confirmar cadastro'}</button>
-     <button className="pai-agent-reject" type="button" disabled={busy} onClick={onReject}><X size={16}/> Descartar</button>
+     <Button className="pai-agent-approve" type="button" disabled={busy||expired}
+       onClick={onConfirm} variant="ghost"><ShieldCheck size={17}/> {busy?'Executando…':expired?'Proposta expirada':'Confirmar cadastro'}</Button>
+     <Button className="pai-agent-reject" type="button" disabled={busy} onClick={onReject} variant="ghost"><X size={16}/> Descartar</Button>
    </div>
    <small>Proposta assinada, válida até {expiry}. Nenhuma alteração é feita sem confirmar.</small>
  </section>;

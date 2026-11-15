@@ -1,3 +1,7 @@
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {useEffect,useState,type FormEvent} from 'react';
 import {CheckCircle,Clock,Plus,ShieldCheck,Trash,UsersThree} from '@phosphor-icons/react';
 import {FoodHeading} from './FoodDashboardUI';
@@ -82,27 +86,27 @@ export function FoodStaffPage({company}:CompanyPageProps){
         <span className="fd-staff-big-icon"><UsersThree size={26}/></span>
         <div><strong>Equipe operacional</strong><p>Garçons conseguem abrir mesas, registrar pedidos e imprimir comandas. Não finalizam pagamentos nem alteram o estoque.</p></div>
       </div>
-      <label className="fd-staff-branch">Unidade
-        <select value={branchId} onChange={event=>{setBranchId(event.target.value);setNotice('');setEmail('');}}
+      <Label className="fd-staff-branch">Unidade
+        <NativeSelect value={branchId} onChange={event=>{setBranchId(event.target.value);setNotice('');setEmail('');}}
           disabled={busy||!branches.length}>
           {!branches.length&&<option value="">Sem unidade disponível</option>}
           {branches.map(unit=><option key={unit.id} value={unit.id}>{unit.name}</option>)}
-        </select>
-      </label>
+        </NativeSelect>
+      </Label>
     </div>
     {notice&&<p className="fd-real-feedback" role="status"><CheckCircle size={18}/>{notice}</p>}
     {error&&<div className="fd-real-feedback is-error" role="alert">{error}
-      <button className="fd-secondary" type="button" onClick={()=>setRevision(value=>value+1)}>Atualizar</button></div>}
+      <Button className="fd-secondary" type="button" onClick={()=>setRevision(value=>value+1)} variant="ghost">Atualizar</Button></div>}
     <div className="fd-staff-grid">
       <section className="fd-panel fd-staff-form-card">
         <div className="fd-staff-section-title"><span className="fd-metric-icon"><Plus size={22}/></span>
           <div><h2>Adicionar garçom</h2><p>O funcionário já deve ter conta e acesso autorizado à unidade.</p></div></div>
         <form onSubmit={submit} className="fd-staff-form">
-          <label>E-mail do funcionário<input type="email" required maxLength={254} autoComplete="off"
+          <Label>E-mail do funcionário<Input type="email" required maxLength={254} autoComplete="off"
             placeholder="garcom@restaurante.com.br" value={email} disabled={busy||!branchId}
-            onChange={event=>setEmail(event.target.value)}/></label>
-          <button className="fd-primary" type="submit" disabled={!branchId||!email.trim()||busy}>
-            <Plus size={19}/>{busy?'Salvando…':'Autorizar garçom'}</button>
+            onChange={event=>setEmail(event.target.value)}/></Label>
+          <Button className="fd-primary" type="submit" disabled={!branchId||!email.trim()||busy} variant="ghost">
+            <Plus size={19}/>{busy?'Salvando…':'Autorizar garçom'}</Button>
         </form>
         <p className="fd-staff-hint"><ShieldCheck size={17}/> A autorização é conferida pelo banco e registrada em auditoria. Não cria conta nova nem permite elevar o usuário a gerente.</p>
       </section>
@@ -115,10 +119,10 @@ export function FoodStaffPage({company}:CompanyPageProps){
             <span className="fd-staff-avatar" aria-hidden="true">{Array.from(waiter.name)[0]?.toUpperCase()??'•'}</span>
             <div><strong>{waiter.name}</strong><small>{waiter.email}</small></div>
             {confirmRemoval===waiter.email?<div className="fd-staff-confirm">
-              <button className="fd-secondary" type="button" onClick={()=>setConfirmRemoval('')} disabled={busy}>Voltar</button>
-              <button className="fd-staff-remove" type="button" onClick={()=>void changeWaiter(waiter.email,false)} disabled={busy}>Confirmar remoção</button>
-            </div>:<button className="fd-staff-remove" type="button" aria-label={`Remover garçom ${waiter.name}`}
-              onClick={()=>setConfirmRemoval(waiter.email)} disabled={busy}><Trash size={18}/></button>}
+              <Button className="fd-secondary" type="button" onClick={()=>setConfirmRemoval('')} disabled={busy} variant="ghost">Voltar</Button>
+              <Button className="fd-staff-remove" type="button" onClick={()=>void changeWaiter(waiter.email,false)} disabled={busy} variant="ghost">Confirmar remoção</Button>
+            </div>:<Button className="fd-staff-remove" type="button" aria-label={`Remover garçom ${waiter.name}`}
+              onClick={()=>setConfirmRemoval(waiter.email)} disabled={busy} variant="ghost"><Trash size={18}/></Button>}
           </li>)}</ul>}
         {total>100&&<p className="fd-staff-hint"><Clock size={16}/> Há mais de 100 atribuições. A lista foi limitada; a paginação será necessária para visualizar todas.</p>}
       </section>

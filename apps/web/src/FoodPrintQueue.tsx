@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle, Printer, Warning, X } from '@phosphor-icons/react';
 import {FoodLocalPrintPanel} from './FoodLocalPrintPanel';
@@ -105,13 +106,13 @@ export function FoodPrintQueue({company,branchId,focusedJobId,onFocusConsumed}:{
           <p>Abrir o diálogo não confirma impressão. Confira o papel antes de concluir.</p></div>
       </div>
       <FoodAutoPrintControl key={scope} company={company} branchId={branchId} paperSize={paperSize} onDispatched={onDispatched}/>
-      {error&&<p className="fd-inline-error" role="alert">{error} <button type="button" className="link-button" onClick={()=>setRevision(value=>value+1)}>Atualizar</button></p>}
+      {error&&<p className="fd-inline-error" role="alert">{error} <Button type="button" className="link-button" onClick={()=>setRevision(value=>value+1)} variant="ghost">Atualizar</Button></p>}
       {notice&&<p className="fd-real-feedback" role="status">{notice}</p>}
       <ul className="fd-print-queue-list">{jobs.slice(0,expanded?100:4).map(job=><li key={job.id}>
         <div><strong>{job.payload.tableName}</strong><small>{job.payload.items.length} itens · {new Date(job.createdAt).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</small>{job.dispatchStatus&&<small>Despacho: {job.dispatchStatus==='claimed'?'em andamento':job.dispatchStatus==='unknown'?'saída incerta':'enviado ao socket, falta conferir papel'}</small>}</div>
-        <button type="button" className="fd-secondary" onClick={()=>{setSelected({scope,job});setNotice('');}}>Imprimir</button>
+        <Button type="button" className="fd-secondary" onClick={()=>{setSelected({scope,job});setNotice('');}} variant="ghost">Imprimir</Button>
       </li>)}</ul>
-      {jobs.length>4&&<button type="button" className="fd-print-queue-more" onClick={()=>setExpanded(value=>!value)}>{expanded?'Mostrar menos':`Ver ${Math.min(100,jobs.length)} comandas`}</button>}
+      {jobs.length>4&&<Button type="button" className="fd-print-queue-more" onClick={()=>setExpanded(value=>!value)} variant="ghost">{expanded?'Mostrar menos':`Ver ${Math.min(100,jobs.length)} comandas`}</Button>}
       {pendingCount>jobs.length&&<p className="fd-demo-note">Exibindo as 100 pendências mais antigas. Confirme as anteriores para liberar as próximas.</p>}
     </section>}
 
@@ -119,11 +120,11 @@ export function FoodPrintQueue({company,branchId,focusedJobId,onFocusConsumed}:{
       <section className="fd-ticket-dialog" id="fd-print-queue-dialog" role="dialog" aria-modal="true" aria-labelledby="fd-print-job-title">
         <div className="fd-ticket-preview-heading">
           <div><strong id="fd-print-job-title">Via de produção pendente</strong><p>Esta via foi salva no servidor no instante do envio. Reabrir não duplica os pedidos.</p></div>
-          <button ref={dialogClose} type="button" aria-label="Fechar prévia" disabled={busy} onClick={()=>setSelected(null)}><X size={20}/></button>
+          <Button ref={dialogClose} type="button" aria-label="Fechar prévia" disabled={busy} onClick={()=>setSelected(null)} variant="ghost"><X size={20}/></Button>
         </div>
         <fieldset className="fd-ticket-paper" aria-label="Largura da bobina">
           <legend>Bobina da impressora</legend>
-          <div role="group" aria-label="Escolher largura de papel">{(['58','80'] as const).map(size=><button key={size} type="button" aria-pressed={paperSize===size} className={paperSize===size?'is-active':''} onClick={()=>changePaper(size)}>{size} mm</button>)}</div>
+          <div role="group" aria-label="Escolher largura de papel">{(['58','80'] as const).map(size=><Button key={size} type="button" aria-pressed={paperSize===size} className={paperSize===size?'is-active':''} onClick={()=>changePaper(size)} variant="ghost">{size} mm</Button>)}</div>
         </fieldset>
         <div className="fd-ticket-slip" id="fd-print-slip" data-paper-size={paperSize}>
           <div className="fd-ticket-brand">PLANORA FOOD</div>
@@ -148,9 +149,9 @@ export function FoodPrintQueue({company,branchId,focusedJobId,onFocusConsumed}:{
         <FoodLocalPrintPanel key={selectedJob.id} company={company} branchId={branchId} job={selectedJob} paperSize={paperSize} onDispatched={onDispatched}/>
         <div className="fd-ticket-actions">
           <p className="fd-print-confirm-note"><Warning size={15} aria-hidden="true"/> O navegador não sabe se a impressora imprimiu. <strong>Só confirme depois de conferir o papel físico e os itens.</strong></p>
-          <button type="button" className="fd-secondary" disabled={busy} onClick={()=>setSelected(null)}>Voltar</button>
-          <button type="button" className="fd-secondary" disabled={busy} onClick={()=>window.print()}><Printer size={18}/> Imprimir / Reimprimir</button>
-          <button type="button" className="fd-primary" disabled={busy} onClick={()=>void confirm()}><CheckCircle size={18}/>{busy?'Salvando…':'Conferi o papel'}</button>
+          <Button type="button" className="fd-secondary" disabled={busy} onClick={()=>setSelected(null)} variant="ghost">Voltar</Button>
+          <Button type="button" className="fd-secondary" disabled={busy} onClick={()=>window.print()} variant="ghost"><Printer size={18}/> Imprimir / Reimprimir</Button>
+          <Button type="button" className="fd-primary" disabled={busy} onClick={()=>void confirm()} variant="ghost"><CheckCircle size={18}/>{busy?'Salvando…':'Conferi o papel'}</Button>
         </div>
       </section>
     </div>}
