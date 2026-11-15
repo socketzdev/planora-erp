@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -18,6 +20,25 @@ export function PlatformSecurityPage({ roles, rolesError, rolesLoading, rolesUpd
 </>;
 }
 
+function EcosystemModuleDisclosure({ item, query }: { item: Ecosystem; query: string }) {
+  const [expanded, setExpanded] = useState(false);
+  const matchesSearch = Boolean(query && item.modules.some(module =>
+    module.name.toLocaleLowerCase('pt-BR').includes(query)));
+  return <Collapsible open={expanded || matchesSearch} onOpenChange={setExpanded}
+    className="ecosystem-modules">
+    <CollapsibleTrigger asChild>
+      <Button type="button" className="ecosystem-modules-trigger" variant="ghost">
+        Módulos planejados <span>{item.modules.length}</span>
+      </Button>
+    </CollapsibleTrigger>
+    <CollapsibleContent className="ecosystem-module-list">
+      {item.modules.map(module => <span className="segment-tag" key={module.id}>
+        {module.name}
+      </span>)}
+    </CollapsibleContent>
+  </Collapsible>;
+}
+
 export function PlatformCatalogPage({ selected, catalogError, catalog, visibleCatalog, filter, query, onFilterChange, onReload }: {
   selected: string; catalogError: boolean; catalog: Ecosystem[] | null; visibleCatalog: Ecosystem[];
   filter: string; query: string; onFilterChange: (value: string) => void; onReload: () => void;
@@ -25,7 +46,7 @@ export function PlatformCatalogPage({ selected, catalogError, catalog, visibleCa
   return <><div className="platform-intro"><div><p className="platform-eyebrow">CATÁLOGO DA PLATAFORMA</p><h1>Ecossistemas</h1><p>Um núcleo compartilhado, preparado para diferentes formas de operar.</p></div><span className="platform-version">CATÁLOGO INICIAL</span></div>
           <div className="platform-catalog-tools"><div><h2>Explore os segmentos</h2><p>Os ecossistemas abaixo estão cadastrados como referência para a construção do produto.</p></div><Label className="platform-filter"><Icon name="search"/><span className="sr-only">Buscar ecossistema, segmento ou módulo</span><Input value={filter} onChange={event=>onFilterChange(event.target.value)} placeholder="Buscar no catálogo"/></Label></div>
           {selected && <a className="platform-back" href="/app/ecossistemas">← Ver todos os ecossistemas</a>}
-          {catalogError ? <div className="platform-empty-state" role="alert">Não foi possível carregar o catálogo. <Button onClick={onReload} variant="ghost">Tentar novamente</Button></div> : catalog === null ? <div className="platform-empty-state" role="status">Carregando ecossistemas…</div> : visibleCatalog.length === 0 ? <div className="platform-empty-state">Nenhum segmento encontrado para essa busca.</div> : <div className="platform-ecosystem-list">{visibleCatalog.map(item=><article className="platform-ecosystem-card" key={item.id}><div className={`ecosystem-symbol symbol-${item.id}`} aria-hidden="true">{item.name.split(' ').at(-1)?.slice(0,1)}</div><div className="ecosystem-content"><div className="ecosystem-card-title"><div><span className="platform-eyebrow">ECOSSISTEMA</span><h3>{item.name}</h3><p>{item.description}</p></div><span className="platform-pill">Planejado</span></div><div className="ecosystem-segments"><span>SEGMENTOS</span><div>{item.segments.map(segment=><span className="segment-tag" key={segment.name}>{segment.name}</span>)}</div></div><details className="ecosystem-modules" open={Boolean(query && item.modules.some(module=>module.name.toLocaleLowerCase('pt-BR').includes(query)))}><summary>Módulos planejados <span>{item.modules.length}</span></summary><div>{item.modules.map(module=><span className="segment-tag" key={module.id}>{module.name}</span>)}</div></details></div></article>)}</div>}
+          {catalogError ? <div className="platform-empty-state" role="alert">Não foi possível carregar o catálogo. <Button onClick={onReload} variant="ghost">Tentar novamente</Button></div> : catalog === null ? <div className="platform-empty-state" role="status">Carregando ecossistemas…</div> : visibleCatalog.length === 0 ? <div className="platform-empty-state">Nenhum segmento encontrado para essa busca.</div> : <div className="platform-ecosystem-list">{visibleCatalog.map(item=><article className="platform-ecosystem-card" key={item.id}><div className={`ecosystem-symbol symbol-${item.id}`} aria-hidden="true">{item.name.split(' ').at(-1)?.slice(0,1)}</div><div className="ecosystem-content"><div className="ecosystem-card-title"><div><span className="platform-eyebrow">ECOSSISTEMA</span><h3>{item.name}</h3><p>{item.description}</p></div><span className="platform-pill">Planejado</span></div><div className="ecosystem-segments"><span>SEGMENTOS</span><div>{item.segments.map(segment=><span className="segment-tag" key={segment.name}>{segment.name}</span>)}</div></div><EcosystemModuleDisclosure key={item.id} item={item} query={query}/></div></article>)}</div>}
           <p className="platform-caption">Catálogo inicial da especificação. Os módulos e operações de cada ecossistema serão disponibilizados nas próximas etapas.</p>
 </>;
 }
