@@ -74,11 +74,11 @@ export function PayPanel({ company, branchId, tableId, sessionId, tableName, tot
       disabled={busy} onValueChange={value => {
         if (methods.some(option => option.key === value)) setMethod(value as FoodPaymentMethod);
       }}>
-      {methods.map(item => <label key={item.key} htmlFor={`fd-pay-${item.key}`}
+      {methods.map(item => <Label key={item.key} htmlFor={`fd-pay-${item.key}`}
         className={`fd-radio-choice ${method === item.key ? 'is-selected' : ''}`}>
         <RadioGroupItem id={`fd-pay-${item.key}`} value={item.key} className="fd-radio-indicator"/>
         {item.icon}<span>{item.label}</span>
-      </label>)}
+      </Label>)}
     </RadioGroup>
     {!confirming
       ? <Button type="button" className="fd-pay-btn" disabled={!method || busy} onClick={() => setConfirming(true)} variant="ghost"><CreditCard size={22}/> Registrar recebimento · {money(totalCents)}</Button>
@@ -121,11 +121,11 @@ export function TransferPanel({ company, branchId, tableId, tableName, tables, o
     {free.length === 0 && <p className="fd-inline-empty">Não há mesas livres nesta unidade.</p>}
     <RadioGroup className="fd-transfer-list" aria-label="Mesas livres" value={target} disabled={busy}
       onValueChange={value => { if (free.some(table => table.id === value)) setTarget(value); }}>
-      {free.map(table => <label key={table.id} htmlFor={`fd-transfer-${table.id}`}
+      {free.map(table => <Label key={table.id} htmlFor={`fd-transfer-${table.id}`}
         className={`fd-radio-choice ${target === table.id ? 'is-selected' : ''}`}>
         <RadioGroupItem id={`fd-transfer-${table.id}`} value={table.id} className="fd-radio-indicator"/>
         <ForkKnife size={19}/><span><strong>{table.name}</strong><small>{table.area}{table.capacity ? ` · até ${table.capacity} pessoas` : ''}</small></span>
-      </label>)}
+      </Label>)}
     </RadioGroup>
     {error && <p className="fd-inline-error" role="alert">{error}</p>}
     <Button type="button" className="fd-pay-btn" disabled={!target || busy} onClick={() => void transfer()} variant="ghost"><ForkKnife size={20}/> {busy ? 'Transferindo…' : 'Transferir mesa'}</Button>
