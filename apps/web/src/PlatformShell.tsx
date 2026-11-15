@@ -1,4 +1,5 @@
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
+import { Command, CommandInput, CommandList, CommandItem, CommandEmpty } from "@/components/ui/command";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -226,8 +227,28 @@ export default function PlatformShell({ permissions, viewerId, draftStore, onAcc
         onCreated={()=>setCompanyRefreshKey(previous=>previous+1)}
         onClose={()=>setQuickCreateOpen(false)}/>
     </Suspense>}
-    <Dialog open={searchOpen} onOpenChange={setSearchOpen}><DialogContent container={document.querySelector<HTMLElement>('.platform-layout')}
-      showCloseButton={false} className="platform-search-dialog" aria-labelledby="search-title">
-      <DialogTitle className="sr-only">Buscar páginas do console</DialogTitle><div className="platform-search-head"><Icon name="search"/><Label htmlFor="platform-search" id="search-title" className="sr-only">Buscar páginas do console</Label><Input id="platform-search" autoFocus placeholder="Buscar páginas do console…" value={search} onChange={event=>setSearch(event.target.value)}/><Button type="button" onClick={()=>setSearchOpen(false)} aria-label="Fechar busca" variant="ghost">Esc</Button></div><div className="platform-search-results">{pageLinks.length ? pageLinks.map(item=><a href={item.href} key={item.href}><span>{item.name}</span><Icon name="arrow"/></a>) : <p>Nenhuma página encontrada.</p>}</div></DialogContent></Dialog>
+    <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
+      <DialogContent container={document.querySelector<HTMLElement>('.platform-layout')}
+        showCloseButton={false} className="platform-search-dialog"
+        aria-labelledby="search-title">
+        <DialogTitle id="search-title" className="sr-only">Buscar páginas do console</DialogTitle>
+        <Command shouldFilter={false} className="platform-search-command">
+          <div className="platform-search-head">
+            <CommandInput id="platform-search" autoFocus value={search}
+              onValueChange={setSearch} placeholder="Buscar páginas do console…"
+              aria-label="Buscar páginas do console"/>
+            <Button type="button" onClick={()=>setSearchOpen(false)}
+              aria-label="Fechar busca" variant="ghost">Esc</Button>
+          </div>
+          <CommandList className="platform-search-results" aria-label="Resultados da busca">
+            <CommandEmpty>Nenhuma página encontrada.</CommandEmpty>
+            {pageLinks.map(item=><CommandItem key={item.href} value={item.href}
+              onSelect={()=>window.location.assign(item.href)}>
+              <span>{item.name}</span><Icon name="arrow"/>
+            </CommandItem>)}
+          </CommandList>
+        </Command>
+      </DialogContent>
+    </Dialog>
   </div>;
 }
