@@ -8,7 +8,8 @@ test('Food Hub workflows are gated by explicit controls and show worker-only beh
  const panel=read('FoodAgentWorkflows.tsx');
  const css=read('styles/food/planora-ai.css');
  assert.match(sidebar,/workflowPanel/);
- assert.match(sidebar,/aria-selected=\{tab==='workflows'\}/);
+ assert.match(sidebar,/<TabsTrigger value="workflows"/);
+ assert.match(sidebar,/<TabsContent value="workflows"/);
  assert.match(page,/workflowPanel=\{<FoodAgentWorkflows company=\{company\} branchId=\{branchId\}\/>\}/);
  assert.match(panel,/saveAgentWorkflow/);
  assert.match(panel,/getAgentWorkflows/);
