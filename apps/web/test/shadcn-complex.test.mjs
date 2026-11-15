@@ -123,3 +123,23 @@ test('parcelamento e pagamento integral têm TabsContent com estados controlados
   assert.match(payments, /<TabsContent value="partial"/);
   assert.doesNotMatch(payments, /aria-pressed=\{paymentMode===/);
 });
+
+test('formulários e painéis expansíveis preservam validação e escopo do Collapsible', async()=>{
+  const [company,ecosystems,printLocal,printDelivery,cash,pay,css] = await Promise.all([
+    read('PlatformCompanyCreate.tsx'),read('PlatformSections.tsx'),
+    read('FoodLocalPrintPanel.tsx'),read('FoodDeliveryLocalPrintPanel.tsx'),
+    read('FoodCashShiftsPanel.tsx'),read('FoodServiceActions.tsx'),
+    read('styles/shadcn-preset.css')
+  ]);
+  assert.match(company,/open=\{extraExpanded \|\| issues\.some/);
+  assert.match(company,/open=\{optionalExpanded \|\| issues\.some/);
+  assert.match(company,/closest\('\.company-quick-extra'\)/);
+  assert.match(company,/closest\('\.company-optional'\)/);
+  assert.match(ecosystems,/function EcosystemModuleDisclosure/);
+  assert.match(ecosystems,/open=\{expanded \|\| matchesSearch\}/);
+  for (const source of [printLocal,printDelivery,cash,pay]) {
+    assert.match(source,/<Collapsible /);
+    assert.match(source,/<CollapsibleContent/);
+  }
+  assert.match(css,/\[data-slot="collapsible-content"\]\[hidden\]/);
+});
