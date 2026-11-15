@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
-import { AlertCircle, Check, Plus, RefreshCw, X } from "lucide-react"
+import { AlertCircle, ArrowUpRight, Check, Plus, RefreshCw, Sparkles, X } from "lucide-react"
 
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { adminClient, AuthApiError, type AdminOverview, type AuthUser } from "@/lib/auth-client"
@@ -85,25 +84,36 @@ export function SuperadminDashboard({ user, onLogout, onSessionExpired, busy, lo
   const displayName = firstName(user.email)
   return (
     <DashboardShell user={user} activeSection={activeSection} onNavigate={navigate}
-      onCreate={() => setCreating(true)} onRefresh={refresh} refreshing={loading}
+      onRefresh={refresh} refreshing={loading}
       onLogout={onLogout} loggingOut={busy}>
-      <div className="space-y-6">
-        <section className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-          <div className="min-w-0">
-            <Badge variant="muted" className="mb-3 gap-2 rounded-md border-transparent bg-[#eef4ef] px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-[.11em] text-[#607c68]">
-              <span className="size-1.5 rounded-full bg-[#0fa268]" /> Visão geral
-            </Badge>
-            <h1 className="text-[28px] font-semibold leading-tight tracking-[-.06em] text-[#18251c] sm:text-[33px]">
-              {greeting()}, {displayName} <span role="img" aria-label="Aceno" className="inline-block text-[.85em]">👋</span>
-            </h1>
-            <p className="mt-2 text-[13px] text-[#8d9a91]">
-              Um panorama simples e completo do seu ecossistema Planora.
-            </p>
+      <div className="space-y-5">
+        <section className="relative isolate overflow-hidden rounded-[24px] border border-[#006840] bg-[linear-gradient(112deg,#075b40_0%,#08764c_52%,#0b9360_100%)] px-6 py-7 text-white shadow-[0_18px_32px_-23px_rgba(0,92,55,.5)] sm:px-8 sm:py-8 lg:px-10" aria-label="Boas-vindas ao Superadmin">
+          <div className="pointer-events-none absolute -right-28 -top-44 -z-10 size-[430px] rounded-full border border-white/15 bg-[radial-gradient(circle_at_center,rgba(168,244,195,.2),transparent_65%)]" aria-hidden="true" />
+          <div className="pointer-events-none absolute -right-12 -top-28 -z-10 size-[290px] rounded-full border border-white/10" aria-hidden="true" />
+          <div className="pointer-events-none absolute bottom-0 right-0 -z-10 h-[65%] w-[52%] bg-[linear-gradient(125deg,transparent,rgba(182,255,195,.13))]" aria-hidden="true" />
+          <div className="relative flex flex-col items-start justify-between gap-7 md:flex-row md:items-end">
+            <div className="min-w-0">
+              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] font-semibold tracking-[.12em] text-[#daf7e6]">
+                <Sparkles className="size-3.5" /> PLANORA / SUPERADMIN
+              </div>
+              <h1 className="text-[29px] font-semibold leading-[1.15] tracking-[-.065em] sm:text-[38px]">
+                {greeting()}, {displayName} <span role="img" aria-label="Aceno">👋</span>
+              </h1>
+              <p className="mt-3 max-w-[430px] text-[13px] leading-relaxed text-white/75">
+                Seu espaço de gestão. Todas as empresas da Planora, em uma visão clara.
+              </p>
+            </div>
+            <div className="flex w-full shrink-0 flex-col gap-3 sm:w-auto sm:flex-row md:items-center">
+              <div className="hidden items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-xs text-white/90 lg:flex">
+                <span className="size-2 rounded-full bg-[#b5f8bf] shadow-[0_0_8px_#b5f8bf]" />
+                Planora Food
+              </div>
+              <Button onClick={() => setCreating(true)}
+                className="h-11 rounded-xl border border-white/80 bg-white px-5 text-xs font-semibold text-[#076942] shadow-[0_5px_14px_rgba(0,36,15,.1)] hover:bg-[#effaf1]">
+                <Plus className="size-4" /> Criar empresa <ArrowUpRight className="ml-1 size-3.5" />
+              </Button>
+            </div>
           </div>
-          <Button onClick={() => setCreating(true)}
-            className="h-10 w-full rounded-xl bg-[#087a4e] px-5 text-xs font-semibold text-white shadow-[0_3px_10px_rgba(5,118,70,.12)] hover:bg-[#076743] sm:w-auto">
-            <Plus className="size-4" /> Criar empresa
-          </Button>
         </section>
 
         {notice && (
@@ -134,10 +144,10 @@ export function SuperadminDashboard({ user, onLogout, onSessionExpired, busy, lo
             </p>}
             <OverviewStats data={overview} loading={loading} onCompanies={() => navigate("companies")} onChart={goChart} />
 
-            <section className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(340px,1fr)]"
+            <section className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(320px,.78fr)_minmax(0,1.35fr)]"
               aria-label="Análises da plataforma">
-              <GrowthChart data={overview} loading={loading} onCreate={() => setCreating(true)} />
               <PlatformPanel data={overview} loading={loading} onCompanies={() => navigate("companies")} />
+              <GrowthChart data={overview} loading={loading} onCreate={() => setCreating(true)} />
             </section>
 
             <CompaniesTable data={overview} loading={loading} onCreate={() => setCreating(true)} />
