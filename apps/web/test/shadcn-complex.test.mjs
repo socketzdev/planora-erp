@@ -101,3 +101,25 @@ test('navegação mobile Food e Superadmin é Sheet Radix com foco e overlay iso
   assert.match(foodCss,/aside\.fd-sidebar \{ display:none!important; \}/);
   assert.match(platformCss,/aside\.platform-sidebar \{ display:none!important; \}/);
 });
+
+test('busca global é uma Command Palette filtrada pelas permissões do Superadmin',async()=>{
+  const shell=await read('PlatformShell.tsx');
+  const css=await read('styles/platform/shadcn-complex.css');
+  assert.match(shell, /<Command shouldFilter=\{false\}/);
+  assert.match(shell, /<CommandInput id="platform-search"/);
+  assert.match(shell, /<CommandList className="platform-search-results"/);
+  assert.match(shell, /<CommandEmpty>Nenhuma página encontrada/);
+  assert.match(shell, /<CommandItem key=\{item\.href\}/);
+  assert.match(shell, /onSelect=\{\(\)=>window\.location\.assign\(item\.href\)\}/);
+  assert.match(css, /\[data-slot="command-item"\]\[data-selected="true"\]/);
+});
+
+test('parcelamento e pagamento integral têm TabsContent com estados controlados',async()=>{
+  const payments=await read('FoodServiceActions.tsx');
+  assert.match(payments, /<Tabs value=\{paymentMode\}/);
+  assert.match(payments, /<TabsTrigger value="whole"/);
+  assert.match(payments, /<TabsTrigger value="partial"/);
+  assert.match(payments, /<TabsContent value="whole"/);
+  assert.match(payments, /<TabsContent value="partial"/);
+  assert.doesNotMatch(payments, /aria-pressed=\{paymentMode===/);
+});
