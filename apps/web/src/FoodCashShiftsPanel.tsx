@@ -1,3 +1,4 @@
+import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -204,13 +205,13 @@ export function FoodCashShiftsPanel({company}:{company:FoodCompany}){
             </div>}
         </form>
       </>}
-    {recent.length>0&&<details className="fd-cash-history">
-      <summary>Turnos encerrados ({recent.length})</summary>
-      <ul className="fd-inset-list">{recent.map(shift=><li className="fd-inset-row" key={shift.id}>
+    {recent.length>0&&<Collapsible className="fd-cash-history">
+      <CollapsibleTrigger asChild><Button type="button" className="fd-cash-history-trigger" variant="ghost">Turnos encerrados ({recent.length})</Button></CollapsibleTrigger>
+      <CollapsibleContent><ul className="fd-inset-list">{recent.map(shift=><li className="fd-inset-row" key={shift.id}>
         <div className="fd-inset-main"><strong>{new Date(shift.openedAt).toLocaleString('pt-BR')}</strong>
           <small>Esperado {money(shift.expectedCashCents)} · Contado {money(shift.countedCashCents??0)}</small></div>
         <div className="fd-inset-side"><b>Diferença {money(shift.differenceCents??0)}</b></div>
-      </li>)}</ul>
-    </details>}
+      </li>)}</ul></CollapsibleContent>
+    </Collapsible>}
   </section>;
 }
