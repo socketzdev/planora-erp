@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
@@ -79,7 +80,7 @@ export function FoodStaffPage({company}:CompanyPageProps){
   }
   return <>
     <FoodHeading title="Equipe de salão" description="Garçons autorizados a registrar e entregar comandas sem acessar o financeiro.">
-      <span className="fd-static-chip"><ShieldCheck size={18}/> Perfis restritos</span>
+      <Badge className="fd-static-chip" variant="outline"><ShieldCheck size={18}/> Perfis restritos</Badge>
     </FoodHeading>
     <div className="fd-staff-header fd-panel">
       <div className="fd-staff-intro">

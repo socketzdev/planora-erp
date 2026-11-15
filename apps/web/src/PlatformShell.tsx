@@ -1,3 +1,4 @@
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -186,7 +187,7 @@ export default function PlatformShell({ permissions, viewerId, draftStore, onAcc
     <a className="planora-skip-link" href="#platform-content-main">Ir para o conteúdo principal</a>
     <aside ref={mobileSidebar} id="platform-navigation" className={`platform-sidebar${mobileOpen ? ' is-open' : ''}`} aria-label="Navegação da plataforma">
       <div className="platform-sidebar-head"><a className="platform-brand" href="/app"><span className="platform-mark">✳</span><span className="platform-brand-copy">planora<small>SUPERADMIN</small></span></a><Button className="platform-collapse" type="button" onClick={()=>setCollapsed(!collapsed)} aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'} variant="ghost"><Icon name="menu"/></Button></div>
-      <div className="platform-workspace-card"><span className="platform-workspace-symbol"><Icon name="shield"/></span><span><strong>Superadmin</strong><small>Controle da plataforma</small></span></div><div className="platform-menu-label">ÁREAS DA PLATAFORMA</div>
+      <Card className="platform-workspace-card"><span className="platform-workspace-symbol"><Icon name="shield"/></span><span><strong>Superadmin</strong><small>Controle da plataforma</small></span></Card><div className="platform-menu-label">ÁREAS DA PLATAFORMA</div>
       <nav className="platform-nav" aria-label="Áreas da plataforma">{navigation.map((group,index)=>{
         const opened = openGroups.has(group.label);
         return <section className="platform-nav-group" key={group.label}>

@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 type Ecosystem = { id: string; name: string; description: string; segments: {name: string}[] };
 
@@ -117,7 +118,7 @@ export default function PlatformOverview({catalog, catalogAllowed, catalogError,
 
     <div className="overview-primary-grid">
       <section className="overview-panel overview-finance" aria-labelledby="overview-finance-title">
-        <div className="overview-panel-heading"><div><span className="overview-section-label">FINANCEIRO</span><h2 id="overview-finance-title">Receita ao longo do tempo</h2><p>Acompanhe a evolução financeira da plataforma.</p></div><span className="overview-state">Aguardando dados</span></div>
+        <div className="overview-panel-heading"><div><span className="overview-section-label">FINANCEIRO</span><h2 id="overview-finance-title">Receita ao longo do tempo</h2><p>Acompanhe a evolução financeira da plataforma.</p></div><Badge className="overview-state" variant="outline">Aguardando dados</Badge></div>
         <div className="overview-finance-empty"><div className="overview-empty-icon"><EmptyIcon type="chart"/></div><strong>Seu gráfico aparecerá aqui</strong><p>As informações financeiras serão exibidas quando a fonte de dados estiver conectada.</p></div>
       </section>
 

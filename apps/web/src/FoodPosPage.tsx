@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
@@ -146,7 +147,7 @@ export function FoodPosPage({ company }: { company: FoodCompany }) {
       {branches.length>1 ? <Label className="fd-real-branch">Unidade
         <NativeSelect value={branchId} onChange={event=>changeBranch(event.target.value)} disabled={saving}>
           {branches.map(branch=><option key={branch.id} value={branch.id}>{branch.name}</option>)}
-        </NativeSelect></Label> : branches.length===1 ? <span className="fd-static-chip">{branches[0].name}</span> : null}
+        </NativeSelect></Label> : branches.length===1 ? <Badge className="fd-static-chip" variant="outline">{branches[0].name}</Badge> : null}
     </FoodHeading>
     {error && <div className="fd-real-feedback is-error" role="alert">{error} <Button type="button" className="fd-secondary" onClick={()=>setRevision(value=>value+1)} variant="ghost">Atualizar</Button></div>}
     {notice && <div className="fd-real-feedback" role="status"><CheckCircle size={17}/> {notice}</div>}

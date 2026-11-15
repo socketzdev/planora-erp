@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -121,7 +122,7 @@ export function EstoquePage({ company }: CompanyPageProps) {
           const low = item.minQuantity > 0 && item.quantity <= item.minQuantity;
           return <li className="fd-inset-row" key={item.id}>
             <div className="fd-inset-main"><strong>{item.name}</strong><small>{formatQuantity(item.quantity)} {unitLabel[item.unit]}{item.minQuantity > 0 ? ` · mínimo ${formatQuantity(item.minQuantity)}` : ''}</small></div>
-            <div className="fd-inset-side">{low && <span className="fd-item-badge is-draft">Repor</span>}{currentData.canManage && <Button type="button" className="fd-secondary fd-mini" onClick={() => { setAdjusting(item); adjustmentRequest.current = null; setDelta(''); setReason('compra'); setAdjustNote(''); setError(''); setNotice(''); }} variant="ghost">Ajustar</Button>}</div>
+            <div className="fd-inset-side">{low && <Badge className="fd-item-badge is-draft" variant="outline">Repor</Badge>}{currentData.canManage && <Button type="button" className="fd-secondary fd-mini" onClick={() => { setAdjusting(item); adjustmentRequest.current = null; setDelta(''); setReason('compra'); setAdjustNote(''); setError(''); setNotice(''); }} variant="ghost">Ajustar</Button>}</div>
           </li>;
         })}</ul>}
       <FoodRecipesPanel key={context} company={company} branchId={branchId} stockItems={currentData.items} canManage={currentData.canManage}/>

@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useEffect, useState } from 'react';
@@ -23,5 +24,5 @@ export function useBranches(company: FoodCompany) {
 
 export function BranchPicker({ branches, branchId, onChange, disabled }: { branches: FoodBranch[] | null; branchId: string; onChange: (id: string) => void; disabled: boolean }) {
   if (branches && branches.length > 1) return <Label className="fd-real-branch">Unidade<NativeSelect value={branchId} disabled={disabled} onChange={event => onChange(event.target.value)}>{branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</NativeSelect></Label>;
-  return branches?.length === 1 ? <span className="fd-static-chip">{branches[0].name}</span> : null;
+  return branches?.length === 1 ? <Badge className="fd-static-chip" variant="outline">{branches[0].name}</Badge> : null;
 }

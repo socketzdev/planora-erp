@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -74,7 +75,7 @@ export function FoodOptionalMenuPanel({company,branchId,branchName}:{company:Foo
  },[printOpen]);
  const copies=menuPrintCopies(printLayout);
  return <section className="fd-panel fd-public-menu-admin" aria-label="Cardápio digital opcional">
-  <div className="fd-panel-heading"><h2><QrCode size={19}/> Cardápio digital por QR</h2><span className="fd-static-chip">{config?.enabled?'Publicado':'Opcional'}</span></div>
+  <div className="fd-panel-heading"><h2><QrCode size={19}/> Cardápio digital por QR</h2><Badge className="fd-static-chip" variant="outline">{config?.enabled?'Publicado':'Opcional'}</Badge></div>
   <p>O cliente vê produtos e preços pelo celular, sem login. Não pode fazer pedidos nem acessar dados internos.</p>
   {loading&&<p role="status">Consultando publicação…</p>}
   {error&&<p role="alert" className="fd-inline-error">{error}</p>}

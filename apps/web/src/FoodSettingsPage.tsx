@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
@@ -58,7 +59,7 @@ export function SettingsPage({ company }: { company: FoodCompany }) {
   };
 
   const fee = Math.floor((exampleCents * draft + 50) / 100);
-  return <><FoodHeading title="Configurações" description="Regras de atendimento aplicadas a esta unidade.">{branches && branches.length > 1 ? <Label className="fd-real-branch">Unidade<NativeSelect value={branchId} onChange={event => setBranchId(event.target.value)}>{branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</NativeSelect></Label> : branches?.length === 1 ? <span className="fd-static-chip">{branches[0].name}</span> : null}</FoodHeading>
+  return <><FoodHeading title="Configurações" description="Regras de atendimento aplicadas a esta unidade.">{branches && branches.length > 1 ? <Label className="fd-real-branch">Unidade<NativeSelect value={branchId} onChange={event => setBranchId(event.target.value)}>{branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</NativeSelect></Label> : branches?.length === 1 ? <Badge className="fd-static-chip" variant="outline">{branches[0].name}</Badge> : null}</FoodHeading>
     {loading && <section className="fd-panel fd-real-empty" role="status">Carregando configurações…</section>}
     {error && <div className="fd-real-feedback is-error" role="alert">{error}{!current && <Button type="button" className="fd-secondary" onClick={() => setRevision(value => value + 1)} variant="ghost">Tentar novamente</Button>}</div>}
     {notice && <div className="fd-real-feedback" role="status">{notice}</div>}
