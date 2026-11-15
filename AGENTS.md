@@ -1,8 +1,13 @@
-# Orientações de trabalho
+# Convenções permanentes: Planora
 
-## Revisão de interface e referência Apple
-
-Ao alterar o frontend de autenticação, Superadmin ou Food, consulte a adaptação local em `docs/design/apple-hig-2026.md` e o repositório de referência https://github.com/dickwu/apple-design-skill, lendo apenas as seções HIG pertinentes. É um *skill de revisão*, não uma biblioteca CSS. Preserve a marca verde (`#77bf65`, `#a7df91`), interfaces de negócios existentes, estados semânticos e acessibilidade. Não copiar fontes, símbolos ou código proprietário e não alegar validação visual sem capturas atuais. Mantenha os arquivos `styles/hig-auth-2026.css`, `styles/platform/hig-2026.css`, `styles/food/hig-2026.css` e `test/hig-2026-ui.test.mjs` coerentes e execute os testes antes de integrar.
-
-
-Leia docs/README.md, PLANORA_MASTER_SPEC.md, docs/progress/STATE.md, docs/progress/BACKLOG.md e a fase ativa antes de alterar o projeto. Especificações e planos históricos não substituem o estado do código e os testes. Preserve trabalho existente. Não trate esta preparação como produto funcional. Registre decisões, riscos e evidências. Não invente pagamentos, emissão fiscal, impressão ou isolamento testado. Não use credenciais de produção em testes. Não execute alterações destrutivas sem autorização. Comandos de build e teste serão documentados quando existirem e forem executados.
+- Produto: **Planora**. Nunca chamar o produto de "Planora 2.0".
+- Prioridade: interface limpa e organizada, código TypeScript estrito, poucos conceitos por arquivo.
+- Base: React + Vite + shadcn/ui, preset `b2pjIZwOW`.
+- Visual: branco, tipografia discreta, espaço consistente, bordas suaves, cantos arredondados, ícones lucide. Verde somente em detalhes de ação e indicadores. Não colocar fundos verdes em páginas.
+- Componentes: preferir `src/components/ui` gerados pelo CLI; compor interfaces em `src/components/shared`. Evitar CSS global que altere componentes do shadcn indiscriminadamente.
+- Domínios: organizar cada feature em seu diretório; modelos e invariantes são explícitos e testados.
+- Backend: zero autenticação fictícia, zero confiança em tenant_id do cliente, separar credenciais e chave Gemini exclusivamente no servidor.
+- Sem gateways de pagamento por enquanto. Sem KDS no Food; usar impressão de comandas em implementação futura segura.
+- Garçom recebe tela própria mobile (não navegação Superadmin) quando permissões reais estiverem disponíveis.
+- A base atual roda em modo demonstrativo local; não chamar recursos simulados de produção.
+- Não inserir dependências novas sem motivação. Não copiar o legado para a nova arquitetura.

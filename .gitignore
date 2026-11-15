@@ -1,16 +1,10 @@
-node_modules/
-dist/
+node_modules
+dist
+coverage
 .env
 .env.*
 !.env.example
-
-# Configurações locais de IDE (não versionar)
-.idea/
-.vscode/
-
-# Artefatos temporários e relatórios locais
-coverage/
-*.log
-
-# Proxy local gerado a partir do template; não versionar caminhos do computador
-/.localprod.Caddyfile
+.DS_Store
+*.local
+.vscode/*
+!.vscode/extensions.json

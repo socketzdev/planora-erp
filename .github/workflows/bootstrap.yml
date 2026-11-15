@@ -1,0 +1,81 @@
+name: Bootstrap Planora com preset shadcn
+
+on:
+  push:
+    branches:
+      - rebuild/planora-clean
+    paths:
+      - ".github/workflows/bootstrap.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  scaffold:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Gerar projeto a partir do preset solicitado
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/planora-scaffold"
+          cd "$RUNNER_TEMP/planora-scaffold"
+          npx --yes shadcn@latest init --preset b2pjIZwOW --template vite --name planora --no-monorepo --yes
+
+          SCAFFOLD="$(find "$RUNNER_TEMP/planora-scaffold" -maxdepth 3 -name components.json -type f -printf '%h\n' | head -n 1)"
+          if [[ -z "$SCAFFOLD" || ! -f "$SCAFFOLD/package.json" ]]; then
+            echo "Não foi possível localizar o scaffold gerado" >&2
+            exit 1
+          fi
+          echo "SCAFFOLD=$SCAFFOLD" >> "$GITHUB_ENV"
+
+      - name: Adicionar componentes shadcn genuínos
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$SCAFFOLD"
+          npx --yes shadcn@latest add button card badge dialog input label separator sheet table textarea select tabs dropdown-menu tooltip avatar --yes
+
+      - name: Integrar scaffold com os módulos Planora
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          rsync -a "$SCAFFOLD/" ./ --exclude=src --exclude=.git --exclude=.github --exclude=README.md --exclude=.gitignore
+          mkdir -p src/components/ui src/lib
+          cp -R "$SCAFFOLD/src/components/ui/." src/components/ui/
+          cp "$SCAFFOLD/src/lib/utils.ts" src/lib/utils.ts
+          PRESET_CSS="$(node -p 'const j=require(process.env.SCAFFOLD + "/components.json"); j.tailwind.css')"
+          cp "$SCAFFOLD/$PRESET_CSS" src/index.css
+          npm install react-router-dom zustand
+          npm install -D vitest
+          node <<'NODE'
+          const fs = require('fs')
+          const pkg = JSON.parse(fs.readFileSync('package.json','utf8'))
+          pkg.name = 'planora'
+          pkg.private = true
+          pkg.scripts = { ...pkg.scripts, test: 'vitest run', typecheck: 'tsc -b' }
+          fs.writeFileSync('package.json', JSON.stringify(pkg,null,2)+'\n')
+          NODE
+          npm install
+          npm run build
+          npm test
+
+      - name: Publicar código gerado na branch de reconstrução
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm .github/workflows/bootstrap.yml
+          git add -A
+          git commit -m "build: gerar Planora com preset shadcn e validar base"
+          git push origin "HEAD:rebuild/planora-clean"
