@@ -1,3 +1,4 @@
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -40,8 +41,7 @@ export default function PlatformCompanyCreate({viewerId, draftStore, catalog, ca
   const [issues, setIssues] = useState<{field: string; message: string}[]>([]);
   const [created, setCreated] = useState(false);
   const [createdCompany, setCreatedCompany] = useState<{tenantId:string;companyId:string} | null>(null);
-  const dialogRef = useRef<HTMLElement>(null);
-  const closeRef = useRef(onClose); closeRef.current = onClose;
+  const dialogRef = useRef<HTMLDivElement>(null);
   const createdRef = useRef(onCreated); createdRef.current = onCreated;
   const [stale, setStale] = useState(draftOutdated);
   const [duplicateReceipt, setDuplicateReceipt] = useState(false);
@@ -101,31 +101,6 @@ export default function PlatformCompanyCreate({viewerId, draftStore, catalog, ca
     return () => { controller.abort(); recoverySequence.current++; recoveryBusy.current = false; };
   }, [pendingAttempt, saving, viewerId, attemptStorageKey]);
   useEffect(() => () => { recoverySequence.current++; submitSequence.current++; }, []);
-  useEffect(() => {
-    if (!quick) return;
-    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const oldOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    dialogRef.current?.querySelector<HTMLInputElement>('input[autocomplete="organization"]')?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        if (submitting.current || recoveryBusy.current) return;
-        event.preventDefault(); event.stopPropagation(); closeRef.current?.();
-      }
-      if (event.key !== 'Tab' || !dialogRef.current) return;
-      const items = Array.from(dialogRef.current.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]'))
-        .filter(item => item.getClientRects().length > 0);
-      if (!items.length) return;
-      if (event.shiftKey && document.activeElement === items[0]) { event.preventDefault(); items.at(-1)?.focus(); }
-      else if (!event.shiftKey && document.activeElement === items.at(-1)) { event.preventDefault(); items[0].focus(); }
-    };
-    document.addEventListener('keydown', onKeyDown, true);
-    return () => {
-      document.removeEventListener('keydown', onKeyDown, true);
-      document.body.style.overflow = oldOverflow;
-      previousFocus?.focus();
-    };
-  }, [quick]);
   function updateValues(values: Partial<CompanyDraft>) {
     const next = {...draftValue.current,...values}; draftValue.current = next; setDraft(next);
     draftStore.set(draftKey,{draft:next,step:stepValue.current,version:expectedVersion.current});
@@ -176,8 +151,14 @@ export default function PlatformCompanyCreate({viewerId, draftStore, catalog, ca
     } catch { if (sequence === submitSequence.current) { setUncertain(true); setError('Não foi possível confirmar o resultado. Tente novamente com os mesmos dados para evitar duplicidade.'); } }
     finally { if (sequence === submitSequence.current) { submitting.current = false; setSaving(false); } }
   }
-  if (quick) return <div className="company-quick-backdrop" onMouseDown={event => { if (event.currentTarget === event.target && !submitting.current && !recoveryBusy.current) onClose?.(); }}>
-    <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="company-quick-title" aria-describedby="company-quick-description" className="company-quick-dialog">
+  if (quick) return <Dialog open onOpenChange={open => { if (!open && !submitting.current && !recoveryBusy.current) onClose?.(); }}>
+    <DialogContent container={document.querySelector<HTMLElement>('.platform-layout')} ref={dialogRef}
+      showCloseButton={false} aria-labelledby="company-quick-title" aria-describedby="company-quick-description"
+      onEscapeKeyDown={event => { if (submitting.current || recoveryBusy.current) event.preventDefault(); }}
+      onInteractOutside={event => { if (submitting.current || recoveryBusy.current) event.preventDefault(); }}
+      onOpenAutoFocus={event => { event.preventDefault(); dialogRef.current?.querySelector<HTMLInputElement>('input[autocomplete="organization"]')?.focus(); }}
+      className="company-quick-dialog">
+      <DialogTitle className="sr-only">Cadastro de empresa</DialogTitle>
       <div className="company-quick-topbar"><div className="company-quick-symbol" aria-hidden="true">✳</div><span>NOVA EMPRESA</span><Button type="button" className="company-quick-close" aria-label="Fechar criação de empresa" onClick={onClose} disabled={saving || recovering} variant="ghost">×</Button></div>
       {created ? <div className="company-quick-success" role="status">
         <span className="company-quick-success-mark" aria-hidden="true">✓</span>
@@ -219,8 +200,8 @@ export default function PlatformCompanyCreate({viewerId, draftStore, catalog, ca
             {saving ? <><span className="company-quick-spinner" aria-hidden="true"/> Criando…</> : uncertain ? 'Verificar e tentar novamente' : 'Criar empresa'}<span aria-hidden="true">{saving ? '' : '→'}</span>
           </Button></div>
       </form>}
-    </section>
-  </div>;
+    </DialogContent>
+  </Dialog>;
   if (created) return <section className="company-create-success" role="status"><div className="company-create-success-icon" aria-hidden="true">✓</div><p className="platform-eyebrow">{editing ? 'ALTERAÇÃO REGISTRADA' : 'CADASTRO REGISTRADO'}</p><h1>{editing ? 'Dados atualizados.' : 'Empresa cadastrada.'}</h1><p>{editing ? 'As alterações foram salvas no cadastro da empresa.' : 'Os dados foram salvos. O ambiente permanece pendente até o provisionamento, o plano e o acesso do responsável estarem disponíveis.'}</p><a className="company-primary-link" href={detailHref}>{editing ? 'Voltar aos detalhes' : directoryAllowed ? 'Voltar ao diretório' : 'Voltar ao painel'}</a></section>;
   return <>
     <a className="platform-back" href={detailHref}>← {editing ? 'Voltar aos detalhes' : directoryAllowed ? 'Voltar para empresas' : 'Voltar ao painel'}</a>
