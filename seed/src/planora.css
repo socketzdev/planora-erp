@@ -1,0 +1,20 @@
+/*
+ * Planora layout layer.
+ * Keep shadcn preset tokens in src/index.css unchanged.
+ * Prefer utility classes for component-level styling.
+ */
+html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+body { margin: 0; min-width: 320px; }
+button { cursor: pointer; }
+.planora-app { display: flex; }
+.planora-sidebar { width: 254px; flex-shrink: 0; }
+.planora-card { background-color: #fff; }
+.planora-card:hover { border-color: #ebefeb; }
+.planora-topbar { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.planora-nav { scrollbar-width: thin; scrollbar-color: #e8ece8 transparent; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+@media (max-width: 1023px) {
+  .planora-sidebar { width: min(290px, 88vw); }
+}

@@ -1,0 +1,49 @@
+name: Scaffold Planora from the shadcn preset
+on:
+  push:
+    branches:
+      - rebuild/planora-shadcn-vite
+    paths:
+      - '.github/workflows/scaffold-planora.yml'
+      - 'seed/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  scaffold:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate the exact requested shadcn Vite preset
+        env:
+          CI: 'true'
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          npx --yes shadcn@latest init --preset b2pjIZwOW --template vite --name planora --yes --no-monorepo
+          cd "$RUNNER_TEMP/planora"
+          npx --yes shadcn@latest add button card badge input dialog dropdown-menu sheet table separator tabs avatar skeleton textarea switch popover scroll-area select tooltip --yes
+          cp -R "$GITHUB_WORKSPACE/seed/src/." "$RUNNER_TEMP/planora/src/"
+          cp "$GITHUB_WORKSPACE/seed/index.html" "$RUNNER_TEMP/planora/index.html"
+          cp "$GITHUB_WORKSPACE/seed/README.md" "$RUNNER_TEMP/planora/README.md"
+          cp "$GITHUB_WORKSPACE/seed/AGENTS.md" "$RUNNER_TEMP/planora/AGENTS.md"
+          rm -f "$RUNNER_TEMP/planora/src/App.css"
+          npm run build
+      - name: Replace the old code with generated project
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          rsync -a --exclude='.git' --exclude='node_modules' "$RUNNER_TEMP/planora/" "$GITHUB_WORKSPACE/"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "feat: rebuild Planora with exact shadcn preset and Vite"
+          git push origin HEAD:rebuild/planora-shadcn-vite
