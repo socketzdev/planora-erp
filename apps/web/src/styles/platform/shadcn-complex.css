@@ -41,3 +41,21 @@
 @media (prefers-reduced-motion: reduce) {
   .platform-layout :is([data-slot="dialog-content"],[data-slot="alert-dialog-content"]) { animation: none; transition: none; }
 }
+
+/* DropdownMenu positioning is calculated by Radix, not by the former
+   absolute-positioned account menu. It inherits Platform dark/light tokens. */
+.platform-layout [data-slot="dropdown-menu-content"].platform-account-menu {
+  position: relative; top: auto; right: auto; transform: none;
+  width: max-content; min-width: 264px;
+  max-width: calc(100vw - 24px);
+  z-index: 1510; margin: 0; animation: none;
+  background: var(--p-card); color: var(--p-ink);
+  border: 1px solid var(--p-line);
+}
+.platform-layout [data-slot="dropdown-menu-item"].platform-account-item {
+  min-height: 42px; display: flex; align-items: center;
+  cursor: pointer; text-decoration: none;
+}
+.platform-layout [data-slot="collapsible-content"].platform-group-items {
+  overflow: hidden;
+}
