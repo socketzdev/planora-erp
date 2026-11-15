@@ -5,8 +5,6 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 const PlatformOverview = lazy(() => import('./PlatformOverview'));
 const PlatformCompanies = lazy(() => import('./PlatformCompanies'));
