@@ -1,3 +1,4 @@
+import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,7 @@ export function FoodOptionalMenuPanel({company,branchId,branchName}:{company:Foo
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
  const [error,setError]=useState(''),[notice,setNotice]=useState('');
  const [printOpen,setPrintOpen]=useState(false);
+ const [rotateConfirm,setRotateConfirm]=useState(false);
  const [printLayout,setPrintLayout]=useState<MenuPrintLayout>('cards');
  useEffect(()=>{
   const controller=new AbortController();setConfig(null);setPrintOpen(false);setLoading(true);setError('');
@@ -33,7 +35,6 @@ export function FoodOptionalMenuPanel({company,branchId,branchName}:{company:Foo
  },[company.tenantId,company.id,branchId]);
  async function save(action:'enable'|'disable'|'rotate'){
   if(!branchId||busy)return;
-  if(action==='rotate'&&!window.confirm('Gerar outro QR? O link anterior deixará de funcionar imediatamente.'))return;
   setBusy(true);setError('');setNotice('');setPrintOpen(false);
   try{
    const response=await updatePublicMenuConfig(fetch,company,branchId,action);
@@ -69,7 +70,7 @@ export function FoodOptionalMenuPanel({company,branchId,branchName}:{company:Foo
     <div className="fd-public-menu-actions">
      {qr&&<Button type="button" className="fd-primary" disabled={busy} onClick={()=>setPrintOpen(true)} variant="ghost"><Printer size={17}/> Imprimir QR Code</Button>}
      <Button type="button" className="fd-secondary" onClick={()=>void navigator.clipboard.writeText(href).then(()=>setNotice('Link copiado.')).catch(()=>setError('Copie o endereço diretamente do link.'))} variant="ghost">Copiar link</Button>
-     <Button type="button" className="fd-secondary" disabled={busy} onClick={()=>void save('rotate')} variant="ghost"><ArrowClockwise size={16}/> Trocar QR</Button>
+     <Button type="button" className="fd-secondary" disabled={busy} onClick={()=>setRotateConfirm(true)} variant="ghost"><ArrowClockwise size={16}/> Trocar QR</Button>
      <Button type="button" className="fd-secondary" disabled={busy} onClick={()=>void save('disable')} variant="ghost">Desativar</Button>
     </div>
     {printWarning&&<small role="note" className="fd-qr-print-warning">{printWarning}</small>}
@@ -108,5 +109,17 @@ export function FoodOptionalMenuPanel({company,branchId,branchName}:{company:Foo
     </div>
    </DialogContent>
   </Dialog>}
+  <AlertDialog open={rotateConfirm} onOpenChange={setRotateConfirm}>
+   <AlertDialogContent container={document.querySelector<HTMLElement>('.fd-app')} className="fd-reservation-confirm">
+    <AlertDialogTitle>Trocar QR Code?</AlertDialogTitle>
+    <AlertDialogDescription>O link anterior deixará de funcionar imediatamente. Códigos já impressos precisarão ser substituídos.</AlertDialogDescription>
+    <div className="fd-flow-actions">
+     <Button type="button" className="fd-secondary" disabled={busy} onClick={()=>setRotateConfirm(false)} variant="ghost">Cancelar</Button>
+     <Button type="button" className="fd-primary" disabled={busy} onClick={()=>{setRotateConfirm(false);void save('rotate');}} variant="ghost">
+      {busy?'Atualizando…':'Gerar novo QR'}
+     </Button>
+    </div>
+   </AlertDialogContent>
+  </AlertDialog>
  </section>;
 }
