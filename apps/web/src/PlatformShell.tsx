@@ -1,4 +1,5 @@
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Card } from "@/components/ui/card";
@@ -63,9 +64,7 @@ export default function PlatformShell({ permissions, viewerId, draftStore, onAcc
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const mobileFirstLink = useRef<HTMLAnchorElement>(null);
-  const mobileSidebar = useRef<HTMLElement>(null);
   const mobileMenuButton = useRef<HTMLButtonElement>(null);
-  const wasMobileOpen = useRef(false);
   const mobileFirstGroup = useRef<HTMLButtonElement>(null);
   const [openGroups, setOpenGroups] = useState(() => new Set(['Visão geral', 'Clientes', ...(catalogPage || plansPage || contractsPage || (!overviewAllowed && catalogAllowed) ? ['Comercial'] : []), ...(securityPage || sessionsPage || (!overviewAllowed && !catalogAllowed && securityAllowed) ? ['Administração'] : []),...((operationsPage||aiPage)?['Operações']:[])]));
   const [searchOpen, setSearchOpen] = useState(false);
@@ -107,32 +106,13 @@ export default function PlatformShell({ permissions, viewerId, draftStore, onAcc
     document.addEventListener('visibilitychange', refresh); window.addEventListener('focus', refresh);
     return () => { rolesRequest.current++; controller.abort(); window.clearInterval(timer); document.removeEventListener('visibilitychange', refresh); window.removeEventListener('focus', refresh); };
   }, [securityAllowed, securityPage]);
+  // Desktop transition must not leave a mobile modal on top of the workspace.
   useEffect(() => {
-    if (mobileOpen) (mobileFirstLink.current ?? mobileFirstGroup.current)?.focus();
-    else if (wasMobileOpen.current) mobileMenuButton.current?.focus();
-    wasMobileOpen.current = mobileOpen;
-  }, [mobileOpen]);
-  useEffect(() => {
-    if (!mobileOpen) return;
-    const handle = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        setMobileOpen(false);
-        return;
-      }
-      if (event.key !== 'Tab') return;
-      const controls = Array.from(mobileSidebar.current?.querySelectorAll<HTMLElement>('a[href],button:not(:disabled)') ?? [])
-        .filter(item => item.getClientRects().length > 0);
-      if (!controls.length) return;
-      if (event.shiftKey && document.activeElement === controls[0]) {
-        event.preventDefault(); controls[controls.length - 1].focus();
-      } else if (!event.shiftKey && document.activeElement === controls[controls.length - 1]) {
-        event.preventDefault(); controls[0].focus();
-      }
-    };
-    document.addEventListener('keydown', handle);
-    return () => document.removeEventListener('keydown', handle);
-  }, [mobileOpen]);
+    const media = window.matchMedia('(min-width: 701px)');
+    const closeOnDesktop = () => { if (media.matches) setMobileOpen(false); };
+    media.addEventListener('change', closeOnDesktop);
+    return () => media.removeEventListener('change', closeOnDesktop);
+  }, []);
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); openSearch(); }
@@ -152,9 +132,9 @@ export default function PlatformShell({ permissions, viewerId, draftStore, onAcc
   const query = filter.trim().toLocaleLowerCase('pt-BR');
   const visibleCatalog = (catalog ?? []).filter(item => (!selected || item.id === selected) && (!query || [item.name,item.description,...item.segments.map(segment=>segment.name),...item.modules.map(module=>module.name)].some(value=>value.toLocaleLowerCase('pt-BR').includes(query))));
   const pageLinks = [...(overviewAllowed ? [{name:'Dashboard',href:'/app'}] : []),...(companiesAllowed ? [{name:'Empresas',href:'/app/empresas'}] : []),...(companyCreateAllowed ? [{name:'Criar empresa',href:'/app/empresas/nova'}] : []),...(catalogAllowed ? [{name:'Produtos e módulos',href:'/app/ecossistemas'},...(catalog ?? []).map(item=>({name:item.name,href:`/app/ecossistemas?ecossistema=${encodeURIComponent(item.id)}`}))] : []),...(securityAllowed ? [{name:'Segurança e permissões',href:'/app/seguranca'}] : []),...(sessionsAllowed ? [{name:'Minhas sessões',href:'/app/sessoes'}] : []),...(companiesAllowed ? [{name:'Centro de operações',href:'/app/operacoes'},{name:'Planora AI',href:'/app/ai'}] : []),...(plansAllowed ? [{name:'Planos comerciais',href:'/app/planos'},{name:'Assinaturas e contratos',href:'/app/assinaturas'}] : [])].filter(item=>item.name.toLocaleLowerCase('pt-BR').includes(search.trim().toLocaleLowerCase('pt-BR')));
-  return <div className={`platform-layout${collapsed ? ' is-collapsed' : ''}`} data-theme={dark ? 'dark' : 'light'}>
-    <a className="planora-skip-link" href="#platform-content-main">Ir para o conteúdo principal</a>
-    <aside ref={mobileSidebar} id="platform-navigation" className={`platform-sidebar${mobileOpen ? ' is-open' : ''}`} aria-label="Navegação da plataforma">
+  // Keep one navigation definition for the docked sidebar and mobile Sheet.
+  const renderNavigation = () => (<>
+
       <div className="platform-sidebar-head"><a className="platform-brand" href="/app"><span className="platform-mark">✳</span><span className="platform-brand-copy">planora<small>SUPERADMIN</small></span></a><Button className="platform-collapse" type="button" onClick={()=>setCollapsed(!collapsed)} aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'} variant="ghost"><Icon name="menu"/></Button></div>
       <Card className="platform-workspace-card"><span className="platform-workspace-symbol"><Icon name="shield"/></span><span><strong>Superadmin</strong><small>Controle da plataforma</small></span></Card><div className="platform-menu-label">ÁREAS DA PLATAFORMA</div>
       <nav className="platform-nav" aria-label="Áreas da plataforma">{navigation.map((group,index)=>{
@@ -179,9 +159,32 @@ export default function PlatformShell({ permissions, viewerId, draftStore, onAcc
         </Collapsible>;
       })}</nav>
       <div className="platform-side-bottom"><span className="platform-side-icon"><Icon name="shield"/></span><div><strong>Área interna</strong><small>Acesso protegido</small></div></div>
+    
+  </>);
+  return <div className={`platform-layout${collapsed ? ' is-collapsed' : ''}`} data-theme={dark ? 'dark' : 'light'}>
+    <a className="planora-skip-link" href="#platform-content-main">Ir para o conteúdo principal</a>
+    <aside id="platform-navigation" className="platform-sidebar" aria-label="Navegação da plataforma">
+      {renderNavigation()}
     </aside>
-    {mobileOpen && <Button type="button" className="platform-mobile-scrim" aria-label="Fechar navegação" onClick={()=>setMobileOpen(false)} variant="ghost"/>}
-    <div className="platform-content" inert={mobileOpen ? true : undefined}><header className="platform-topbar"><div className="platform-top-left"><Button ref={mobileMenuButton} className="platform-mobile-menu" type="button" onClick={()=>setMobileOpen(!mobileOpen)} aria-label={mobileOpen ? 'Fechar menu' : 'Abrir menu'} aria-expanded={mobileOpen} aria-controls="platform-navigation" variant="ghost"><Icon name="menu"/></Button><div className="platform-breadcrumb">Plataforma <span>/</span> {companyCreatePage ? 'Empresas / Criar empresa' : companyDetail ? 'Empresas / Detalhes' : companiesPage ? 'Empresas' : catalogPage ? 'Produtos e módulos' : securityPage ? 'Segurança' : sessionsPage ? 'Minhas sessões' : totpPage ? 'Autenticador' : operationsPage ? 'Centro de operações' : aiPage ? 'Planora AI' : plansPage ? 'Planos comerciais' : contractsPage ? 'Assinaturas e contratos' : 'Dashboard'}</div></div><div className="platform-top-actions"><Button className="platform-search-trigger" type="button" onClick={openSearch} aria-label="Buscar páginas" variant="ghost"><Icon name="search"/><span>Buscar páginas</span><kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd></Button><Button className="platform-icon-button" type="button" onClick={toggleTheme} aria-label={dark ? 'Ativar tema claro' : 'Ativar tema escuro'} variant="ghost"><Icon name={dark ? 'sun' : 'moon'}/></Button><DropdownMenu open={accountOpen} onOpenChange={setAccountOpen}>
+    <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      <SheetContent id="platform-mobile-navigation" side="left" showCloseButton={false}
+        overlayClassName="platform-mobile-sheet-overlay"
+        container={document.querySelector<HTMLElement>('.platform-layout')}
+        className="platform-sidebar is-open platform-mobile-sheet"
+        aria-label="Menu de navegação do Superadmin"
+        onOpenAutoFocus={event=>{
+          event.preventDefault();
+          (mobileFirstLink.current ?? mobileFirstGroup.current)?.focus();
+        }}
+        onCloseAutoFocus={event=>{
+          event.preventDefault();
+          mobileMenuButton.current?.focus();
+        }}>
+        <SheetTitle className="sr-only">Menu de navegação do Superadmin</SheetTitle>
+        {renderNavigation()}
+      </SheetContent>
+    </Sheet>
+    <div className="platform-content" inert={mobileOpen ? true : undefined}><header className="platform-topbar"><div className="platform-top-left"><Button ref={mobileMenuButton} className="platform-mobile-menu" type="button" onClick={()=>setMobileOpen(!mobileOpen)} aria-label={mobileOpen ? 'Fechar menu' : 'Abrir menu'} aria-expanded={mobileOpen} aria-controls="platform-mobile-navigation" variant="ghost"><Icon name="menu"/></Button><div className="platform-breadcrumb">Plataforma <span>/</span> {companyCreatePage ? 'Empresas / Criar empresa' : companyDetail ? 'Empresas / Detalhes' : companiesPage ? 'Empresas' : catalogPage ? 'Produtos e módulos' : securityPage ? 'Segurança' : sessionsPage ? 'Minhas sessões' : totpPage ? 'Autenticador' : operationsPage ? 'Centro de operações' : aiPage ? 'Planora AI' : plansPage ? 'Planos comerciais' : contractsPage ? 'Assinaturas e contratos' : 'Dashboard'}</div></div><div className="platform-top-actions"><Button className="platform-search-trigger" type="button" onClick={openSearch} aria-label="Buscar páginas" variant="ghost"><Icon name="search"/><span>Buscar páginas</span><kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd></Button><Button className="platform-icon-button" type="button" onClick={toggleTheme} aria-label={dark ? 'Ativar tema claro' : 'Ativar tema escuro'} variant="ghost"><Icon name={dark ? 'sun' : 'moon'}/></Button><DropdownMenu open={accountOpen} onOpenChange={setAccountOpen}>
   <DropdownMenuTrigger asChild>
     <Button className="platform-icon-button platform-account-trigger" type="button"
       aria-label="Abrir menu da conta" variant="ghost">
