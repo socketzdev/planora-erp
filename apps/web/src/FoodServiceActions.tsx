@@ -1,4 +1,5 @@
 import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription } from "@/components/ui/alert-dialog";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -49,16 +50,24 @@ export function PayPanel({ company, branchId, tableId, sessionId, tableName, tot
   return <section className="fd-flow" aria-label="Finalizar pagamento">
     <Button type="button" className="fd-flow-back" onClick={onBack} variant="ghost"><ArrowLeft size={17}/> Voltar à comanda</Button>
     <div className="fd-pay-total"><small>Total a pagar</small><strong>{money(totalCents)}</strong><p className="fd-demo-note">{tableName}</p></div>
-    <div className="fd-segmented" role="group" aria-label="Modalidade de recebimento">
-      <Button type="button" aria-pressed={paymentMode==='whole'} className={paymentMode==='whole'?'is-active':''}
-        disabled={busy} onClick={()=>{setPaymentMode('whole');setError('');}} variant="ghost">Pagamento integral</Button>
-      <Button type="button" aria-pressed={paymentMode==='partial'} className={paymentMode==='partial'?'is-active':''}
-        disabled={busy} onClick={()=>{setPaymentMode('partial');setError('');}} variant="ghost">Receber em parcelas</Button>
-    </div>
-    {paymentMode==='partial'?<FoodPartialReceiptsPanel company={company} branchId={branchId}
-      tableId={tableId} sessionId={sessionId} totalCents={totalCents} feeCents={feeCents}
-      sessionState={sessionState} onBillRequested={onBillRequested} onSettled={onDone}/>
-     :<>
+    <Tabs value={paymentMode} onValueChange={value=>{
+      if (!busy && (value==='whole' || value==='partial')) {
+        setPaymentMode(value);
+        setError('');
+      }
+    }} className="fd-payment-tabs">
+      <TabsList className="fd-segmented" aria-label="Modalidade de recebimento">
+        <TabsTrigger value="whole" disabled={busy}
+          className={paymentMode==='whole'?'is-active':''}>Pagamento integral</TabsTrigger>
+        <TabsTrigger value="partial" disabled={busy}
+          className={paymentMode==='partial'?'is-active':''}>Receber em parcelas</TabsTrigger>
+      </TabsList>
+      <TabsContent value="partial" className="fd-payment-panel">
+        <FoodPartialReceiptsPanel company={company} branchId={branchId}
+          tableId={tableId} sessionId={sessionId} totalCents={totalCents} feeCents={feeCents}
+          sessionState={sessionState} onBillRequested={onBillRequested} onSettled={onDone}/>
+      </TabsContent>
+      <TabsContent value="whole" className="fd-payment-panel">
 
     <RadioGroup className="fd-method-grid" aria-label="Forma de pagamento" value={method}
       disabled={busy} onValueChange={value => {
@@ -79,7 +88,8 @@ export function PayPanel({ company, branchId, tableId, sessionId, tableName, tot
             <AlertDialogDescription>Será lançado manualmente {money(totalCents)} e o atendimento será encerrado. Confirme que o valor foi recebido fora do Planora antes de continuar. Esta ação não pode ser desfeita.</AlertDialogDescription><div className="fd-flow-actions"><Button type="button" className="fd-secondary" disabled={busy} onClick={() => setConfirming(false)} variant="ghost">Voltar</Button><Button type="button" className="fd-pay-btn" disabled={busy} onClick={() => void pay()} variant="ghost">{busy ? 'Registrando…' : 'Registrar pagamento manual'}</Button></div></AlertDialogContent></AlertDialog>}
     {error && <p className="fd-inline-error" role="alert">{error}</p>}
     <p className="fd-demo-note">O pagamento é lançado manualmente pelo operador autorizado. Nenhuma cobrança externa é disparada; o comprovante fiscal não é emitido.</p>
-    </>}
+      </TabsContent>
+    </Tabs>
   </section>;
 }
 
