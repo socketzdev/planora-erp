@@ -15,6 +15,10 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
+import {
+  Sidebar, SidebarHeader, SidebarContent, SidebarGroup, SidebarGroupLabel,
+  SidebarMenu, SidebarMenuButton, SidebarFooter,
+} from "@/components/ui/sidebar"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
 import type { AuthUser } from "@/lib/auth-client"
@@ -67,10 +71,10 @@ function SidebarBody({ activeSection, onNavigate, onCreate, closeMobile, searchR
   const [query, setQuery] = useState("")
   const filter = query.trim().toLocaleLowerCase("pt-BR")
   return (
-    <div className="flex h-full min-h-0 flex-col bg-white px-4 pb-4 pt-5">
-      <div className="mb-7 flex shrink-0 items-center px-2">
+    <Sidebar className="px-4 pb-4 pt-5">
+      <SidebarHeader className="mb-7 flex items-center px-2">
         <PlanoraLogo />
-      </div>
+      </SidebarHeader>
       <div className="relative mb-6 shrink-0">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#8b978f]" />
         <Input ref={searchRef} value={query} onChange={event => setQuery(event.target.value)}
@@ -79,51 +83,44 @@ function SidebarBody({ activeSection, onNavigate, onCreate, closeMobile, searchR
         <Command className="pointer-events-none absolute right-3 top-1/2 size-3.5 -translate-y-1/2 text-[#a0aaa2]" aria-hidden="true" />
       </div>
 
-      <nav className="min-h-0 flex-1 space-y-6 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Navegação do Superadmin">
+      <SidebarContent className="space-y-6" aria-label="Navegação do Superadmin">
         {sections.map(group => {
           const items = group.items.filter(item => item.label.toLocaleLowerCase("pt-BR").includes(filter))
           if (!items.length) return null
           return (
-            <div key={group.title}>
-              <p className="mb-2 px-3 text-[10px] font-semibold tracking-[.115em] text-[#a2aaa4]">
+            <SidebarGroup key={group.title}>
+              <SidebarGroupLabel className="mb-2 font-semibold tracking-[.115em] text-[#a2aaa4]">
                 {group.title}
-              </p>
-              <div className="space-y-1">
+              </SidebarGroupLabel>
+              <SidebarMenu>
                 {items.map(item => {
                   const Icon = item.icon
                   const selected = activeSection === item.section
                   return (
-                    <button key={item.label} type="button" disabled={!item.section}
+                    <SidebarMenuButton key={item.label} disabled={!item.section} isActive={selected}
                       aria-current={selected ? "page" : undefined}
                       onClick={() => {
                         if (!item.section) return
                         onNavigate(item.section)
                         closeMobile?.()
                       }}
-                      className={cn(
-                        "flex h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-emerald-300",
-                        selected
-                          ? "bg-[#18231d] text-white shadow-[0_4px_9px_rgba(18,31,23,.13)]"
-                          : item.section
-                            ? "text-[#5e6b62] hover:bg-[#f5f7f5] hover:text-[#1a281e]"
-                            : "cursor-not-allowed text-[#b2bcb4]",
-                      )}
+                      className={cn(!item.section && "text-[#b2bcb4]")}
                     >
                       <Icon className={cn("size-[18px] shrink-0", selected && "text-white")} strokeWidth={1.8} />
                       <span className="min-w-0 flex-1 truncate">{item.label}</span>
                       {!item.section && <span className="text-[9px] font-normal text-[#b4beb5]">Em breve</span>}
-                    </button>
+                    </SidebarMenuButton>
                   )
                 })}
-              </div>
-            </div>
+              </SidebarMenu>
+            </SidebarGroup>
           )
         })}
         {!sections.some(group => group.items.some(item => item.label.toLocaleLowerCase("pt-BR").includes(filter))) &&
           <p className="px-3 text-xs text-muted-foreground">Nenhuma página encontrada.</p>}
-      </nav>
+      </SidebarContent>
 
-      <div className="mt-4 shrink-0">
+      <SidebarFooter className="mt-4">
         <div className="overflow-hidden rounded-2xl border border-[#e4f0e7] bg-gradient-to-br from-[#edf9f0] via-[#f8fcf9] to-white p-4">
           <div className="flex items-center justify-between">
             <div className="flex size-9 items-center justify-center rounded-xl border border-[#d7ebdd] bg-white text-[#058052] shadow-sm">
@@ -143,8 +140,8 @@ function SidebarBody({ activeSection, onNavigate, onCreate, closeMobile, searchR
           <span>© {new Date().getFullYear()} Planora</span>
           <span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-[#16a46d]" /> Superadmin</span>
         </div>
-      </div>
-    </div>
+      </SidebarFooter>
+    </Sidebar>
   )
 }
 
