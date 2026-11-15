@@ -1,53 +1,31 @@
-import {
-	Collapsible,
-	CollapsibleContent,
-	CollapsibleTrigger,
-} from "@/components/ui/collapsible";
-import {
-	SidebarGroup,
-	SidebarGroupLabel,
-	SidebarMenu,
-	SidebarMenuButton,
-	SidebarMenuItem,
-	SidebarMenuSub,
-	SidebarMenuSubButton,
-	SidebarMenuSubItem,
-} from "@/components/ui/sidebar";
-import type { SidebarNavGroup } from "@/components/app-shared";
-import { ChevronRightIcon } from "lucide-react";
+import { SidebarGroup, SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar"
+import type { SidebarNavGroup } from "@/components/app-shared"
+import type { Section } from "@/components/app-shell"
 
-export function NavGroup({
-	label,
-	items,
-	pathname,
-}: SidebarNavGroup & { pathname?: string }) {
-	return (
-		<SidebarGroup>
-			{label && <SidebarGroupLabel>{label}</SidebarGroupLabel>}
-			<SidebarMenu>
-				{items.map((item) => (
-					<Collapsible
-						asChild
-						className="group/collapsible"
-						defaultOpen={
-							item.path === pathname ||
-							item.subItems?.some((subItem) => subItem.path === pathname)
-						}
-						key={item.title}
-					>
-						<SidebarMenuItem>
-							{item.subItems?.length ? (
-								<>
-									<CollapsibleTrigger asChild>
-										<SidebarMenuButton isActive={item.path === pathname}>
-											{item.icon}
-											<span>{item.title}</span>
-											<ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
-										</SidebarMenuButton>
-									</CollapsibleTrigger>
-									<CollapsibleContent>
-										<SidebarMenuSub>
-											{item.subItems?.map((subItem) => (
-												<SidebarMenuSubItem key={subItem.title}>
-													<SidebarMenuSubButton
-														asCh¶»§q«^
+export function NavGroup({ label, items, pathname, onNavigate }: SidebarNavGroup & {
+  pathname: Section
+  onNavigate: (section: Section) => void
+}) {
+  return (
+    <SidebarGroup className="py-2">
+      {label && <SidebarGroupLabel className="text-[11px] text-muted-foreground">{label}</SidebarGroupLabel>}
+      <SidebarMenu className="gap-1">
+        {items.map(item => {
+          const isActive = item.section === pathname
+          return (
+            <SidebarMenuItem key={item.title}>
+              <SidebarMenuButton tooltip={item.title} isActive={isActive} disabled={!item.section}
+                aria-current={isActive ? "page" : undefined}
+                onClick={() => { if (item.section) onNavigate(item.section) }}
+                className="h-9 text-[13px] data-[active=true]:bg-sidebar-accent data-[active=true]:font-semibold data-[active=true]:text-sidebar-accent-foreground">
+                {item.icon}
+                <span>{item.title}</span>
+                {!item.section && <span className="ml-auto text-[10px] text-muted-foreground group-data-[collapsible=icon]:hidden">Em breve</span>}
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )
+        })}
+      </SidebarMenu>
+    </SidebarGroup>
+  )
+}

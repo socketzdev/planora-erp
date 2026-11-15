@@ -1,61 +1,35 @@
-"use client";
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
+import type { AdminOverview } from "@/lib/auth-client"
 
-import { cn } from "@/lib/utils";
-import type { ComponentProps } from "react";
-import { Bar, BarChart, Rectangle, XAxis } from "recharts";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
-import {
-	type ChartConfig,
-	ChartContainer,
-	ChartTooltip,
-	ChartTooltipContent,
-} from "@/components/ui/chart";
-
-const chartData = [
-	{ day: "Apr 8", direct: 11, email: 9, social: 4 },
-	{ day: "Apr 9", direct: 15, email: 11, social: 5 },
-	{ day: "Apr 10", direct: 13, email: 10, social: 5 },
-	{ day: "Apr 11", direct: 16, email: 12, social: 5 },
-	{ day: "Apr 12", direct: 12, email: 10, social: 5 },
-	{ day: "Apr 13", direct: 14, email: 10, social: 6 },
-	{ day: "Apr 14", direct: 11, email: 9, social: 5 },
-	{ day: "Apr 15", direct: 16, email: 7, social: 4 },
-	{ day: "Apr 16", direct: 13, email: 11, social: 5 },
-	{ day: "Apr 17", direct: 15, email: 11, social: 6 },
-] as const;
-
-const chartConfig = {
-	direct: {
-		label: "Direct",
-		color: "var(--chart-1)",
-	},
-	email: {
-		label: "Email",
-		color: "var(--chart-3)",
-	},
-	social: {
-		label: "Social",
-		color: "var(--chart-5)",
-	},
-} satisfies ChartConfig;
-
-/** Half of bar width (8) so ends read as fully rounded ‚Äúcaps‚Äù. */
-const BAR_RADIUS = 5;
-
-/**
- *  column hover background.
- */
-function ColumnHoverCursor(props: React.ComponentProps<typeof Rectangle>) {
-	return (
-		<Rectangle
-			fill="var(--muted)"
-			fillOpacity={0.5}
-			radius={BAR_RADIUS * 2}
-			stroke="none"
-			{...props∂ªßq´^
+const config = { newCompanies: { label: "Novas empresas", color: "#168451" } } satisfies ChartConfig
+export function CsatResponsesChart({ trend, total }: {
+  trend: AdminOverview["trend"]
+  total: number
+}) {
+  const points=trend.slice(-8)
+  return (
+    <Card className="min-w-0 gap-0 rounded-xl border-border/80 bg-card py-0 shadow-none">
+      <CardHeader className="px-5 pb-0 pt-5">
+        <CardTitle className="text-[14px] font-semibold">Novos cadastros</CardTitle>
+        <CardDescription className="mt-1.5 text-[12px]">Empresas adicionadas por m√™s.</CardDescription>
+      </CardHeader>
+      <CardContent className="px-4 pb-5 pt-6">
+        {total > 0 ? (
+          <ChartContainer config={config} className="h-[193px] w-full">
+            <BarChart data={points} margin={{ left: -25, right: 0, top: 5, bottom: 0 }}>
+              <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 5" />
+              <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
+              <YAxis width={27} allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
+              <ChartTooltip content={<ChartTooltipContent />} />
+              <Bar dataKey="newCompanies" fill="#168451" radius={[3,3,0,0]} maxBarSize={32} />
+            </BarChart>
+          </ChartContainer>
+        ) : (
+          <div className="flex h-[193px] items-center justify-center rounded-md border border-dashed text-[12px] text-muted-foreground">Sem cadastros registrados</div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}

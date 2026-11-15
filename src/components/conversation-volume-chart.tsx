@@ -1,58 +1,64 @@
-"use client";
+import { useState } from "react"
+import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import type { AdminOverview } from "@/lib/auth-client"
 
-import { cn } from "@/lib/utils";
-import { type ComponentProps, useId, useMemo, useState } from "react";
-import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
-import {
-	formatChartAxisTick,
-	formatChartTooltipDate,
-	parseIsoCalendarDate,
-} from "@/components/formater";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
-import {
-	type ChartConfig,
-	ChartContainer,
-	ChartTooltip,
-	ChartTooltipContent,
-} from "@/components/ui/chart";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
-import { Delta, DeltaIcon, DeltaValue } from "@/components/delta";
+const config = { total: { label: "Empresas", color: "var(--chart-1)" } } satisfies ChartConfig
 
-type PeriodDays = 7 | 30 | 60;
-
-type VolumeRow = {
-	date: string;
-	conversations: number;
-};
-
-/**
- * Demo data.
- */
-const chartData: VolumeRow[] = [
-	{ date: "2026-02-18", conversations: 162 },
-	{ date: "2026-02-19", conversations: 162 },
-	{ date: "2026-02-20", conversations: 162 },
-	{ date: "2026-02-21", conversations: 162 },
-	{ date: "2026-02-22", conversations: 162 },
-	{ date: "2026-02-23", conversations: 162 },
-	{ date: "2026-02-24", conversations: 161 },
-	{ date: "2026-02-25", conversations: 161 },
-	{ date: "2026-02-26", conversations: 160 },
-	{ date: "2026-02-27", conversations: 160 },
-	{ date: "2026-02-28", conversations: 159 },
-	{ date: "2026-03-01", conversations: 158 },
-	{ date: "2026-03-02", conversations: 158 },
-	{ date: "2026-03-03", conversations: 157 },
-	{ date: "2026-03-04"���q�^
+export function ConversationVolumeChart({ trend, total }: {
+  trend: AdminOverview["trend"]
+  total: number
+}) {
+  const [period, setPeriod] = useState("6")
+  const points = trend.slice(-Number(period))
+  return (
+    <Card className="min-w-0 gap-0 rounded-xl border-border/80 bg-card py-0 shadow-none sm:col-span-2">
+      <CardHeader className="flex flex-row items-start justify-between gap-3 px-5 pb-0 pt-5">
+        <div>
+          <CardTitle className="text-[14px] font-semibold">Crescimento de empresas</CardTitle>
+          <CardDescription className="mt-1.5 text-[12px]">Total acumulado de cadastros no período.</CardDescription>
+        </div>
+        <Select value={period} onValueChange={setPeriod}>
+          <SelectTrigger className="h-8 w-[120px] text-[11px]" aria-label="Período do gráfico">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="6">6 meses</SelectItem>
+            <SelectItem value="12">12 meses</SelectItem>
+          </SelectContent>
+        </Select>
+      </CardHeader>
+      <CardContent className="px-4 pb-4 pt-4 sm:px-5">
+        <div className="mb-3 flex items-baseline gap-2">
+          <span className="text-[24px] font-semibold tracking-[-.05em] tabular-nums">{total.toLocaleString("pt-BR")}</span>
+          <span className="text-[11px] text-muted-foreground">empresas no total</span>
+        </div>
+        {total > 0 ? (
+          <ChartContainer config={config} className="h-[184px] w-full">
+            <AreaChart accessibilityLayer data={points} margin={{ top: 10, left: -18, right: 6, bottom: 0 }}>
+              <defs>
+                <linearGradient id="efferd-planora-growth" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#168451" stopOpacity={0.19} />
+                  <stop offset="96%" stopColor="#168451" stopOpacity={0.01} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 5" />
+              <XAxis dataKey="label" axisLine={false} tickLine={false} tickMargin={10} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} />
+              <YAxis allowDecimals={false} width={33} axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
+              <ChartTooltip content={<ChartTooltipContent />} />
+              <Area dataKey="total" type="monotone" stroke="#168451" strokeWidth={2.3}
+                fill="url(#efferd-planora-growth)" dot={{ r: 2, fill: "#fff", strokeWidth: 1.5 }} activeDot={{ r: 4 }} />
+            </AreaChart>
+          </ChartContainer>
+        ) : (
+          <div className="flex h-[184px] flex-col items-center justify-center rounded-md border border-dashed text-center text-muted-foreground">
+            <p className="text-[12px] font-medium">Ainda não há dados para o gráfico</p>
+            <p className="mt-1 text-[11px]">O histórico aparecerá após o primeiro cadastro.</p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}

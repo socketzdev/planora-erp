@@ -1,45 +1,35 @@
-"use client";
+import { Bell, ChevronRight, PanelLeft, RefreshCw } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Separator } from "@/components/ui/separator"
+import { SidebarTrigger } from "@/components/ui/sidebar"
+import { NavUser } from "@/components/nav-user"
+import type { ShellProps } from "@/components/app-shell"
 
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
-import { AppBreadcrumbs } from "@/components/app-breadcrumbs";
-import { CustomSidebarTrigger } from "@/components/custom-sidebar-trigger";
-import { navLinks } from "@/components/app-shared";
-import { NavUser } from "@/components/nav-user";
-import { SendIcon, BellIcon } from "lucide-react";
-
-export function AppHeader({ pathname }: { pathname?: string }) {
-	const activeItem = navLinks.find((item) => item.path === pathname);
-	return (
-		<header
-			className={cn(
-				"sticky top-0 z-50 flex h-14 shrink-0 items-center justify-between gap-2 border-b px-4 md:px-6"
-			)}
-		>
-			<div className="flex items-center gap-3">
-				<CustomSidebarTrigger />
-				<Separator
-					className="mr-2 h-4 data-[orientation=vertical]:self-center"
-					orientation="vertical"
-				/>
-				<AppBreadcrumbs page={activeItem} />
-			</div>
-			<div className="flex items-center gap-3">
-				<Button size="icon-sm" variant="outline">
-					<SendIcon
-					/>
-				</Button>
-				<Button aria-label="Notifications" size="icon-sm" variant="outline">
-					<BellIcon
-					/>
-				</Button>
-				<Separator
-					className="h-4 data-[orientation=vertical]:self-center"
-					orientation="vertical"
-				/>
-				<NavUser />
-			</div>
-		</header>
-	);
+export function AppHeader({ user, activeSection, onRefresh, refreshing, onLogout, loggingOut }: ShellProps) {
+  const title = activeSection === "companies" ? "Empresas" : "Visão geral"
+  return (
+    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border/70 bg-background px-4 md:px-6">
+      <div className="flex min-w-0 items-center gap-3">
+        <SidebarTrigger aria-label="Recolher ou expandir navegação" className="-ml-1 size-8 rounded-md" />
+        <Separator orientation="vertical" className="h-4" />
+        <div className="flex min-w-0 items-center gap-2 text-[13px]">
+          <span className="hidden text-muted-foreground sm:inline">Superadmin</span>
+          <ChevronRight className="hidden size-3.5 text-muted-foreground sm:inline" />
+          <span className="truncate font-medium">{title}</span>
+        </div>
+      </div>
+      <div className="flex shrink-0 items-center gap-2">
+        <Button variant="outline" size="icon-sm" onClick={onRefresh} disabled={refreshing}
+          title="Atualizar dados" aria-label="Atualizar dados" className="shadow-none">
+          <RefreshCw className={refreshing ? "size-4 animate-spin" : "size-4"} />
+        </Button>
+        <Button variant="outline" size="icon-sm" disabled title="Notificações em breve"
+          aria-label="Notificações em breve" className="hidden shadow-none sm:inline-flex">
+          <Bell className="size-4" />
+        </Button>
+        <Separator orientation="vertical" className="mx-1 h-4" />
+        <NavUser user={user} onLogout={onLogout} loggingOut={loggingOut} />
+      </div>
+    </header>
+  )
 }

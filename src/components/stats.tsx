@@ -1,67 +1,32 @@
-import { cn } from "@/lib/utils";
-import {
-	Card,
-	CardContent,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
-import { Delta, DeltaIcon, DeltaValue } from "@/components/delta";
+import type { AdminOverview } from "@/lib/auth-client"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { Building2, CheckCircle2, PlusCircle, Store } from "lucide-react"
 
-type Stat = {
-	label: string;
-	value: string;
-	delta: number;
-	footnote: string;
-	/** When true, a negative delta is treated as favorable (e.g. queue depth, reply time). */
-	lowerIsBetter: boolean;
-};
-
-const stats: readonly Stat[] = [
-	{
-		label: "Open queue",
-		value: "38",
-		delta: -12.4,
-		footnote: "vs yesterday",
-		lowerIsBetter: true,
-	},
-	{
-		label: "Active conversations",
-		value: "126",
-		delta: 5.2,
-		footnote: "vs last week",
-		lowerIsBetter: false,
-	},
-	{
-		label: "Median first reply",
-		value: "4.1m",
-		delta: -8.0,
-		footnote: "vs last week",
-		lowerIsBetter: true,
-	},
-	{
-		label: "CSAT (30d)",
-		value: "94%",
-		delta: 1.1,
-		footnote: "vs prior 30d",
-		lowerIsBetter: false,
-	},
-];
-
-export function DashboardStats() {
-	return (
-		<>
-			{stats.map((s) => (
-				<Card className={cn("shadow-none dark:ring-0")} key={s.label}>
-					<CardHeader>
-						<CardTitle className="font-normal text-muted-foreground text-xs">
-							{s.label}
-						</CardTitle>
-					</CardHeader>
-					<CardContent className="flex flex-col gap-2">
-						<p className="font-semibold text-2xl tabular-nums">{s.value}</p>
-						<div className="flex items-center gap-1 text-xs">
-							<Delta value={s.delta}>
-								<DeltaIcon />
-								<DeltaValue />
-							</Delta>
-							<span className="text-muted-foreground">{s.f¶»§q«^
+export function DashboardStats({ summary }: { summary: AdminOverview["summary"] }) {
+  const cards = [
+    { label: "Empresas cadastradas", value: summary.totalCompanies, note: "Total na plataforma", icon: Building2 },
+    { label: "Empresas ativas", value: summary.activeCompanies, note: "Em operaÃ§Ã£o", icon: CheckCircle2 },
+    { label: "Empresas inativas", value: summary.inactiveCompanies, note: "Cadastros inativos", icon: Store },
+    { label: "Novas neste mÃªs", value: summary.newThisMonth, note: "Cadastros do mÃªs", icon: PlusCircle },
+  ]
+  return (
+    <>
+      {cards.map(({ label, value, note, icon: Icon }, index) => (
+        <Card key={label} className="gap-0 rounded-xl border-border/80 bg-card py-0 shadow-none">
+          <CardHeader className="flex flex-row items-start justify-between gap-3 px-5 pb-0 pt-5">
+            <CardTitle className="text-[12px] font-normal text-muted-foreground">{label}</CardTitle>
+            <Icon className="size-4 text-muted-foreground" strokeWidth={1.8} />
+          </CardHeader>
+          <CardContent className="px-5 pb-5 pt-3">
+            <p className="text-[29px] font-semibold leading-none tracking-[-.055em] tabular-nums">{value.toLocaleString("pt-BR")}</p>
+            <div className="mt-3 flex items-center gap-2 text-[11px] text-muted-foreground">
+              {index === 1 && <Badge variant="outline" className="border-[#cee9d7] bg-[#f1faf4] px-1.5 py-0 text-[#13794e]">Ativas</Badge>}
+              <span>{note}</span>
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+    </>
+  )
+}
