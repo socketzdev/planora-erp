@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from "react"
-import { Building2, Check, Plus, Store } from "lucide-react"
+import { Building2, Plus } from "lucide-react"
 
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -74,21 +73,8 @@ export function CreateCompanyDialog({
               disabled={saving}
               className="h-10 rounded-xl border-[#e2eae4] text-sm shadow-none focus-visible:ring-emerald-200/70" />
           </div>
-          <div className="space-y-2">
-            <span className="text-xs font-semibold text-[#36483a]">Plataforma</span>
-            <div className="flex items-center gap-3 rounded-xl border border-[#e3ede5] bg-[#f8fbf9] p-3">
-              <div className="flex size-10 items-center justify-center rounded-xl bg-[#e2f3e8] text-[#07834f]">
-                <Store className="size-5" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold">Planora Food</p>
-                <p className="mt-1 text-[11px] text-[#9aa69d]">Restaurantes e delivery</p>
-              </div>
-              <Badge variant="success"><Check className="size-3" /> Selecionada</Badge>
-            </div>
-          </div>
           <p className="text-[11px] leading-[1.6] text-[#95a198]">
-            O cadastro cria a empresa e seus indicadores. O provisionamento completo do sistema Food será implementado em outra etapa.
+            A empresa será registrada no Superadmin. Configurações adicionais não são criadas automaticamente.
           </p>
           {error && <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</p>}
           <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
