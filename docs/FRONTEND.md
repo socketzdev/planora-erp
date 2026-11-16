@@ -14,6 +14,7 @@ React 19 + TS + Vite 8, Tailwind 4 + shadcn/ui `radix-nova`/Radix, Lucide icons,
 | `/superadmin` | Visão geral | `role=superadmin` |
 | `/superadmin/companies` | Diretório de empresas | `role=superadmin` |
 | `/superadmin/security` | Segurança/MFA | `role=superadmin` na UI atual; MFA API aceita usuário autenticado |
+| `/superadmin/integrations` | WhatsApp por link e exportação manual de empresas CSV | `role=superadmin` |
 
 A navegação não usa React Router: `src/components/superadmin/dashboard.tsx` mantém `activeSection` via `window.location.pathname`, `history.pushState` e `popstate`. Deep links precisam do fallback SPA (`try_files {path} /index.html` no Caddy). Atualizações completas durante navegação **não** são o comportamento desejado; depurar rotas e efeitos se surgir reload automático.
 
@@ -36,6 +37,7 @@ A navegação não usa React Router: `src/components/superadmin/dashboard.tsx` m
       │    ├─ RecentConversations (na prática empresas recentes)
       │    └─ SupportActivity (na prática auditoria admin)
       ├─ CompaniesPage
+      ├─ IntegrationsPage (lazy)
       ├─ SecurityPage (lazy)
       └─ CreateCompanyDialog (compartilhado)
 ~~~
@@ -56,6 +58,7 @@ Os nomes `ConversationVolume`, `CsatResponses` e `RecentConversations` vieram da
 - `CompaniesPage` chama `adminClient.listCompanies` com `search/status/page/limit` (padrão 20).
 - Buscar nome, filtrar status, paginar, ativar ou desativar o **cadastro administrativo**, com confirmação e feedback.
 - Exibe estado de configuração separado (`Não configurado`/pronto). Não alterar status operacional para "pronto" sem endpoint real.
+- Possui ação WhatsApp para telefones com DDD/internacional completo e download CSV dos cadastros filtrados. São ferramentas locais, sem autenticação externa; consulte [INTEGRATIONS.md](INTEGRATIONS.md).
 - Modal de cadastro aceita nome e telefone opcional, gera UUID com `crypto.randomUUID()` e mantém a mesma chave de idempotência após falha de rede; fecha e reinicializa após sucesso/cancelamento.
 - A criação persiste `company_settings` mas NÃO cria ambientes Food, usuários colaboradores ou mesas.
 
@@ -70,7 +73,7 @@ Os nomes `ConversationVolume`, `CsatResponses` e `RecentConversations` vieram da
 ## Sidebar, responsividade e busca
 
 - shadcn `SidebarProvider`/`Sidebar` com colapso para ícones, `Sheet` móvel, tooltips e submenus.
-- `src/components/app-shared.tsx` contém itens reais: Visão geral, Empresas, Segurança. Financeiro, Relatórios, Configurações e Ajuda ficam desativados.
+- `src/components/app-shared.tsx` contém itens reais: Visão geral, Empresas, Segurança e Integrações. Financeiro, Relatórios, Configurações e Ajuda ficam desativados.
 - Botão Criar empresa abre modal, não muda de plataforma. `Ctrl/⌘+K` abre **busca no menu**, não busca global em todos os dados; não intercepta quando entrada/diálogo estão ativos.
 - Card ilustrado `/illustrations/sidebar-highlight.webp` no rodapé com X; preferência persiste em `localStorage` usando chave prefixada por `user.id`. Esse storage contém **apenas preferência não sensível**, nunca sessão/segredo.
 

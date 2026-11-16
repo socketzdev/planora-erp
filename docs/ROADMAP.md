@@ -33,6 +33,13 @@
 - [ ] Revisão de segurança independente, proteção edge, teste adversarial, plano de incidentes e verificação de dependências.
 - [ ] Estabelecer regras de liberação/rollback e health/readiness mais amplo.
 
+## Integrações gratuitas do Superadmin
+
+- [x] Implementar WhatsApp click-to-chat **manual**, com telefone completo e links oficiais (sem API/login).
+- [x] Implementar exportação CSV protegida para Excel/Google Sheets, filtros, escape seguro e auditoria.
+- [x] Adicionar `/superadmin/integrations` e estados honestos Disponível/Planejado.
+- [ ] Integrações de API oficiais, webhooks e sincronização automatizada exigem fundação multitenant, credenciais externas, política de custos e aprovação específica. Veja [INTEGRATIONS.md](INTEGRATIONS.md).
+
 ## P2: fundação multitenant antes do Food
 
 - [ ] Especificar tenant/empresa, membros, papéis por empresa e matriz de permissões.

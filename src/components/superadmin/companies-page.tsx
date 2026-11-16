@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Building2, ChevronLeft, ChevronRight, RefreshCw, Search } from "lucide-react"
+import { Building2, ChevronLeft, ChevronRight, Download, MessageCircle, RefreshCw, Search } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card"
@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { adminClient, AuthApiError, type Company, type CompanyList } from "@/lib/auth-client"
+import { whatsappChatUrl } from "@/lib/integration-links"
 
 type CompanyStatusFilter = "all" | "active" | "inactive"
 const formatDate = new Intl.DateTimeFormat("pt-BR", {
@@ -95,6 +96,10 @@ export function CompaniesPage({
 
   const first = data && data.total ? (data.page - 1) * data.limit + 1 : 0
   const last = data ? Math.min(data.page * data.limit, data.total) : 0
+  const exportParams = new URLSearchParams()
+  if (debouncedQuery) exportParams.set("search", debouncedQuery)
+  if (status !== "all") exportParams.set("status", status)
+  const exportUrl = "/api/admin/companies/export.csv" + (exportParams.size ? "?" + exportParams.toString() : "")
 
   return (
     <section className="space-y-4" aria-label="Gerenciamento de empresas">
@@ -111,10 +116,17 @@ export function CompaniesPage({
             <h2 className="text-[14px] font-semibold">Todas as empresas</h2>
             <CardDescription className="mt-1 text-[12px]">Busca e paginação diretamente no banco de dados.</CardDescription>
           </div>
-          <Button variant="outline" size="icon-sm" onClick={() => setReload(value => value + 1)}
-            disabled={loading} aria-label="Atualizar empresas">
-            <RefreshCw className={loading ? "size-4 animate-spin" : "size-4"} />
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button asChild variant="outline" size="sm" className="h-8 text-[11px]">
+              <a href={exportUrl} download="planora-empresas.csv" aria-label="Exportar empresas em CSV">
+                <Download className="size-3.5" /> Exportar CSV
+              </a>
+            </Button>
+            <Button variant="outline" size="icon-sm" onClick={() => setReload(value => value + 1)}
+              disabled={loading} aria-label="Atualizar empresas">
+              <RefreshCw className={loading ? "size-4 animate-spin" : "size-4"} />
+            </Button>
+          </div>
         </CardHeader>
         <CardContent className="space-y-4 px-5 pb-5 pt-1">
           <div className="flex flex-col gap-2 sm:flex-row">
@@ -173,10 +185,20 @@ export function CompaniesPage({
                     {company.setupStatus === "ready" ? "Pronto" : "Não configurado"}
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button type="button" variant="outline" size="sm" className="h-8 text-[11px]"
-                      disabled={saving} onClick={() => setPending(company)}>
-                      {company.status === "active" ? "Desativar" : "Ativar"}
-                    </Button>
+                    <div className="flex items-center justify-end gap-2">
+                      {whatsappChatUrl(company.phone) && (
+                        <Button asChild variant="outline" size="sm" className="h-8 text-[11px]">
+                          <a href={whatsappChatUrl(company.phone) ?? undefined} target="_blank" rel="noopener noreferrer"
+                            aria-label={"Conversar com " + company.name + " no WhatsApp"}>
+                            <MessageCircle className="size-3.5" /> WhatsApp
+                          </a>
+                        </Button>
+                      )}
+                      <Button type="button" variant="outline" size="sm" className="h-8 text-[11px]"
+                        disabled={saving} onClick={() => setPending(company)}>
+                        {company.status === "active" ? "Desativar" : "Ativar"}
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}

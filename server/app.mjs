@@ -8,6 +8,7 @@ import {
 } from './store.mjs'
 import { inTransaction } from './db.mjs'
 import { adminOverview, createCompany, listCompanies, updateCompanyStatus } from './admin.mjs'
+import { parseCompanyExportFilters, writeCompaniesCsv } from './integrations.mjs'
 
 const DUMMY_PASSWORD_HASH = 'scrypt$v1$4707d8065d23fc6a27a316931e40e8e8$a9884adecf1024a46e9efeb990fc8b2900eaacd4bf6a26fdae1bc2a609ebb9281a3f8786c9c6450ac943528cf09927d20e4bdb27f09bb4ffc67aaaf9c0ebe87e'
 const COOKIE_AGE = 7 * 24 * 60 * 60
@@ -279,6 +280,14 @@ export function createApiServer({ config, db }) {
       if (path === '/api/admin/overview' && req.method === 'GET') {
         requireSuperadmin(db, req, config)
         respond(res, 200, adminOverview(db))
+        return
+      }
+      if (path === '/api/admin/companies/export.csv' && req.method === 'GET') {
+        const user = requireSuperadmin(db, req, config)
+        const filters = parseCompanyExportFilters(requestUrl.searchParams)
+        if (filters.error) throw new ApiError(400, filters.error, 'Filtros inválidos.')
+        audit(db, 'admin.companies_exported', user.id)
+        await writeCompaniesCsv(db, res, filters)
         return
       }
       if (path === '/api/admin/companies' && req.method === 'GET') {

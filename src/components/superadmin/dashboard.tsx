@@ -11,10 +11,11 @@ import { CreateCompanyDialog } from "./create-company-dialog"
 import { CompaniesPage } from "./companies-page"
 import type { Section } from "@/components/app-shell"
 const SecurityPage = lazy(() => import("./security-page").then(module => ({ default: module.SecurityPage })))
+const IntegrationsPage = lazy(() => import("./integrations-page").then(module => ({ default: module.IntegrationsPage })))
 
 function sectionFromLocation(): Section {
   const path = window.location.pathname
-  return path === "/superadmin/companies" ? "companies" : path === "/superadmin/security" ? "security" : "overview"
+  return path === "/superadmin/companies" ? "companies" : path === "/superadmin/security" ? "security" : path === "/superadmin/integrations" ? "integrations" : "overview"
 }
 type Props = {
   user: AuthUser
@@ -93,6 +94,10 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
         ) : activeSection === "security" ? (
           <Suspense fallback={<DashboardSkeleton />}>
             <SecurityPage onAccessRevoked={onSessionExpired} refreshKey={revision} />
+          </Suspense>
+        ) : activeSection === "integrations" ? (
+          <Suspense fallback={<DashboardSkeleton />}>
+            <IntegrationsPage onCompanies={() => navigate("companies")} />
           </Suspense>
         ) : error&&!overview?(
           <Card className="rounded-xl border-border py-9 shadow-none">

@@ -12,7 +12,7 @@
 
 ## Estado atual e proibições de marketing técnico
 
-**Existe:** Node.js/SQLite, login por e-mail/senha, sessão cookie, MFA TOTP opcional, Superadmin, dashboard real, CRUD administrativo parcial de empresas, migração SQLite v3, backup criptografado, navegação shadcn e testes.
+**Existe:** Node.js/SQLite, login por e-mail/senha, sessão cookie, MFA TOTP opcional, Superadmin, dashboard real, CRUD administrativo parcial de empresas, migração SQLite v3, backup criptografado, navegação shadcn e testes. Inclui integrações **sem OAuth** no Superadmin: WhatsApp click-to-chat por link e exportação CSV de cadastros para planilhas. Veja [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 
 **Não existe ainda:** tenancy isolada, provisionamento de workspace operacional, mesas/comandas/PDV, usuários por empresa, impressora térmica, estoque, financeiro real/billing, gateway, WhatsApp OTP/login, agente de IA funcional, app mobile. NÃO apresentar recursos futuros como prontos nem mostrar telas clicáveis falsas.
 

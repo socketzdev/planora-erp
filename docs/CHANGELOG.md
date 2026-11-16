@@ -2,6 +2,14 @@
 
 > Registro de marcos verificáveis. **Não** confundir merges com homologação de produção. A base tem histórico de mudanças antes desta organização; esta página não pretende reconstruir cada commit antigo.
 
+## 2026-11-16 • Integrações gratuitas reais no Superadmin (PR #125)
+
+- WhatsApp click-to-chat: links externos oficiais para contatos com DDD válido, abertura após clique, sem mensagens automáticas.
+- Exportação de cadastros para Excel/Google Sheets via CSV, autenticação Superadmin, filtro nome/status, mitigação de CSV injection, auditoria e streaming.
+- Rota `/superadmin/integrations`, navegação, ações em Empresas e textos diferenciando Disponível de Planejado.
+- Novos testes HTTP e Playwright; consultar PR da feature e validações realmente executadas. Nenhum OAuth, WhatsApp Business API, cobrança ou sincronização foi contratado/ativado.
+- Documentação: [INTEGRATIONS.md](INTEGRATIONS.md), API, frontend e handoff.
+
 ## 2026-11-16 • Alternativa de CI gratuito preparada
 
 - Nova configuração `.circleci/config.yml`: job único no CircleCI Free, Docker Medium com imagem Playwright oficial `v1.65.1-noble`, instalação reprodutível, testes HTTP/SQLite, TypeScript/Vite, auditoria de produção e Chromium.

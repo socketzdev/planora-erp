@@ -26,6 +26,8 @@
 | Operação repetida | UUID de idempotência e fingerprint transacional | Cliente antigo que omite UUID não tem essa proteção |
 | Auditabilidade | `auth_audit` e `admin_audit` registram eventos e transições, sem senha | Observabilidade central e antifraude ainda pendentes |
 | Backup | snapshot, AES-256-GCM, integridade, restore em caminho novo | Agendamento/offsite/restore drill não executados |
+| Exportação administrativa CSV | GET exige sessão Superadmin e filtro validado; SQL preparado, streaming, auditoria; escaping de fórmula e aspas | Dados pessoais no arquivo exigem guarda; sanitização CSV não é infalível em todos os editores |
+| WhatsApp click-to-chat | Link wa.me apenas após clique, com número validado e abertura isolada via noopener | O número pode ser enviado ao WhatsApp quando a pessoa clicar; não há API Business, OTP ou envio automático |
 
 ## Credenciais e configuração
 
