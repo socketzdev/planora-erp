@@ -1,5 +1,7 @@
 # Plano de correções da auditoria de 16/11/2026
 
+> **SNAPSHOT HISTÓRICO DA PRIMEIRA AUDITORIA (16/11/2026).** A lista e os campos "corrigido" descrevem o estágio auditado, não aprovam produção nem substituem [AI_HANDOFF.md](AI_HANDOFF.md), [SECURITY.md](SECURITY.md) ou o estado real do CI. MFA de inscrição retorna um segredo **somente ao usuário autenticado**, como parte intencional da ativação, nunca ao público.
+
 Referência de auditoria: main 67e55a2. Esta branch implementa mudanças no código. "Corrigido" significa que há código/testes; não é certificado de produção.
 
 | ID | Situação no código | Mudança |
