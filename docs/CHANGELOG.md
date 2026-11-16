@@ -2,7 +2,7 @@
 
 > Registro de marcos verificáveis. **Não** confundir merges com homologação de produção. A base tem histórico de mudanças antes desta organização; esta página não pretende reconstruir cada commit antigo.
 
-## 2026-11-16 • Integrações gratuitas reais no Superadmin
+## 2026-11-16 • Integrações gratuitas reais no Superadmin (PR #125)
 
 - WhatsApp click-to-chat: links externos oficiais para contatos com DDD válido, abertura após clique, sem mensagens automáticas.
 - Exportação de cadastros para Excel/Google Sheets via CSV, autenticação Superadmin, filtro nome/status, mitigação de CSV injection, auditoria e streaming.
