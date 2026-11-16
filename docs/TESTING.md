@@ -28,10 +28,24 @@ Para `npm run test:e2e`, deixe livres **127.0.0.1:8787** e **127.0.0.1:5173**. P
 | `tests/mfa.test.mjs` | vetor TOTP e proteção de segredos |
 | `tests/backup.test.mjs` | SQLite WAL backup criptografado/verify/restore |
 | `tests/qr.test.mjs` | encoder local de QR para `otpauth` |
+| `tests/integrations.test.mjs` | download CSV, autorização, role, filtro, injeção por fórmulas e auditoria |
 | `tests/companies-ui.test.mjs`, `sidebar-*.test.mjs`, `superadmin-ui.test.mjs`, `illustrations.test.mjs` | **inspeção estática da fonte/arquivos**, não prova comportamento visual |
 | `tests/e2e/superadmin.spec.ts` | Chromium: cadastro/cancelamento/paginação/status/logout; mobile sem overflow; deep links/back; início de MFA via QR |
+| `tests/e2e/integrations.spec.ts` | Chromium: página Integrações, download CSV e URL correta de contato WhatsApp |
 
 Testes E2E completos de **ativação TOTP, recuperação e desativação** continuam pendentes. Não contar o teste de QR como substituto.
+
+## Validação independente da feature de Integrações (2026-11-16)
+
+Branch `feat/integrations-whatsapp-csv-20261116`. Ambiente efêmero Vercel Sandbox Ubuntu/Node 24, repositório privado obtido pelo conector GitHub e **139/139 arquivos verificados por SHA-1 Git blob** no snapshot inicial. Uma correção no teste de BOM e duas melhorias na robustez E2E foram sincronizadas no sandbox e no GitHub durante a validação.
+
+- `npm ci --no-audit --no-fund`: **aprovado**, 521 pacotes.
+- `npm test`: **37/37** aprovados.
+- `npm run build` (inclui TypeScript): **aprovado**, 2.088 módulos Vite.
+- `npm audit --omit=dev --audit-level=high`: **0 vulnerabilidades** reportadas.
+- `CI=true npm run test:e2e`: **5/5** aprovados no Chromium após corrigir seletores e independência entre testes.
+
+Não foi realizada integração com contas externas, pentest, operação multitenant nem CI remoto verde. Esta evidência vale **somente para o código da feature validado no sandbox**, não é homologação de produção. Documentação geral: [INTEGRATIONS.md](INTEGRATIONS.md).
 
 ## Evidência conhecida em 2026-11-16
 
