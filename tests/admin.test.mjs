@@ -154,3 +154,20 @@ test('company status updates enforce origin, role, audit and summary', async t =
   assert.equal(changedAgain.status, 200)
   assert.equal(db.prepare('SELECT COUNT(*) AS total FROM admin_audit WHERE entity_id = ?').get(id).total, 2)
 })
+
+test('HTTP registration idempotency returns 201 once and 200 on safe replay', async t => {
+  const { db, request, signIn } = await fixture(t)
+  const admin = await signIn('admin@example.com')
+  const idempotencyKey = randomUUID()
+  const payload = { name: 'Café Central', idempotencyKey }
+  const first = await request('/api/admin/companies', payload, admin.cookie)
+  assert.equal(first.status, 201)
+  const again = await request('/api/admin/companies', payload, admin.cookie)
+  assert.equal(again.status, 200)
+  assert.equal(again.payload.company.id, first.payload.company.id)
+  const conflict = await request('/api/admin/companies', { name: 'Café Diferente', idempotencyKey }, admin.cookie)
+  assert.equal(conflict.status, 409)
+  assert.equal(conflict.payload.code, 'IDEMPOTENCY_CONFLICT')
+  assert.equal(db.prepare('SELECT COUNT(*) AS total FROM companies').get().total, 1)
+  assert.equal(db.prepare('SELECT COUNT(*) AS total FROM company_settings').get().total, 1)
+})

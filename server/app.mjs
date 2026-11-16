@@ -293,8 +293,8 @@ export function createApiServer({ config, db }) {
         const user = requireSuperadmin(db, req, config)
         const body = await readJson(req)
         const result = createCompany(db, user, body)
-        if (result.error) throw new ApiError(400, result.error, 'Verifique os dados da empresa.')
-        respond(res, 201, { company: result.company })
+        if (result.error) throw new ApiError(result.error === 'IDEMPOTENCY_CONFLICT' ? 409 : 400, result.error, 'Verifique os dados da empresa.')
+        respond(res, result.replayed ? 200 : 201, { company: result.company })
         return
       }
       const companyStatusPath = /^\/api\/admin\/companies\/([a-f0-9-]{36})$/i.exec(path)

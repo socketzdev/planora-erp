@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { isIP } from 'node:net'
 import { loadEnvFile } from 'node:process'
 
 export function loadLocalEnv() {
@@ -27,6 +28,11 @@ export function readConfig(env = process.env) {
   if (typeof encryptionKey !== 'string' || !/^[a-f0-9]{64}$/i.test(encryptionKey)) {
     throw new Error('MFA_ENCRYPTION_KEY must contain 64 hexadecimal characters. Run: npm run auth:setup')
   }
+  const trustedProxyIp = env.AUTH_TRUSTED_PROXY_IP ?? ''
+  if (trustedProxyIp && !isIP(trustedProxyIp)) throw new Error('AUTH_TRUSTED_PROXY_IP must be an IP address')
+  if (mode === 'production' && !trustedProxyIp) {
+    throw new Error('Configure AUTH_TRUSTED_PROXY_IP for client-aware rate limits behind the HTTPS proxy')
+  }
   return {
     mode,
     origin,
@@ -34,6 +40,6 @@ export function readConfig(env = process.env) {
     port,
     databasePath: resolve(env.AUTH_DATABASE_PATH ?? './data/planora-auth.sqlite'),
     encryptionKey: Buffer.from(encryptionKey, 'hex'),
-    trustedProxyIp: env.AUTH_TRUSTED_PROXY_IP ?? '',
+    trustedProxyIp,
   }
 }

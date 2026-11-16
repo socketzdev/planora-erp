@@ -63,9 +63,9 @@
   --radius: 0.625rem;
   --destructive: oklch(0.577 0.245 27.325);
   color-scheme: light;
-  --background: oklch(0.958 0.002 155);
+  --background: oklch(1 0 0);
   --foreground: oklch(0.205 0.02 156);
-  --card: oklch(0.978 0.001 155);
+  --card: oklch(1 0 0);
   --card-foreground: oklch(0.205 0.02 156);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.205 0.02 156);
@@ -85,7 +85,7 @@
   --chart-3: #7bcca1;
   --chart-4: #badfc8;
   --chart-5: #dcebe1;
-  --sidebar: oklch(0.952 0.003 154);
+  --sidebar: oklch(0.981 0.001 154);
   --sidebar-foreground: oklch(0.26 0.02 155);
   --sidebar-primary: oklch(0.465 0.137 157);
   --sidebar-primary-foreground: oklch(1 0 0);

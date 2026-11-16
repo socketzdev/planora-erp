@@ -9,8 +9,13 @@ const Dashboard = lazy(() => import("@/components/dashboard").then(module => ({ 
 import { DashboardShell } from "./dashboard-shell"
 import { CreateCompanyDialog } from "./create-company-dialog"
 import { CompaniesPage } from "./companies-page"
+import type { Section } from "@/components/app-shell"
+const SecurityPage = lazy(() => import("./security-page").then(module => ({ default: module.SecurityPage })))
 
-type Section = "overview" | "companies"
+function sectionFromLocation(): Section {
+  const path = window.location.pathname
+  return path === "/superadmin/companies" ? "companies" : path === "/superadmin/security" ? "security" : "overview"
+}
 type Props = {
   user: AuthUser
   onLogout: () => Promise<void>
@@ -24,7 +29,7 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState("")
   const [revision,setRevision]=useState(0)
-  const [activeSection,setActiveSection]=useState<Section>("overview")
+  const [activeSection,setActiveSection]=useState<Section>(sectionFromLocation)
   const [dialogOpen,setDialogOpen]=useState(false)
   const [notice,setNotice]=useState("")
 
@@ -44,20 +49,27 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
     return ()=>{alive=false}
   },[revision,onSessionExpired])
 
+  useEffect(() => {
+    const handlePopState = () => setActiveSection(sectionFromLocation())
+    window.addEventListener("popstate", handlePopState)
+    return () => window.removeEventListener("popstate", handlePopState)
+  }, [])
+
   const refresh=useCallback(()=>{
     setLoading(true)
     setRevision(value=>value+1)
   },[])
 
   const navigate=useCallback((section:Section)=>{
+    const destination = section === "overview" ? "/superadmin" : "/superadmin/" + section
+    if (window.location.pathname !== destination) window.history.pushState(null, "", destination)
     setActiveSection(section)
     document.getElementById("planora-main-scroll")?.scrollTo({top:0,behavior:"smooth"})
   },[])
 
   function created(name:string){
     setNotice('Empresa “'+name+'” criada com sucesso.')
-    setActiveSection("companies")
-    document.getElementById("planora-main-scroll")?.scrollTo({top:0,behavior:"smooth"})
+    navigate("companies")
     refresh()
   }
 
@@ -66,7 +78,7 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
       onCreate={()=>setDialogOpen(true)} onRefresh={refresh} refreshing={loading}
       onLogout={onLogout} loggingOut={busy}>
       <div className="space-y-4" data-planora-design="efferd-dashboard-3-white">
-        <h1 className="sr-only">{activeSection === "companies" ? "Empresas da Planora" : "Visão geral do Superadmin Planora"}</h1>
+        {activeSection === "overview" && <h1 className="sr-only">Visão geral do Superadmin Planora</h1>}
         {notice&&(
           <div role="status" className="flex items-center gap-2 rounded-lg border border-[#d1e9da] bg-[#f1faf4] px-3 py-2 text-[12px] text-[#176b47]">
             <CheckCircle2 className="size-4" />
@@ -78,6 +90,10 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
         {activeSection === "companies" ? (
           <CompaniesPage onCreate={() => setDialogOpen(true)}
             onAccessRevoked={onSessionExpired} onUpdated={refresh} refreshKey={revision} />
+        ) : activeSection === "security" ? (
+          <Suspense fallback={<DashboardSkeleton />}>
+            <SecurityPage onAccessRevoked={onSessionExpired} refreshKey={revision} />
+          </Suspense>
         ) : error&&!overview?(
           <Card className="rounded-xl border-border py-9 shadow-none">
             <CardContent className="flex flex-col items-center gap-3 text-center">
@@ -94,7 +110,7 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
             </p>}
             {loading&&!overview?<DashboardSkeleton />:overview?(
               <Suspense fallback={<DashboardSkeleton />}>
-                <Dashboard data={overview} onCompanies={()=>navigate("companies")}/>
+                <Dashboard data={overview} user={user} onCompanies={()=>navigate("companies")} onCreate={()=>setDialogOpen(true)}/>
               </Suspense>
             ):null}
           </>

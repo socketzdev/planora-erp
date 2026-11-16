@@ -17,7 +17,7 @@ test("real companies page has paginated API, search, status filter and status tr
   assert.match(app, /onUpdated=\{refresh\}/)
   assert.match(page, /result\.page !== page/)
   assert.match(app, /const Dashboard = lazy\(/)
-  assert.match(app, /setActiveSection\("companies"\)/)
+  assert.match(app, /navigate\("companies"\)/)
   assert.match(client, /method: body === undefined \? 'GET' : mutationMethod/)
 })
 

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react"
+import { useRef, useState, type FormEvent } from "react"
 import { Building2, Plus } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -19,6 +19,7 @@ export function CreateCompanyDialog({
   const [phone, setPhone] = useState("")
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
+  const requestKey = useRef<string | null>(null)
 
   function changeOpen(next: boolean) {
     if (saving) return
@@ -27,6 +28,7 @@ export function CreateCompanyDialog({
       setName("")
       setPhone("")
       setError("")
+      requestKey.current = null
     }
   }
 
@@ -36,7 +38,10 @@ export function CreateCompanyDialog({
     setSaving(true)
     setError("")
     try {
-      const result = await adminClient.createCompany(name.trim(), phone.trim())
+      const key = requestKey.current ?? crypto.randomUUID()
+      requestKey.current = key
+      const result = await adminClient.createCompany(name.trim(), phone.trim(), key)
+      requestKey.current = null
       onCreated(result.company.name)
       setName("")
       setPhone("")
@@ -45,7 +50,7 @@ export function CreateCompanyDialog({
       if (reason instanceof AuthApiError && ["UNAUTHENTICATED", "FORBIDDEN"].includes(reason.code)) {
         onAccessRevoked()
       } else {
-        setError(reason instanceof Error ? reason.message : "Não foi possível criar a empresa.")
+        setError(reason instanceof AuthApiError && reason.code === "IDEMPOTENCY_CONFLICT" ? "Os dados mudaram durante uma tentativa anterior. Feche e reabra o cadastro para iniciar outra solicitação." : reason instanceof Error ? reason.message : "Não foi possível criar a empresa.")
       }
     } finally {
       setSaving(false)
@@ -83,7 +88,7 @@ export function CreateCompanyDialog({
               className="h-10 rounded-xl border-[#e2eae4] text-sm shadow-none focus-visible:ring-emerald-200/70" />
           </div>
           <p className="text-[11px] leading-[1.6] text-[#95a198]">
-            A empresa será registrada no Superadmin. Configurações adicionais não são criadas automaticamente.
+            O cadastro receberá configurações padrão. O ambiente operacional continua pendente até o provisionamento do sistema.
           </p>
           {error && <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</p>}
           <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">

@@ -6,11 +6,14 @@ SaaS ERP em reconstrução com frontend Vite + React + TypeScript + shadcn/ui/Ef
 
 - Autenticação por e-mail/senha, sessão HttpOnly, MFA opcional, RBAC Superadmin e proteção de tentativas.
 - Dashboard com indicadores reais e tendências mensais e semanais.
-- Gerenciamento de empresas com página própria, busca e filtro via API, paginação, criação e ativação/desativação com auditoria.
+- Gerenciamento de empresas com página própria, busca e filtro via API, paginação, cadastro idempotente, status administrativo e trilha de auditoria com valores antes/depois.
+- Configurações padrão por empresa e distinção entre cadastro administrativo e ambiente Food ainda não configurado.
+- Segurança da conta em `/superadmin/security`: MFA opcional com QR gerado no navegador, códigos de recuperação e troca de senha.
+- Rotas navegáveis `/superadmin`, `/superadmin/companies`, `/superadmin/security`, compatíveis com histórico do navegador.
 - Interface clara, sidebar shadcn e ilustrações locais; sem cards de produto.
 - Backup online SQLite criptografado, verificação e restore para arquivo separado.
 
-**Não implementado:** isolamento multitenant, PDV, estoque, mesas, comandas, colaboradores por empresa, receitas, cobranças ou agente de IA operacional.
+**Não implementado:** isolamento multitenant, provisionamento operacional Food, PDV, estoque, mesas, comandas, colaboradores por empresa, receitas, cobranças ou agente de IA operacional. `status=active` apenas habilita o cadastro, não atesta operação.
 
 ## Iniciar no Fedora/Linux
 
@@ -42,7 +45,7 @@ npm run test:e2e
 npm run benchmark:admin
 ~~~
 
-Testes unitários/HTTP usam SQLite em memória; Playwright usa uma API e banco temporários separados. GitHub Actions foi atualizado para usar npm ci e checks de build, auditoria e E2E. O status final do CI depende dos runners/limites da conta.
+Testes unitários/HTTP usam SQLite em memória; Playwright usa uma API e banco temporários separados. GitHub Actions foi atualizado para usar npm ci e checks de build, auditoria e E2E. O CI ainda deve ser confirmado verde no SHA final; as execuções recentes falharam antes de expor logs de steps. Não considere aprovado sem evidência.
 
 ## Backup
 

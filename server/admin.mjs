@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { randomUUID, createHash } from 'node:crypto'
 import { inTransaction } from './db.mjs'
 import { audit } from './store.mjs'
 
@@ -9,13 +9,18 @@ function publicCompany(row) {
     phone: row.phone ?? '',
     platform: row.platform,
     status: row.status,
+    setupStatus: row.setup_status,
     createdAt: row.created_at,
   }
 }
 
-export function auditCompany(db, event, userId, companyId) {
-  db.prepare('INSERT INTO admin_audit (id, actor_id, entity_type, entity_id, event, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-    .run(randomUUID(), userId, 'company', companyId, event, Date.now())
+export function auditCompany(db, event, userId, companyId, details = null) {
+  // Keep event ordering stable when two writes occur within the same millisecond.
+  // Writes take place inside the caller's SQLite transaction.
+  const last = db.prepare('SELECT MAX(created_at) AS stamp FROM admin_audit').get().stamp ?? 0
+  const stamp = Math.max(Date.now(), last + 1)
+  db.prepare('INSERT INTO admin_audit (id, actor_id, entity_type, entity_id, event, details_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .run(randomUUID(), userId, 'company', companyId, event, details ? JSON.stringify(details) : null, stamp)
 }
 
 // The reporting period uses UTC throughout. Date labels in the UI use UTC too.
@@ -28,7 +33,8 @@ export function adminOverview(db, now = Date.now()) {
     "SELECT COUNT(*) AS total, " +
     "COALESCE(SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END), 0) AS active, " +
     "COALESCE(SUM(CASE WHEN created_at >= ? AND created_at <= ? THEN 1 ELSE 0 END), 0) AS new_month, " +
-    "COALESCE(SUM(CASE WHEN platform = 'food' THEN 1 ELSE 0 END), 0) AS food_count " +
+    "COALESCE(SUM(CASE WHEN platform = 'food' THEN 1 ELSE 0 END), 0) AS food_count, " +
+    "COALESCE(SUM(CASE WHEN setup_status != 'ready' THEN 1 ELSE 0 END), 0) AS not_configured " +
     "FROM companies"
   ).get(startOfMonth, now)
   const previousCount = db.prepare('SELECT COUNT(*) AS total FROM companies WHERE created_at < ?').get(firstMonth).total
@@ -68,20 +74,30 @@ export function adminOverview(db, now = Date.now()) {
     newCompanies: weeklyCounts.get(index) ?? 0,
   }))
   const recent = db.prepare(
-    'SELECT id, name, phone, platform, status, created_at FROM companies ORDER BY created_at DESC, id DESC LIMIT 5'
+    'SELECT id, name, phone, platform, status, setup_status, created_at FROM companies ORDER BY created_at DESC, id DESC LIMIT 5'
   ).all()
+  const activity = db.prepare(
+    "SELECT a.id, a.event, a.details_json, a.created_at, c.name AS company_name FROM admin_audit a " +
+    "JOIN companies c ON c.id = a.entity_id AND a.entity_type = 'company' " +
+    "ORDER BY a.created_at DESC, a.id DESC LIMIT 8"
+  ).all().map(row => ({
+    id: row.id, event: row.event, companyName: row.company_name,
+    details: row.details_json ? JSON.parse(row.details_json) : null, createdAt: row.created_at,
+  }))
   return {
     summary: {
       totalCompanies: stats.total,
       activeCompanies: stats.active,
       inactiveCompanies: stats.total - stats.active,
       newThisMonth: stats.new_month,
+      notConfiguredCompanies: stats.not_configured,
     },
     trend,
     weeklyTrend,
     // Retained for backwards compatibility, not shown in Superadmin.
     platforms: [{ id: 'food', name: 'Planora Food', companies: stats.food_count }],
     companies: recent.map(publicCompany),
+    activity,
   }
 }
 
@@ -114,12 +130,13 @@ export function listCompanies(db, params) {
   const pages = Math.max(1, Math.ceil(total / limit))
   const effectivePage = Math.min(page, pages)
   const rows = db.prepare(
-    'SELECT id, name, phone, platform, status, created_at FROM companies' +
+    'SELECT id, name, phone, platform, status, setup_status, created_at FROM companies' +
     where + ' ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?'
   ).all(...args, limit, (effectivePage - 1) * limit)
   return { companies: rows.map(publicCompany), total, page: effectivePage, limit, pages }
 }
 
+// A repeated request key yields the same company, including after an uncertain network response.
 export function createCompany(db, user, body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return { error: 'INVALID_COMPANY' }
   const name = typeof body.name === 'string' ? body.name.trim().replace(/\s+/g, ' ') : ''
@@ -127,18 +144,36 @@ export function createCompany(db, user, body) {
   if (name.length < 3 || name.length > 100 || /[\x00-\x1f\x7f]/.test(name)) return { error: 'INVALID_COMPANY_NAME' }
   if (phone && (phone.length > 25 || !/^[+\d()\s-]{8,25}$/.test(phone))) return { error: 'INVALID_PHONE' }
   if (body.platform !== undefined && body.platform !== 'food') return { error: 'INVALID_PLATFORM' }
-  const id = randomUUID()
-  const slug = name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'empresa'
-  const now = Date.now()
-  inTransaction(db, () => {
+  // The key is optional only for backwards-compatible clients; the new UI always supplies one.
+  const key = body.idempotencyKey ?? null
+  if (key !== null && (typeof key !== 'string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(key))) {
+    return { error: 'INVALID_IDEMPOTENCY_KEY' }
+  }
+  const fingerprint = createHash('sha256').update(JSON.stringify([name, phone, 'food'])).digest('hex')
+  return inTransaction(db, () => {
+    if (key) {
+      const existing = db.prepare('SELECT * FROM companies WHERE request_key = ?').get(key)
+      if (existing) {
+        if (existing.request_fingerprint !== fingerprint || existing.created_by !== user.id) {
+          return { error: 'IDEMPOTENCY_CONFLICT' }
+        }
+        return { company: publicCompany(existing), replayed: true }
+      }
+    }
+    const id = randomUUID()
+    const slug = name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'empresa'
+    const now = Date.now()
     db.prepare(
-      'INSERT INTO companies (id, name, slug, phone, platform, status, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-    ).run(id, name, slug + '-' + id.slice(0, 8), phone || null, 'food', 'active', now, user.id)
+      'INSERT INTO companies (id, name, slug, phone, platform, status, setup_status, request_key, request_fingerprint, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    ).run(id, name, slug + '-' + id.slice(0, 8), phone || null, 'food', 'active', 'not_configured', key, key ? fingerprint : null, now, user.id)
+    // Persist defaults. A Food workspace is NOT ready until operational modules are implemented.
+    db.prepare('INSERT INTO company_settings(company_id, locale, currency, timezone, created_at) VALUES (?, ?, ?, ?, ?)')
+      .run(id, 'pt-BR', 'BRL', 'America/Sao_Paulo', now)
     audit(db, 'admin.company_created', user.id)
-    auditCompany(db, 'admin.company_created', user.id, id)
+    auditCompany(db, 'admin.company_created', user.id, id, { status: 'active', setupStatus: 'not_configured' })
+    return { company: publicCompany({ id, name, phone, platform: 'food', status: 'active', setup_status: 'not_configured', created_at: now }), replayed: false }
   })
-  return { company: { id, name, phone, platform: 'food', status: 'active', createdAt: now } }
 }
 
 export function updateCompanyStatus(db, user, id, body) {
@@ -153,7 +188,7 @@ export function updateCompanyStatus(db, user, id, body) {
     if (!current) return { error: 'COMPANY_NOT_FOUND' }
     if (current.status !== body.status) {
       db.prepare('UPDATE companies SET status = ? WHERE id = ?').run(body.status, id)
-      auditCompany(db, 'admin.company_status_changed', user.id, id)
+      auditCompany(db, 'admin.company_status_changed', user.id, id, { previousStatus: current.status, status: body.status })
     }
     return { company: publicCompany({ ...current, status: body.status }) }
   })

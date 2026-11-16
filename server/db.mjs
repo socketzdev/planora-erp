@@ -49,20 +49,32 @@ export function openDatabase(filePath) {
       phone TEXT,
       platform TEXT NOT NULL DEFAULT 'food' CHECK (platform IN ('food')),
       status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive')),
+      setup_status TEXT NOT NULL DEFAULT 'not_configured' CHECK (setup_status IN ('not_configured', 'ready')),
+      request_key TEXT,
+      request_fingerprint TEXT,
       created_at INTEGER NOT NULL,
       created_by TEXT NOT NULL REFERENCES users(id) ON DELETE RESTRICT
     );
     CREATE INDEX IF NOT EXISTS companies_by_created ON companies(created_at);
     CREATE INDEX IF NOT EXISTS companies_by_status_created ON companies(status, created_at DESC, id DESC);
+    CREATE TABLE IF NOT EXISTS company_settings (
+      company_id TEXT PRIMARY KEY REFERENCES companies(id) ON DELETE CASCADE,
+      locale TEXT NOT NULL DEFAULT 'pt-BR',
+      currency TEXT NOT NULL DEFAULT 'BRL',
+      timezone TEXT NOT NULL DEFAULT 'America/Sao_Paulo',
+      created_at INTEGER NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS admin_audit (
       id TEXT PRIMARY KEY,
       actor_id TEXT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
       entity_type TEXT NOT NULL,
       entity_id TEXT NOT NULL,
       event TEXT NOT NULL,
+      details_json TEXT,
       created_at INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS admin_audit_by_entity ON admin_audit(entity_type, entity_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS admin_audit_recent ON admin_audit(created_at DESC, id DESC);
     CREATE TABLE IF NOT EXISTS schema_migrations (
       version INTEGER PRIMARY KEY,
       description TEXT NOT NULL,
@@ -81,6 +93,15 @@ export function openDatabase(filePath) {
     if (!columns.some(column => column.name === 'role')) {
       db.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user' CHECK(role IN ('user', 'superadmin'))")
     }
+    // Additive migrations for existing databases, not only fresh installations.
+    const companyColumns = new Set(db.prepare('PRAGMA table_info(companies)').all().map(row => row.name))
+    if (!companyColumns.has('setup_status')) db.exec("ALTER TABLE companies ADD COLUMN setup_status TEXT NOT NULL DEFAULT 'not_configured' CHECK (setup_status IN ('not_configured', 'ready'))")
+    if (!companyColumns.has('request_key')) db.exec('ALTER TABLE companies ADD COLUMN request_key TEXT')
+    if (!companyColumns.has('request_fingerprint')) db.exec('ALTER TABLE companies ADD COLUMN request_fingerprint TEXT')
+    const auditColumns = new Set(db.prepare('PRAGMA table_info(admin_audit)').all().map(row => row.name))
+    if (!auditColumns.has('details_json')) db.exec('ALTER TABLE admin_audit ADD COLUMN details_json TEXT')
+    db.exec('CREATE UNIQUE INDEX IF NOT EXISTS companies_request_key ON companies(request_key)')
+    db.exec("INSERT OR IGNORE INTO company_settings(company_id, locale, currency, timezone, created_at) SELECT id, 'pt-BR', 'BRL', 'America/Sao_Paulo', created_at FROM companies")
     const recorded = new Set(db.prepare('SELECT version FROM schema_migrations').all().map(row => row.version))
     const stamp = Date.now()
     if (!recorded.has(1)) {
@@ -90,6 +111,10 @@ export function openDatabase(filePath) {
     if (!recorded.has(2)) {
       db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (2, ?, ?)')
         .run('Company status tracking, audit events and listing indexes', stamp)
+    }
+    if (!recorded.has(3)) {
+      db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (3, ?, ?)')
+        .run('Idempotent company registration, setup tracking and status audit details', stamp)
     }
   })
   return db
