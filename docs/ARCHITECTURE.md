@@ -11,7 +11,7 @@ Browser  http://localhost:5173  (dev)
    │     ├─ App.tsx: bootstrap de sessão e acesso
    │     ├─ lib/auth-client.ts: fetch same-origin, sem token em JS
    │     ├─ SuperadminDashboard: estado/rotas/history
-   │     └─ Dashboard | CompaniesPage | SecurityPage
+   │     └─ Dashboard | CompaniesPage | SecurityPage | IntegrationsPage
    │
    └── /api/*  [Vite dev proxy; Caddy reverse_proxy em prod]
          │ Origin exata em POST/PATCH; cookie opaco HttpOnly
@@ -20,6 +20,7 @@ Browser  http://localhost:5173  (dev)
          ├─ autenticação e MFA: store/password/mfa
          ├─ autorização de Superadmin: checagem no SQLite
          ├─ empresas e analytics: admin.mjs
+         ├─ exportação CSV: integrations.mjs (GET só Superadmin)
          └─ SQLite DatabaseSync / WAL: db.mjs
                 ├─ users / sessions / login_limits / recovery_codes
                 ├─ companies / company_settings
