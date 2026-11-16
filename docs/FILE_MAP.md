@@ -29,6 +29,7 @@
 | `server/mfa.mjs` | TOTP, Base32, AES-GCM, recovery code |
 | `server/db.mjs` | SQLite, schema, índices, migrations v1-v3, transações |
 | `server/admin.mjs` | KPIs, buscas, criação/status de empresas, auditoria |
+| `server/integrations.mjs` | Exportação CSV de empresas com filtros, prevenção de fórmulas e streaming |
 | `server/cli.mjs` | Setup local, usuários, papéis, senha e recuperação MFA |
 | `server/backup.mjs` | Backup, verify e restore AES-GCM |
 | `server/backup-cli.mjs` | Comandos/gestão de chave de backup |
@@ -64,7 +65,9 @@
 | `src/components/support-activity.tsx` | **Atividade administrativa real**, apesar do nome herdado |
 | `src/components/indicator.tsx` | Elementos de indicador |
 | `src/components/dashboard-skeleton.tsx` | Estado de carregamento |
-| `src/components/superadmin/companies-page.tsx` | Busca, filtros, paginação e status |
+| `src/components/superadmin/companies-page.tsx` | Busca, filtros, paginação, status, WhatsApp click-to-chat e download CSV |
+| `src/components/superadmin/integrations-page.tsx` | Hub real de integrações gratuitas e marcações honestas do que ainda é planejado |
+| `src/lib/integration-links.ts` | Normaliza telefones e gera links wa.me seguros e voluntários |
 | `src/components/superadmin/create-company-dialog.tsx` | Criação idempotente via modal |
 | `src/components/superadmin/security-page.tsx` | MFA, QR, recuperação e senha |
 | `src/components/ui/*` | Primitivas shadcn/Radix: Card, Dialog, Sidebar, etc. |
@@ -84,9 +87,11 @@
 | `tests/mfa.test.mjs` | Vetores TOTP, criptografia, senha |
 | `tests/backup.test.mjs` | Backup verificado/restaurado |
 | `tests/qr.test.mjs` | Encoder QR vendorizado |
+| `tests/integrations.test.mjs` | CSV admin, autorização e revogação, filtros, fórmula e auditoria |
 | `tests/companies-ui.test.mjs`, `sidebar-*.test.mjs`, `superadmin-ui.test.mjs`, `illustrations.test.mjs` | Testes **estáticos/de fonte**, não E2E visual |
 | `tests/e2e/server.mjs` | API e usuário fictício em banco temporário, só testes |
-| `tests/e2e/superadmin.spec.ts` | Playwright/Chromium: quatro fluxos de navegador |
+| `tests/e2e/superadmin.spec.ts` | Playwright/Chromium: quatro fluxos de navegador; dados únicos por teste |
+| `tests/e2e/integrations.spec.ts` | Playwright: hub Integrações, download de CSV e link WhatsApp real |
 | `scripts/benchmark-admin.mjs` | Benchmarks com 1k/10k/100k empresas em memória |
 | `deploy/Caddyfile.example` | Exemplo HTTPS, proxy, CSP e headers |
 | `deploy/planora-backup.service`, `planora-backup.timer` | Exemplos systemd; **não instalados** |
