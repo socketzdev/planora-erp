@@ -1,28 +1,46 @@
 import type { ReactNode } from "react"
-import { LayoutDashboard, Building2, Wallet, BarChart3, Settings2, HelpCircle } from "lucide-react"
+import { LayoutDashboard, Building2, Wallet, BarChart3, Settings2 } from "lucide-react"
 import type { Section } from "@/components/app-shell"
+
+export type SidebarSubItem = {
+  title: string
+  section?: Section
+  action?: "create"
+}
 
 export type SidebarNavItem = {
   title: string
   section?: Section
   icon: ReactNode
   disabled?: boolean
+  subItems?: SidebarSubItem[]
 }
-export type SidebarNavGroup = { label?: string; items: SidebarNavItem[] }
 
+export type SidebarNavGroup = {
+  label?: string
+  items: SidebarNavItem[]
+}
+
+// Efferd 3 navigation architecture: overview, grouped navigation and
+// an expandable business section. Only real Planora actions are clickable.
 export const navGroups: SidebarNavGroup[] = [
   { items: [
     { title: "Visão geral", section: "overview", icon: <LayoutDashboard className="size-4" /> },
   ] },
   { label: "Negócios", items: [
-    { title: "Empresas", section: "companies", icon: <Building2 className="size-4" /> },
+    {
+      title: "Empresas",
+      section: "companies",
+      icon: <Building2 className="size-4" />,
+      subItems: [
+        { title: "Todas as empresas", section: "companies" },
+        { title: "Criar empresa", action: "create" },
+      ],
+    },
     { title: "Financeiro", icon: <Wallet className="size-4" />, disabled: true },
     { title: "Relatórios", icon: <BarChart3 className="size-4" />, disabled: true },
   ] },
-  { label: "Sistema", items: [
+  { label: "Organização", items: [
     { title: "Configurações", icon: <Settings2 className="size-4" />, disabled: true },
-  ] },
-  { label: "Suporte", items: [
-    { title: "Ajuda e suporte", icon: <HelpCircle className="size-4" />, disabled: true },
   ] },
 ]

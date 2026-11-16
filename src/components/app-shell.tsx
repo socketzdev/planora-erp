@@ -22,7 +22,7 @@ export function AppShell(props: ShellProps) {
     <SidebarProvider
       defaultOpen
       className="relative h-dvh min-h-0 overflow-hidden bg-sidebar text-foreground"
-      style={{ "--sidebar-width": "15.5rem", "--sidebar-width-icon": "3.25rem" } as React.CSSProperties}
+      style={{ "--sidebar-width": "16rem", "--sidebar-width-icon": "3.25rem" } as React.CSSProperties}
     >
       <AppSidebar {...props} />
       <SidebarInset className="min-w-0 min-h-0 h-dvh overflow-hidden border-l border-border/70 bg-background shadow-none md:peer-data-[variant=inset]:ml-0">
