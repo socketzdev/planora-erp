@@ -1,32 +1,70 @@
-# Testes e validação
+# Testes, cobertura e critérios de aceite
 
-## API e banco
+> Nunca afirmar "tudo testado" com base na existência de arquivos. Indicar **ambiente, commit e resultados realmente executados**.
 
-Execute npm ci, npm test, npm run typecheck e npm run build. Os testes novos cobrem replay por idempotência, mudança de status, migração de banco legado e identificação de IP sob proxy.
-
-Testes reais de HTTP e SQLite em memória cobrem sessões, auth, papel Superadmin, listagem e filtro de 105 empresas, status, auditoria, bloqueios de senha e MFA, backup criptografado e restauração. Testes de interface que inspecionam apenas texto fonte são complementares e não substituem navegação real.
-
-## Browser E2E
+## Comandos para validar
 
 ~~~bash
-npx playwright install chromium
+npm ci --no-audit --no-fund
+npm run typecheck
+npm test
+npm run build
+npm audit --omit=dev --audit-level=high
+npx playwright install --with-deps chromium
 npm run test:e2e
-~~~
-
-Playwright sobe API e Vite usando DB temporário com conta de teste, nunca o banco real. Exercita login, cancelar cadastro, criar empresa, pesquisar, alterar status, sair, navegar no celular, rotas diretas e exibição de QR TOTP local. O fluxo completo TOTP com consumo de recuperação deve receber teste adicional. Para rodar, libere as portas 8787 e 5173.
-
-O GitHub Actions executa npm ci, npm test, npm run build, npm audit e Playwright quando os runners estão disponíveis. Execuções anteriores tinham jobs com steps vazios e falharam. O pipeline deve registrar steps executados e resultados verdes no SHA final; alterações de configuração não resolvem limitações de runners/cota da conta.
-
-## Benchmark
-
-~~~bash
 npm run benchmark:admin
 ~~~
 
-Gera 1 mil, 10 mil e 100 mil empresas fictícias em SQLite em memória e mede tempos de agregação/listagem. Repita no servidor real para estabelecer metas.
+Para `npm run test:e2e`, deixe livres **127.0.0.1:8787** e **127.0.0.1:5173**. Playwright sobe API e Vite próprios, com `NODE_ENV=test`, banco SQLite **temporário** e uma conta fictícia definida em `tests/e2e/server.mjs`. Não apontar E2E para DB real nem expor credenciais fictícias como produção.
 
-## Pendências para produção
+## Famílias de testes atuais
 
-TLS e CSP em domínio verdadeiro, cookie Secure/__Host- em proxy real, testes de concorrência/brute-force distribuído, backup offsite, restauração operacional, monitoração/alertas e revisão de segurança independente.
+| Arquivos | Comportamento exercitado |
+|---|---|
+| `tests/api.test.mjs` | login/logout, sessão, Origin, senha, MFA, rate limit, entradas inválidas |
+| `tests/admin.test.mjs` | role Superadmin, empresas, paginação >100, status/audit, HTTP idempotente |
+| `tests/admin-hardening.test.mjs` | replay, migração legado→v3, cronologia de auditoria, IP proxy |
+| `tests/security-remediation.test.mjs` | ações sensíveis, tentativas de MFA, migrations |
+| `tests/mfa.test.mjs` | vetor TOTP e proteção de segredos |
+| `tests/backup.test.mjs` | SQLite WAL backup criptografado/verify/restore |
+| `tests/qr.test.mjs` | encoder local de QR para `otpauth` |
+| `tests/companies-ui.test.mjs`, `sidebar-*.test.mjs`, `superadmin-ui.test.mjs`, `illustrations.test.mjs` | **inspeção estática da fonte/arquivos**, não prova comportamento visual |
+| `tests/e2e/superadmin.spec.ts` | Chromium: cadastro/cancelamento/paginação/status/logout; mobile sem overflow; deep links/back; início de MFA via QR |
 
-Node 22.16 pode emitir aviso experimental de node:sqlite; não suprima avisos como substituto de homologação.
+Testes E2E completos de **ativação TOTP, recuperação e desativação** continuam pendentes. Não contar o teste de QR como substituto.
+
+## Evidência conhecida em 2026-11-16
+
+Ambiente isolado: Vercel Sandbox efêmero, Ubuntu 26.04.1, Node **24.22.3**, branch do PR #122 próxima ao commit integrado `fd9dff4`. Resultados:
+
+| Execução | Resultado real |
+|---|---|
+| `npm ci --no-audit --no-fund` | **aprovado**, 521 pacotes |
+| `npm run build` | **aprovado** (inclui TypeScript), 2.086 módulos Vite |
+| `npm test` | **33/33 aprovados**, 0 falhas |
+| `npm audit --omit=dev --audit-level=high` | **0 vulnerabilidades reportadas** |
+| `npm run test:e2e` | **4/4 aprovados** Chromium, 0 falhas |
+
+Não há registro independente de `npm run typecheck` executado **separadamente** naquela sessão (a checagem fez parte de `npm run build`). Não houve pentest, teste de domínio HTTPS, restore offsite ou homologação em dispositivos físicos.
+
+## Problema de CI no GitHub
+
+`.github/workflows/auth-check.yml` tem jobs de API/SQLite/build/audit e Chromium em `ubuntu-latest`. Porém runs recentes, inclusive a `main` após PR #122 (`43841908042`), falharam com `runner_id=0`, `runner_name=""`, `steps=[]` após ~3 segundos. **Nenhum teste do workflow foi executado.** Verifique permissões/actions, runners hospedados, cota e billing da conta; não burlar controles nem marcar sucesso fictício. Detalhes em [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+
+## Critérios por tipo de alteração
+
+- **Backend/auth**: testes HTTP de sucesso/erro/role/origem/rate limit, tentativas adversariais, logs saneados.
+- **Banco/schema**: DB novo e legado, integridade/FK, backup verificado e possível rollback.
+- **Company CRUD**: replay idempotente com mesma chave, conflito 409, status/audit, busca e >100 registros.
+- **Frontend**: unitários onde cabível, E2E desktop/mobile, foco, estados vazios/loading/erro, regressão visual real.
+- **Segurança MFA**: API e Playwright end-to-end de início, QR, ativação, uso/reuso de código e recuperação, logout/relogin.
+- **Dependências**: `npm ci`/build/audit e licenças.
+- **Release/produção**: CI efetivamente verde no SHA, TLS/cookie/CSP, backup offsite e restore drill, alertas e revisão de segurança.
+
+## Benchmark
+
+`npm run benchmark:admin` gera empresas fictícias em SQLite **em memória** para 1k/10k/100k registros e mede consultas; não representa automaticamente desempenho em disco/servidor final. Registre ambiente e amostras, evite transformar um benchmark em SLA.
+
+## Relato obrigatório de execução
+
+Em PR e [AI_HANDOFF.md](AI_HANDOFF.md), registrar: `branch`, SHA do HEAD, Node/OS, comandos, quantidade de testes, erros e limitações, se Playwright utilizou Chromium e se CI recebeu runner. Não repetir evidência de SHA antigo como confirmação de código novo.
