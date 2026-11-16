@@ -60,8 +60,21 @@ export function RecentConversations({ companies, onCompanies }: {
           </TableBody>
         </Table>
         {rows.length===0&&(
-          <div className="flex min-h-[120px] items-center justify-center text-center text-[12px] text-muted-foreground">
-            {query ? "Nenhuma empresa encontrada." : "Nenhuma empresa cadastrada. Use o botão Criar empresa."}
+          <div className="flex min-h-[175px] flex-col items-center justify-center gap-2 px-4 py-4 text-center text-muted-foreground">
+            {!query && companies.length === 0 && (
+              <img
+                src="/illustrations/empty-companies.svg"
+                alt=""
+                aria-hidden="true"
+                loading="lazy"
+                decoding="async"
+                className="h-[88px] w-[108px] object-contain opacity-90"
+              />
+            )}
+            <p className="text-[12px] font-medium text-foreground">
+              {query ? "Nenhuma empresa encontrada." : "Nenhuma empresa cadastrada"}
+            </p>
+            {!query && <p className="text-[12px]">Use o botão Criar empresa para começar.</p>}
           </div>
         )}
         <Button variant="ghost" size="sm" onClick={onCompanies}
