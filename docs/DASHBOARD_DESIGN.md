@@ -1,5 +1,7 @@
 # Superadmin Planora: console minimalista
 
+> **HISTÓRICO / NÃO É O MAPA ATUAL DE COMPONENTES.** Este texto registra um design anterior e menciona `overview-panels.tsx`, que não existe na árvore atual. Para implementar leia [FRONTEND.md](FRONTEND.md), [FILE_MAP.md](FILE_MAP.md) e [DESIGN_SYSTEM_SUPERADMIN.md](DESIGN_SYSTEM_SUPERADMIN.md). A `main` atual foi validada após PR #122 em 2026-11-16.
+
 A interface foi reconstruída para **não reutilizar o layout financeiro de referência**. A direção visual é Apple-inspired, branca, limpa, com acentos verdes pequenos e tipografia nítida.
 
 ## Componentes e estrutura

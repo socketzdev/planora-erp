@@ -1,5 +1,7 @@
 # Dashboard Efferd 3 · Planora White
 
+> **HISTÓRICO DE INTEGRAÇÃO VISUAL, NÃO UM GUIA DE REINSTALAÇÃO.** Não reaplique automaticamente a CLI de Efferd ou `shadcn` sobre a base atual, pois ela já está personalizada. A atividade do dashboard hoje é baseada em eventos `admin_audit`, não apenas criação. Fonte atual: [FRONTEND.md](FRONTEND.md) e [DESIGN_SYSTEM_SUPERADMIN.md](DESIGN_SYSTEM_SUPERADMIN.md).
+
 ## Fonte da interface
 Bloco oficial: https://efferd.com/view/dashboard-3
 

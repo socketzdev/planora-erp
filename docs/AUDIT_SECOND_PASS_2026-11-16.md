@@ -1,5 +1,7 @@
 # Segunda auditoria do Planora — 16/11/2026
 
+> **SNAPSHOT DA AUDITORIA ANTERIOR AO MERGE.** As correções dessa branch foram integradas pela PR #122 na `main` como `fd9dff4bb1492d9bac392a3601bfc78f8cfecc45` em 16/11/2026. Os resultados de testes são da branch auditada em sandbox isolado. O CI da `main` permaneceu falhando sem runner. Para estado atual leia [AI_HANDOFF.md](AI_HANDOFF.md), [TESTING.md](TESTING.md) e [ROADMAP.md](ROADMAP.md).
+
 Base auditada: main 3f616047. Correções propostas nesta branch: fix/audit-hardening-superadmin-20261116.
 
 ## Entregas implementadas em código

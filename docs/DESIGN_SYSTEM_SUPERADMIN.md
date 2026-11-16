@@ -1,42 +1,76 @@
-# Planora Superadmin — UI v4
+# Design system canônico do Planora Superadmin
 
-## Fontes e princípios
+> Especificação **do que existe hoje** e direção aprovada para melhorias. Para estrutura real dos componentes leia [FRONTEND.md](FRONTEND.md). Snapshot inicial: 2026-11-16, `fd9dff4`.
 
-- Anthropic, `skills/frontend-design/SKILL.md`: evitar grid de cards repetidos, decoração sem função, rótulos em caixa alta, microtipografia, e avaliar renderização real.
-- nextlevelbuilder, `ui-ux-pro-max-skill` (skill `ui-ux-pro-max/SKILL.md` e tabela de produtos/UX): SaaS B2B deve favorecer informação acionável, navegação acessível, densidade apropriada e contraste WCAG.
-- shadcn/ui local: usar os componentes do repositório e variáveis semânticas da camada Tailwind; não reconstruir controles de acessibilidade na mão.
+## Direção inegociável
 
-## Brief operacional
+- Visual **Apple-inspired**: calmo, preciso, limpo, moderno, minimalista e com detalhes deliberados. Não copiar marca Apple ou interfaces proprietárias literalmente.
+- **Fundo da aplicação branco puro** (`--background: oklch(1 0 0)`, equivalente a `#FFF`). O verde é acento, destaque ou **gradiente dentro de alguns cards**, nunca um banho de verde por toda a tela.
+- Sidebar própria shadcn/Efferd 3, sutilmente distinta do conteúdo. Não aumentar/sidebar quando ajustar escala interna. Soluções visuais devem parecer integradas, não blocos genéricos acumulados.
+- Composição do Superadmin remete a dashboards financeiros modernos **sem inventar dados financeiros**. Dashboard registra empresas e tendências de cadastro, não receita.
+- Apenas Planora no Superadmin. **Não expor Planora Food, Restaurantes e delivery nem card de produto**. Backend mantém `platform=food` por compatibilidade.
 
-Superadmin da Planora administra os registros de empresas, independentemente da apresentação de produtos específicos na interface. Ele precisa saber quantas empresas existem, quantas estão ativas, quando foram criadas e como abrir o cadastro. Não existem receitas, faturamento ou transações na API atual; não inventar números financeiros.
+## Paleta e tokens reais
 
-## Design system
+Tokens atuais estão em `src/index.css` num único `:root`; o CSS usa valores OKLCH semânticos de Tailwind/shadcn.
 
-- Base: `#FFFFFF` (fundo principal), `#FAFCFA` (superfícies de apoio).
-- Texto: `#15251B` (principal), `#51665A` (secundário, contraste funcional).
-- Divisores: `#E5ECE7` (borda discreta).
-- Verde Planora: `#168451` (ação principal) e `#E4F3E9` (feedback suave).
-- Tipografia: system UI com prioridade para fontes nativas e escala de 12px (metadados) a 30px (título). Evitar corpo de 10px.
-- Layout: sidebar oficial shadcn, header 56px, coluna fluida, uma área de scroll; bloco de KPIs assimétrico e gráfico real. Nada de moldura ao redor da página.
+| Uso | Referência visual |
+|---|---|
+| Background e Card | `--background`, `--card` em branco |
+| Texto | `--foreground`, `--muted-foreground` |
+| Borda | `--border`, `--sidebar-border`, discretas |
+| Sidebar | `--sidebar` leve, não verde saturado |
+| Primary | `--primary` em verde da marca |
+| Charts | `--chart-1:#168451`, `#49ad78`, `#7bcca1`, `#badfc8`, `#dcebe1` |
+| Hero de saudação | gradiente local `#effaf2` → branco, borda `#e4eee6` |
+| Botão de criação do hero | `#137d4f` com hover mais escuro |
 
-## Hierarquia de informação
+As cores hex dos componentes são decisões de UI atuais, não substituem os tokens globais. Prefira token semântico quando aplicável. Não misturar dezenas de verdes aleatórios por tela.
 
-1. Saudação + comando Criar empresa (sempre visível).
-2. Número principal de empresas em uma única área suavemente verde; ao lado ficam empresas ativas e novos cadastros.
-3. Crescimento com Tabs (6/12 meses), ChartContainer + tooltip; estado vazio curto, sem simular dados.
-4. Empresas recentes e atividade de cadastro, sem cards promocionais de produtos.
-5. Tabela shadcn com estado vazio compacto e pesquisa.
+## Tipografia, densidade e ritmo
+
+- `--font-sans`: system UI com fontes nativas como prioridade. **Não** carregar SF Pro proprietária nem adicionar binários de fonte sem autorização/licença.
+- Título/salutação do hero: 25–30 px; cabeçalho da página: aproximadamente 24 px. Corpo de controle ~13–14 px. Microtexto de 10–11 px já aparece no legado; **melhorar legibilidade**, evitar adicionar mais.
+- Cards discretos com arredondamento consistente e sombra quase invisível. Espaçamento coeso, grid responsivo, texto com hierarquia clara.
+- Evitar excesso de cards, bordas pesadas, dashboards fictícios, efeitos glass grandes, autoscroll, zoom global e ações duplicadas sem razão.
+
+## Componentes e navegação
+
+- Base shadcn/radix-nova, adaptada de Efferd Dashboard 3; controles em `src/components/ui/*`. Usar primitivas existentes: `Sidebar`, `Dialog`, `Table`, `Select`, `Button`, `Card`, `Tabs`, `Tooltip`, `Sheet`.
+- Menu implementado em `app-sidebar.tsx` e `app-shared.tsx`: Visão geral, Empresas e Segurança reais; Financeiro/Relatórios/Configurações/Ajuda desabilitados.
+- Sidebar colapsável e mobile Sheet, com ícones Lucide, submenus semânticos e rodapé com ilustração local dispensável por X.
+- `Ctrl/Cmd+K` abre busca **de páginas do menu**, não busca de empresas; não capturar atalho em input/diálogo.
+- Conteúdo principal inclui hero com saudação local, CTA "Criar empresa", quatro KPIs, gráficos, lista de cinco recentes e atividade administrativa.
+- Diálogo deve confirmar criação real, lidar com erro/retry/idempotência e limpar campos ao fechar.
+- Tela de empresas tem busca SQL paginada, filtros e status de configuração `Não configurado`.
+- Segurança usa MFA TOTP **opcional** e QR gerado localmente, sem serviço público de imagens.
+
+## Regras de estados reais
+
+| Estado | Esperado |
+|---|---|
+| 0 empresas | KPIs zeros, ilustrações locais e texto esclarecedor, sem receita fake |
+| Empresas cadastradas | Estatísticas/curvas reais do banco; nomes e contatos corretos |
+| Busca sem retorno | Feedback "nenhum resultado", diferente de base vazia |
+| Sessão revogada/role perdida | Desmontar painel protegido, pedir login/revalidar |
+| API indisponível | Estado de erro e retry sem fingir logout automático |
+| Salvar empresa lento/falhou | Botão bloqueado durante envio; chave de idempotência preservada até sucesso/cancelamento |
+| Mobile | Sidebar em Sheet, tabela com scroll controlado, foco e sem overflow global |
+| MFA ativo/inativo | Textos/ações coerentes; nunca registrar secret ou recovery codes |
 
 ## Acessibilidade e QA
 
-- Sidebar via SidebarProvider, SidebarInset, SidebarTrigger, SidebarRail e SidebarMenuButton.
-- Cards, badges, tabelas, tabs, inputs e botões importados de `@/components/ui`.
-- Mínimo 12px para metadados, 13px ou mais para itens essenciais.
-- Controles com rótulos, foco visível, scroll horizontal controlado em tabelas, contraste mínimo 4.5:1 para conteúdo.
-- Testar visualmente 390px, 768px e 1440px; validar `npm run build`, estados com zero e com dados, abertura do modal, navegação e distribuição responsiva.
+- Labels e nomes acessíveis em inputs/botões, status de loading e erros por `role=status/alert`, foco visível.
+- Revisar contraste WCAG (alvo AA), tamanhos mínimos de clique e texto legível. Microtipografia existente é dívida a reduzir.
+- Testar pelo menos 390, 768 e 1440 px; tab/shift-tab, teclado, expandir/recolher sidebar, fluxo modal, dark mode do SO (UI permanece clara), estado sem empresas e com muitos cadastros.
+- Rodar build/testes e QA visual; snapshots/fontes estáticos **não bastam** para declarar visual correto.
 
-## Exclusões
+## Assets e licenças
 
-- Sem cards com dinheiro, faturamento ou transações fictícias.
-- Sem onboarding gigantesco ocupando o dashboard.
-- Sem mudar autenticação ou lógica de backend na refatoração visual.
+- `public/illustrations/empty-growth.svg` e `empty-companies.svg`: ilustrações locais baseadas em Flowbite, licença em `LICENSE-flowbite.txt`.
+- `public/illustrations/sidebar-highlight.webp`: cartão lateral local com X; verificar adequação visual e direitos de uso antes de substituir.
+- `src/lib/qrcode.js`: QR TOTP local vendorizado, MIT em `src/lib/QR-CODE-LICENSE.txt`. QR não é decoração e não pode enviar segredo ao serviço externo.
+
+## NÃO fazer
+
+Não adicionar produto Food visível no Superadmin; não colocar fundo verde, dashboard genérico repetitivo ou cartão "Saúde do sistema"; não representar tabelas de restaurante/receita inexistentes; não ativar ações sem API; não reescrever todos os componentes shadcn por versões artesanais; não mexer em autenticação durante refatoração puramente visual sem testes correspondentes.

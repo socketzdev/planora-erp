@@ -1,0 +1,97 @@
+# Banco de dados e migrações (contrato atual)
+
+**Implementação fonte:** `server/db.mjs` e `server/admin.mjs`. Banco único SQLite via `node:sqlite`/`DatabaseSync`; o banco **não** implementa isolamento operacional multiempresa. Arquivo padrão: `./data/planora-auth.sqlite` (definido por `AUTH_DATABASE_PATH`).
+
+## Conexão e transações
+
+- `PRAGMA foreign_keys=ON`, `busy_timeout=5000`, `trusted_schema=OFF`, `journal_mode=WAL` para arquivo persistente; memória em testes.
+- `inTransaction(db, work)` usa `BEGIN IMMEDIATE`, `COMMIT`, `ROLLBACK` em erro; chamada síncrona. **Não** executar `await` dentro do callback.
+- Chaves primárias usualmente UUIDs em texto, exceto `sessions.token_hash`, `login_limits.bucket_hash`, migrações numéricas e `company_settings.company_id`.
+- Datas `created_at`, `expires_at`, `idle_until`, etc. são **Unix epoch em milissegundos**. Conversão para `strftime` divide por 1000; datas de métricas UTC.
+
+## Entidades e colunas importantes
+
+### `users`
+
+| Campo | Tipo/regra | Interpretação |
+|---|---|---|
+| `id` | TEXT PRIMARY KEY | UUID |
+| `email` | TEXT UNIQUE COLLATE NOCASE | login normalizado |
+| `password_hash` | TEXT | scrypt salt/hash, nunca texto puro |
+| `active` | INTEGER 0/1 | habilitação da conta |
+| `role` | TEXT `user`/`superadmin` | adicionado com migração; padrão user |
+| `created_at`, `password_changed_at` | INTEGER | timestamps ms |
+| `mfa_secret_cipher` | TEXT nullable | segredo TOTP cifrado |
+| `mfa_pending_cipher`, `mfa_pending_until` | nullable | inscrição MFA temporária |
+| `mfa_last_step` | INTEGER, -1 default | impede reuso TOTP aceito |
+
+### `sessions`
+
+`token_hash` PK (SHA-256 do token opaco do cookie), `user_id` FK CASCADE, `created_at`, `last_seen_at`, `idle_until`, `expires_at`. Timeout de inatividade: **60 minutos**; expiração absoluta: **7 dias**; renovação de atividade gravada no máximo 1 vez por 60 s. Apenas o **hash**, nunca o token bruto, é persistido.
+
+### `login_limits`
+
+`bucket_hash` PK, `failures`, `window_start`, `blocked_until`. Hash/HMAC de bucket protege e-mail/IP nos limites. Janela de 15 min; armazenada para uma única instância da API.
+
+### `recovery_codes`
+
+PK composta `(user_id, code_hash)`, FK CASCADE. Código de recuperação é persistido por HMAC e consumido por DELETE atômico.
+
+### `companies`
+
+| Campo | Tipo/regra | Semântica |
+|---|---|---|
+| `id` | TEXT PK | UUID interno |
+| `name` | TEXT | nome do cadastro |
+| `slug` | TEXT UNIQUE | nome normalizado + prefixo do UUID |
+| `phone` | TEXT nullable | telefone informado, **não** login |
+| `platform` | CHECK `food` | compatibilidade técnica do modelo atual |
+| `status` | CHECK `active/inactive` | status **administrativo do cadastro** |
+| `setup_status` | CHECK `not_configured/ready` | disponibilidade operacional; criado como `not_configured` |
+| `request_key` | TEXT nullable, UNIQUE INDEX | UUID de idempotência, sem duplicação em retry |
+| `request_fingerprint` | TEXT nullable | SHA-256 de campos normalizados para rejeitar conflito |
+| `created_at` | INTEGER | criação ms |
+| `created_by` | FK users RESTRICT | operador de cadastro |
+
+**Importante:** `setup_status='ready'` é valor permitido no schema, mas **não existe API implementada de provisionamento**. Não marcar empresa pronta artificialmente.
+
+### `company_settings`
+
+Uma linha por empresa: `company_id` PK/FK CASCADE, `locale='pt-BR'`, `currency='BRL'`, `timezone='America/Sao_Paulo'`, `created_at`. É somente configuração inicial; NÃO cria workspace, empregados, mesas ou estoque.
+
+### `admin_audit`
+
+`id`, `actor_id` FK users RESTRICT, `entity_type='company'`, `entity_id`, `event`, `details_json` (status anterior/novo sem segredos), `created_at`. A função `auditCompany` garante timestamp de inserção crescente mesmo se eventos ocorrerem no mesmo milissegundo; índice ordena timeline. `auth_audit` separa `id`, `user_id`, `event`, `created_at`; política de limpeza de auth_audit ~90 dias.
+
+### `schema_migrations`
+
+`version` INTEGER PK, `description`, `applied_at`. Versões hoje registradas:
+
+1. Baseline: login, sessões, MFA e companies.
+2. Status/índices/auditoria de companies.
+3. Idempotência, setup, company_settings e details_json.
+
+`openDatabase` executa `CREATE TABLE IF NOT EXISTS`, inspeciona `PRAGMA table_info`, adiciona colunas legadas e registra versões sob transação. **Esta não é uma plataforma genérica de migrações versionadas.** Para mudanças grandes, criar mecanismo de migrations explícitas e reversíveis/planejáveis em PR própria.
+
+## Índices atuais relevantes
+
+`sessions_by_user`, `sessions_expiration`, `login_limits_expire`, `companies_by_created`, `companies_by_status_created`, `companies_request_key`, `admin_audit_by_entity`, `admin_audit_recent`, `audit_by_user_time`, mais índices implícitos de PK/UNIQUE.
+
+## Operações de escrita
+
+- Cadastro: `createCompany` valida, opcionalmente encontra `request_key`, grava empresa/settings/auditoria em transação; UI **sempre** envia UUID.
+- Status: `updateCompanyStatus` valida UUID e target, só grava audit event na transição efetiva.
+- MFA: revoga sessões e gira chaves/códigos sob transação.
+- Login: sessões e limites persistidos, com proteção contra concorrência de scrypt por processo.
+
+## Backup e segurança de dados
+
+- Use `npm run backup:setup` para gerar chave **independente** em `.env`, armazene cópia segura offline.
+- `npm run backup:create`: snapshot online de SQLite → AES-256-GCM → verificação criptográfica e integridade SQLite.
+- `npm run backup:verify` valida arquivo; `npm run backup:restore` grava **outro** arquivo, recusa sobrescrita.
+- Restore operacional exige parar API, validar cópia e trocar banco manualmente com plano de rollback. Cópias offsite e timer não ficam ativos por simplesmente estarem no repositório.
+- Nunca comitar `data/`, `backups/`, `.env`, WAL/SHM ou segredos.
+
+## Migração futura para tenancy
+
+Antes de criar tabela de pedidos, definir identidades por empresa, FKs e `company_id` não nulo por recurso; validar escopo em autorização do servidor, reforçar integridade por índices/unique compostos, testar acesso cross-tenant e planejar versionamento/concorrência de banco. **Não** usar apenas a URL ou um ID vindo do cliente como autoridade.
