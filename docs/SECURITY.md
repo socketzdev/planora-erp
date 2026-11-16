@@ -1,0 +1,70 @@
+# Modelo de segurança e limites reais
+
+**Não é pentest nem atestado de produção.** Este documento descreve controles presentes no código do snapshot de 2026-11-16 e riscos ainda abertos. Implementação principal em `server/app.mjs`, `store.mjs`, `mfa.mjs`, `password.mjs`, `config.mjs`.
+
+## Fronteiras de confiança
+
+1. **Navegador não é confiável.** Qualquer parâmetro, role, company id, status, Origin e cookie precisam de validação no servidor.
+2. **Servidor/API** deve validar autenticação e autorização com SQLite em cada operação protegida. Esconder menu no React NÃO é autorização.
+3. **Proxy** só é confiável se identificado por `AUTH_TRUSTED_PROXY_IP` e se sobrescrever `X-Real-IP`. Não confiar em cabeçalho fornecido pelo cliente diretamente.
+4. **Banco SQLite/segredos** são recursos locais privilegiados; restringir acesso do usuário do SO, arquivos, backup e diretórios.
+5. **Multitenancy ainda não existe**. Nunca anunciar separação de dados operacionais entre empresas.
+
+## Controles implementados
+
+| Ameaça | Controle | Limitação |
+|---|---|---|
+| Roubo de senha em DB | scrypt `N=131072,r=8,p=1`, sal 16 bytes, hash 64 bytes | Revisar política de senhas comprometidas e monitoramento |
+| Sessão em JS/XSS | Token aleatório opaco 32 bytes em cookie HttpOnly, só SHA-256 no DB; `SameSite=Strict` | HTTPS/CSP reais ainda exigem homologação no proxy |
+| Fixação/elevação | Sessão nova após login, role atual conferida por SQL; revogação nas mudanças | Revisar regras por tenant antes de criar operação |
+| CSRF | Origin exata para mutações + cookie Strict | Proxy deve preservar Origin; testar no domínio final |
+| Brute force | Buckets HMAC em SQLite, 8 falhas/conta e 20/IP a cada 15 min; ações sensíveis limitadas | Uma instância; proxy de origem correto; proteção edge futura |
+| Scrypt DoS | Até 2 verificações caras simultâneas por processo | Adicionar observabilidade/carga real |
+| SQL injection | `prepare` com parâmetros, validação filtros e escape LIKE | Revisar toda consulta nova |
+| MFA | TOTP 6 dígitos/30 s, ±1 janela e controle de replay; AES-GCM at-rest; recovery codes HMAC de uso único | Fluxo TOTP completo ainda sem E2E de navegador |
+| Vazamento de QR | Encoder QR vendorizado executado no navegador; não usa imagem externa | Segredo aparece na etapa de inscrição e precisa proteção de tela/browser |
+| Operação repetida | UUID de idempotência e fingerprint transacional | Cliente antigo que omite UUID não tem essa proteção |
+| Auditabilidade | `auth_audit` e `admin_audit` registram eventos e transições, sem senha | Observabilidade central e antifraude ainda pendentes |
+| Backup | snapshot, AES-256-GCM, integridade, restore em caminho novo | Agendamento/offsite/restore drill não executados |
+
+## Credenciais e configuração
+
+- `auth:setup` cria `.env` modo 0600 e `MFA_ENCRYPTION_KEY` aleatória com 64 hex.
+- `backup:setup` cria `BACKUP_ENCRYPTION_KEY` independente (64 hex) em `.env`.
+- Em produção, exigir `NODE_ENV=production`, `APP_ORIGIN=https://DOMINIO` EXATO, `AUTH_HOST=127.0.0.1` quando o proxy é local e `AUTH_TRUSTED_PROXY_IP` correspondente.
+- `__Host-planora_session` em produção requer Secure, HttpOnly, Path=/, SameSite=Strict; em desenvolvimento cookie chama `planora_session`.
+- Não publicar `.env`; não colocar chaves em componentes React, URL de logs, documentação, traces ou mensagens de erro.
+
+## MFA e ciclo da conta
+
+- Cadastro de usuário por **terminal local interativo**, sem endpoint público. Perfil inicial `user`; papel Superadmin concedido via CLI offline e sessões revogadas.
+- Após senha correta e MFA ativo, login requer TOTP ou código de recuperação. A ativação confirma um código; mostra códigos de recuperação uma única vez e revoga sessões anteriores.
+- Alterar senha e desativar MFA exigem senha atual + segundo fator se ativo; logout-all também. Desativar/ativar MFA cria sessão substituta segura; alterar senha encerra sessão.
+- MFA perdido: `auth:disable-mfa` por operador autorizado no console, depois de validação de identidade fora do app; essa ação deve ser auditada, nunca exposta como endpoint remoto.
+
+## Validações de requisição
+
+- API `/api` same-origin; POST/PATCH exigem Origin exata e JSON; corpo máximo 8192 bytes.
+- JSON erro: `{code,message}`; status 401 sessão ausente, 403 papel ou Origin recusada, 409 conflito, 429 limite, 500 erro sanitizado.
+- `GET /api/health` informa apenas saúde básica do SQLite; não é verificação de prontidão de todos os serviços.
+- Content Security Policy restritiva na API; CSP do frontend é responsabilidade do proxy (Caddyfile exemplo).
+
+## Riscos a resolver ANTES de produção
+
+- CI verde **executado**, não falso status (problema atual de alocação de runner).
+- TLS/HSTS/CSP reais, cookie Secure e isolamento do backend no host final.
+- Revisão independente, teste de carga e concorrência/DoS, edge rate limit, alertas, monitoramento/retention, gerência de segredos e rotação.
+- Backups offsite, chave recuperável, procedimentos e teste periódicos de restauração.
+- Privacidade/LGPD: inventário de dados, política de retenção/exclusão, acesso a informações pessoais e plano de incidentes.
+- Para multiempresa: contexto seguro, ACL/RBAC por tenant, filtros de query obrigatórios, validação cross-tenant adversarial e prevenção de acesso horizontal.
+- Para WhatsApp, Gemini, gateway e impressão: modelagem de abuso, custos, logs, chaves e limites antes de conectar provedores.
+
+## Checklist obrigatório de PR sensível
+
+- [ ] Autorização validada no servidor, com teste para role ausente e acesso proibido.
+- [ ] Entradas validadas, SQL parametrizado, mesma origem e sem dados secretos na resposta/log.
+- [ ] Alteração transacional e idempotente quando aplicável.
+- [ ] Tests HTTP e E2E de sucesso/falhas cobrindo ataques relevantes.
+- [ ] Schema legada e backup/rollback considerados.
+- [ ] Documentação do contrato/ameaças atualizada.
+- [ ] Evidência de teste e monitoramento do ambiente real antes de declarar produção.
