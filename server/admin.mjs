@@ -15,8 +15,12 @@ function publicCompany(row) {
 }
 
 export function auditCompany(db, event, userId, companyId, details = null) {
+  // Keep event ordering stable when two writes occur within the same millisecond.
+  // Writes take place inside the caller's SQLite transaction.
+  const last = db.prepare('SELECT MAX(created_at) AS stamp FROM admin_audit').get().stamp ?? 0
+  const stamp = Math.max(Date.now(), last + 1)
   db.prepare('INSERT INTO admin_audit (id, actor_id, entity_type, entity_id, event, details_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .run(randomUUID(), userId, 'company', companyId, event, details ? JSON.stringify(details) : null, Date.now())
+    .run(randomUUID(), userId, 'company', companyId, event, details ? JSON.stringify(details) : null, stamp)
 }
 
 // The reporting period uses UTC throughout. Date labels in the UI use UTC too.
