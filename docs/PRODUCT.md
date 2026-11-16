@@ -18,6 +18,8 @@
 | Superadmin: visão geral, indicadores reais | **Implementada** | `server/admin.mjs`, `src/components/dashboard.tsx` |
 | Empresas: criar/buscar/listar/status | **Implementada** | `/api/admin/companies`, `companies-page.tsx` |
 | Idempotência de cadastro, audit trail e defaults | **Implementada** | `companies`, `company_settings`, `admin_audit` |
+| WhatsApp click-to-chat manual | **Implementada** | Link oficial wa.me a partir de número com DDD. Não é WhatsApp Business API nem OTP. |
+| Exportação CSV para Excel / Sheets | **Implementada** | `GET /api/admin/companies/export.csv`, autorização Superadmin e filtros. Não sincroniza contas. |
 | Backups criptografados e restore em novo caminho | **Ferramenta implementada** | Agendamento/offsite/teste de infraestrutura não habilitados |
 | Isolamento por empresa/tenant e provisionamento | **Não implementado** | `setup_status='not_configured'` |
 | Login por telefone/WhatsApp | **Desejo futuro** | Hoje é e-mail/senha, sem provedor SMS/WhatsApp |
@@ -34,7 +36,8 @@
 3. O Superadmin vê indicadores persistidos de empresas, tendências e atividade real.
 4. Cadastra empresa, com nome, telefone opcional e idempotência. A API grava dados e configurações iniciais.
 5. Pode listar, pesquisar, filtrar, ativar ou desativar **o cadastro administrativo**.
-6. Opcionalmente configura MFA e senha na área de Segurança.
+6. Pode abrir contato com empresa via WhatsApp (se telefone válido), exportar cadastros em CSV para planilhas e acessar a página Integrações.
+7. Opcionalmente configura MFA e senha na área de Segurança.
 
 Não há operação Food no fim desse fluxo.
 
