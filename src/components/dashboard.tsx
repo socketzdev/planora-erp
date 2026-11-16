@@ -26,7 +26,7 @@ export function Dashboard({ data, onCompanies }: {
       </section>
       <section className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(260px,1fr)]" aria-label="Empresas e atividade">
         <RecentConversations companies={data.companies} onCompanies={onCompanies} />
-        <SupportActivity companies={data.companies} />
+        <SupportActivity activity={data.activity} />
       </section>
     </div>
   )
