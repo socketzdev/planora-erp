@@ -18,7 +18,7 @@ export function FirstReplyTimeChart({ trend, total }: {
       <CardContent className="px-4 pb-5 pt-6">
         {total ? (
           <ChartContainer config={config} className="h-[228px] w-full">
-            <LineChart data={points} margin={{ left: -24, right: 5, top: 10, bottom: 0 }}>
+            <LineChart data={points} margin={{ left: 0, right: 8, top: 10, bottom: 0 }}>
               <CartesianGrid stroke="var(--border)" vertical={false} strokeDasharray="3 5"/>
               <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}/>
               <YAxis width={25} allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}/>
