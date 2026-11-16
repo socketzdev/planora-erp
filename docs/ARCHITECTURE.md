@@ -1,0 +1,71 @@
+# Arquitetura atual do Planora
+
+**Snapshot:** `main` em `fd9dff4`, 2026-11-16. Arquitetura **single-server**, sem serviços externos mandatórios em runtime da API.
+
+## Visão geral
+
+~~~text
+Browser  http://localhost:5173  (dev)
+   │
+   ├── React 19 + TypeScript / Vite 8
+   │     ├─ App.tsx: bootstrap de sessão e acesso
+   │     ├─ lib/auth-client.ts: fetch same-origin, sem token em JS
+   │     ├─ SuperadminDashboard: estado/rotas/history
+   │     └─ Dashboard | CompaniesPage | SecurityPage
+   │
+   └── /api/*  [Vite dev proxy; Caddy reverse_proxy em prod]
+         │ Origin exata em POST/PATCH; cookie opaco HttpOnly
+         ▼
+      Node.js HTTP ESM (server/app.mjs)
+         ├─ autenticação e MFA: store/password/mfa
+         ├─ autorização de Superadmin: checagem no SQLite
+         ├─ empresas e analytics: admin.mjs
+         └─ SQLite DatabaseSync / WAL: db.mjs
+                ├─ users / sessions / login_limits / recovery_codes
+                ├─ companies / company_settings
+                └─ auth_audit / admin_audit / schema_migrations
+~~~
+
+Não existe ORM, microserviço, Redis, fila, Postgres, GraphQL, API pública de colaboradores, tenancy operacional ou gateway.
+
+## Frontend
+
+- `src/main.tsx` monta `App`. `src/App.tsx` solicita `GET /api/auth/me` antes de apresentar conteúdo e distingue login, usuário comum e Superadmin.
+- `src/lib/auth-client.ts` define todos os tipos/contratos consumidos pela UI, emite `fetch` com `credentials: 'same-origin'` e `cache: 'no-store'`. Mutação é JSON e usa POST/PATCH.
+- `src/components/superadmin/dashboard.tsx` faz bootstrap de `adminClient.overview()`, gerencia `revision` para refresh, abre modal e sincroniza localização via `history.pushState`/`popstate`; não usa React Router.
+- Subpáginas: `CompaniesPage` (listagem paginada/alteração), `SecurityPage` (autenticador), `Dashboard` (KPIs/charts). Componentes visuais vêm de `src/components/ui/`.
+- `src/components/app-shared.tsx` é a fonte do menu; itens sem backend ficam `disabled`. A Sidebar controla responsividade, pesquisa no menu e preferência de ilustração dispensada por usuário.
+- Renderização usa dados reais; nome de usuário da saudação é derivado da parte local do e-mail, não de um campo `name` persistido.
+- UI de configuração MFA usa QR local vendorizado (`src/lib/qrcode.js`), sob licença em `src/lib/QR-CODE-LICENSE.txt`.
+
+## Backend
+
+- `server/index.mjs`: carrega .env, valida configuração, abre DB, limpa expirados e sobe o HTTP server. Encerramento via SIGINT/SIGTERM fecha servidor e banco.
+- `server/app.mjs`: `createApiServer({config,db})`, roteamento manual HTTP, leitura de JSON (limite 8 KiB), checagem de Origin, cookies, chamadas de auth, MFA, admin e respostas/erros.
+- `server/store.mjs`: sessões, usuários públicos, limites persistidos, auditoria de auth e contagem de falhas.
+- `server/password.mjs`: scrypt; no máximo duas verificações pesadas simultâneas por processo.
+- `server/mfa.mjs`: Base32/TOTP, AES-GCM do segredo e HMAC dos códigos de recuperação.
+- `server/admin.mjs`: consulta agregada do dashboard, listagem SQL, criação idempotente e transição de status com auditoria.
+- `server/db.mjs`: schema, índices, migrações aditivas e `BEGIN IMMEDIATE`/`COMMIT` com rollback.
+- `server/backup.mjs` e `backup-cli.mjs`: snapshot SQLite, criptografia e restauração para novo arquivo.
+
+## Ciclo de requisição
+
+1. Browser acessa `/api/*` pela própria origem.
+2. No desenvolvimento, Vite encaminha `/api` para `127.0.0.1:8787`. Em produção, exemplo Caddy serve `dist/` e encaminha `/api` ao loopback.
+3. Para mutações, servidor valida `Origin === APP_ORIGIN` (sem CORS amplo), Content-Type JSON e corpo limitado.
+4. Servidor resolve sessão pelo cookie; mutações do Superadmin exigem usuário atual com `role='superadmin'` no DB.
+5. SQL usa parâmetros preparados; operações com múltiplas escritas usam transação.
+6. Resposta JSON `{...}` e erros estruturados `{code,message}`, sem stack trace para cliente.
+
+## Dados de dashboard
+
+`GET /api/admin/overview` agrega `companies` por SQL, gerando contagens e tendências mensais (12 meses) e semanais (7 semanas) em UTC. Empresas recentes são limitadas a cinco; atividade administrativa a oito eventos. Campo `platforms` permanece por compatibilidade, **não** para exibir produto específico no Superadmin.
+
+## Arquitetura ainda ausente
+
+Para multiempresa real serão necessários: contexto de tenant confiável, autorização membro→empresa por recurso, papéis por empresa, operações transacionais de provisionamento, isolamento em query/índices/testes, migrations e estratégia de concorrência/escala. Não anexar esses conceitos superficialmente à tabela `companies` e anunciar ERP pronto.
+
+## Não quebrar a arquitetura sem ADR
+
+Qualquer migração para Postgres, API framework, React Router, autenticação por telefone, cloud, mobile, billing ou agente exige um registro em [DECISIONS.md](DECISIONS.md), plano de migração e testes. A preferência por código modular é mandatória, mas evitar refatoração gratuita.
