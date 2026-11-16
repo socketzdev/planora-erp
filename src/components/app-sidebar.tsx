@@ -56,6 +56,9 @@ export function AppSidebar({ user, activeSection, onNavigate, onCreate }: ShellP
   useEffect(() => {
     const listener = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        const target = event.target
+        if (document.querySelector('[role="dialog"][data-state="open"]')) return
+        if (target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return
         event.preventDefault()
         if (isMobile) setOpenMobile(true)
         else setOpen(true)
