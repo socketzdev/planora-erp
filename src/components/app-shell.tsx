@@ -28,7 +28,7 @@ export function AppShell(props: ShellProps) {
       <SidebarInset className="min-w-0 min-h-0 h-dvh overflow-hidden border-l border-border/70 bg-background shadow-none md:peer-data-[variant=inset]:ml-0">
         <AppHeader {...props} />
         <main id="planora-main-scroll" className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 md:p-6">
-          <div className="mx-auto w-full max-w-[1650px]">{props.children}</div>
+          <div className="mx-auto max-w-[1650px] [width:calc(100%/1.05)] [zoom:1.05]">{props.children}</div>
         </main>
       </SidebarInset>
     </SidebarProvider>
