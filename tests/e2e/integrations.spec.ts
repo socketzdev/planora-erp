@@ -9,7 +9,7 @@ test("Superadmin integra WhatsApp click-to-chat e exportação CSV sem contas ex
 
   await page.getByRole("button", { name: "Integrações", exact: true }).click()
   await expect(page).toHaveURL(/\/superadmin\/integrations$/)
-  await expect(page.getByRole("heading", { name: "Integrações" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Integrações", exact: true })).toBeVisible()
   await expect(page.getByRole("heading", { name: "WhatsApp Business API" })).toBeVisible()
   await expect(page.getByText("Não há sincronização automática", { exact: false })).toBeVisible()
 
