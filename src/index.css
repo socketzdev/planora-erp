@@ -88,3 +88,46 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 }
+
+
+/* Efferd Dashboard 3: light-only Planora palette (Radix Nova + shadcn). */
+:root {
+  color-scheme: light;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.205 0.02 156);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.205 0.02 156);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.205 0.02 156);
+  --primary: oklch(0.465 0.137 157);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.961 0.008 155);
+  --secondary-foreground: oklch(0.285 0.02 154);
+  --muted: oklch(0.975 0.004 154);
+  --muted-foreground: oklch(0.495 0.013 155);
+  --accent: oklch(0.954 0.022 154);
+  --accent-foreground: oklch(0.37 0.075 155);
+  --border: oklch(0.922 0.006 156);
+  --input: oklch(0.916 0.006 156);
+  --ring: oklch(0.6 0.097 156);
+  --chart-1: #168451;
+  --chart-2: #49ad78;
+  --chart-3: #7bcca1;
+  --chart-4: #badfc8;
+  --chart-5: #dcebe1;
+  --sidebar: oklch(0.991 0.004 154);
+  --sidebar-foreground: oklch(0.26 0.02 155);
+  --sidebar-primary: oklch(0.465 0.137 157);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.95 0.022 154);
+  --sidebar-accent-foreground: oklch(0.345 0.087 155);
+  --sidebar-border: oklch(0.922 0.007 154);
+  --sidebar-ring: oklch(0.6 0.097 156);
+}
+@theme inline {
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+}
