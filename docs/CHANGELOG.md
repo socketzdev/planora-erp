@@ -27,7 +27,7 @@ Documentos [AUDIT_REMEDIATIONS.md](AUDIT_REMEDIATIONS.md) e [AUDIT_SECOND_PASS_2
 - `README.md` e `docs/README.md` como entradas.
 - Handoff, escopo produto, arquitetura, mapa, banco, API, segurança, frontend, desenvolvimento, troubleshooting, decisões, roadmap e critérios de teste/deploy consolidados.
 - Documentos legados rotulados como históricos quando necessário.
-- **Mudança exclusivamente documental; não implica módulo novo nem sucesso adicional no runtime.** Referenciar a PR de documentação quando integrada.
+- **Mudança exclusivamente documental; não implica módulo novo nem sucesso adicional no runtime.** O conjunto documental foi submetido na **PR #123**; verificar seu estado/merge no GitHub antes de referir como publicado na `main`.
 
 ## Convenção para novos marcos
 
