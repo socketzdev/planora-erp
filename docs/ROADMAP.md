@@ -1,0 +1,62 @@
+# Roadmap realista e backlog técnico
+
+> Documento de **planejamento**, não catálogo de recursos existentes. Atualizado a partir do código e prioridades em 2026-11-16. Nenhuma data de entrega é compromisso sem planejamento operacional.
+
+## Estado de referência
+
+**Entregue:** login e sessão real, MFA opcional, Superadmin com indicadores reais e CRUD administrativo parcial de empresas, idempotência, migração v3, backups criptografados com CLI, UI shadcn responsiva. **Local beta**, não produção ou ERP Food.
+
+## P0: estabilizar a base antes de operar clientes
+
+- [x] Integrar PR #122 com correções de idempotência, auditoria, UI MFA e navegação.
+- [x] Executar testes em ambiente isolado Node 24: 33 unit/HTTP, build, auditoria deps produção e 4 E2E.
+- [ ] **Consertar GitHub Actions:** jobs executam `failure` sem alocar runner (runner id 0, zero steps); inspecionar permissões, runners, plano/cotas/billing, depois obter testes verdes na `main`.
+- [ ] Testar migração v2→v3 em **cópia real** de SQLite persistente, com backup verificado e rollback.
+- [ ] Completar Playwright para ativação TOTP, uso de código de recuperação e desativação; testar perda de sessão no processo.
+- [ ] Auditoria de acessibilidade e responsividade em 390, 768, 1440 px e navegação por teclado.
+- [ ] Testar falhas de rede, retries, timeout, carga e concorrência, inclusive CRUD idempotente.
+- [ ] Reavaliar dependências e corrigir alertas de produção caso surjam.
+
+## P1: operação e segurança de infraestrutura
+
+- [ ] Definir ambiente/servidor, HTTPS/TLS, CSP, cookies Secure/__Host, reverse proxy e `AUTH_TRUSTED_PROXY_IP`; homologar no domínio real.
+- [ ] Configurar serviço Node como usuário restrito, diretórios seguros, backups agendados, offsite, retenção, verificação periódica e restore drill completo.
+- [ ] Observabilidade: latência API/DB, erros 4xx/5xx, autenticação/bloqueios, espaço em disco/WAL e alertas.
+- [ ] Política de logs sem segredos, retenção e exclusão conforme legislação aplicável.
+- [ ] Revisão de segurança independente, proteção edge, teste adversarial, plano de incidentes e verificação de dependências.
+- [ ] Estabelecer regras de liberação/rollback e health/readiness mais amplo.
+
+## P2: fundação multitenant antes do Food
+
+- [ ] Especificar tenant/empresa, membros, papéis por empresa e matriz de permissões.
+- [ ] Definir modelo de provisionamento e ciclo de vida (pending/provisioning/ready/failed) com retry idempotente, transações e compensação.
+- [ ] Criar isolamento de recursos por `company_id` com FK/índices e escopo verificado em toda query; não confiar só em URL/frontend.
+- [ ] Testes contra acesso cross-tenant e autorização horizontal, concorrência, desativação, exclusão e retenção.
+- [ ] Formalizar convite/onboarding, recuperação, revogação de colaborador e auditoria.
+- [ ] Decidir se SQLite único segue adequado ou se migração para outro DB é necessária, com ADR documentada.
+
+## P3: operação Planora Food (módulo futuro, explicitamente aprovado caso a caso)
+
+- [ ] Catálogo de produtos/categorias/variações, preços, disponibilidade e configurações por empresa.
+- [ ] Mesas, abertura por toque, estados, comandas, adicionar itens, transferir, dividir conta e concluir.
+- [ ] PDV balcão e fluxo de caixa com modelo de cobrança/pagamento definido, sem gateway obrigatório não solicitado.
+- [ ] Pedidos/cozinha e impressão térmica de comandas, protocolos/printers suportados e testes reais. Evitar assumir KDS obrigatório.
+- [ ] Usuários de operação com papéis de garçom/caixa/gerente e auditoria por ação.
+- [ ] Cliente/CRM, estoque (se aprovado), relatórios reais e sincronização confiável.
+- [ ] Web mobile-first; avaliar app Expo/RN após estabilizar APIs e perfis; não criar duas implementações divergentes.
+
+## P4: outras plataformas e automação
+
+- [ ] Barbearia, roupas e imobiliárias, somente com especificação e isolamento.
+- [ ] Autenticação por telefone/WhatsApp, **se validada** técnica, legal e financeiramente.
+- [ ] Agent Gemini tipo painel lateral ClickUp, com autorização por empresa, ferramentas limitadas, confirmação para mutações, custos, logging seguro e testes contra prompt injection.
+- [ ] Planos/assinaturas/billing e financeiro real após definir escopo, impostos e integração adequada.
+- [ ] Documentação de API por versão, métricas/SLOs e escala após validar usuários reais.
+
+## Critérios para marcar um item como concluído
+
+1. Código executável integrado no HEAD, não só arquivo de design.
+2. API/DB/frontend e regras de permissão funcionando em happy path e falhas.
+3. Testes automatizados rodados e/ou QA manual documentado com SHA/ambiente.
+4. Documentação, contrato, changelog e handoff atualizados.
+5. Para produção, evidência de infra real, backup/restore, segurança e CI **executado**.
