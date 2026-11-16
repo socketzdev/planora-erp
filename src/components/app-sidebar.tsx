@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react"
-import { Plus, Search, X } from "lucide-react"
+import { ArrowUpRight, HelpCircle, Keyboard, Plus, Search, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup,
-  SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarRail, useSidebar
+  SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarRail, useSidebar,
 } from "@/components/ui/sidebar"
 import { NavGroup } from "@/components/nav-group"
 import { navGroups } from "@/components/app-shared"
@@ -27,6 +27,13 @@ export function AppSidebar({ activeSection, onNavigate, onCreate }: ShellProps) 
   const [search, setSearch] = useState("")
   const searchRef = useRef<HTMLInputElement>(null)
 
+  function openSearch() {
+    if (isMobile) setOpenMobile(true)
+    else setOpen(true)
+    setSearchVisible(true)
+    requestAnimationFrame(() => searchRef.current?.focus())
+  }
+
   useEffect(() => {
     const listener = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
@@ -46,17 +53,28 @@ export function AppSidebar({ activeSection, onNavigate, onCreate }: ShellProps) 
     if (isMobile) setOpenMobile(false)
   }
 
+  function createCompany() {
+    onCreate()
+    if (isMobile) setOpenMobile(false)
+  }
+
   const query = search.trim().toLocaleLowerCase("pt-BR")
+  const found = navGroups.some(group =>
+    group.items.some(item =>
+      item.title.toLocaleLowerCase("pt-BR").includes(query) ||
+      item.subItems?.some(sub => sub.title.toLocaleLowerCase("pt-BR").includes(query))
+    )
+  )
 
   return (
     <Sidebar collapsible="icon" variant="inset" className="border-r border-sidebar-border/70">
-      <SidebarHeader className="gap-3 pb-1 pt-3">
+      <SidebarHeader className="gap-2 pb-1 pt-3">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" tooltip="Planora" onClick={() => navigate("overview")} className="h-11 gap-2.5">
+            <SidebarMenuButton size="lg" tooltip="Planora" onClick={() => navigate("overview")} className="h-11 gap-2.5 rounded-lg">
               <PlanoraMark />
               <div className="min-w-0 flex-1 text-left">
-                <span className="block truncate text-[17px] font-semibold tracking-[-.055em] text-sidebar-foreground">Planora<span className="text-[#168451]">.</span></span>
+                <span className="block truncate text-[16px] font-semibold tracking-[-.055em] text-sidebar-foreground">Planora<span className="text-[#168451]">.</span></span>
                 <span className="block text-[10px] font-medium text-muted-foreground">Superadmin</span>
               </div>
             </SidebarMenuButton>
@@ -64,27 +82,33 @@ export function AppSidebar({ activeSection, onNavigate, onCreate }: ShellProps) 
         </SidebarMenu>
       </SidebarHeader>
 
-      <SidebarContent className="gap-1">
+      <SidebarContent className="gap-0">
         <SidebarGroup className="pb-2 pt-0">
           <SidebarMenu>
             <SidebarMenuItem className="flex items-center gap-1.5">
-              <SidebarMenuButton onClick={() => { onCreate(); if (isMobile) setOpenMobile(false) }}
-                tooltip="Criar empresa" className="min-w-8 flex-1 bg-[#1e211f] text-white hover:bg-[#383b39] hover:text-white active:bg-[#383b39] active:text-white">
+              <SidebarMenuButton onClick={createCompany}
+                tooltip="Criar empresa"
+                className="h-9 min-w-8 flex-1 rounded-lg bg-[#1e211f] px-2.5 text-white hover:bg-[#383b39] hover:text-white active:bg-[#383b39] active:text-white">
                 <Plus className="size-4" />
-                <span className="text-[13px] font-medium">Criar empresa</span>
+                <span className="text-[12px] font-medium">Criar empresa</span>
               </SidebarMenuButton>
               <Button variant="outline" size="icon" aria-label="Pesquisar páginas" title="Pesquisar páginas"
-                onClick={() => { setSearchVisible(x => !x); setOpen(true); requestAnimationFrame(() => searchRef.current?.focus()) }}
-                className="size-8 shrink-0 group-data-[collapsible=icon]:hidden">
+                onClick={() => {
+                  if (searchVisible) {
+                    setSearchVisible(false)
+                    setSearch("")
+                  } else openSearch()
+                }}
+                className="size-9 shrink-0 rounded-lg border-sidebar-border bg-background/80 shadow-none group-data-[collapsible=icon]:hidden">
                 <Search className="size-4" />
               </Button>
             </SidebarMenuItem>
           </SidebarMenu>
           {searchVisible && (
-            <div className="relative mt-3 group-data-[collapsible=icon]:hidden">
+            <div className="relative mt-2.5 group-data-[collapsible=icon]:hidden">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input ref={searchRef} value={search} onChange={e=>setSearch(e.target.value)}
-                placeholder="Buscar no menu..." aria-label="Buscar no menu" className="h-9 pl-8 pr-7 text-[12px]" />
+              <Input ref={searchRef} value={search} onChange={e => setSearch(e.target.value)}
+                placeholder="Buscar no menu..." aria-label="Buscar no menu" className="h-9 rounded-lg bg-background pl-8 pr-7 text-[12px]" />
               <Button variant="ghost" size="icon-xs" aria-label="Fechar pesquisa"
                 onClick={() => { setSearchVisible(false); setSearch("") }}
                 className="absolute right-1 top-1/2 -translate-y-1/2"><X className="size-3" /></Button>
@@ -93,14 +117,54 @@ export function AppSidebar({ activeSection, onNavigate, onCreate }: ShellProps) 
         </SidebarGroup>
 
         {navGroups.map((group, index) => {
-          const items=group.items.filter(item=>item.title.toLocaleLowerCase("pt-BR").includes(query))
-          return items.length ? <NavGroup key={group.label || index} label={group.label} items={items} pathname={activeSection} onNavigate={navigate} /> : null
+          const items = group.items.filter(item =>
+            item.title.toLocaleLowerCase("pt-BR").includes(query) ||
+            item.subItems?.some(sub => sub.title.toLocaleLowerCase("pt-BR").includes(query))
+          )
+          return items.length ? (
+            <NavGroup
+              key={group.label || index}
+              label={group.label}
+              items={items}
+              pathname={activeSection}
+              onNavigate={navigate}
+              onCreate={createCompany}
+            />
+          ) : null
         })}
-        {query && navGroups.every(group=>group.items.every(item=>!item.title.toLocaleLowerCase("pt-BR").includes(query))) &&
-          <p className="px-4 py-2 text-xs text-muted-foreground">Nenhum resultado.</p>}
+        {query && !found && <p className="px-4 py-2 text-[12px] text-muted-foreground">Nenhum resultado.</p>}
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-sidebar-border/70 pb-3 pt-3">
+      <SidebarFooter className="gap-3 px-2 pb-3 pt-2">
+        <div
+          data-planora-sidebar-tip
+          className="space-y-1 rounded-xl border border-sidebar-border bg-background/65 p-3 group-data-[collapsible=icon]:hidden"
+        >
+          <p className="text-[10px] font-medium uppercase tracking-[.035em] text-muted-foreground">Dica</p>
+          <p className="text-[12px] font-semibold text-sidebar-foreground">Busca rápida</p>
+          <p className="text-[11px] leading-[1.55] text-muted-foreground">Encontre qualquer seção usando Ctrl + K.</p>
+          <button
+            type="button"
+            onClick={openSearch}
+            className="inline-flex items-center gap-1 pt-1 text-[11px] font-medium text-sidebar-foreground hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-sidebar-ring"
+          >
+            Abrir busca <ArrowUpRight className="size-3" />
+          </button>
+        </div>
+        <SidebarMenu className="gap-0.5">
+          <SidebarMenuItem>
+            <SidebarMenuButton disabled tooltip="Ajuda e suporte · Em breve" className="h-8 text-[12px] text-sidebar-foreground/70">
+              <HelpCircle className="size-4" />
+              <span>Ajuda e suporte</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton onClick={openSearch} tooltip="Atalho de busca: Ctrl + K" className="h-8 text-[12px] text-sidebar-foreground/75">
+              <Keyboard className="size-4" />
+              <span>Atalho de busca</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
         <p className="px-2 text-[10px] text-muted-foreground group-data-[collapsible=icon]:hidden">© {new Date().getFullYear()} Planora</p>
       </SidebarFooter>
       <SidebarRail />
