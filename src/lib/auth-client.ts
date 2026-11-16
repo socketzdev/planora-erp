@@ -11,6 +11,7 @@ export type Company = {
   phone: string
   platform: 'food'
   status: 'active' | 'inactive'
+  setupStatus: 'not_configured' | 'ready'
   createdAt: number
 }
 
@@ -20,11 +21,13 @@ export type AdminOverview = {
     activeCompanies: number
     inactiveCompanies: number
     newThisMonth: number
+    notConfiguredCompanies: number
   }
   trend: Array<{ month: string; label: string; total: number; newCompanies: number }>
   weeklyTrend: Array<{ label: string; newCompanies: number }>
   platforms: Array<{ id: string; name: string; companies: number }>
   companies: Company[]
+  activity: Array<{ id: string; event: string; companyName: string; createdAt: number; details: { previousStatus?: string; status?: string; setupStatus?: string } | null }>
 }
 
 export type CompanyList = {
@@ -82,12 +85,23 @@ export const authClient = {
   login: (email: string, password: string, code?: string) =>
     request<{ user: AuthUser }>('/api/auth/login', { email, password, ...(code ? { code } : {}) }),
   logout: () => request<void>('/api/auth/logout', {}),
+  mfaStatus: () => request<{ mfaEnabled: boolean; remainingRecoveryCodes: number }>('/api/auth/mfa/status'),
+  mfaStart: (password: string) =>
+    request<{ secret: string; otpauthUrl: string; expiresInSeconds: number }>('/api/auth/mfa/start', { password }),
+  mfaConfirm: (code: string) =>
+    request<{ recoveryCodes: string[] }>('/api/auth/mfa/confirm', { code }),
+  mfaRotate: (password: string, code: string) =>
+    request<{ recoveryCodes: string[] }>('/api/auth/mfa/recovery/rotate', { password, code }),
+  mfaDisable: (password: string, code: string) =>
+    request<{ mfaEnabled: boolean }>('/api/auth/mfa/disable', { password, code }),
+  changePassword: (password: string, newPassword: string, code: string) =>
+    request<void>('/api/auth/change-password', { password, newPassword, ...(code ? { code } : {}) }),
 }
 
 export const adminClient = {
   overview: () => request<AdminOverview>('/api/admin/overview'),
-  createCompany: (name: string, phone: string) =>
-    request<{ company: Company }>('/api/admin/companies', { name, phone, platform: 'food' }),
+  createCompany: (name: string, phone: string, idempotencyKey: string) =>
+    request<{ company: Company }>('/api/admin/companies', { name, phone, platform: 'food', idempotencyKey }),
   listCompanies: (filters: CompanyFilters = {}) => {
     const params = new URLSearchParams()
     if (filters.search) params.set('search', filters.search)
