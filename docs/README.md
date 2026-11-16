@@ -1,0 +1,36 @@
+# Base de conhecimento do Planora
+
+> **Índice canônico para humanos e agentes de IA.** Atualizado em 2026-11-16, a partir da `main` no commit `fd9dff4bb1492d9bac392a3601bfc78f8cfecc45`. Antes de trabalhar, confirme o HEAD atual: o código é a fonte da verdade quando este índice ficar desatualizado.
+
+## Ordem obrigatória de leitura
+
+1. [AGENTS.md](../AGENTS.md): instruções para qualquer IA ou colaborador.
+2. [AI_HANDOFF.md](AI_HANDOFF.md): estado atual, o que foi decidido, próximo trabalho e riscos conhecidos.
+3. [PRODUCT.md](PRODUCT.md): o que o Planora é, o que existe e o que ainda é visão de produto.
+4. [ARCHITECTURE.md](ARCHITECTURE.md) e [FILE_MAP.md](FILE_MAP.md): componentes, fronteiras e localização exata do código.
+5. [DATABASE.md](DATABASE.md) e [API.md](API.md): modelo persistido e contratos HTTP.
+6. [AUTH_ARCHITECTURE.md](AUTH_ARCHITECTURE.md) e [SECURITY.md](SECURITY.md): autenticação, proteção e modelos de risco.
+7. [FRONTEND.md](FRONTEND.md) e [DESIGN_SYSTEM_SUPERADMIN.md](DESIGN_SYSTEM_SUPERADMIN.md): navegação, componentes e identidade visual.
+8. [DEVELOPMENT.md](DEVELOPMENT.md) e [TESTING.md](TESTING.md): setup, comandos, testes e critérios de aceitação.
+9. [DEPLOYMENT.md](DEPLOYMENT.md), [RUNBOOK.md](RUNBOOK.md) e [TROUBLESHOOTING.md](TROUBLESHOOTING.md): operação, backup e incidentes.
+10. [DECISIONS.md](DECISIONS.md), [ROADMAP.md](ROADMAP.md) e [CHANGELOG.md](CHANGELOG.md): escolhas, tarefas não realizadas e marcos.
+
+## Regras de confiabilidade
+
+- **Implementado** = existe código executável nessa base, não apenas um botão, design, teste textual ou documento.
+- **Testado** = há resultado observável dos testes na versão especificada; não extrapole para produção.
+- **Planejado** = ainda não deve ser tratado como função existente.
+- **Histórico** = captura de um estágio anterior; leia para contexto, mas NÃO use como contrato atual.
+- Em conflito: implementação do HEAD > testes que exercitam a implementação > documentação canônica recente > notas históricas > suposições da IA.
+- Não altere `main` com mudanças incertas de autenticação, banco ou segurança; crie branch/PR, valide e só então integre.
+
+## Documentos existentes de contexto histórico
+
+- [AUDIT_REMEDIATIONS.md](AUDIT_REMEDIATIONS.md): primeira auditoria de 2026-11-16, por identificadores.
+- [AUDIT_SECOND_PASS_2026-11-16.md](AUDIT_SECOND_PASS_2026-11-16.md): segunda auditoria, validação de 33 testes Node, build e 4 Playwright no commit anterior.
+- [DASHBOARD_DESIGN.md](DASHBOARD_DESIGN.md), [EFFERD_DASHBOARD_3.md](EFFERD_DASHBOARD_3.md) e [SUPERADMIN_SIDEBAR.md](SUPERADMIN_SIDEBAR.md): decisões e iterações de interface; algumas referências a componentes ficaram obsoletas.
+- [FIRST_RUN_OVERVIEW.md](FIRST_RUN_OVERVIEW.md) e [ILLUSTRATIONS.md](ILLUSTRATIONS.md): uso inicial e origem das ilustrações.
+
+## Como manter a documentação viva
+
+Toda PR que alterar API, fluxo, schema, componentes públicos ou escopo deve atualizar o documento correspondente **na mesma PR**, mais [CHANGELOG.md](CHANGELOG.md) se representar um marco. Informe SHA, comandos realmente executados e pendências sem inventar resultados. Antes de encerrar uma tarefa, atualize [AI_HANDOFF.md](AI_HANDOFF.md) com o estado verificável para o próximo agente.
