@@ -15,6 +15,21 @@
 9. [DEPLOYMENT.md](DEPLOYMENT.md), [RUNBOOK.md](RUNBOOK.md) e [TROUBLESHOOTING.md](TROUBLESHOOTING.md): operação, backup e incidentes.
 10. [DECISIONS.md](DECISIONS.md), [ROADMAP.md](ROADMAP.md) e [CHANGELOG.md](CHANGELOG.md): escolhas, tarefas não realizadas e marcos.
 
+## Entrada automática por ferramenta de IA
+
+Todas apontam para o **mesmo contrato central** `AGENTS.md`. Não criar regras paralelas que divergem.
+
+| Ferramenta | Arquivo no repositório |
+|---|---|
+| Codex, OpenCode e agentes compatíveis | [`AGENTS.md`](../AGENTS.md) |
+| Claude Code | [`CLAUDE.md`](../CLAUDE.md) |
+| Gemini CLI | [`GEMINI.md`](../GEMINI.md) |
+| GitHub Copilot | [`.github/copilot-instructions.md`](../.github/copilot-instructions.md) |
+| Cursor | [`.cursor/rules/planora.mdc`](../.cursor/rules/planora.mdc) |
+| Cline | [`.clinerules/01-planora.md`](../.clinerules/01-planora.md) |
+
+Se uma ferramenta não lê automaticamente o adaptador, abra manualmente `AGENTS.md` e `docs/AI_HANDOFF.md` no contexto antes de pedir alterações.
+
 ## Regras de confiabilidade
 
 - **Implementado** = existe código executável nessa base, não apenas um botão, design, teste textual ou documento.
