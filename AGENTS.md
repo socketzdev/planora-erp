@@ -1,14 +1,68 @@
-# Regras do Planora (obrigatórias)
+# AGENTS.md | Contrato obrigatório para IAs que trabalham no Planora
 
-1. Produto e repositório se chamam **Planora**. Não usar “Planora 2.0” no nome.
-2. Escopo atual: **login com backend real e Superadmin / Visão geral**, com cadastro mínimo de empresas. Não criar ERP Food operacional, billing ou outros módulos sem pedido explícito.
-3. Design base: shadcn/ui, estilo radix-nova, preset b2pjIZwOW, branco e verde equilibrados. Usar a referência do dashboard financeiro para o Superadmin, sem copiar a marca original.
-4. Preferir componentes shadcn/ui em src/components/ui e suas primitivas Radix para controles, acessibilidade e consistência. Estilos específicos do layout são permitidos de forma organizada.
-5. Código modular: API em server/, testes em tests/, UI em src/, documentação em docs/.
-6. Não criar rotas ou funções que aparentem estar operacionais se não estiverem conectadas ao backend. Áreas futuras devem ficar desativadas e identificadas.
-7. Nunca armazenar senhas, segredos MFA ou sessões em localStorage; sessão por cookie HttpOnly validado no servidor.
-8. Nenhum segredo no frontend; .env, data/ e backups fora do Git.
-9. Mudanças de autenticação/autorização exigem testes de integração; não declarar produção homologada sem os gates de docs/TESTING.md.
-10. Superadmin exige papel confirmado pelo servidor. Contas criadas por CLI têm papel user por padrão. Promoção é exclusivamente offline pela CLI e revoga sessões.
-11. Qualquer futura operação multitenant precisa autorização e isolamento de empresa no servidor, nunca apenas na interface.
-12. Métricas devem vir do banco; não exibir receita, crescimento ou empresas fictícias como números reais.
+> LEIA ANTES DE MODIFICAR QUALQUER ARQUIVO. Este é o ponto de entrada para assistentes de código, humanos, agentes de PR e automações. Documentação central: [docs/README.md](docs/README.md). Contexto de retomada: [docs/AI_HANDOFF.md](docs/AI_HANDOFF.md).
+
+## Identidade e hierarquia de verdade
+
+- **Nome comercial e repo:** Planora. Nunca renomear para "Planora 2.0".
+- **Repositório:** `socketzdev/planora-erp`; branch estável de trabalho: `main`. Não presumir que PR, commit ou publicação foram concluídos: conferir.
+- **Produto desejado:** SaaS ERP multiempresa, mas a **implementação atual é apenas login + Superadmin com gestão administrativa de empresas**. Consulte [docs/PRODUCT.md](docs/PRODUCT.md) antes de ampliar o escopo.
+- Fonte de verdade: **código no HEAD** > testes atuais > [docs/README.md](docs/README.md), documentação canônica > notas históricas > memória ou suposições.
+- Ao encontrar divergência entre código e documento, verifique no código, corrija o documento na mesma PR e registre a decisão.
+
+## Estado atual e proibições de marketing técnico
+
+**Existe:** Node.js/SQLite, login por e-mail/senha, sessão cookie, MFA TOTP opcional, Superadmin, dashboard real, CRUD administrativo parcial de empresas, migração SQLite v3, backup criptografado, navegação shadcn e testes.
+
+**Não existe ainda:** tenancy isolada, provisionamento de workspace operacional, mesas/comandas/PDV, usuários por empresa, impressora térmica, estoque, financeiro real/billing, gateway, WhatsApp OTP/login, agente de IA funcional, app mobile. NÃO apresentar recursos futuros como prontos nem mostrar telas clicáveis falsas.
+
+**Sentidos exatos:** `company.status=active` é cadastro ativo, não "empresa operando"; `setupStatus=not_configured` significa operação não provisionada. `platform=food` é compatibilidade técnica, ocultar branding Food no Superadmin.
+
+## Stack que deve ser preservada
+
+- Vite 8, React 19, TypeScript, Tailwind 4, shadcn/ui `radix-nova`, Radix, Lucide, Recharts; preset visual `b2pjIZwOW`, referência Efferd Dashboard 3 adaptada.
+- Node.js ESM (suporte do `package.json`: >=22.16 e <25, recomendado 24), `node:http` + `node:sqlite` DatabaseSync + SQLite WAL, sem ORM.
+- Componentes da registry em `src/components/ui`; app em `src/components`, APIs em `server`, testes em `tests`, notas em `docs`.
+- Nunca importar bibliotecas novas sem justificativa, avaliação de segurança, licença e teste.
+
+## Design: o que o usuário aprovou
+
+- Estética Apple-inspired **minimalista, muito moderna, detalhada e organizada**, com **fundo branco puro**. O verde é **acento** ou gradiente suave dentro de cards, não plano de fundo da página.
+- UI shadcn bem alinhada, tipografia limpa, glass **sutil**, bordas finas, espaçamento consistente, componentes com estado vazio e responsividade real.
+- Sidebar Efferd 3/shadcn, colapsável, layout próprio; não aumentar a sidebar quando ajustar escala do conteúdo (~105% solicitado historicamente).
+- Dashboard do **Superadmin** com saudação, ação "Criar empresa", KPIs de cadastros reais, tendências e lista; não inventar receitas, pagamentos, clientes ou transações.
+- **NÃO exibir "Planora Food" no Superadmin**. A ilustração da sidebar tem X para dispensa e é persistida por ID de usuário.
+- Priorizar design acessível e interface funcional a mosaicos genéricos. Referência concreta: [docs/FRONTEND.md](docs/FRONTEND.md) e [docs/DESIGN_SYSTEM_SUPERADMIN.md](docs/DESIGN_SYSTEM_SUPERADMIN.md).
+
+## Regras de segurança, sem exceção
+
+1. Autenticação e autorização **no servidor**, nunca só em estado React. Superadmin somente após papel consultado no SQLite.
+2. Cookies de sessão HttpOnly, escopo mesma origem. Não guardar token, senha, MFA, recovery code, chave ou dado secreto em localStorage, logs, arquivos públicos ou Git.
+3. Exigir Origin exata em mutações, validar entrada, parametrizar SQL, aplicar rate limit a ações sensíveis, auditar mutações, não expor erros internos.
+4. `MFA_ENCRYPTION_KEY` e `BACKUP_ENCRYPTION_KEY` independentes e privadas. Nunca adicionar valores reais a documentação.
+5. Criar empresa de forma transacional/idempotente, preservar `request_key` em retries e schema compatível com dados preexistentes.
+6. Para qualquer módulo multiempresa futuro, exigir isolamento de tenant **em toda query e autorização**, com testes positivos e negativos. Não inferir tenant só do frontend.
+7. Não declarar "seguro", "homologado" ou "em produção" sem verificações efetivas descritas em [docs/SECURITY.md](docs/SECURITY.md) e [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## Processo obrigatório para cada tarefa
+
+1. Ler este arquivo, [docs/AI_HANDOFF.md](docs/AI_HANDOFF.md) e documento da área. Confirmar branch, HEAD e estado da PR.
+2. Entender pedido, mapear arquivos/testes afetados e distinguir **conhecido, hipótese e não implementado**.
+3. Trabalhar numa **branch**; evitar sobrescrever trabalho existente; salvar commits pequenos e descritivos.
+4. Alterações de banco: migração aditiva testada em DB novo + legado, backup/restauração antes de implantação. Nunca perder dados nem sobrescrever base viva.
+5. Alterações de API: ajustar `src/lib/auth-client.ts`, `docs/API.md`, testes HTTP e interface.
+6. Alterações de UI: usar `@/components/ui`, respeitar padrões visuais, testar mobile e estado vazio/carregado/erro.
+7. Verificações exigidas quando o ambiente permitir: `npm ci`, `npm test`, `npm run build`, `npm audit --omit=dev --audit-level=high`, `npm run test:e2e`. Registrar exatamente o que rodou e o que falhou. Não maquiar CI.
+8. Atualizar documentação canônica, [docs/CHANGELOG.md](docs/CHANGELOG.md) e o handoff de forma coerente com o trabalho.
+9. Abrir PR, fazer review e **não fazer merge de mudança funcional não validada**. Relatar SHA, branch, PR, evidências e limitações ao final.
+
+## Bloqueio conhecido do GitHub Actions
+
+Em 2026-11-16, jobs `Quality checks` na `main` terminaram `failure` com `runner_id=0` e `steps=[]` em ~3 segundos. Em ambiente independente, a branch do PR #122 passou `npm test` (33), `npm run build`, auditoria de produção e Playwright (4). **Isso não torna o CI verde**; conferir runners, permissões e cota na conta. Mais detalhes: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+
+## Convenções para próximos agentes
+
+- PT-BR claro em textos de produto/docs; identificadores de código em inglês quando já adotados. Não reformate arquivos sem necessidade.
+- Não manter comentário ou documentação que afirme que um recurso existe quando há apenas uma intenção ou mock.
+- Antes de pedir ajuda ao usuário, conferir o código e histórico: não solicitar novamente informações que constem nos documentos.
+- Use [docs/ROADMAP.md](docs/ROADMAP.md) como lista priorizada, não como autorização para construir tudo de uma vez.
