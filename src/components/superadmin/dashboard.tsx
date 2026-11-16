@@ -110,7 +110,7 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
             </p>}
             {loading&&!overview?<DashboardSkeleton />:overview?(
               <Suspense fallback={<DashboardSkeleton />}>
-                <Dashboard data={overview} onCompanies={()=>navigate("companies")}/>
+                <Dashboard data={overview} user={user} onCompanies={()=>navigate("companies")} onCreate={()=>setDialogOpen(true)}/>
               </Suspense>
             ):null}
           </>
