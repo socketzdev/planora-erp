@@ -16,7 +16,7 @@ export function RecentConversations({ companies, onCompanies }: {
   const [query, setQuery] = useState("")
   const rows=useMemo(()=>companies.filter(c=>c.name.toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR"))).slice(0,5),[companies,query])
   return (
-    <Card id="companies-table" className="min-w-0 gap-0 scroll-mt-6 rounded-xl border-border/80 bg-card py-0 shadow-none sm:col-span-2">
+    <Card id="companies-table" className="min-w-0 gap-0 scroll-mt-6 rounded-xl border-border/80 bg-card py-0 shadow-none">
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 px-5 pb-0 pt-5">
         <div>
           <CardTitle className="text-[14px] font-semibold">Empresas recentes</CardTitle>

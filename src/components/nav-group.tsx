@@ -17,7 +17,7 @@ export function NavGroup({ label, items, pathname, onNavigate }: SidebarNavGroup
               <SidebarMenuButton tooltip={item.title} isActive={isActive} disabled={!item.section}
                 aria-current={isActive ? "page" : undefined}
                 onClick={() => { if (item.section) onNavigate(item.section) }}
-                className="h-9 text-[13px] data-[active=true]:bg-sidebar-accent data-[active=true]:font-semibold data-[active=true]:text-sidebar-accent-foreground">
+                className="h-9 text-[13px] data-[active=true]:bg-[#eaeaea] data-[active=true]:font-semibold data-[active=true]:text-[#252525]">
                 {item.icon}
                 <span>{item.title}</span>
                 {!item.section && <span className="ml-auto text-[10px] text-muted-foreground group-data-[collapsible=icon]:hidden">Em breve</span>}

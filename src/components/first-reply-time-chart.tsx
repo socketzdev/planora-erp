@@ -17,7 +17,7 @@ export function FirstReplyTimeChart({ trend, total }: {
       </CardHeader>
       <CardContent className="px-4 pb-5 pt-6">
         {total ? (
-          <ChartContainer config={config} className="h-[185px] w-full">
+          <ChartContainer config={config} className="h-[228px] w-full">
             <LineChart data={points} margin={{ left: -24, right: 5, top: 10, bottom: 0 }}>
               <CartesianGrid stroke="var(--border)" vertical={false} strokeDasharray="3 5"/>
               <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}/>
@@ -27,7 +27,7 @@ export function FirstReplyTimeChart({ trend, total }: {
             </LineChart>
           </ChartContainer>
         ) : (
-          <div className="flex h-[185px] items-center justify-center rounded-md border border-dashed text-[12px] text-muted-foreground">Aguardando novos cadastros</div>
+          <div className="flex h-[228px] items-center justify-center rounded-md border border-dashed text-[12px] text-muted-foreground">Aguardando novos cadastros</div>
         )}
       </CardContent>
     </Card>

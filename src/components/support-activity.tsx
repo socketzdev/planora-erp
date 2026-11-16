@@ -6,7 +6,7 @@ const dates = new Intl.DateTimeFormat("pt-BR", {day:"2-digit",month:"short",hour
 export function SupportActivity({ companies }: { companies: AdminOverview["companies"] }) {
   const recent = companies.slice(0,4)
   return (
-    <Card className="min-w-0 gap-0 rounded-xl border-border/80 bg-card py-0 shadow-none sm:col-span-2">
+    <Card className="min-w-0 gap-0 rounded-xl border-border/80 bg-card py-0 shadow-none">
       <CardHeader className="px-5 pb-0 pt-5">
         <CardTitle className="text-[14px] font-semibold">Atividade recente</CardTitle>
         <CardDescription className="mt-1.5 text-[12px]">Últimos cadastros no ecossistema.</CardDescription>
