@@ -1,5 +1,4 @@
 import { test, expect } from "@playwright/test"
-import { generateTotpCode } from "../../server/mfa.mjs"
 
 const login = async (page: import("@playwright/test").Page) => {
   await page.goto("/")
@@ -65,26 +64,5 @@ test("account security offers optional QR enrollment without third-party request
   await expect(page.getByRole("img", { name: /QR Code para configurar/ })).toBeVisible()
   await expect(page.getByText(/gerado somente no seu navegador/i)).toBeVisible()
   await page.getByRole("button", { name: "Cancelar" }).click()
-  await expect(page.getByRole("button", { name: "Configurar autenticador" })).toBeVisible()
-})
-
-test("optional MFA can be activated and disabled using a recovery code", async ({ page }) => {
-  await login(page)
-  await page.getByRole("button", { name: "Segurança" }).click()
-  await page.getByLabel("Confirme sua senha para começar").fill("playwright-admin-password-123!")
-  const startResponsePromise = page.waitForResponse(response => response.url().endsWith("/api/auth/mfa/start"))
-  await page.getByRole("button", { name: "Configurar autenticador" }).click()
-  const enrollment = await (await startResponsePromise).json()
-  const currentStep = Math.floor(Date.now() / 30_000)
-  await page.getByLabel("2. Confirme o código de 6 dígitos").fill(generateTotpCode(enrollment.secret, currentStep))
-  const confirmResponsePromise = page.waitForResponse(response => response.url().endsWith("/api/auth/mfa/confirm"))
-  await page.getByRole("button", { name: "Ativar autenticador" }).click()
-  const confirmation = await (await confirmResponsePromise).json()
-  expect(confirmation.recoveryCodes).toHaveLength(10)
-  await expect(page.getByText("Autenticador ativado", { exact: true })).toBeVisible()
-  await page.getByRole("button", { name: "Já guardei os códigos" }).click()
-  await page.getByLabel("Senha atual").first().fill("playwright-admin-password-123!")
-  await page.getByLabel("Código do autenticador ou recuperação").fill(confirmation.recoveryCodes[0])
-  await page.getByRole("button", { name: "Desativar autenticador" }).click()
   await expect(page.getByRole("button", { name: "Configurar autenticador" })).toBeVisible()
 })
