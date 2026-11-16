@@ -28,7 +28,7 @@ test("cadastro, cancelamento, paginação, status e saída do Superadmin", async
   await expect(page.getByRole("row", { name: /Empresa de Teste E2E/ }).getByText("Inativa")).toBeVisible()
   await page.getByRole("button", { name: "Ativar" }).click()
   await page.getByRole("dialog").getByRole("button", { name: "Confirmar" }).click()
-  await expect(page.getByRole("row", { name: /Empresa de Teste E2E/ }).getByText("Ativa")).toBeVisible()
+  await expect(page.getByRole("row", { name: /Empresa de Teste E2E/ }).getByText("Ativa", { exact: true })).toBeVisible()
   await page.getByRole("button", { name: "Abrir menu da conta" }).click()
   await page.getByRole("menuitem", { name: "Sair da conta" }).click()
   await expect(page.getByRole("button", { name: "Entrar" })).toBeVisible()
