@@ -22,13 +22,13 @@ Falhas repetidas de autenticação, senha de reautenticação, segundo fator e c
 
 Todas as rotas exigem role superadmin conferido no banco.
 
-- GET /api/admin/overview: summary, trend (12 meses), weeklyTrend (7 semanas), companies (5 recentes), platforms (campo legado técnico não mostrado na UI).
+- GET /api/admin/overview: summary (inclui notConfiguredCompanies), trend (12 meses), weeklyTrend (7 semanas), companies (5 recentes), activity (8 eventos auditados), platforms (compatibilidade).
 - GET /api/admin/companies?search=&status=&page=&limit=: busca parcial, status all/active/inactive, page>=1, limit 1..100 (padrão 20), retorno {companies,total,page,limit,pages}.
-- POST /api/admin/companies: name 3..100, phone opcional; platform='food' interna por compatibilidade, 201 com company.
+- POST /api/admin/companies: name 3..100, phone opcional, idempotencyKey UUID recomendado/fornecido pela UI; platform='food' apenas para compatibilidade. Retorna 201 na criação, 200 para replay idêntico e 409 IDEMPOTENCY_CONFLICT se a chave for reutilizada com outro payload ou operador.
 - PATCH /api/admin/companies/:id: JSON {status:'active'|'inactive'}, retorna company; 404 se ID não existe.
 
-Pesquisa trata % e _ como literais, não curingas SQL. Paginação acontece no SQLite. PATCH registra evento na tabela admin_audit com empresa afetada e operador. Criar empresa não provisiona operações de um ERP multitenant.
+Pesquisa trata % e _ como literais, não curingas SQL. Paginação acontece no SQLite. O campo company.setupStatus distingue cadastro de ambiente operacional (`not_configured` versus `ready`). POST cria defaults persistentes de locale, moeda e fuso, mas **não provisiona módulos de ERP**. PATCH registra operador, empresa e transição anterior/nova em admin_audit.
 
 ## Fuso e proteção
 
-Tendências e datas do Superadmin usam UTC de forma consistente. Em produção, frontend e API devem ser entregues na mesma origem HTTPS por proxy, com CSP e demais headers. A API envia Cache-Control no-store; cookies de produção usam Secure, HttpOnly, SameSite=Strict e prefixo __Host-.
+Tendências e datas do Superadmin usam UTC de forma consistente. A tela `/superadmin/security` usa endpoints de MFA já protegidos, com QR gerado localmente no navegador. Em produção, frontend e API devem ser entregues na mesma origem HTTPS por proxy, com CSP e demais headers. A API envia Cache-Control no-store; cookies de produção usam Secure, HttpOnly, SameSite=Strict e prefixo __Host-.
