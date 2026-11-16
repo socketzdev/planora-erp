@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { ArrowUpRight, HelpCircle, Keyboard, Plus, Search, X } from "lucide-react"
+import { HelpCircle, Keyboard, Plus, Search, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -9,6 +9,8 @@ import {
 import { NavGroup } from "@/components/nav-group"
 import { navGroups } from "@/components/app-shared"
 import type { ShellProps, Section } from "@/components/app-shell"
+
+const SIDEBAR_CARD_DISMISSED_KEY = "planora.superadmin.sidebar-card.dismissed"
 
 function PlanoraMark() {
   return (
@@ -24,8 +26,24 @@ function PlanoraMark() {
 export function AppSidebar({ activeSection, onNavigate, onCreate }: ShellProps) {
   const { isMobile, setOpenMobile, setOpen } = useSidebar()
   const [searchVisible, setSearchVisible] = useState(false)
+  const [showSidebarCard, setShowSidebarCard] = useState(() => {
+    try {
+      return window.localStorage.getItem(SIDEBAR_CARD_DISMISSED_KEY) !== "1"
+    } catch {
+      return true
+    }
+  })
   const [search, setSearch] = useState("")
   const searchRef = useRef<HTMLInputElement>(null)
+
+  function dismissSidebarCard() {
+    setShowSidebarCard(false)
+    try {
+      window.localStorage.setItem(SIDEBAR_CARD_DISMISSED_KEY, "1")
+    } catch {
+      // Card still closes when browser storage is unavailable.
+    }
+  }
 
   function openSearch() {
     if (isMobile) setOpenMobile(true)
@@ -136,21 +154,40 @@ export function AppSidebar({ activeSection, onNavigate, onCreate }: ShellProps) 
       </SidebarContent>
 
       <SidebarFooter className="gap-3 px-2 pb-3 pt-2">
-        <div
-          data-planora-sidebar-tip
-          className="space-y-1 rounded-xl border border-sidebar-border bg-background/65 p-3 group-data-[collapsible=icon]:hidden"
-        >
-          <p className="text-[10px] font-medium uppercase tracking-[.035em] text-muted-foreground">Dica</p>
-          <p className="text-[12px] font-semibold text-sidebar-foreground">Busca rápida</p>
-          <p className="text-[11px] leading-[1.55] text-muted-foreground">Encontre qualquer seção usando Ctrl + K.</p>
-          <button
-            type="button"
-            onClick={openSearch}
-            className="inline-flex items-center gap-1 pt-1 text-[11px] font-medium text-sidebar-foreground hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-sidebar-ring"
+        {showSidebarCard && (
+          <div
+            data-planora-sidebar-highlight
+            className="relative overflow-hidden rounded-xl border border-sidebar-border bg-background/70 px-3 pb-3 pt-2 group-data-[collapsible=icon]:hidden"
           >
-            Abrir busca <ArrowUpRight className="size-3" />
-          </button>
-        </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              onClick={dismissSidebarCard}
+              aria-label="Fechar cartão de apresentação"
+              title="Fechar cartão"
+              className="absolute right-2 top-2 z-10 size-6 rounded-full bg-background/90 text-muted-foreground hover:bg-background hover:text-foreground"
+            >
+              <X className="size-3.5" />
+            </Button>
+            <img
+              src="/illustrations/sidebar-highlight.webp"
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              decoding="async"
+              width={220}
+              height={137}
+              className="mx-auto h-[113px] w-full select-none object-contain"
+            />
+            <p className="mt-1 text-[12px] font-semibold tracking-[-.015em] text-sidebar-foreground">
+              Tudo em um só lugar
+            </p>
+            <p className="mt-1 text-[11px] leading-[1.5] text-muted-foreground">
+              Organize e acompanhe suas empresas com facilidade.
+            </p>
+          </div>
+        )}
         <SidebarMenu className="gap-0.5">
           <SidebarMenuItem>
             <SidebarMenuButton disabled tooltip="Ajuda e suporte · Em breve" className="h-8 text-[12px] text-sidebar-foreground/70">
