@@ -5,15 +5,15 @@ import type { AdminOverview } from "@/lib/auth-client"
 
 const config = { newCompanies: { label: "Cadastros", color: "#168451" } } satisfies ChartConfig
 export function FirstReplyTimeChart({ trend, total }: {
-  trend: AdminOverview["trend"]
+  trend: AdminOverview["weeklyTrend"]
   total: number
 }) {
-  const points = trend.slice(-7)
+  const points = trend
   return (
     <Card className="min-w-0 gap-0 rounded-xl border-border/80 bg-card py-0 shadow-none">
       <CardHeader className="px-5 pb-0 pt-5">
         <CardTitle className="text-[14px] font-semibold">Ritmo de cadastros</CardTitle>
-        <CardDescription className="mt-1.5 text-[12px]">Novas empresas nos últimos 7 meses.</CardDescription>
+        <CardDescription className="mt-1.5 text-[12px]">Novas empresas por semana, nas últimas 7 semanas.</CardDescription>
       </CardHeader>
       <CardContent className="px-4 pb-5 pt-6">
         {total ? (

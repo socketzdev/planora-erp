@@ -62,6 +62,7 @@ test('superadmin overview is session-protected and restricted by server role', a
   assert.equal(overview.status, 200)
   assert.equal(overview.payload.summary.totalCompanies, 0)
   assert.equal(overview.payload.trend.length, 12)
+  assert.equal(overview.payload.weeklyTrend.length, 7)
   assert.deepEqual(overview.payload.companies, [])
 })
 

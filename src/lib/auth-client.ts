@@ -22,6 +22,7 @@ export type AdminOverview = {
     newThisMonth: number
   }
   trend: Array<{ month: string; label: string; total: number; newCompanies: number }>
+  weeklyTrend: Array<{ label: string; newCompanies: number }>
   platforms: Array<{ id: string; name: string; companies: number }>
   companies: Company[]
 }

@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 
-const formatDate = new Intl.DateTimeFormat("pt-BR",{day:"2-digit",month:"short",year:"numeric"})
+const formatDate = new Intl.DateTimeFormat("pt-BR",{day:"2-digit",month:"short",year:"numeric",timeZone:"UTC"})
 
 export function RecentConversations({ companies, onCompanies }: {
   companies: AdminOverview["companies"]

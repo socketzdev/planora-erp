@@ -33,27 +33,6 @@
   --color-ring: var(--ring);
 }
 
-:root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.425 0.118 157);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.46 0.014 153);
-  --accent: oklch(0.966 0.012 151);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.915 0.008 151);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.58 0.093 154);
-}
 
 @layer base {
   * {
@@ -66,17 +45,6 @@
 }
 
 
-/* Sidebar tokens for the official shadcn/ui Sidebar component. */
-:root {
-  --sidebar: oklch(0.989 0.002 151);
-  --sidebar-foreground: oklch(0.27 0.017 153);
-  --sidebar-primary: oklch(0.405 0.115 154);
-  --sidebar-primary-foreground: oklch(0.99 0.004 150);
-  --sidebar-accent: oklch(0.942 0.026 154);
-  --sidebar-accent-foreground: oklch(0.352 0.11 151);
-  --sidebar-border: oklch(0.93 0.008 151);
-  --sidebar-ring: oklch(0.78 0.1 156);
-}
 
 @theme inline {
   --color-sidebar: var(--sidebar);
@@ -92,6 +60,8 @@
 
 /* Efferd Dashboard 3: light-only Planora palette (Radix Nova + shadcn). */
 :root {
+  --radius: 0.625rem;
+  --destructive: oklch(0.577 0.245 27.325);
   color-scheme: light;
   --background: oklch(0.958 0.002 155);
   --foreground: oklch(0.205 0.02 156);

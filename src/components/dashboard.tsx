@@ -22,7 +22,7 @@ export function Dashboard({ data, onCompanies }: {
       </section>
       <section className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2" aria-label="Cadastros e tendências">
         <CsatResponsesChart trend={data.trend} total={data.summary.totalCompanies} />
-        <FirstReplyTimeChart trend={data.trend} total={data.summary.totalCompanies} />
+        <FirstReplyTimeChart trend={data.weeklyTrend} total={data.summary.totalCompanies} />
       </section>
       <section className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(260px,1fr)]" aria-label="Empresas e atividade">
         <RecentConversations companies={data.companies} onCompanies={onCompanies} />

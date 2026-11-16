@@ -51,6 +51,22 @@ export function adminOverview(db, now = Date.now()) {
       newCompanies,
     }
   })
+  const dayOfWeek = current.getUTCDay()
+  const todayUTC = Date.UTC(current.getUTCFullYear(), current.getUTCMonth(), current.getUTCDate())
+  const mondayUTC = todayUTC - ((dayOfWeek + 6) % 7) * 86400000
+  const firstWeek = mondayUTC - 6 * 7 * 86400000
+  const weeklyRows = db.prepare(
+    'SELECT CAST((created_at - ?) / 604800000 AS INTEGER) AS week_index, COUNT(*) AS total ' +
+    'FROM companies WHERE created_at >= ? AND created_at <= ? GROUP BY week_index'
+  ).all(firstWeek, firstWeek, now)
+  const weeklyCounts = new Map(weeklyRows.map(row => [row.week_index, row.total]))
+  const weeklyFormatter = new Intl.DateTimeFormat('pt-BR', {
+    day: '2-digit', month: 'short', timeZone: 'UTC',
+  })
+  const weeklyTrend = Array.from({ length: 7 }, (_, index) => ({
+    label: weeklyFormatter.format(new Date(firstWeek + index * 604800000)),
+    newCompanies: weeklyCounts.get(index) ?? 0,
+  }))
   const recent = db.prepare(
     'SELECT id, name, phone, platform, status, created_at FROM companies ORDER BY created_at DESC, id DESC LIMIT 5'
   ).all()
@@ -62,6 +78,7 @@ export function adminOverview(db, now = Date.now()) {
       newThisMonth: stats.new_month,
     },
     trend,
+    weeklyTrend,
     // Retained for backwards compatibility, not shown in Superadmin.
     platforms: [{ id: 'food', name: 'Planora Food', companies: stats.food_count }],
     companies: recent.map(publicCompany),
