@@ -74,6 +74,7 @@ export function openDatabase(filePath) {
       created_at INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS admin_audit_by_entity ON admin_audit(entity_type, entity_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS admin_audit_recent ON admin_audit(created_at DESC, id DESC);
     CREATE TABLE IF NOT EXISTS schema_migrations (
       version INTEGER PRIMARY KEY,
       description TEXT NOT NULL,
