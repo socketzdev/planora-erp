@@ -15,6 +15,10 @@
 9. [DEPLOYMENT.md](DEPLOYMENT.md), [RUNBOOK.md](RUNBOOK.md) e [TROUBLESHOOTING.md](TROUBLESHOOTING.md): operação, backup e incidentes.
 10. [DECISIONS.md](DECISIONS.md), [ROADMAP.md](ROADMAP.md) e [CHANGELOG.md](CHANGELOG.md): escolhas, tarefas não realizadas e marcos.
 
+## Integrações disponíveis no Superadmin
+
+- [INTEGRATIONS.md](INTEGRATIONS.md): WhatsApp click-to-chat, exportação CSV para planilhas, segurança, privacidade, limites e próximos conectores. Não confundir com WhatsApp Business API, OTP ou sincronização externa.
+
 ## Entrada automática por ferramenta de IA
 
 Todas apontam para o **mesmo contrato central** `AGENTS.md`. Não criar regras paralelas que divergem.
