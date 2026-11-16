@@ -1,0 +1,38 @@
+# Changelog do Planora
+
+> Registro de marcos verificáveis. **Não** confundir merges com homologação de produção. A base tem histórico de mudanças antes desta organização; esta página não pretende reconstruir cada commit antigo.
+
+## 2026-11-16 • Base Superadmin reforçada (PR #122)
+
+Commit integrado na `main`: `fd9dff4bb1492d9bac392a3601bfc78f8cfecc45`.
+
+- Idempotência persistente no cadastro de empresa, com replay 200 e conflito 409; configurações padrão por empresa e `setup_status` separado.
+- Migração SQLite v3 e índices de auditoria; trilha de mudanças de status com valores anterior e novo.
+- Dashboard com atividade administrativa real, saudação/CTA, ajustes de tema branco e estados de setup visíveis.
+- Rotas `/superadmin`, `/superadmin/companies`, `/superadmin/security` via history; ajustes de atalhos.
+- MFA TOTP opcional em UI com QR gerado localmente, recuperação e gerenciamento de senha.
+- Regressões adicionais HTTP/SQLite, QR e Playwright; documentação técnica de autenticação atualizada.
+
+**Evidência isolada (branch do PR #122):** Node 24.22.3, `npm ci` 521 pacotes, `npm run build` aprovado, `npm test` 33/33, `npm audit --omit=dev --audit-level=high` zero alertas, `npm run test:e2e` 4/4. Não há certificação de produção.
+
+**Pendência conhecida:** GitHub Actions na `main` reporta `failure` sem runner (`runner_id=0`, `steps=[]`) inclusive após o merge; infraestrutura e gates de produção não homologados.
+
+## 2026-11-16 • Duas auditorias anteriores
+
+Documentos [AUDIT_REMEDIATIONS.md](AUDIT_REMEDIATIONS.md) e [AUDIT_SECOND_PASS_2026-11-16.md](AUDIT_SECOND_PASS_2026-11-16.md) registram pontos de intervenção e limites; são snapshots e devem ser lidos com as ressalvas de versão e CI.
+
+## 2026-11-16 • Projeto documentado para continuidade
+
+- `AGENTS.md` transformado em contrato de onboarding para IA.
+- `README.md` e `docs/README.md` como entradas.
+- Handoff, escopo produto, arquitetura, mapa, banco, API, segurança, frontend, desenvolvimento, troubleshooting, decisões, roadmap e critérios de teste/deploy consolidados.
+- Documentos legados rotulados como históricos quando necessário.
+- **Mudança exclusivamente documental; não implica módulo novo nem sucesso adicional no runtime.** Referenciar a PR de documentação quando integrada.
+
+## Convenção para novos marcos
+
+- Data/PR/SHA exatos;
+- Alterações **implementadas**, distinguindo intenção futura;
+- Migrations e contratos alterados;
+- Testes que foram **efetivamente executados** com ambiente/resultados;
+- Regressões/riscos pendentes, especialmente deploy, CI, segurança e dados.
