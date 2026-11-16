@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { Building2, ChevronLeft, ChevronRight, RefreshCw, Search } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -105,7 +105,7 @@ export function CompaniesPage({
       <Card className="min-w-0 gap-0 rounded-xl border-border/80 bg-card py-0 shadow-none">
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 px-5 pb-3 pt-5">
           <div>
-            <CardTitle className="text-[14px] font-semibold">Todas as empresas</CardTitle>
+            <h2 className="text-[14px] font-semibold">Todas as empresas</h2>
             <CardDescription className="mt-1 text-[12px]">Busca e paginação diretamente no banco de dados.</CardDescription>
           </div>
           <Button variant="outline" size="icon-sm" onClick={() => setReload(value => value + 1)}
