@@ -17,10 +17,12 @@ const formatDate = new Intl.DateTimeFormat("pt-BR", {
 export function CompaniesPage({
   onCreate,
   onAccessRevoked,
+  onUpdated,
   refreshKey,
 }: {
   onCreate: () => void
   onAccessRevoked: () => void
+  onUpdated: () => void
   refreshKey: number
 }) {
   const [query, setQuery] = useState("")
@@ -46,6 +48,7 @@ export function CompaniesPage({
       .then(result => {
         if (!current) return
         setData(result)
+        if (result.page !== page) setPage(result.page)
         setError("")
       })
       .catch(reason => {
@@ -77,7 +80,7 @@ export function CompaniesPage({
     try {
       await adminClient.setCompanyStatus(pending.id, pending.status === "active" ? "inactive" : "active")
       setPending(null)
-      setReload(value => value + 1)
+      onUpdated()
     } catch (reason) {
       if (reason instanceof AuthApiError && ["UNAUTHENTICATED", "FORBIDDEN"].includes(reason.code)) {
         onAccessRevoked()

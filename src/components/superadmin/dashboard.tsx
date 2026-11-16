@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState } from "react"
+import { lazy, Suspense, useCallback, useEffect, useState } from "react"
 import { AlertCircle, CheckCircle2, RefreshCw, X } from "lucide-react"
 import type { AdminOverview, AuthUser } from "@/lib/auth-client"
 import { adminClient, AuthApiError } from "@/lib/auth-client"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { DashboardSkeleton } from "@/components/dashboard-skeleton"
-import { Dashboard } from "@/components/dashboard"
+const Dashboard = lazy(() => import("@/components/dashboard").then(module => ({ default: module.Dashboard })))
 import { DashboardShell } from "./dashboard-shell"
 import { CreateCompanyDialog } from "./create-company-dialog"
 import { CompaniesPage } from "./companies-page"
@@ -77,7 +77,7 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
         {logoutError&&<p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-700">{logoutError}</p>}
         {activeSection === "companies" ? (
           <CompaniesPage onCreate={() => setDialogOpen(true)}
-            onAccessRevoked={onSessionExpired} refreshKey={revision} />
+            onAccessRevoked={onSessionExpired} onUpdated={refresh} refreshKey={revision} />
         ) : error&&!overview?(
           <Card className="rounded-xl border-border py-9 shadow-none">
             <CardContent className="flex flex-col items-center gap-3 text-center">
@@ -92,11 +92,15 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
             {error&&<p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-700">
               Falha ao atualizar. Exibindo os últimos dados disponíveis: {error}
             </p>}
-            {loading&&!overview?<DashboardSkeleton />:overview?<Dashboard data={overview} onCompanies={()=>navigate("companies")}/>:null}
+            {loading&&!overview?<DashboardSkeleton />:overview?(
+              <Suspense fallback={<DashboardSkeleton />}>
+                <Dashboard data={overview} onCompanies={()=>navigate("companies")}/>
+              </Suspense>
+            ):null}
           </>
         )}
       </div>
-      <CreateCompanyDialog open={dialogOpen} onOpenChange={setDialogOpen} onCreated={created}/>
+      <CreateCompanyDialog open={dialogOpen} onOpenChange={setDialogOpen} onCreated={created} onAccessRevoked={onSessionExpired}/>
     </DashboardShell>
   )
 }

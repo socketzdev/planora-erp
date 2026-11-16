@@ -112,11 +112,12 @@ export function listCompanies(db, params) {
   const where = filters.length ? ' WHERE ' + filters.join(' AND ') : ''
   const total = db.prepare('SELECT COUNT(*) AS total FROM companies' + where).get(...args).total
   const pages = Math.max(1, Math.ceil(total / limit))
+  const effectivePage = Math.min(page, pages)
   const rows = db.prepare(
     'SELECT id, name, phone, platform, status, created_at FROM companies' +
     where + ' ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?'
-  ).all(...args, limit, (page - 1) * limit)
-  return { companies: rows.map(publicCompany), total, page, limit, pages }
+  ).all(...args, limit, (effectivePage - 1) * limit)
+  return { companies: rows.map(publicCompany), total, page: effectivePage, limit, pages }
 }
 
 export function createCompany(db, user, body) {
