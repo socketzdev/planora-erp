@@ -1,70 +1,76 @@
 # Planora
 
-SaaS ERP em reconstrução com frontend Vite + React + TypeScript + shadcn/ui/Efferd 3 e backend Node.js + SQLite/WAL.
+**ERP SaaS em reconstrução.** Neste momento o repositório entrega uma base de autenticação e um **Superadmin administrativo** com cadastro de empresas, indicadores reais e configurações iniciais. A operação Food e o isolamento multitenant **ainda não existem**.
+
+> 🤖 **Outra IA vai trabalhar aqui? Comece por [AGENTS.md](AGENTS.md), [docs/README.md](docs/README.md) e [docs/AI_HANDOFF.md](docs/AI_HANDOFF.md).** Esses arquivos explicam toda a arquitetura, decisões, limites e próximos passos.
 
 ## Implementado
 
-- Autenticação por e-mail/senha, sessão HttpOnly, MFA opcional, RBAC Superadmin e proteção de tentativas.
-- Dashboard com indicadores reais e tendências mensais e semanais.
-- Gerenciamento de empresas com página própria, busca e filtro via API, paginação, cadastro idempotente, status administrativo e trilha de auditoria com valores antes/depois.
-- Configurações padrão por empresa e distinção entre cadastro administrativo e ambiente Food ainda não configurado.
-- Segurança da conta em `/superadmin/security`: MFA opcional com QR gerado no navegador, códigos de recuperação e troca de senha.
-- Rotas navegáveis `/superadmin`, `/superadmin/companies`, `/superadmin/security`, compatíveis com histórico do navegador.
-- Interface clara, sidebar shadcn e ilustrações locais; sem cards de produto.
-- Backup online SQLite criptografado, verificação e restore para arquivo separado.
+- Login com e-mail/senha (scrypt), sessão segura via cookie HttpOnly, papéis `user` e `superadmin`, MFA TOTP opcional com QR Code local e recuperação.
+- Dashboard Superadmin: KPIs do SQLite, tendências mensais/semanais, empresas recentes, atividade auditada; sem métricas monetárias fictícias.
+- Empresas: cadastro transacional/idempotente, defaults de locale/moeda/fuso, busca, status, paginação e auditoria das transições.
+- Navegação: `/superadmin`, `/superadmin/companies`, `/superadmin/security`; menu shadcn/Efferd 3 responsivo, branco com verde como acento.
+- Banco SQLite WAL com migrações aditivas, backup online criptografado AES-256-GCM, verificação e restauração para caminho novo.
+- Testes HTTP/SQLite, unitários e Playwright; scripts de benchmark e deploy exemplo com Caddy.
 
-**Não implementado:** isolamento multitenant, provisionamento operacional Food, PDV, estoque, mesas, comandas, colaboradores por empresa, receitas, cobranças ou agente de IA operacional. `status=active` apenas habilita o cadastro, não atesta operação.
+**Não implementado:** ERP Food operacional, provisionamento de tenant, mesas, comandas, PDV, estoque, colaboradores por empresa, impressão, financeiro/cobrança, WhatsApp login, agente de IA, app móvel. `status=active` é somente o status do cadastro.
 
-## Iniciar no Fedora/Linux
+## Tecnologias
 
-Recomendado Node.js 24, suportado >=22.16 e <25.
+Frontend: **React 19, TypeScript, Vite 8, Tailwind 4, shadcn/ui radix-nova, Radix, Lucide e Recharts**. Backend: **Node.js ESM**, API nativa HTTP, **`node:sqlite`**, SQLite/WAL. Node **24 recomendado** (`>=22.16 <25`).
+
+## Rodar localmente (Fedora/Linux)
 
 ~~~bash
+git clone https://github.com/socketzdev/planora-erp.git
+cd planora-erp
 npm ci
 npm run auth:setup
 npm run auth:create -- admin@exemplo.com
 npm run auth:grant-superadmin -- admin@exemplo.com
 ~~~
 
-Depois, em terminais separados:
+Os comandos de criação de usuário e promoção pedem os dados necessários/operam no banco local. Use **um e-mail e senha seus**, não o exemplo literal. `auth:setup` só é usado no primeiro acesso; se `.env` já existir, **não sobrescreva**. Promover superadmin encerra sessões existentes.
+
+Abra dois terminais na pasta do projeto:
 
 ~~~bash
+# Terminal 1
 npm run dev:api
+# Terminal 2
 npm run dev
 ~~~
 
-Acesse http://localhost:5173. Nenhuma conta recebe Superadmin automaticamente.
+Acesse **http://localhost:5173**. API local padrão: `127.0.0.1:8787`, com proxy Vite em `/api`. Se mudar o host/origin, configure `APP_ORIGIN` de forma **exata**; o servidor rejeita mutações de outras origens.
 
-## Validar
+## Validar alterações
 
 ~~~bash
+npm run typecheck
 npm test
 npm run build
+npm audit --omit=dev --audit-level=high
 npx playwright install chromium
 npm run test:e2e
-npm run benchmark:admin
 ~~~
 
-Testes unitários/HTTP usam SQLite em memória; Playwright usa uma API e banco temporários separados. GitHub Actions foi atualizado para usar npm ci e checks de build, auditoria e E2E. O CI ainda deve ser confirmado verde no SHA final; as execuções recentes falharam antes de expor logs de steps. Não considere aprovado sem evidência.
+Para operações de banco e desempenho: `npm run benchmark:admin`. Não execute Playwright com servidor de desenvolvimento já ocupando as portas **5173/8787**; ele sobe seus próprios processos e banco **temporário**.
 
-## Backup
+**Última evidência conhecida:** em 2026-11-16, versão do PR #122 compilou, passou 33 testes Node e 4 Playwright/Chromium e mostrou zero alertas na auditoria das dependências de produção. O GitHub Actions da `main` continuou falhando **antes da alocação de runner**, sem etapas executadas. Não considerar CI nem produção homologados. Veja [docs/TESTING.md](docs/TESTING.md) e [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+
+## Backup e recuperação
 
 ~~~bash
 npm run backup:setup
 npm run backup:create
-npm run backup:verify -- backups/ARQUIVO.encrypted
-npm run backup:restore -- backups/ARQUIVO.encrypted /tmp/planora-restaurado.sqlite
+npm run backup:verify -- backups/NOME.encrypted
+npm run backup:restore -- backups/NOME.encrypted /tmp/planora-restaurado.sqlite
 ~~~
 
-A chave de backup é independente da MFA. Nunca restaure por cima do arquivo de banco em uso. Consulte docs/RUNBOOK.md e docs/DEPLOYMENT.md.
+A chave de backup é separada da chave MFA. A ferramenta recusa sobrescrita de backup e restaura para arquivo novo; automatizar offsite/retention/restore drill ainda é responsabilidade de operação. **Faça backup antes de migrations**.
 
-## Estrutura
+## Documentação completa
 
-- src/components/superadmin/: gestão e dashboard.
-- src/components/ui/: componentes shadcn.
-- server/: API, segurança, SQLite, backup.
-- tests/: testes de API, segurança, backup e navegador.
-- deploy/Caddyfile.example: referência de TLS/CSP e reverse proxy.
-- docs/: contratos, segurança, operação e auditoria.
+Comece pelo **[índice de documentação](docs/README.md)**. Ele referencia produto, arquitetura, mapa de arquivos, banco, API, segurança, interface, design system, desenvolvimento, CI, testes, deploy, recuperação, troubleshooting, decisões e roadmap.
 
-**Status:** beta local do Superadmin. A aprovação para produção depende de infraestrutura HTTPS real, restore offsite testado, monitoração, checagens CI efetivas e revisão de segurança externa.
+**Status de lançamento:** beta local do Superadmin. Nenhum deploy público ou homologação de segurança foi atestado por este README.
