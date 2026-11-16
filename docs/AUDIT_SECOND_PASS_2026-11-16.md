@@ -21,3 +21,21 @@ Base auditada: main 3f616047. Correções propostas nesta branch: fix/audit-hard
 - Realizar teste de atualização de banco real após backup verificado e teste de restauração.
 - Não houve homologação em dispositivos reais, pentest, cobrança, integração WhatsApp nem deploy HTTPS nesta rodada.
 - A biblioteca vendorizada `src/lib/qrcode.js` é de Kazuhiko Arase (MIT) e não contata servidores externos.
+
+## Verificação independente de 16/11/2026 (branch auditada)
+
+Foram transferidos os arquivos necessários da branch para um sandbox efêmero isolado (Vercel Sandbox, Ubuntu 26.04, Node 24.22.3). Não foi empregado banco real, chave real ou ambiente publicado.
+
+| Comando | Resultado |
+|---|---|
+| `npm ci --no-audit --no-fund` | Aprovado, 521 pacotes instalados |
+| `npm run build` | Aprovado, TypeScript + Vite, 2.086 módulos |
+| `npm test` | 33 testes aprovados, zero falhas |
+| `npm audit --omit=dev --audit-level=high` | Zero vulnerabilidades reportadas |
+| `npm run test:e2e` | 4 cenários Playwright/Chromium aprovados, zero falhas |
+
+O teste de auditoria intermitente foi corrigido garantindo carimbo cronológico monotônico para eventos sucessivos no mesmo milissegundo. O teste estático de navegação foi atualizado para o fluxo por URL. O teste E2E corrigiu a localização exata do status `Ativa`, evitando colisão com o botão `Desativar`.
+
+**GitHub Actions continua falhando antes de executar etapas:** execução `43841563455` registrou os dois jobs como `failure` após cerca de 3 segundos, com `runner_id=0`, `runner_name=""` e `steps=[]`. Isto não é evidência de falha do código; o runner sequer foi alocado. Verificar na conta/repositório permissões de Actions, runners hospedados, uso/limites de minutos e situação de cobrança. **Não marcar CI como verde ou contornar esse gate configurando um falso sucesso**.
+
+O teste E2E verifica o início da inscrição com QR local, mas **não** completa a ativação do TOTP via navegador; a API MFA é testada na suíte HTTP/SQLite. Nenhuma revisão independente ou homologação em dispositivo físico foi executada.
