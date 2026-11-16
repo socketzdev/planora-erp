@@ -101,7 +101,7 @@ export function CompaniesPage({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-semibold tracking-tight">Empresas</h1>
-          <p className="mt-1 text-[12px] text-muted-foreground">Gerencie os negócios cadastrados na Planora.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Gerencie cadastros e acompanhe a configuração de cada empresa.</p>
         </div>
         <Button size="sm" onClick={onCreate}>Criar empresa</Button>
       </div>
@@ -138,13 +138,14 @@ export function CompaniesPage({
 
           {error && <p role="alert" className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-[12px] text-destructive">{error}</p>}
 
-          <Table className="min-w-[620px]">
+          <Table className="min-w-[740px]">
             <TableHeader>
               <TableRow>
                 <TableHead>Empresa</TableHead>
                 <TableHead>Contato</TableHead>
                 <TableHead>Cadastro (UTC)</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead>Ambiente</TableHead>
                 <TableHead className="text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
@@ -167,6 +168,9 @@ export function CompaniesPage({
                       : "border-border bg-muted text-muted-foreground"}>
                       {company.status === "active" ? "Ativa" : "Inativa"}
                     </Badge>
+                  </TableCell>
+                  <TableCell className="text-[12px] text-muted-foreground">
+                    {company.setupStatus === "ready" ? "Pronto" : "Não configurado"}
                   </TableCell>
                   <TableCell className="text-right">
                     <Button type="button" variant="outline" size="sm" className="h-8 text-[11px]"
