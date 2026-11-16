@@ -1,13 +1,13 @@
 import type { AdminOverview } from "@/lib/auth-client"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Building2, CheckCircle2, PlusCircle, Store } from "lucide-react"
+import { Building2, CheckCircle2, CircleMinus, PlusCircle } from "lucide-react"
 
 export function DashboardStats({ summary }: { summary: AdminOverview["summary"] }) {
   const cards = [
     { label: "Empresas cadastradas", value: summary.totalCompanies, note: "Total na plataforma", icon: Building2 },
     { label: "Empresas ativas", value: summary.activeCompanies, note: "Em operação", icon: CheckCircle2 },
-    { label: "Empresas inativas", value: summary.inactiveCompanies, note: "Cadastros inativos", icon: Store },
+    { label: "Empresas inativas", value: summary.inactiveCompanies, note: "Cadastros inativos", icon: CircleMinus },
     { label: "Novas neste mês", value: summary.newThisMonth, note: "Cadastros do mês", icon: PlusCircle },
   ]
   return (

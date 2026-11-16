@@ -8,7 +8,7 @@
 
 ## Brief operacional
 
-Superadmin da Planora administra registros de empresas da Planora Food. Ele precisa saber quantas empresas existem, quantas estão ativas, quando foram criadas e como abrir o cadastro. Não existem receitas, faturamento ou transações na API atual; não inventar números financeiros.
+Superadmin da Planora administra os registros de empresas, independentemente da apresentação de produtos específicos na interface. Ele precisa saber quantas empresas existem, quantas estão ativas, quando foram criadas e como abrir o cadastro. Não existem receitas, faturamento ou transações na API atual; não inventar números financeiros.
 
 ## Design system
 
@@ -24,8 +24,8 @@ Superadmin da Planora administra registros de empresas da Planora Food. Ele prec
 1. Saudação + comando Criar empresa (sempre visível).
 2. Número principal de empresas em uma única área suavemente verde; ao lado ficam empresas ativas e novos cadastros.
 3. Crescimento com Tabs (6/12 meses), ChartContainer + tooltip; estado vazio curto, sem simular dados.
-4. Plataforma Food: progresso calculado do total real.
-5. Empresas: tabela shadcn somente quando há dados; estado vazio compacto para zero registros.
+4. Empresas recentes e atividade de cadastro, sem cards promocionais de produtos.
+5. Tabela shadcn com estado vazio compacto e pesquisa.
 
 ## Acessibilidade e QA
 

@@ -24,7 +24,7 @@ export function SupportActivity({ companies }: { companies: AdminOverview["compa
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[12px] font-medium">{c.name}</p>
-              <p className="mt-1 text-[11px] text-muted-foreground">Empresa cadastrada · Planora Food</p>
+              <p className="mt-1 text-[11px] text-muted-foreground">Empresa cadastrada</p>
             </div>
             <span className="hidden shrink-0 text-[10px] text-muted-foreground sm:block">{dates.format(c.createdAt)}</span>
             <MoveUpRight className="size-3.5 shrink-0 text-muted-foreground" />

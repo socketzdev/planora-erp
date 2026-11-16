@@ -6,7 +6,6 @@ import { FirstReplyTimeChart } from "@/components/first-reply-time-chart"
 import { RecentConversations } from "@/components/recent-conversations"
 import { DashboardStats } from "@/components/stats"
 import { SupportActivity } from "@/components/support-activity"
-import { TeamOnDuty } from "@/components/team-on-duty"
 
 export function Dashboard({ data, onCompanies }: {
   data: AdminOverview
@@ -25,11 +24,10 @@ export function Dashboard({ data, onCompanies }: {
         <CsatResponsesChart trend={data.trend} total={data.summary.totalCompanies} />
         <FirstReplyTimeChart trend={data.trend} total={data.summary.totalCompanies} />
       </section>
-      <section className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(270px,1fr)_minmax(0,3fr)]" aria-label="Plataforma e empresas">
-        <TeamOnDuty summary={data.summary} onCompanies={onCompanies} />
+      <section className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(260px,1fr)]" aria-label="Empresas e atividade">
         <RecentConversations companies={data.companies} onCompanies={onCompanies} />
+        <SupportActivity companies={data.companies} />
       </section>
-      <SupportActivity companies={data.companies} />
     </div>
   )
 }

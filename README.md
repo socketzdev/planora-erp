@@ -9,7 +9,7 @@ SaaS ERP em reconstrução, com frontend Vite + React + TypeScript + shadcn/ui e
 - KPIs verdadeiros de empresas cadastradas, ativas e novas no mês.
 - Primeiro acesso: tela dedicada ao cadastro inicial, sem quatro indicadores zerados nem gráfico ou tabela vazios.
 - Depois do primeiro cadastro: quatro indicadores agrupados, gráfico real com Recharts e tabela pesquisável.
-- Modal para cadastrar empresas da plataforma **Planora Food** usando a API real.
+- Modal para cadastrar empresas usando a API real, sem seleção ou exibição de produtos no Superadmin.
 - Sidebar oficial do shadcn/ui com SidebarProvider, SidebarInset, SidebarTrigger, SidebarRail, SidebarMenuItem e colapso para ícones, incluindo navegação móvel pelo Sheet.
 - Layout full-screen com uma única rolagem principal e Sidebar oficial recolhível. A visão analítica só aparece após cadastrar alguma empresa.
 
@@ -95,4 +95,4 @@ Em `localhost`, a versão se identifica por `data-planora-design="purposeful-ove
 
 ## Primeiro acesso e estado com dados
 
-A Visão geral apresenta a ação Criar primeira empresa quando o banco ainda está vazio. O registro inicial não provisiona automaticamente a operação Food: as etapas futuras são identificadas como em desenvolvimento. Com uma ou mais empresas, os indicadores, gráfico e tabela usam dados reais da API. Após atualizar a branch, validar npm run build, npm test e o fluxo de criação no navegador.
+A Visão geral apresenta a ação Criar primeira empresa quando o banco ainda está vazio. O registro inicial não provisiona automaticamente módulos operacionais: etapas futuras permanecem em desenvolvimento. Com uma ou mais empresas, os indicadores, gráfico e tabela usam dados reais da API. Após atualizar a branch, validar npm run build, npm test e o fluxo de criação no navegador.

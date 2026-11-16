@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { Plus, Search, Store, X } from "lucide-react"
+import { Plus, Search, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -100,16 +100,7 @@ export function AppSidebar({ activeSection, onNavigate, onCreate }: ShellProps) 
           <p className="px-4 py-2 text-xs text-muted-foreground">Nenhum resultado.</p>}
       </SidebarContent>
 
-      <SidebarFooter className="gap-2 border-t border-sidebar-border/70 pb-3 pt-3">
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton tooltip="Planora Food" className="h-10 cursor-default">
-              <Store className="size-4 text-[#147d50]" />
-              <span className="min-w-0 flex-1 text-[12px]">Planora Food</span>
-              <span className="size-1.5 rounded-full bg-[#16a468] group-data-[collapsible=icon]:hidden" aria-label="Disponível" />
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+      <SidebarFooter className="border-t border-sidebar-border/70 pb-3 pt-3">
         <p className="px-2 text-[10px] text-muted-foreground group-data-[collapsible=icon]:hidden">© {new Date().getFullYear()} Planora</p>
       </SidebarFooter>
       <SidebarRail />

@@ -33,7 +33,7 @@ export function RecentConversations({ companies, onCompanies }: {
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               <TableHead className="h-9 text-[11px]">Empresa</TableHead>
-              <TableHead className="h-9 text-[11px]">Plataforma</TableHead>
+              <TableHead className="h-9 text-[11px]">Contato</TableHead>
               <TableHead className="h-9 text-[11px]">Criada em</TableHead>
               <TableHead className="h-9 text-[11px]">Status</TableHead>
             </TableRow>
@@ -46,7 +46,7 @@ export function RecentConversations({ companies, onCompanies }: {
                   <span className="max-w-[170px] truncate text-[12px] font-medium">{company.name}</span>
                 </div>
               </TableCell>
-              <TableCell className="py-2.5 text-[11px] text-muted-foreground">Food</TableCell>
+              <TableCell className="py-2.5 text-[11px] text-muted-foreground">{company.phone || "Não informado"}</TableCell>
               <TableCell className="py-2.5 text-[11px] text-muted-foreground">{formatDate.format(company.createdAt)}</TableCell>
               <TableCell className="py-2.5">
                 <Badge variant="outline" className={company.status==="active" ?

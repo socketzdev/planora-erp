@@ -18,11 +18,11 @@ A CLI registrou 41 arquivos criados, incluindo \`@efferd/app-shell-3\`, \`@effer
 ## Adaptação de produto
 O dashboard 3 original é um painel de atendimento ao cliente. Os arquivos foram instalados como base e adaptados para o Superadmin Planora em português.
 
-- Sidebar (app-shell-3): Planora, grupos Visão geral, Negócios, Plataforma e Suporte; ação Criar empresa, pesquisa e atalhos nativos da Sidebar.
+- Sidebar (app-shell-3): Planora, grupos Visão geral, Negócios, Sistema e Suporte; ação Criar empresa, pesquisa e atalhos nativos da Sidebar.
 - Quatro cards de métricas: Total, ativas, inativas e novas no mês, usando somente \`GET /api/admin/overview\`.
 - Gráficos: evolução total, situação de empresas, novas por mês e ritmo de cadastros. Todos usam dados reais do backend.
-- Plataformas: Planora Food com percentual ativo.
-- Empresas recentes: tabela shadcn com nomes, plataforma, criação, status e pesquisa.
+- Sem cards ou atalhos de produtos específicos no Superadmin; o espaço é usado pela tabela de empresas e pela atividade recente.
+- Empresas recentes: tabela shadcn com nomes, contato, criação, status e pesquisa.
 - Atividade recente: últimos eventos de criação de empresas extraídos dos registros reais.
 - Modal Criar empresa e login continuam usando os endpoints seguros existentes.
 - Tema branco como padrão permanente, sem dark automático.
