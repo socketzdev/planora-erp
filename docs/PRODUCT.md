@@ -1,0 +1,56 @@
+# Produto Planora: visão, escopo e fronteiras
+
+**Fonte:** decisões do projeto e implementação atual verificada em 2026-11-16. Esta página distingue **visão de produto** de **funcionalidade realmente disponível**.
+
+## Identidade
+
+- Nome: **Planora** (sem "2.0" em nome, interface ou repositório).
+- Objetivo: SaaS ERP modular para empresas, com múltiplos negócios e controle central por Superadmin.
+- Primeiro segmento desejado: **restaurantes/serviço de alimentação**. Segmentos futuros cogitados: barbearias, lojas de roupas e imobiliárias; **não existem módulos desses segmentos no código atual**.
+- O Superadmin gerencia a plataforma e empresas; usuários das empresas terão áreas operacionais **se e quando** forem construídas. Essas duas superfícies não devem ser confundidas.
+
+## Matriz de estado do produto
+
+| Capacidade | Estado | Prova/limite |
+|---|---|---|
+| Login e-mail/senha, sessão, papéis | **Implementada** | `server/app.mjs`, `server/store.mjs`, `src/App.tsx` |
+| Autenticador TOTP opcional e QR local | **Implementada** | `server/mfa.mjs`, `src/components/superadmin/security-page.tsx`; E2E cobre início com QR, não fluxo inteiro |
+| Superadmin: visão geral, indicadores reais | **Implementada** | `server/admin.mjs`, `src/components/dashboard.tsx` |
+| Empresas: criar/buscar/listar/status | **Implementada** | `/api/admin/companies`, `companies-page.tsx` |
+| Idempotência de cadastro, audit trail e defaults | **Implementada** | `companies`, `company_settings`, `admin_audit` |
+| Backups criptografados e restore em novo caminho | **Ferramenta implementada** | Agendamento/offsite/teste de infraestrutura não habilitados |
+| Isolamento por empresa/tenant e provisionamento | **Não implementado** | `setup_status='not_configured'` |
+| Login por telefone/WhatsApp | **Desejo futuro** | Hoje é e-mail/senha, sem provedor SMS/WhatsApp |
+| Operação restaurante: mesas, comandas, PDV, cozinha, estoque | **Não implementada** | Não há endpoints ou tabelas operacionais |
+| Impressão térmica e QR de impressora | **Não implementada** | QR atual é somente autenticação TOTP |
+| Trabalhadores/garçons e app mobile dedicado | **Não implementado** | UI atual é web responsiva do Superadmin |
+| Agent IA estilo ClickUp, Gemini API key | **Visão futura** | Sem endpoint de agente, sem integração Gemini |
+| Financeiro, assinaturas ou cobrança | **Não implementado** | Não representar receita real ou pagamentos |
+
+## Jornada implementada hoje
+
+1. Operador cria usuário por CLI com senha forte; concede `superadmin` também via CLI.
+2. Usuário acessa login web, autentica por e-mail/senha e segundo fator caso tenha habilitado.
+3. O Superadmin vê indicadores persistidos de empresas, tendências e atividade real.
+4. Cadastra empresa, com nome, telefone opcional e idempotência. A API grava dados e configurações iniciais.
+5. Pode listar, pesquisar, filtrar, ativar ou desativar **o cadastro administrativo**.
+6. Opcionalmente configura MFA e senha na área de Segurança.
+
+Não há operação Food no fim desse fluxo.
+
+## Visão para a operação Food (NÃO ENTREGUE)
+
+Quando houver autorização específica para desenvolver, a experiência desejada inclui: gerenciamento de mesas, abrir mesa por toque, adicionar itens por categoria, transferir mesa, dividir conta, finalizar e receber pagamento, PDV de balcão, pedidos, cozinha, clientes e relatórios. Impressão de comandas em impressora térmica é requisito desejado; o sistema **não deve depender de KDS como único meio**, conforme direcionamento histórico. Para garçons, privilegiar fluxo rápido em smartphone, confiável em rede local; eventual app React Native/Expo deve ser projetado separadamente.
+
+Outras direções: telas leves, suporte offline/local quando definido, roteamento robusto, auditoria por operador, separação entre empresas, segurança comprovável. **Não criar esses módulos como placeholder clicável nem partir do pressuposto de que já existiam na reconstrução atual.**
+
+## Visão de IA (NÃO ENTREGUE)
+
+Agente compacto semelhante ao ClickUp: gatilho por ícone de estrela e **painel/popover lateral direito**, sem página de "sistema operacional de IA". Provedor planejado: Gemini via credenciais seguras do servidor. Antes de qualquer implementação exigir modelo de autorização por empresa, ferramentas allowlist, logs seguros, controle de custos/limites e política clara de dados.
+
+## Guardrails de produto
+
+- **Sem dados fictícios como números reais:** não inventar faturamento, tickets, métricas de restaurante, transações nem clientes.
+- **Sem prometer "tudo pronto":** interface pronta não equivale a implementação nem homologação.
+- **Sem gateway/e-mail/WhatsApp por padrão:** só integrar quando escopo, custos e riscos estiverem definidos; não alegar login WhatsApp "totalmente grátis" sem prova verificável.
+- **Primeiro isolamento multiempresa, depois operações.** O cadastro atual sem workspace não é erro a esconder, é uma fronteira explícita.
