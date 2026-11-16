@@ -37,7 +37,7 @@ function message(error: unknown) {
   return error instanceof Error ? error.message : "Não foi possível completar a operação."
 }
 
-export function SecurityPage({ onAccessRevoked }: { onAccessRevoked: () => void }) {
+export function SecurityPage({ onAccessRevoked, refreshKey }: { onAccessRevoked: () => void; refreshKey: number }) {
   const [status, setStatus] = useState<MfaStatus | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -63,7 +63,7 @@ export function SecurityPage({ onAccessRevoked }: { onAccessRevoked: () => void 
       else setError(message(reason))
     }).finally(() => { if (live) setLoading(false) })
     return () => { live = false }
-  }, [onAccessRevoked])
+  }, [onAccessRevoked, refreshKey])
 
   function failed(reason: unknown) {
     if (reason instanceof AuthApiError && ["UNAUTHENTICATED", "FORBIDDEN"].includes(reason.code)) {
