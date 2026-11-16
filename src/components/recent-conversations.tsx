@@ -20,12 +20,12 @@ export function RecentConversations({ companies, onCompanies }: {
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 px-5 pb-0 pt-5">
         <div>
           <CardTitle className="text-[14px] font-semibold">Empresas recentes</CardTitle>
-          <CardDescription className="mt-1.5 text-[12px]">Últimos cadastros da plataforma.</CardDescription>
+          <CardDescription className="mt-1.5 text-[12px]">Apenas os cinco cadastros mais recentes.</CardDescription>
         </div>
         <div className="relative min-w-0 sm:w-[180px]">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input value={query} onChange={e=>setQuery(e.target.value)}
-            placeholder="Buscar empresa..." aria-label="Buscar empresa" className="h-8 pl-8 text-[11px]" />
+            placeholder="Filtrar recentes..." aria-label="Filtrar empresas recentes" className="h-8 pl-8 text-[11px]" />
         </div>
       </CardHeader>
       <CardContent className="px-5 pb-4 pt-4">
