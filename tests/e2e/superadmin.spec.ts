@@ -45,3 +45,13 @@ test("navegação móvel não causa rolagem horizontal", async ({ page }) => {
   const width = await page.evaluate(() => document.documentElement.scrollWidth)
   expect(width).toBeLessThanOrEqual(390)
 })
+
+test("direct links and browser history preserve the selected workspace", async ({ page }) => {
+  await login(page)
+  await page.getByRole("button", { name: "Empresas", exact: true }).first().click()
+  await expect(page).toHaveURL(/\/superadmin\/companies$/)
+  await page.goBack()
+  await expect(page.getByText("Empresas cadastradas", { exact: true })).toBeVisible()
+  await page.goto("/superadmin/security")
+  await expect(page.getByRole("heading", { name: "Segurança da conta" })).toBeVisible()
+})
