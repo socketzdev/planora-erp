@@ -30,6 +30,11 @@ Todas apontam para o **mesmo contrato central** `AGENTS.md`. Não criar regras p
 
 Se uma ferramenta não lê automaticamente o adaptador, abra manualmente `AGENTS.md` e `docs/AI_HANDOFF.md` no contexto antes de pedir alterações.
 
+## Integração contínua alternativa (plano gratuito)
+
+- [CIRCLECI.md](CIRCLECI.md): configuração do CircleCI Free, custo em créditos, integração com GitHub privado, ativação pelo proprietário e verificação do primeiro pipeline. O arquivo `.circleci/config.yml` foi adicionado, mas o CI **não é considerado ativo ou verde** antes da autorização do CircleCI e da execução real.
+- O workflow antigo do GitHub Actions foi mantido intacto enquanto a integração CircleCI não estiver validada.
+
 ## Regras de confiabilidade
 
 - **Implementado** = existe código executável nessa base, não apenas um botão, design, teste textual ou documento.
