@@ -1,0 +1,14 @@
+---
+description: Canonical Planora codebase instructions and handoff
+alwaysApply: true
+---
+
+# Planora
+
+Read `AGENTS.md`, `docs/README.md`, and `docs/AI_HANDOFF.md` before making edits. Do **not** invent or duplicate project instructions in this rule. The code at HEAD is the source of truth.
+
+Current scope: secure auth, optional TOTP MFA and Superadmin company registry. Operational multitenancy/Planora Food modules, WhatsApp login, billing and Gemini agent are **not built**.
+
+Keep product name Planora, white-first Apple-inspired shadcn/radix-nova/Efferd 3 visual style, real backend-backed metrics, green accents only, and no visible "Planora Food" inside Superadmin.
+
+Respect server-side authorization, parameterized SQL, protected secrets, company idempotency and current migrations. Use `docs/FILE_MAP.md` to find implementations. Update docs/tests in the same PR and report actual verification, including GitHub runner blocker.
