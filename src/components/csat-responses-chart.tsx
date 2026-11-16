@@ -18,7 +18,7 @@ export function CsatResponsesChart({ trend, total }: {
       <CardContent className="px-4 pb-5 pt-6">
         {total > 0 ? (
           <ChartContainer config={config} className="h-[228px] w-full">
-            <BarChart data={points} margin={{ left: -25, right: 0, top: 5, bottom: 0 }}>
+            <BarChart data={points} margin={{ left: 0, right: 6, top: 5, bottom: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 5" />
               <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
               <YAxis width={27} allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />

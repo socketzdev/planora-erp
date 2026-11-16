@@ -37,7 +37,7 @@ export function ConversationVolumeChart({ trend, total }: {
         </div>
         {total > 0 ? (
           <ChartContainer config={config} className="h-[268px] w-full">
-            <AreaChart accessibilityLayer data={points} margin={{ top: 10, left: -18, right: 6, bottom: 0 }}>
+            <AreaChart accessibilityLayer data={points} margin={{ top: 10, left: 0, right: 8, bottom: 0 }}>
               <defs>
                 <linearGradient id="efferd-planora-growth" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#168451" stopOpacity={0.19} />
