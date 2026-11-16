@@ -2,7 +2,7 @@ import { Building2, Clock3, MoveUpRight } from "lucide-react"
 import type { AdminOverview } from "@/lib/auth-client"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 
-const dates = new Intl.DateTimeFormat("pt-BR", {day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})
+const dates = new Intl.DateTimeFormat("pt-BR", {day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"UTC"})
 export function SupportActivity({ companies }: { companies: AdminOverview["companies"] }) {
   const recent = companies.slice(0,4)
   return (

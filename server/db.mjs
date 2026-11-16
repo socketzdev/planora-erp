@@ -53,6 +53,21 @@ export function openDatabase(filePath) {
       created_by TEXT NOT NULL REFERENCES users(id) ON DELETE RESTRICT
     );
     CREATE INDEX IF NOT EXISTS companies_by_created ON companies(created_at);
+    CREATE INDEX IF NOT EXISTS companies_by_status_created ON companies(status, created_at DESC, id DESC);
+    CREATE TABLE IF NOT EXISTS admin_audit (
+      id TEXT PRIMARY KEY,
+      actor_id TEXT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+      entity_type TEXT NOT NULL,
+      entity_id TEXT NOT NULL,
+      event TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS admin_audit_by_entity ON admin_audit(entity_type, entity_id, created_at DESC);
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+      version INTEGER PRIMARY KEY,
+      description TEXT NOT NULL,
+      applied_at INTEGER NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS auth_audit (
       id TEXT PRIMARY KEY,
       user_id TEXT,
@@ -62,9 +77,21 @@ export function openDatabase(filePath) {
     CREATE INDEX IF NOT EXISTS audit_by_user_time ON auth_audit(user_id, created_at);
   `)
   const columns = db.prepare('PRAGMA table_info(users)').all()
-  if (!columns.some(column => column.name === 'role')) {
-    db.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user' CHECK(role IN ('user', 'superadmin'))")
-  }
+  inTransaction(db, () => {
+    if (!columns.some(column => column.name === 'role')) {
+      db.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user' CHECK(role IN ('user', 'superadmin'))")
+    }
+    const recorded = new Set(db.prepare('SELECT version FROM schema_migrations').all().map(row => row.version))
+    const stamp = Date.now()
+    if (!recorded.has(1)) {
+      db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (1, ?, ?)')
+        .run('Baseline: authentication, sessions, MFA and companies', stamp)
+    }
+    if (!recorded.has(2)) {
+      db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (2, ?, ?)')
+        .run('Company status tracking, audit events and listing indexes', stamp)
+    }
+  })
   return db
 }
 

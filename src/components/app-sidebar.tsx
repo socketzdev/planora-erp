@@ -23,12 +23,13 @@ function PlanoraMark() {
   )
 }
 
-export function AppSidebar({ activeSection, onNavigate, onCreate }: ShellProps) {
+export function AppSidebar({ user, activeSection, onNavigate, onCreate }: ShellProps) {
   const { isMobile, setOpenMobile, setOpen } = useSidebar()
   const [searchVisible, setSearchVisible] = useState(false)
+  const sidebarCardKey = SIDEBAR_CARD_DISMISSED_KEY + "." + user.id
   const [showSidebarCard, setShowSidebarCard] = useState(() => {
     try {
-      return window.localStorage.getItem(SIDEBAR_CARD_DISMISSED_KEY) !== "1"
+      return window.localStorage.getItem(sidebarCardKey) !== "1"
     } catch {
       return true
     }
@@ -39,7 +40,7 @@ export function AppSidebar({ activeSection, onNavigate, onCreate }: ShellProps) 
   function dismissSidebarCard() {
     setShowSidebarCard(false)
     try {
-      window.localStorage.setItem(SIDEBAR_CARD_DISMISSED_KEY, "1")
+      window.localStorage.setItem(sidebarCardKey, "1")
     } catch {
       // Card still closes when browser storage is unavailable.
     }

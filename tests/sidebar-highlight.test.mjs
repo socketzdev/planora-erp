@@ -14,9 +14,10 @@ test("sidebar replaces old tip with a dismissible illustration and text", () => 
 
 test("dismissed sidebar illustration stays hidden after refresh", () => {
   const source = readFileSync(new URL("../src/components/app-sidebar.tsx", import.meta.url), "utf8")
-  assert.match(source, /localStorage\.getItem\(SIDEBAR_CARD_DISMISSED_KEY\)/)
-  assert.match(source, /localStorage\.setItem\(SIDEBAR_CARD_DISMISSED_KEY, "1"\)/)
+  assert.match(source, /localStorage\.getItem\(sidebarCardKey\)/)
+  assert.match(source, /localStorage\.setItem\(sidebarCardKey, "1"\)/)
   assert.match(source, /showSidebarCard && \(/)
+  assert.match(source, /SIDEBAR_CARD_DISMISSED_KEY \+ "\." \+ user\.id/)
   const blob = readFileSync(new URL("../public/illustrations/sidebar-highlight.webp", import.meta.url))
   assert.equal(blob.subarray(0, 4).toString(), "RIFF")
   assert.equal(blob.subarray(8, 12).toString(), "WEBP")

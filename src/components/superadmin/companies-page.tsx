@@ -1,0 +1,230 @@
+import { useEffect, useState } from "react"
+import { Building2, ChevronLeft, ChevronRight, RefreshCw, Search } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card"
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { adminClient, AuthApiError, type Company, type CompanyList } from "@/lib/auth-client"
+
+type CompanyStatusFilter = "all" | "active" | "inactive"
+const formatDate = new Intl.DateTimeFormat("pt-BR", {
+  day: "2-digit", month: "short", year: "numeric", timeZone: "UTC",
+})
+
+export function CompaniesPage({
+  onCreate,
+  onAccessRevoked,
+  onUpdated,
+  refreshKey,
+}: {
+  onCreate: () => void
+  onAccessRevoked: () => void
+  onUpdated: () => void
+  refreshKey: number
+}) {
+  const [query, setQuery] = useState("")
+  const [debouncedQuery, setDebouncedQuery] = useState("")
+  const [status, setStatus] = useState<CompanyStatusFilter>("all")
+  const [page, setPage] = useState(1)
+  const [data, setData] = useState<CompanyList | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
+  const [reload, setReload] = useState(0)
+  const [pending, setPending] = useState<Company | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    const id = window.setTimeout(() => setDebouncedQuery(query.trim()), 250)
+    return () => window.clearTimeout(id)
+  }, [query])
+
+  useEffect(() => {
+    let current = true
+    setLoading(true)
+    adminClient.listCompanies({ search: debouncedQuery, status, page, limit: 20 })
+      .then(result => {
+        if (!current) return
+        setData(result)
+        if (result.page !== page) setPage(result.page)
+        setError("")
+      })
+      .catch(reason => {
+        if (!current) return
+        if (reason instanceof AuthApiError && ["UNAUTHENTICATED", "FORBIDDEN"].includes(reason.code)) {
+          onAccessRevoked()
+          return
+        }
+        setError(reason instanceof Error ? reason.message : "Não foi possível listar as empresas.")
+      })
+      .finally(() => { if (current) setLoading(false) })
+    return () => { current = false }
+  }, [debouncedQuery, status, page, reload, refreshKey, onAccessRevoked])
+
+  function changeQuery(value: string) {
+    setQuery(value)
+    setPage(1)
+  }
+
+  function changeStatus(value: CompanyStatusFilter) {
+    setStatus(value)
+    setPage(1)
+  }
+
+  async function confirmStatus() {
+    if (!pending || saving) return
+    setSaving(true)
+    setError("")
+    try {
+      await adminClient.setCompanyStatus(pending.id, pending.status === "active" ? "inactive" : "active")
+      setPending(null)
+      onUpdated()
+    } catch (reason) {
+      if (reason instanceof AuthApiError && ["UNAUTHENTICATED", "FORBIDDEN"].includes(reason.code)) {
+        onAccessRevoked()
+      } else {
+        setError(reason instanceof Error ? reason.message : "Não foi possível atualizar o status.")
+      }
+      setPending(null)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const first = data && data.total ? (data.page - 1) * data.limit + 1 : 0
+  const last = data ? Math.min(data.page * data.limit, data.total) : 0
+
+  return (
+    <section className="space-y-4" aria-label="Gerenciamento de empresas">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-[22px] font-semibold tracking-tight">Empresas</h1>
+          <p className="mt-1 text-[12px] text-muted-foreground">Gerencie os negócios cadastrados na Planora.</p>
+        </div>
+        <Button size="sm" onClick={onCreate}>Criar empresa</Button>
+      </div>
+      <Card className="min-w-0 gap-0 rounded-xl border-border/80 bg-card py-0 shadow-none">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 px-5 pb-3 pt-5">
+          <div>
+            <h2 className="text-[14px] font-semibold">Todas as empresas</h2>
+            <CardDescription className="mt-1 text-[12px]">Busca e paginação diretamente no banco de dados.</CardDescription>
+          </div>
+          <Button variant="outline" size="icon-sm" onClick={() => setReload(value => value + 1)}
+            disabled={loading} aria-label="Atualizar empresas">
+            <RefreshCw className={loading ? "size-4 animate-spin" : "size-4"} />
+          </Button>
+        </CardHeader>
+        <CardContent className="space-y-4 px-5 pb-5 pt-1">
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="relative min-w-0 flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input value={query} onChange={event => changeQuery(event.target.value)}
+                placeholder="Buscar empresas pelo nome..." aria-label="Buscar empresas"
+                maxLength={100} className="h-9 pl-9 text-[12px]" />
+            </div>
+            <Select value={status} onValueChange={value => changeStatus(value as CompanyStatusFilter)}>
+              <SelectTrigger aria-label="Filtrar por status" className="h-9 w-full text-[12px] sm:w-[170px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos os status</SelectItem>
+                <SelectItem value="active">Ativas</SelectItem>
+                <SelectItem value="inactive">Inativas</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {error && <p role="alert" className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-[12px] text-destructive">{error}</p>}
+
+          <Table className="min-w-[620px]">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Empresa</TableHead>
+                <TableHead>Contato</TableHead>
+                <TableHead>Cadastro (UTC)</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Ações</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data?.companies.map(company => (
+                <TableRow key={company.id}>
+                  <TableCell>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="flex size-8 items-center justify-center rounded-md bg-[#e5f3e8] text-[#147b4a]">
+                        <Building2 className="size-4" />
+                      </span>
+                      <span className="max-w-[230px] truncate font-medium">{company.name}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-[12px] text-muted-foreground">{company.phone || "Não informado"}</TableCell>
+                  <TableCell className="text-[12px] text-muted-foreground">{formatDate.format(company.createdAt)}</TableCell>
+                  <TableCell>
+                    <Badge variant="outline" className={company.status === "active"
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                      : "border-border bg-muted text-muted-foreground"}>
+                      {company.status === "active" ? "Ativa" : "Inativa"}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Button type="button" variant="outline" size="sm" className="h-8 text-[11px]"
+                      disabled={saving} onClick={() => setPending(company)}>
+                      {company.status === "active" ? "Desativar" : "Ativar"}
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+
+          {!loading && data?.companies.length === 0 && (
+            <div className="py-10 text-center">
+              <p className="text-[13px] font-medium">Nenhuma empresa encontrada.</p>
+              <p className="mt-1 text-[12px] text-muted-foreground">
+                {query || status !== "all" ? "Tente outro termo ou filtro." : "Cadastre a primeira empresa para começar."}
+              </p>
+            </div>
+          )}
+          {loading && <p className="py-3 text-center text-[12px] text-muted-foreground" role="status">Carregando empresas...</p>}
+
+          <div className="flex flex-col items-center justify-between gap-3 border-t border-border/70 pt-4 sm:flex-row">
+            <p className="text-[12px] text-muted-foreground" aria-live="polite">
+              {data ? "Exibindo " + first + "–" + last + " de " + data.total + " empresas" : "Carregando..."}
+            </p>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" disabled={loading || page <= 1}
+                onClick={() => setPage(value => Math.max(1, value - 1))} aria-label="Página anterior">
+                <ChevronLeft className="size-4" /> Anterior
+              </Button>
+              <span className="min-w-16 text-center text-[12px] tabular-nums">
+                {data?.page ?? page} / {data?.pages ?? 1}
+              </span>
+              <Button variant="outline" size="sm" disabled={loading || !data || page >= data.pages}
+                onClick={() => setPage(value => value + 1)} aria-label="Próxima página">
+                Próxima <ChevronRight className="size-4" />
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Dialog open={!!pending} onOpenChange={open => { if (!open && !saving) setPending(null) }}>
+        <DialogContent className="max-w-md">
+          <DialogTitle>{pending?.status === "active" ? "Desativar empresa?" : "Ativar empresa?"}</DialogTitle>
+          <DialogDescription>
+            {pending?.name} ficará {pending?.status === "active" ? "inativa" : "ativa"}.
+            O histórico de cadastro será mantido.
+          </DialogDescription>
+          <div className="flex justify-end gap-2 pt-3">
+            <Button variant="outline" onClick={() => setPending(null)} disabled={saving}>Cancelar</Button>
+            <Button onClick={() => void confirmStatus()} disabled={saving}>
+              {saving ? "Salvando..." : "Confirmar"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </section>
+  )
+}

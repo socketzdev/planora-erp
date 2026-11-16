@@ -1,0 +1,10 @@
+[Unit]
+Description=Planora daily encrypted SQLite backup
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+Persistent=true
+Unit=planora-backup.service
+
+[Install]
+WantedBy=timers.target

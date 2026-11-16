@@ -70,6 +70,26 @@ export function loginBuckets(email, ip, config) {
   ]
 }
 
+// Independent limits for sensitive actions on an already authenticated session.
+export function actionBuckets(user, req, config, purpose) {
+  const policies = {
+    password: 5,
+    factor: 5,
+    enrollment: 5,
+  }
+  const threshold = policies[purpose]
+  if (!threshold) throw new Error('Unknown action bucket')
+  return [
+    { key: bucket('action:' + purpose + ':user:' + user.id, config), threshold },
+    { key: bucket('action:' + purpose + ':ip:' + requestIp(req, config), config), threshold: 20 },
+  ]
+}
+
+export function resetActionUserLimit(db, user, config, purpose) {
+  db.prepare('DELETE FROM login_limits WHERE bucket_hash = ?')
+    .run(bucket('action:' + purpose + ':user:' + user.id, config))
+}
+
 export function isLoginBlocked(db, buckets, now = Date.now()) {
   return buckets.some(({ key }) => {
     const row = db.prepare('SELECT failures, window_start, blocked_until FROM login_limits WHERE bucket_hash = ?').get(key)

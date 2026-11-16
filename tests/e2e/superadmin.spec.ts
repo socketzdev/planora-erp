@@ -1,0 +1,47 @@
+import { test, expect } from "@playwright/test"
+
+const login = async (page: import("@playwright/test").Page) => {
+  await page.goto("/")
+  await page.getByLabel("E-mail").fill("playwright-admin@example.test")
+  await page.getByLabel("Senha").fill("playwright-admin-password-123!")
+  await page.getByRole("button", { name: "Entrar" }).click()
+  await expect(page.getByText("Empresas cadastradas", { exact: true })).toBeVisible()
+}
+
+test("cadastro, cancelamento, paginação, status e saída do Superadmin", async ({ page }) => {
+  await login(page)
+  await page.getByRole("button", { name: "Criar empresa" }).first().click()
+  await page.locator("#company-name").fill("Rascunho descartado")
+  await page.locator("#company-phone").fill("(17) 99999-3333")
+  await page.getByRole("button", { name: "Cancelar" }).click()
+  await page.getByRole("button", { name: "Criar empresa" }).first().click()
+  await expect(page.locator("#company-name")).toHaveValue("")
+  await expect(page.locator("#company-phone")).toHaveValue("")
+  await page.locator("#company-name").fill("Empresa de Teste E2E")
+  await page.locator("#company-phone").fill("(17) 99999-1111")
+  await page.getByRole("dialog").getByRole("button", { name: "Criar empresa" }).click()
+  await expect(page.getByRole("heading", { name: "Todas as empresas" })).toBeVisible()
+  await page.getByRole("textbox", { name: "Buscar empresas" }).fill("Empresa de Teste E2E")
+  await expect(page.getByRole("row", { name: /Empresa de Teste E2E/ })).toBeVisible()
+  await page.getByRole("button", { name: "Desativar" }).click()
+  await page.getByRole("dialog").getByRole("button", { name: "Confirmar" }).click()
+  await expect(page.getByRole("row", { name: /Empresa de Teste E2E/ }).getByText("Inativa")).toBeVisible()
+  await page.getByRole("button", { name: "Ativar" }).click()
+  await page.getByRole("dialog").getByRole("button", { name: "Confirmar" }).click()
+  await expect(page.getByRole("row", { name: /Empresa de Teste E2E/ }).getByText("Ativa")).toBeVisible()
+  await page.getByRole("button", { name: "Abrir menu da conta" }).click()
+  await page.getByRole("menuitem", { name: "Sair da conta" }).click()
+  await expect(page.getByRole("button", { name: "Entrar" })).toBeVisible()
+})
+
+test("navegação móvel não causa rolagem horizontal", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await login(page)
+  await page.getByRole("button", { name: "Recolher ou expandir navegação" }).click()
+  await expect(page.getByText("Negócios", { exact: true })).toBeVisible()
+  await page.getByRole("button", { name: "Expandir opções de Empresas" }).click()
+  await page.getByText("Todas as empresas", { exact: true }).click()
+  await expect(page.getByRole("heading", { name: "Todas as empresas" })).toBeVisible()
+  const width = await page.evaluate(() => document.documentElement.scrollWidth)
+  expect(width).toBeLessThanOrEqual(390)
+})

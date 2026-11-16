@@ -5,14 +5,15 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
-import { adminClient } from "@/lib/auth-client"
+import { adminClient, AuthApiError } from "@/lib/auth-client"
 
 export function CreateCompanyDialog({
-  open, onOpenChange, onCreated,
+  open, onOpenChange, onCreated, onAccessRevoked,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   onCreated: (companyName: string) => void
+  onAccessRevoked: () => void
 }) {
   const [name, setName] = useState("")
   const [phone, setPhone] = useState("")
@@ -22,7 +23,11 @@ export function CreateCompanyDialog({
   function changeOpen(next: boolean) {
     if (saving) return
     onOpenChange(next)
-    if (!next) setError("")
+    if (!next) {
+      setName("")
+      setPhone("")
+      setError("")
+    }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -37,7 +42,11 @@ export function CreateCompanyDialog({
       setPhone("")
       onOpenChange(false)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Não foi possível criar a empresa.")
+      if (reason instanceof AuthApiError && ["UNAUTHENTICATED", "FORBIDDEN"].includes(reason.code)) {
+        onAccessRevoked()
+      } else {
+        setError(reason instanceof Error ? reason.message : "Não foi possível criar a empresa.")
+      }
     } finally {
       setSaving(false)
     }

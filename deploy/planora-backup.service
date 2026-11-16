@@ -1,0 +1,16 @@
+[Unit]
+Description=Planora encrypted SQLite backup
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=planora
+Group=planora
+WorkingDirectory=/srv/planora
+EnvironmentFile=/etc/planora/planora.env
+ExecStart=/usr/bin/node /srv/planora/server/backup-cli.mjs create
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/planora/backups /tmp
