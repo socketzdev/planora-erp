@@ -18,7 +18,12 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "setup:preset": "shadcn apply --preset b2pjIZwOW --yes",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "backup:setup": "node server/backup-cli.mjs setup",
+    "backup:create": "node server/backup-cli.mjs create",
+    "backup:verify": "node server/backup-cli.mjs verify",
+    "backup:restore": "node server/backup-cli.mjs restore",
+    "benchmark:admin": "node scripts/benchmark-admin.mjs"
   },
   "dependencies": {
     "react": "^19.2.0",
@@ -45,6 +50,6 @@
     "@playwright/test": "^1.65.1"
   },
   "engines": {
-    "node": ">=22.16.0"
+    "node": ">=22.16.0 <25"
   }
 }
