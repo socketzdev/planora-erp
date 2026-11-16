@@ -53,9 +53,17 @@ export function ConversationVolumeChart({ trend, total }: {
             </AreaChart>
           </ChartContainer>
         ) : (
-          <div className="flex h-[268px] flex-col items-center justify-center rounded-md border border-dashed text-center text-muted-foreground">
-            <p className="text-[12px] font-medium">Ainda não há dados para o gráfico</p>
-            <p className="mt-1 text-[11px]">O histórico aparecerá após o primeiro cadastro.</p>
+          <div className="flex h-[268px] flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border/80 bg-background/35 px-5 text-center text-muted-foreground">
+            <img
+              src="/illustrations/empty-growth.svg"
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              decoding="async"
+              className="mb-1 h-[126px] w-[112px] object-contain opacity-90 sm:h-[138px] sm:w-[128px]"
+            />
+            <p className="text-[13px] font-medium text-foreground">Seu crescimento aparecerá aqui</p>
+            <p className="max-w-[260px] text-[12px] leading-5">O gráfico será preenchido após o primeiro cadastro.</p>
           </div>
         )}
       </CardContent>
