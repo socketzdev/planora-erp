@@ -9,6 +9,8 @@ npm run auth:grant-superadmin -- email@dominio.com
 
 Inicie API e frontend separadamente com npm run dev:api e npm run dev, e acesse localhost:5173.
 
+Para atualizar uma instalação existente, faça e verifique um backup antes de subir a nova versão. A inicialização aplica migrações aditivas (schema_migrations versão 3); não execute downgrade do banco sem plano de rollback.
+
 Para senha perdida: npm run auth:reset -- email. Para MFA perdido após identificação autorizada: npm run auth:disable-mfa -- email. Ambos são comandos de terminal, não endpoints públicos.
 
 ## Auditoria
