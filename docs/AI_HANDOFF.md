@@ -6,7 +6,7 @@
 
 ## CI alternativo adicionado após PR #123
 
-**Alteração em andamento:** branch `ci/circleci-free-20261116` adiciona `.circleci/config.yml` e [CIRCLECI.md](CIRCLECI.md) para rodar Node, build, auditoria e Playwright no CircleCI Free sem depender do GitHub-hosted runner. **Conta CircleCI ainda não foi autorizada/conectada nesta sessão; nenhuma execução CircleCI foi observada.** O antigo workflow do GitHub Actions permanece para preservar regras/required checks até a alternativa passar. Confira PR, SHA e situação do CircleCI antes de declarar que a migração foi concluída.
+**Integração preparada na PR #124:** a branch `ci/circleci-free-20261116` adiciona `.circleci/config.yml` e [CIRCLECI.md](CIRCLECI.md) para rodar Node, build, auditoria e Playwright no CircleCI Free sem depender do GitHub-hosted runner. **Conta CircleCI ainda não foi autorizada/conectada nesta sessão; nenhuma execução CircleCI foi observada.** O antigo workflow do GitHub Actions permanece para preservar regras/required checks até a alternativa passar. Confira PR, SHA e situação do CircleCI antes de declarar que a migração foi concluída.
 
 ## Leia isto em 60 segundos
 
