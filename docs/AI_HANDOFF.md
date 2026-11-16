@@ -2,7 +2,7 @@
 
 **Projeto:** Planora, repositório privado `socketzdev/planora-erp`, branch principal `main`. **Nunca chamar o produto de "Planora 2.0".**
 
-**Fotografia da base:** 2026-11-16, commit `fd9dff4bb1492d9bac392a3601bfc78f8cfecc45` (PR #122 integrado). Esta documentação é acrescentada em uma PR posterior. Verifique o HEAD antes de afirmar que ainda corresponde a este estado.
+**Fotografia da base:** 2026-11-16, commit `fd9dff4bb1492d9bac392a3601bfc78f8cfecc45` (PR #122 integrado). A documentação canônica foi preparada na **PR #123**, separada da PR #122 que alterou o código. Consulte o estado da PR no GitHub antes de afirmar que foi integrada. Verifique o HEAD antes de afirmar que ainda corresponde a este estado.
 
 ## Leia isto em 60 segundos
 
