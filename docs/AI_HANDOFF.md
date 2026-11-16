@@ -10,7 +10,7 @@
 
 ## Feature de integrações gratuitas (verificar PR e merge)
 
-Branch `feat/integrations-whatsapp-csv-20261116`: integrações locais e sem credenciais externas: ação WhatsApp click-to-chat em empresas com número completo e exportação CSV (endpoint Superadmin, auditado e filtrável) em nova tela `/superadmin/integrations`. Veja [INTEGRATIONS.md](INTEGRATIONS.md), testes `tests/integrations.test.mjs` e `tests/e2e/integrations.spec.ts`. **NÃO há API WhatsApp, OAuth Google/Microsoft, sincronização ou cobrança.** Conferir a PR, o merge e o estado real dos testes antes de afirmar entrega na `main`.
+**PR #125:** branch `feat/integrations-whatsapp-csv-20261116`, integrações locais e sem credenciais externas: ação WhatsApp click-to-chat em empresas com número completo e exportação CSV (endpoint Superadmin, auditado e filtrável) em nova tela `/superadmin/integrations`. Veja [INTEGRATIONS.md](INTEGRATIONS.md), testes `tests/integrations.test.mjs` e `tests/e2e/integrations.spec.ts`. **NÃO há API WhatsApp, OAuth Google/Microsoft, sincronização ou cobrança.** Conferir a PR, o merge e o estado real dos testes antes de afirmar entrega na `main`.
 
 ## Leia isto em 60 segundos
 
