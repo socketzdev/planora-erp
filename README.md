@@ -58,6 +58,14 @@ Para operações de banco e desempenho: `npm run benchmark:admin`. Não execute 
 
 **Última evidência conhecida:** em 2026-11-16, versão do PR #122 compilou, passou 33 testes Node e 4 Playwright/Chromium e mostrou zero alertas na auditoria das dependências de produção. O GitHub Actions da `main` continuou falhando **antes da alocação de runner**, sem etapas executadas. Não considerar CI nem produção homologados. Veja [docs/TESTING.md](docs/TESTING.md) e [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
+## CI gratuito (CircleCI Free)
+
+O arquivo [`.circleci/config.yml`](.circleci/config.yml) configura **um único job** com `npm ci`, testes Node, build TypeScript/Vite, `npm audit` e Playwright/Chromium. O job usa a imagem oficial do Playwright **1.65.1** já com browsers instalados e um executor Docker Medium para evitar problemas de memória do navegador.
+
+O CircleCI Free oferece **30.000 créditos/mês** e não exige cartão; quando esgotados, os builds privados param até a renovação. **A integração com a conta CircleCI ainda exige autorização pelo proprietário do repositório e não deve ser chamada de aprovada antes do primeiro pipeline verde.** O workflow antigo GitHub Actions foi mantido até a alternativa passar.
+
+Consulte [docs/CIRCLECI.md](docs/CIRCLECI.md) para conectar o GitHub privado, habilitar o projeto e acompanhar os resultados.
+
 ## Backup e recuperação
 
 ~~~bash

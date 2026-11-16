@@ -47,6 +47,10 @@ Ambiente isolado: Vercel Sandbox efêmero, Ubuntu 26.04.1, Node **24.22.3**, bra
 
 Não há registro independente de `npm run typecheck` executado **separadamente** naquela sessão (a checagem fez parte de `npm run build`). Não houve pentest, teste de domínio HTTPS, restore offsite ou homologação em dispositivos físicos.
 
+## CI gratuito alternativo em preparação: CircleCI
+
+O repositório contém `.circleci/config.yml`, um único job Docker Medium com imagem Playwright oficial travada na versão 1.65.1, executando `npm ci`, `npm test`, `npm run build`, `npm audit --omit=dev --audit-level=high` e `npm run test:e2e`. Isso **não prova uma execução**, pois a conta do CircleCI precisa ser conectada ao GitHub e o projeto habilitado pelo proprietário. Leia [CIRCLECI.md](CIRCLECI.md) para ativação, limites do plano Free e check de primeiro run. O workflow GitHub Actions antigo continua preservado até o novo CI passar de verdade.
+
 ## Problema de CI no GitHub
 
 `.github/workflows/auth-check.yml` tem jobs de API/SQLite/build/audit e Chromium em `ubuntu-latest`. Porém runs recentes, inclusive a `main` após PR #122 (`43841908042`), falharam com `runner_id=0`, `runner_name=""`, `steps=[]` após ~3 segundos. **Nenhum teste do workflow foi executado.** Verifique permissões/actions, runners hospedados, cota e billing da conta; não burlar controles nem marcar sucesso fictício. Detalhes em [TROUBLESHOOTING.md](TROUBLESHOOTING.md).

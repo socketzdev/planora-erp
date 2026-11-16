@@ -2,6 +2,13 @@
 
 > Registro de marcos verificáveis. **Não** confundir merges com homologação de produção. A base tem histórico de mudanças antes desta organização; esta página não pretende reconstruir cada commit antigo.
 
+## 2026-11-16 • Alternativa de CI gratuito preparada
+
+- Nova configuração `.circleci/config.yml`: job único no CircleCI Free, Docker Medium com imagem Playwright oficial `v1.65.1-noble`, instalação reprodutível, testes HTTP/SQLite, TypeScript/Vite, auditoria de produção e Chromium.
+- Novo [CIRCLECI.md](CIRCLECI.md): ativação na conta, cota gratuita, cuidados contra cobranças, diagnóstico de builds e critérios de sucesso.
+- Nenhuma alteração na lógica do ERP; o GitHub Actions anterior permanece.
+- **A configuração foi adicionada ao repositório, mas não representa integração ativa ou CI verde.** É necessário conectar o repositório privado no CircleCI e comprovar ao menos um pipeline verde em `main`.
+
 ## 2026-11-16 • Base Superadmin reforçada (PR #122)
 
 Commit integrado na `main`: `fd9dff4bb1492d9bac392a3601bfc78f8cfecc45`.

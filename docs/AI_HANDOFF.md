@@ -4,6 +4,10 @@
 
 **Fotografia da base:** 2026-11-16, commit `fd9dff4bb1492d9bac392a3601bfc78f8cfecc45` (PR #122 integrado). A documentação canônica foi preparada na **PR #123**, separada da PR #122 que alterou o código. Consulte o estado da PR no GitHub antes de afirmar que foi integrada. Verifique o HEAD antes de afirmar que ainda corresponde a este estado.
 
+## CI alternativo adicionado após PR #123
+
+**Integração preparada na PR #124:** a branch `ci/circleci-free-20261116` adiciona `.circleci/config.yml` e [CIRCLECI.md](CIRCLECI.md) para rodar Node, build, auditoria e Playwright no CircleCI Free sem depender do GitHub-hosted runner. **Conta CircleCI ainda não foi autorizada/conectada nesta sessão; nenhuma execução CircleCI foi observada.** O antigo workflow do GitHub Actions permanece para preservar regras/required checks até a alternativa passar. Confira PR, SHA e situação do CircleCI antes de declarar que a migração foi concluída.
+
 ## Leia isto em 60 segundos
 
 Planora é um **SaaS ERP em reconstrução**. A implementação **atual** é uma base de autenticação real e **Superadmin de cadastros de empresas**, não o ERP operacional. Frontend: Vite 8 + React 19 + TS + Tailwind 4 + shadcn/ui radix-nova/Efferd 3 + Recharts. Backend: Node.js ESM com `node:http`, `node:crypto`, `node:sqlite` (DatabaseSync) e SQLite/WAL. Não há ORM, JWT, serviço de e-mail, gateway, API WhatsApp nem módulos Food operacionais.

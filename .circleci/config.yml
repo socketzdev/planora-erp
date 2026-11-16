@@ -1,0 +1,57 @@
+# CircleCI Free plan: one job reduces credits and keeps GitHub private.
+# Browser image is pinned to @playwright/test version in package-lock.json (1.65.1).
+# No secrets, deploy, billing, or production DB are used in this CI.
+version: 2.1
+
+jobs:
+  planora-quality:
+    docker:
+      - image: mcr.microsoft.com/playwright:v1.65.1-noble
+    resource_class: medium
+    working_directory: ~/project
+    environment:
+      CI: "true"
+    steps:
+      - checkout
+
+      - run:
+          name: Verify Node and npm
+          command: |
+            node --version
+            npm --version
+            node -e "const [major, minor] = process.versions.node.split('.').map(Number); if (major < 22 || (major === 22 && minor < 16) || major >= 25) process.exit(1)"
+
+      - run:
+          name: Install exact locked dependencies
+          command: npm ci --no-audit --no-fund
+
+      - run:
+          name: Unit, HTTP, SQLite and security regression tests
+          command: npm test
+
+      - run:
+          name: TypeScript and Vite production build
+          command: npm run build
+
+      - run:
+          name: Audit production dependencies
+          command: npm audit --omit=dev --audit-level=high
+
+      # The Microsoft image already contains Chromium + system dependencies.
+      # Playwright config starts its own Vite/API servers with a temporary SQLite DB.
+      - run:
+          name: Chromium end-to-end tests
+          command: npm run test:e2e
+
+      - store_artifacts:
+          path: playwright-report
+          destination: playwright-report
+
+      - store_artifacts:
+          path: test-results
+          destination: test-results
+
+workflows:
+  planora-ci:
+    jobs:
+      - planora-quality

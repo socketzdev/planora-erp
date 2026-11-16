@@ -6,6 +6,13 @@
 
 **Entregue:** login e sessão real, MFA opcional, Superadmin com indicadores reais e CRUD administrativo parcial de empresas, idempotência, migração v3, backups criptografados com CLI, UI shadcn responsiva. **Local beta**, não produção ou ERP Food.
 
+## Alternativa de CI sem pagamento
+
+- [x] Criar configuração `.circleci/config.yml` do **CircleCI Free**, com Node/build/audit/Chromium em um só job e documentação [CIRCLECI.md](CIRCLECI.md).
+- [ ] Proprietário conectar Github → CircleCI Free e selecionar o repositório privado; **não criar plano pago nem informar cartão**.
+- [ ] Obter execução realmente verde na branch `main` e registrar URL/SHA/testes.
+- [ ] Revisar checks obrigatórios e apenas então considerar desativar os workflows antigos que continuam falhando por falta de runner.
+
 ## P0: estabilizar a base antes de operar clientes
 
 - [x] Integrar PR #122 com correções de idempotência, auditoria, UI MFA e navegação.
