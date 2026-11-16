@@ -10,6 +10,7 @@ const visibleSuperadminFiles = [
   "src/components/support-activity.tsx",
   "src/components/stats.tsx",
   "src/components/superadmin/create-company-dialog.tsx",
+  "src/components/superadmin/companies-page.tsx",
 ]
 
 test("Superadmin não mostra nomes de produtos específicos", () => {

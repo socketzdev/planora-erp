@@ -22,7 +22,7 @@ async function fixture(t) {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
   t.after(async () => { await new Promise(resolve => server.close(resolve)); db.close() })
   const base = 'http://127.0.0.1:' + server.address().port
-  async function request(path, data, cookie, origin = config.origin) {
+  async function request(path, data, cookie, origin = config.origin, method) {
     const headers = {}
     if (data !== undefined) {
       headers['Content-Type'] = 'application/json'
@@ -30,7 +30,7 @@ async function fixture(t) {
     }
     if (cookie) headers.Cookie = cookie
     const response = await fetch(base + path, {
-      method: data === undefined ? 'GET' : 'POST',
+      method: method ?? (data === undefined ? 'GET' : 'POST'),
       headers,
       body: data === undefined ? undefined : JSON.stringify(data),
       redirect: 'manual',
@@ -94,4 +94,58 @@ test('a revoked superadmin role takes effect without waiting for the old session
   assert.equal((await request('/api/admin/overview', undefined, admin.cookie)).status, 200)
   db.prepare("UPDATE users SET role = 'user' WHERE email = 'admin@example.com'").run()
   assert.equal((await request('/api/admin/overview', undefined, admin.cookie)).status, 403)
+})
+
+
+test('company list uses server-side pagination over more than 100 records', async t => {
+  const { db, request, signIn } = await fixture(t)
+  const admin = await signIn('admin@example.com')
+  const current = Date.now()
+  const insert = db.prepare(
+    'INSERT INTO companies(id,name,slug,platform,status,created_at,created_by) ' +
+    "VALUES (?, ?, ?, 'food', 'active', ?, (SELECT id FROM users WHERE email = 'admin@example.com'))"
+  )
+  for (let i = 0; i < 105; i++) {
+    insert.run(randomUUID(), 'Empresa ' + String(i).padStart(3, '0'), 'empresa-' + i, current - i * 1000)
+  }
+  const first = await request('/api/admin/companies?page=1&limit=20', undefined, admin.cookie)
+  assert.equal(first.status, 200)
+  assert.equal(first.payload.total, 105)
+  assert.equal(first.payload.pages, 6)
+  assert.equal(first.payload.companies.length, 20)
+  const last = await request('/api/admin/companies?page=6&limit=20', undefined, admin.cookie)
+  assert.equal(last.payload.companies.length, 5)
+  const search = await request('/api/admin/companies?search=Empresa%20104', undefined, admin.cookie)
+  assert.equal(search.payload.total, 1)
+  assert.equal(search.payload.companies[0].name, 'Empresa 104')
+  const overview = await request('/api/admin/overview', undefined, admin.cookie)
+  assert.equal(overview.payload.summary.totalCompanies, 105)
+  assert.equal(overview.payload.companies.length, 5)
+  assert.equal((await request('/api/admin/companies?limit=101', undefined, admin.cookie)).status, 400)
+  assert.equal((await request('/api/admin/companies?search=%25', undefined, admin.cookie)).payload.total, 0)
+})
+
+test('company status updates enforce origin, role, audit and summary', async t => {
+  const { db, request, signIn } = await fixture(t)
+  const admin = await signIn('admin@example.com')
+  const member = await signIn('member@example.com')
+  const created = await request('/api/admin/companies', { name: 'Empresa Exemplo' }, admin.cookie)
+  const id = created.payload.company.id
+  assert.equal((await request('/api/admin/companies/' + id, { status: 'inactive' }, member.cookie, undefined, 'PATCH')).status, 403)
+  assert.equal((await request('/api/admin/companies/' + id, { status: 'inactive' }, admin.cookie, 'https://evil.example', 'PATCH')).status, 403)
+  assert.equal((await request('/api/admin/companies/' + id, { status: 'unknown' }, admin.cookie, undefined, 'PATCH')).status, 400)
+  const updated = await request('/api/admin/companies/' + id, { status: 'inactive' }, admin.cookie, undefined, 'PATCH')
+  assert.equal(updated.status, 200)
+  assert.equal(updated.payload.company.status, 'inactive')
+  const stats = await request('/api/admin/overview', undefined, admin.cookie)
+  assert.equal(stats.payload.summary.activeCompanies, 0)
+  assert.equal(stats.payload.summary.inactiveCompanies, 1)
+  assert.equal((await request('/api/admin/companies?status=inactive', undefined, admin.cookie)).payload.total, 1)
+  const audit = db.prepare('SELECT event, entity_id, actor_id FROM admin_audit WHERE entity_id = ? ORDER BY created_at').all(id)
+  assert.equal(audit.length, 2)
+  assert.equal(audit[1].event, 'admin.company_status_changed')
+  assert.equal(audit[1].entity_id, id)
+  const changedAgain = await request('/api/admin/companies/' + id, { status: 'inactive' }, admin.cookie, undefined, 'PATCH')
+  assert.equal(changedAgain.status, 200)
+  assert.equal(db.prepare('SELECT COUNT(*) AS total FROM admin_audit WHERE entity_id = ?').get(id).total, 2)
 })

@@ -1,24 +1,43 @@
-import { useCallback, useEffect, useState } from "react"
+import { lazy, Suspense, useCallback, useEffect, useState } from "react"
+import { AlertCircle, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { LoginForm } from "@/components/login-form"
-import { SuperadminDashboard } from "@/components/superadmin/dashboard"
-import { authClient, type AuthUser } from "@/lib/auth-client"
+import { AuthApiError, authClient, type AuthUser } from "@/lib/auth-client"
+
+const SuperadminDashboard = lazy(() =>
+  import("@/components/superadmin/dashboard").then(module => ({ default: module.SuperadminDashboard }))
+)
 
 export default function App() {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [checking, setChecking] = useState(true)
+  const [startupError, setStartupError] = useState("")
+  const [checkRevision, setCheckRevision] = useState(0)
   const [logoutError, setLogoutError] = useState("")
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     let live = true
+    setChecking(true)
     authClient.current()
-      .then(result => { if (live) setUser(result.user) })
-      .catch(() => { if (live) setUser(null) })
+      .then(result => {
+        if (!live) return
+        setUser(result.user)
+        setStartupError("")
+      })
+      .catch(reason => {
+        if (!live) return
+        if (reason instanceof AuthApiError && reason.code === "UNAUTHENTICATED") {
+          setUser(null)
+          setStartupError("")
+        } else {
+          setStartupError(reason instanceof Error ? reason.message : "Não foi possível verificar sua sessão.")
+        }
+      })
       .finally(() => { if (live) setChecking(false) })
     return () => { live = false }
-  }, [])
+  }, [checkRevision])
 
   const logout = useCallback(async () => {
     setBusy(true)
@@ -32,7 +51,11 @@ export default function App() {
       setBusy(false)
     }
   }, [])
-  const sessionExpired = useCallback(() => setUser(null), [])
+
+  const sessionExpired = useCallback(() => {
+    setUser(null)
+    setLogoutError("")
+  }, [])
 
   useEffect(() => {
     document.title = user?.role === "superadmin" ? "Superadmin | Planora" : "Entrar | Planora"
@@ -41,6 +64,27 @@ export default function App() {
   if (checking) {
     return <div className="flex min-h-svh items-center justify-center text-sm text-muted-foreground" role="status">Verificando sessão...</div>
   }
+
+  if (startupError) {
+    return (
+      <main className="flex min-h-svh items-center justify-center p-6">
+        <Card className="w-full max-w-sm">
+          <CardHeader>
+            <AlertCircle className="mb-2 size-6 text-amber-600" />
+            <CardTitle>Não foi possível conectar ao Planora</CardTitle>
+            <CardDescription>A API pode estar indisponível. Sua sessão não foi descartada automaticamente.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p role="alert" className="text-[12px] text-muted-foreground">{startupError}</p>
+            <Button onClick={() => setCheckRevision(value => value + 1)} className="w-full">
+              <RefreshCw className="size-4" /> Tentar novamente
+            </Button>
+          </CardContent>
+        </Card>
+      </main>
+    )
+  }
+
   if (!user) {
     return (
       <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
@@ -48,6 +92,7 @@ export default function App() {
       </div>
     )
   }
+
   if (user.role !== "superadmin") {
     return (
       <div className="flex min-h-svh w-full items-center justify-center p-6">
@@ -65,5 +110,11 @@ export default function App() {
       </div>
     )
   }
-  return <SuperadminDashboard user={user} onLogout={logout} onSessionExpired={sessionExpired} busy={busy} logoutError={logoutError} />
+
+  return (
+    <Suspense fallback={<div className="flex min-h-svh items-center justify-center text-sm text-muted-foreground" role="status">Carregando Superadmin...</div>}>
+      <SuperadminDashboard user={user} onLogout={logout} onSessionExpired={sessionExpired}
+        busy={busy} logoutError={logoutError} />
+    </Suspense>
+  )
 }

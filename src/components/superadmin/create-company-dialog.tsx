@@ -22,7 +22,11 @@ export function CreateCompanyDialog({
   function changeOpen(next: boolean) {
     if (saving) return
     onOpenChange(next)
-    if (!next) setError("")
+    if (!next) {
+      setName("")
+      setPhone("")
+      setError("")
+    }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {

@@ -26,6 +26,20 @@ export type AdminOverview = {
   companies: Company[]
 }
 
+export type CompanyList = {
+  companies: Company[]
+  total: number
+  page: number
+  limit: number
+  pages: number
+}
+export type CompanyFilters = {
+  search?: string
+  status?: 'all' | 'active' | 'inactive'
+  page?: number
+  limit?: number
+}
+
 type ErrorPayload = { code?: string; message?: string; mfaRequired?: boolean }
 
 export class AuthApiError extends Error {
@@ -38,11 +52,11 @@ export class AuthApiError extends Error {
   }
 }
 
-async function request<T>(path: string, body?: Record<string, unknown>): Promise<T> {
+async function request<T>(path: string, body?: Record<string, unknown>, mutationMethod: 'POST' | 'PATCH' = 'POST'): Promise<T> {
   let response: Response
   try {
     response = await fetch(path, {
-      method: body === undefined ? 'GET' : 'POST',
+      method: body === undefined ? 'GET' : mutationMethod,
       credentials: 'same-origin',
       cache: 'no-store',
       headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
@@ -73,4 +87,14 @@ export const adminClient = {
   overview: () => request<AdminOverview>('/api/admin/overview'),
   createCompany: (name: string, phone: string) =>
     request<{ company: Company }>('/api/admin/companies', { name, phone, platform: 'food' }),
+  listCompanies: (filters: CompanyFilters = {}) => {
+    const params = new URLSearchParams()
+    if (filters.search) params.set('search', filters.search)
+    if (filters.status && filters.status !== 'all') params.set('status', filters.status)
+    params.set('page', String(filters.page ?? 1))
+    params.set('limit', String(filters.limit ?? 20))
+    return request<CompanyList>('/api/admin/companies?' + params.toString())
+  },
+  setCompanyStatus: (id: string, status: 'active' | 'inactive') =>
+    request<{ company: Company }>('/api/admin/companies/' + encodeURIComponent(id), { status }, 'PATCH'),
 }

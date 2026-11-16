@@ -2,12 +2,12 @@ import { createServer } from 'node:http'
 import { hashPassword, validatePassword, verifyPassword, withPasswordSlot } from './password.mjs'
 import { createRecoveryCodes, createTotpSecret, encryptSecret, decryptSecret, matchingTotpStep, recoveryCodeHash, totpUrl } from './mfa.mjs'
 import {
-  audit, consumeFactor, createSession, currentUser, deleteSession, isLoginBlocked,
+  actionBuckets, audit, consumeFactor, createSession, currentUser, deleteSession, isLoginBlocked,
   loginBuckets, normalizeEmail, publicUser, recordFailure, requestIp,
-  resetAccountLimit, revokeAllSessions, pruneOldData,
+  resetAccountLimit, resetActionUserLimit, revokeAllSessions, pruneOldData,
 } from './store.mjs'
 import { inTransaction } from './db.mjs'
-import { adminOverview, createCompany } from './admin.mjs'
+import { adminOverview, createCompany, listCompanies, updateCompanyStatus } from './admin.mjs'
 
 const DUMMY_PASSWORD_HASH = 'scrypt$v1$4707d8065d23fc6a27a316931e40e8e8$a9884adecf1024a46e9efeb990fc8b2900eaacd4bf6a26fdae1bc2a609ebb9281a3f8786c9c6450ac943528cf09927d20e4bdb27f09bb4ffc67aaaf9c0ebe87e'
 const COOKIE_AGE = 7 * 24 * 60 * 60
@@ -86,16 +86,34 @@ function requireSuperadmin(db, req, config) {
 function failCredentials() { throw new ApiError(401, 'INVALID_CREDENTIALS', 'E-mail, senha ou código inválido.') }
 function badInput() { throw new ApiError(400, 'INVALID_INPUT', 'Verifique os campos enviados.') }
 
-async function verifyCurrentPassword(body, user) {
+async function verifyCurrentPassword(db, req, body, user, config) {
   if (typeof body.password !== 'string' || body.password.length > 1024) badInput()
+  const buckets = actionBuckets(user, req, config, 'password')
+  if (isLoginBlocked(db, buckets)) {
+    throw new ApiError(429, 'TRY_LATER', 'Muitas tentativas. Tente novamente mais tarde.')
+  }
   const result = await withPasswordSlot(() => verifyPassword(body.password, user.password_hash))
   if (result.busy) throw new ApiError(429, 'TRY_LATER', 'Muitas solicitações. Tente novamente.')
-  if (!result.value) failCredentials()
+  if (!result.value) {
+    recordFailure(db, buckets)
+    audit(db, 'auth.sensitive_password_failed', user.id)
+    failCredentials()
+  }
+  resetActionUserLimit(db, user, config, 'password')
 }
 
-function verifySecondFactor(db, user, code, config) {
+function requireSensitiveFactor(db, req, user, code, config) {
   if (!user.mfa_secret_cipher) return
-  if (!consumeFactor(db, user, code, config)) failCredentials()
+  const buckets = actionBuckets(user, req, config, 'factor')
+  if (isLoginBlocked(db, buckets)) {
+    throw new ApiError(429, 'TRY_LATER', 'Muitas tentativas. Tente novamente mais tarde.')
+  }
+  if (!consumeFactor(db, user, code, config)) {
+    recordFailure(db, buckets)
+    audit(db, 'auth.sensitive_factor_failed', user.id)
+    failCredentials()
+  }
+  resetActionUserLimit(db, user, config, 'factor')
 }
 
 function returnNewSession(db, user, res, config) {
@@ -135,8 +153,8 @@ async function login(db, req, res, config, body) {
 
 async function changePassword(db, req, res, config, body) {
   const user = requireUser(db, req, config)
-  await verifyCurrentPassword(body, user)
-  if (user.mfa_secret_cipher && !consumeFactor(db, user, body.code, config)) failCredentials()
+  await verifyCurrentPassword(db, req, body, user, config)
+  requireSensitiveFactor(db, req, user, body.code, config)
   try { validatePassword(body.newPassword) }
   catch { throw new ApiError(400, 'INVALID_PASSWORD', 'A nova senha precisa ter entre 12 e 128 caracteres.') }
   if (body.password === body.newPassword) throw new ApiError(400, 'PASSWORD_REUSE', 'Escolha uma senha diferente da atual.')
@@ -153,7 +171,7 @@ async function changePassword(db, req, res, config, body) {
 async function startMfa(db, req, res, config, body) {
   const user = requireUser(db, req, config)
   if (user.mfa_secret_cipher) throw new ApiError(409, 'MFA_ALREADY_ENABLED', 'O autenticador já está ativado.')
-  await verifyCurrentPassword(body, user)
+  await verifyCurrentPassword(db, req, body, user, config)
   const secret = createTotpSecret()
   const expiresAt = Date.now() + 10 * 60 * 1000
   db.prepare('UPDATE users SET mfa_pending_cipher = ?, mfa_pending_until = ? WHERE id = ?')
@@ -168,9 +186,22 @@ function confirmMfa(db, req, res, config, body) {
   if (!user.mfa_pending_cipher || !user.mfa_pending_until || user.mfa_pending_until < Date.now()) {
     throw new ApiError(400, 'MFA_NOT_STARTED', 'Inicie a configuração do autenticador novamente.')
   }
+  const buckets = actionBuckets(user, req, config, 'enrollment')
+  if (isLoginBlocked(db, buckets)) {
+    throw new ApiError(429, 'TRY_LATER', 'Muitas tentativas. Inicie novamente mais tarde.')
+  }
   const secret = decryptSecret(user.mfa_pending_cipher, config.encryptionKey)
   const step = matchingTotpStep(secret, body.code)
-  if (step === null) failCredentials()
+  if (step === null) {
+    recordFailure(db, buckets)
+    audit(db, 'auth.mfa_enrollment_failed', user.id)
+    if (isLoginBlocked(db, buckets)) {
+      db.prepare('UPDATE users SET mfa_pending_cipher = NULL, mfa_pending_until = NULL WHERE id = ?').run(user.id)
+      audit(db, 'auth.mfa_enrollment_blocked', user.id)
+    }
+    failCredentials()
+  }
+  resetActionUserLimit(db, user, config, 'enrollment')
   const codes = createRecoveryCodes()
   const session = inTransaction(db, () => {
     db.prepare(`UPDATE users SET mfa_secret_cipher = mfa_pending_cipher, mfa_pending_cipher = NULL,
@@ -189,8 +220,8 @@ function confirmMfa(db, req, res, config, body) {
 async function disableMfa(db, req, res, config, body) {
   const user = requireUser(db, req, config)
   if (!user.mfa_secret_cipher) throw new ApiError(400, 'MFA_NOT_ENABLED', 'Autenticador não está ativado.')
-  await verifyCurrentPassword(body, user)
-  if (!consumeFactor(db, user, body.code, config)) failCredentials()
+  await verifyCurrentPassword(db, req, body, user, config)
+  requireSensitiveFactor(db, req, user, body.code, config)
   const token = inTransaction(db, () => {
     db.prepare(`UPDATE users SET mfa_secret_cipher = NULL, mfa_pending_cipher = NULL,
       mfa_pending_until = NULL, mfa_last_step = -1 WHERE id = ?`).run(user.id)
@@ -206,8 +237,8 @@ async function disableMfa(db, req, res, config, body) {
 async function rotateRecoveryCodes(db, req, res, config, body) {
   const user = requireUser(db, req, config)
   if (!user.mfa_secret_cipher) throw new ApiError(400, 'MFA_NOT_ENABLED', 'Autenticador não está ativado.')
-  await verifyCurrentPassword(body, user)
-  if (!consumeFactor(db, user, body.code, config)) failCredentials()
+  await verifyCurrentPassword(db, req, body, user, config)
+  requireSensitiveFactor(db, req, user, body.code, config)
   const codes = createRecoveryCodes()
   inTransaction(db, () => {
     db.prepare('DELETE FROM recovery_codes WHERE user_id = ?').run(user.id)
@@ -220,8 +251,8 @@ async function rotateRecoveryCodes(db, req, res, config, body) {
 
 async function logoutAll(db, req, res, config, body) {
   const user = requireUser(db, req, config)
-  await verifyCurrentPassword(body, user)
-  if (user.mfa_secret_cipher && !consumeFactor(db, user, body.code, config)) failCredentials()
+  await verifyCurrentPassword(db, req, body, user, config)
+  requireSensitiveFactor(db, req, user, body.code, config)
   revokeAllSessions(db, user.id)
   audit(db, 'auth.sessions_revoked', user.id)
   clearSessionCookie(res, config)
@@ -238,7 +269,8 @@ export function createApiServer({ config, db }) {
     res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'")
     if (config.mode === 'production') res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
     try {
-      const path = new URL(req.url ?? '/', 'http://localhost').pathname
+      const requestUrl = new URL(req.url ?? '/', 'http://localhost')
+      const path = requestUrl.pathname
       if (path === '/api/health' && req.method === 'GET') {
         db.prepare('SELECT 1').get()
         respond(res, 200, { ok: true })
@@ -249,6 +281,13 @@ export function createApiServer({ config, db }) {
         respond(res, 200, adminOverview(db))
         return
       }
+      if (path === '/api/admin/companies' && req.method === 'GET') {
+        requireSuperadmin(db, req, config)
+        const result = listCompanies(db, requestUrl.searchParams)
+        if (result.error) throw new ApiError(400, result.error, 'Filtros inválidos.')
+        respond(res, 200, result)
+        return
+      }
       if (path === '/api/admin/companies' && req.method === 'POST') {
         if (req.headers.origin !== config.origin) throw new ApiError(403, 'ORIGIN_REJECTED', 'Origem não permitida.')
         const user = requireSuperadmin(db, req, config)
@@ -256,6 +295,18 @@ export function createApiServer({ config, db }) {
         const result = createCompany(db, user, body)
         if (result.error) throw new ApiError(400, result.error, 'Verifique os dados da empresa.')
         respond(res, 201, { company: result.company })
+        return
+      }
+      const companyStatusPath = /^\/api\/admin\/companies\/([a-f0-9-]{36})$/i.exec(path)
+      if (companyStatusPath && req.method === 'PATCH') {
+        if (req.headers.origin !== config.origin) throw new ApiError(403, 'ORIGIN_REJECTED', 'Origem não permitida.')
+        const user = requireSuperadmin(db, req, config)
+        const body = await readJson(req)
+        const result = updateCompanyStatus(db, user, companyStatusPath[1], body)
+        if (result.error) {
+          throw new ApiError(result.error === 'COMPANY_NOT_FOUND' ? 404 : 400, result.error, 'Não foi possível atualizar a empresa.')
+        }
+        respond(res, 200, result)
         return
       }
       if (!path.startsWith('/api/auth/')) { respond(res, 404, { code: 'NOT_FOUND' }); return }
