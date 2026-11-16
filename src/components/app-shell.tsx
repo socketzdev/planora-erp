@@ -25,7 +25,10 @@ export function AppShell(props: ShellProps) {
       style={{ "--sidebar-width": "16rem", "--sidebar-width-icon": "3.25rem" } as React.CSSProperties}
     >
       <AppSidebar {...props} />
-      <SidebarInset className="min-w-0 min-h-0 h-dvh overflow-hidden border-l border-border/70 bg-background shadow-none md:peer-data-[variant=inset]:ml-0">
+      <SidebarInset
+        className="min-w-0 min-h-0 h-dvh overflow-hidden border-l border-border/70 bg-background shadow-none md:peer-data-[variant=inset]:ml-0"
+        style={{ marginTop: 0, marginRight: 0, borderTopLeftRadius: 0, borderTopRightRadius: 0 }}
+      >
         <AppHeader {...props} />
         <main id="planora-main-scroll" className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 md:p-6">
           <div className="mx-auto w-[95.238095%] max-w-[1650px] [zoom:1.05]">{props.children}</div>
