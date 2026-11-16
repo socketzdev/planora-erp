@@ -55,3 +55,14 @@ test("direct links and browser history preserve the selected workspace", async (
   await page.goto("/superadmin/security")
   await expect(page.getByRole("heading", { name: "Segurança da conta" })).toBeVisible()
 })
+
+test("account security offers optional QR enrollment without third-party requests", async ({ page }) => {
+  await login(page)
+  await page.getByRole("button", { name: "Segurança" }).click()
+  await page.getByLabel("Confirme sua senha para começar").fill("playwright-admin-password-123!")
+  await page.getByRole("button", { name: "Configurar autenticador" }).click()
+  await expect(page.getByRole("img", { name: /QR Code para configurar/ })).toBeVisible()
+  await expect(page.getByText(/gerado somente no seu navegador/i)).toBeVisible()
+  await page.getByRole("button", { name: "Cancelar" }).click()
+  await expect(page.getByRole("button", { name: "Configurar autenticador" })).toBeVisible()
+})
