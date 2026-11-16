@@ -1,39 +1,28 @@
-# Implantação: requisitos e limitações
+# Deploy e requisitos
 
-Esta implementação foi escolhida para **localhost e uso em servidor único**. Ela não é uma arquitetura distribuída pronta para um SaaS de alto volume.
+Arquitetura atual: servidor único com Node.js, SQLite WAL e frontend estático do Vite. Não representa plataforma multitenant pronta para produção.
 
-## Rede
+## HTTPS e reverse proxy
 
-- Em desenvolvimento, mantenha `AUTH_HOST=127.0.0.1`, API não exposta para a rede local.
-- Em produção, termine HTTPS (TLS moderno) em proxy confiável e encaminhe `/api` para a API ligada apenas a interface interna/loopback.
-- Sirva a tela React e a API na **mesma origem HTTPS**, porque o cookie é `SameSite=Strict` e o frontend usa fetch de mesma origem.
-- Configure `NODE_ENV=production`, `APP_ORIGIN=https://seu-dominio-exato` e variável MFA de 64 caracteres hex. Não inclua barra final no origin.
-- O proxy deve preservar `Origin` em POST, forçar HTTPS, restringir tamanho de corpo, implementar controles de abuso no edge e nunca adicionar CORS com `*`.
-- `AUTH_TRUSTED_PROXY_IP` é opcional: se configurado, a API aceita `X-Real-IP` **somente** quando o peer for exatamente o IP do proxy confiável e o header contiver um IP válido. Configure o proxy para **sobrescrever** esse header, nunca repassar o valor enviado pelo cliente.
-- Cookies `__Host-planora_session` exigem HTTPS; a API adiciona `Secure` em modo produção.
+O arquivo deploy/Caddyfile.example traz uma referência de Caddy com TLS, entrega de dist, proxy /api para loopback, CSP, HSTS, X-Frame-Options, Referrer-Policy e X-Content-Type-Options.
 
-## Processos e banco
+1. Configure PLANORA_DOMAIN para um domínio público que controle.
+2. Defina NODE_ENV=production, APP_ORIGIN=https://dominio-exato sem barra final e AUTH_HOST=127.0.0.1.
+3. Ajuste /srv/planora/dist e execute o serviço Node como usuário restrito.
+4. Nunca aceite X-Real-IP não sobrescrito pelo proxy; a API só confia no IP explicitamente configurado.
+5. Sirva frontend e API na mesma origem HTTPS. Teste cookies __Host-planora_session (Secure, HttpOnly, SameSite=Strict) e CSP em navegador real.
 
-- Execute o servidor Node como usuário de sistema exclusivo, sem acesso de escrita ao código, e diretório `data/` com permissão restrita.
-- Use serviço supervisado (systemd ou similar), reinício controlado, verificação de saúde e métricas.
-- SQLite/WAL + limitação de tentativas no mesmo banco funcionam para **um processo**. Para distribuição horizontal, migrar explicitamente sessões/limites para banco/serviços compartilhados e testar comportamento transacional entre instâncias.
-- Backups: use snapshot consistente do SQLite, cópia criptografada da chave MFA armazenada separadamente, monitoramento de erros e teste de restauração.
-- Não publique `.env`, bancos SQLite, WAL/SHM, dumps ou códigos de recuperação em Git/artifacts.
+A configuração é um exemplo, não foi homologada em domínio real.
 
-## Senhas e autenticação
+## Banco, backup e observabilidade
 
-- Scrypt usa memória significativa; limite de 2 derivação/verificações simultâneas por processo para evitar esgotamento imediato. Teste capacidade e respostas 429 sob carga.
-- O contador de falhas por IP e conta tem validade de 15 minutos; pode bloquear usuários legítimos, portanto implemente suporte a casos de bloqueio e proteção de borda antes de expor à internet.
-- MFA é opcional, mas é recomendado para contas com privilégios quando o Superadmin for criado.
-- Recuperação emergencial ocorre no terminal, não via tela pública. Antes de escalar, implemente um fluxo seguro e auditado de verificação de identidade.
-- Política de CSP completa para o **frontend** e revisão de risco XSS ficam a cargo da camada que serve os assets da interface.
+- SQLite tem WAL, foreign keys, índices para listagem e controle de schema_migrations.
+- npm run backup:setup cria chave separada da MFA; npm run backup:create cria snapshot online criptografado com validação.
+- npm run backup:verify e npm run backup:restore validam/descompactam cópia em caminho novo.
+- Configure periodicidade, offsite, retenção, restore drill, alertas de backup, disco e desempenho.
+- Observe DB/WAL, latência, memória, taxa de erros, tentativas bloqueadas, logs de auditoria e status de /api/health.
+- Revise permissões do diretório de backup, arquivos temporários e segredos.
 
-## Gates de aceitação para produção
+## Condições obrigatórias
 
-1. `npm run test:auth`, `npm run build` e verificações estáticas aprovados no ambiente alvo.
-2. CI funcionando, supply chain/dependency audit, execução de testes com banco real e uso de TLS.
-3. Testes de carga e de concorrência, especialmente brute-force/OTP, cookie e rotação de sessão.
-4. Migrações versionadas, limites distribuídos ou decisão formal por instância única, snapshots restauráveis.
-5. Revisão externa de autenticação e autorização quando o Superadmin existir.
-
-O projeto atual não atingiu todos esses gates. Isso deve permanecer explícito em qualquer publicação.
+Testes e build aprovados, browser E2E real, npm audit/SCA, checks do CI efetivamente executados, TLS/proxy, cópias offsite e restauração comprovadas, testes de concorrência e revisão independente de segurança. Não liberar em produção antes de validar essas etapas na infraestrutura final.

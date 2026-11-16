@@ -1,31 +1,32 @@
-# Validação e testes
+# Testes e validação
 
-## O que é testado automaticamente
+## API e banco
 
-`node --test tests/*.test.mjs` executa testes reais de HTTP e SQLite em memória, sem serviços pagos e sem dependências npm:
+Execute npm ci, npm test, npm run typecheck e npm run build.
 
-- Saúde do banco, origem de POST, credenciais erradas e login válido.
-- Cookie HttpOnly e SameSite=Strict, sessão ativa, logout e revogação.
-- Troca de senha, revogação de sessões e rejeição da senha antiga.
-- Registro e confirmação de MFA TOTP, códigos de recuperação e não reutilização.
-- Proteção de brute-force por conta.
-- Validação negativa de JSON/tipos, rotas inexistentes.
-- Vetor RFC 6238, cifragem AES-GCM, HMAC de código de recuperação e hash de senha.
+Testes reais de HTTP e SQLite em memória cobrem sessões, auth, papel Superadmin, listagem e filtro de 105 empresas, status, auditoria, bloqueios de senha e MFA, backup criptografado e restauração. Testes de interface que inspecionam apenas texto fonte são complementares e não substituem navegação real.
 
-## O que ainda exige homologação
+## Browser E2E
 
-- Build e testes reais no navegador da interface com `npm install` e preset `b2pjIZwOW` aplicados. Não estavam disponíveis no ambiente de geração por indisponibilidade do npm.
-- TLS/proxy real, cookies Secure com nome `__Host-`, domínio de produção e origens.
-- Corridas entre requisições TOTP, carga alta e recursos de banco/limite.
-- Testes adversariais de CSRF, XSS, brute-force distribuído e recuperação humana de conta.
-- Padrões de observabilidade, integridade de backups, restauração, auditoria e atualização segura.
+~~~bash
+npx playwright install chromium
+npm run test:e2e
+~~~
 
-## Comandos
+Playwright sobe API e Vite usando DB temporário com conta de teste, nunca o banco real. Exercita login, cancelar cadastro, criar empresa, pesquisar, alterar status, sair e navegar no celular. Para rodar, libere as portas 8787 e 5173.
 
-```bash
-node --test tests/*.test.mjs
-npm install
-npm run build
-```
+O GitHub Actions executa npm ci, npm test, npm run build, npm audit e Playwright quando os runners estão disponíveis. Execuções anteriores tinham jobs com steps vazios. A correção da configuração do workflow não prova por si só que a plataforma executará os jobs.
 
-Atenção: Node 22.16 emite aviso experimental de `node:sqlite`. Esse aviso deve ser acompanhado nas atualizações da runtime; não desligue avisos como substituto de homologação.
+## Benchmark
+
+~~~bash
+npm run benchmark:admin
+~~~
+
+Gera 1 mil, 10 mil e 100 mil empresas fictícias em SQLite em memória e mede tempos de agregação/listagem. Repita no servidor real para estabelecer metas.
+
+## Pendências para produção
+
+TLS e CSP em domínio verdadeiro, cookie Secure/__Host- em proxy real, testes de concorrência/brute-force distribuído, backup offsite, restauração operacional, monitoração/alertas e revisão de segurança independente.
+
+Node 22.16 pode emitir aviso experimental de node:sqlite; não suprima avisos como substituto de homologação.

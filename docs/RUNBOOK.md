@@ -1,58 +1,33 @@
 # Operação e recuperação
 
-## Primeira instalação
+## Uso inicial
 
-1. `npm install` instala apenas dependências da interface. A API usa módulos nativos do Node.js.
-2. `npm run auth:setup` gera `.env` com chave MFA AES-256 aleatória; não sobrescreve um `.env` existente.
-3. `npm run auth:create -- email@dominio.com` solicita uma senha forte sem eco.
-4. `npm run dev:api` sobe a API em `127.0.0.1:8787`.
-5. `npm run dev` sobe a interface Vite em `localhost:5173`; o proxy `/api` é de mesma origem.
-6. Verifique: login com credenciais corretas, senha errada, `/api/auth/me`, sair, nova entrada e sessão antiga revogada.
+npm ci
+npm run auth:setup
+npm run auth:create -- email@dominio.com
+npm run auth:grant-superadmin -- email@dominio.com
 
-## Perda de senha
+Inicie API e frontend separadamente com npm run dev:api e npm run dev, e acesse localhost:5173.
 
-Um operador com acesso restrito ao servidor executa:
+Para senha perdida: npm run auth:reset -- email. Para MFA perdido após identificação autorizada: npm run auth:disable-mfa -- email. Ambos são comandos de terminal, não endpoints públicos.
 
-```bash
-npm run auth:reset -- email@dominio.com
-```
+## Auditoria
 
-A senha é solicitada sem eco; todas as sessões antigas são revogadas. Se o autenticador continuar habilitado, ele ainda será exigido no próximo login.
+auth_audit guarda eventos de login, senha, sessões, MFA e limites de tentativas. admin_audit guarda empresa afetada, ator, evento e data em mudanças administrativas. Restrinja acesso ao banco e não registre segredos.
 
-## Perda do autenticador e de todos os códigos de recuperação
+## Backup criptografado e recuperação
 
-Somente após confirmar a identidade do titular por procedimento **externo** confiável, operador autorizado pode executar:
+npm run backup:setup
+npm run backup:create
+npm run backup:verify -- backups/NOME.encrypted
+npm run backup:restore -- backups/NOME.encrypted /tmp/planora-restaurado.sqlite
 
-```bash
-npm run auth:disable-mfa -- email@dominio.com
-```
+BACKUP_ENCRYPTION_KEY deve ser diferente de MFA_ENCRYPTION_KEY. A ferramenta usa SQLite online backup, AES-256-GCM, verificação de integridade e recusa sobrescrever arquivo existente. Diretório temporário só é acessível ao operador e apagado ao final; criptografia de disco é recomendada.
 
-Isso revoga todas as sessões e produz um evento auditável. Nunca automatizar esse procedimento a partir de um pedido de visitante anônimo. O usuário deve ativar 2FA novamente depois.
+Para restaurar produção: pare API, faça uma cópia íntegra do banco atual, valide backup com verify, restaure para novo caminho, confira conteúdo e permissões, substitua manualmente com o serviço parado e teste login. Nunca mexa em banco ativo. Mantenha cópia offsite e a chave MFA segura.
 
-## Eventos de autenticação
+A automação de backup pode usar deploy/planora-backup.timer com systemd. Configure usuário e armazenamento conforme seu servidor; sem instalação do serviço o agendamento NÃO está ativo.
 
-Tabela `auth_audit`: `auth.user_created`, `auth.login_success`, `auth.login_failed`, `auth.mfa_failed`, `auth.password_changed`, `auth.password_reset_by_operator`, `auth.mfa_enrollment_started`, `auth.mfa_enabled`, `auth.mfa_disabled`, `auth.mfa_disabled_by_operator`, `auth.mfa_recovery_rotated`, `auth.sessions_revoked`.
+## Incidentes
 
-Não há exportação pública nem leitura de eventos pela API neste estágio. O banco local deve permanecer restrito ao processo e aos administradores do servidor.
-
-## Backup e restauração
-
-- **Nunca faça cópia inconsistente de um SQLite em execução**: o journal WAL pode conter alterações pendentes. Use a API oficial SQLite backup ou pare a API e faça cópia consistente do arquivo e seus estados.
-- Guarde backups do banco criptografados, separados da chave `MFA_ENCRYPTION_KEY`.
-- Para restaurar, pare a API, restaure banco e a mesma chave, revise permissões e teste um login existente.
-- Caso **a chave MFA seja perdida**, os segredos TOTP cifrados e códigos de recuperação não poderão ser verificados; será necessário procedimento de recuperação autorizado. Não tente substituir a chave no `.env` sem planejamento.
-- Defina RPO/RTO, testes periódicos de restauração e retenção antes de produção.
-
-## Incidente de segurança
-
-1. Isolar o serviço na rede e preservar uma cópia segura dos logs/banco para investigação.
-2. Revogar sessões comprometidas; redefinir senhas com verificação de identidade independente.
-3. Se a chave MFA vazar, preparar rotação segura e re-enrolamento de fatores, não simplesmente trocá-la.
-4. Verificar auditoria e limites de tentativas; corrigir a causa raiz.
-5. Fazer comunicação e documentação conforme legislação/política aplicável.
-
-## Não usar em produção antes de
-
-- TLS e cabeçalhos no proxy, proteção de acesso ao banco e segredos, backups testados.
-- Tests end-to-end da interface instalada, testes de concorrência, auditoria de dependências e pentest apropriado.
-- Migrações versionadas da base, política de atualização, monitoramento e estratégia para múltiplas instâncias se necessário.
+Isole o serviço; preserve logs e banco para investigação; revogue sessões comprometidas; redefina senhas após verificação de identidade; re-enrole MFA se necessário; avalie os registros auth_audit e admin_audit; comunique afetados conforme obrigações.

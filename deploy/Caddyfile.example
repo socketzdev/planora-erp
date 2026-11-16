@@ -1,0 +1,31 @@
+# Replace PLANORA_DOMAIN with your real HTTPS hostname.
+# The Node API remains bound to 127.0.0.1:8787.
+{$PLANORA_DOMAIN} {
+  encode zstd gzip
+
+  header {
+    Strict-Transport-Security "max-age=31536000"
+    X-Content-Type-Options "nosniff"
+    X-Frame-Options "DENY"
+    Referrer-Policy "strict-origin-when-cross-origin"
+    Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    Content-Security-Policy "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'"
+  }
+
+  @api path /api/*
+  handle @api {
+    reverse_proxy 127.0.0.1:8787 {
+      # Never trust user-supplied X-Real-IP in rate-limit calculations.
+      header_up X-Real-IP {remote_host}
+    }
+  }
+
+  handle {
+    root * /srv/planora/dist
+    try_files {path} /index.html
+    file_server
+  }
+
+  @assets path /assets/*
+  header @assets Cache-Control "public, max-age=31536000, immutable"
+}

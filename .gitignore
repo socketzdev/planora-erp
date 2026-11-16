@@ -11,3 +11,7 @@ backups/
 .DS_Store
 *.local
 *.tsbuildinfo
+
+playwright-report/
+test-results/
+*.encrypted

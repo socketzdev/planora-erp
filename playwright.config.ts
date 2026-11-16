@@ -1,0 +1,46 @@
+import { randomBytes } from "node:crypto"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { defineConfig, devices } from "@playwright/test"
+
+const dbPath = join(tmpdir(), "planora-e2e-" + process.pid + ".sqlite")
+const origin = "http://127.0.0.1:5173"
+const apiEnv = {
+  NODE_ENV: "test",
+  APP_ORIGIN: origin,
+  AUTH_PORT: "8787",
+  AUTH_HOST: "127.0.0.1",
+  AUTH_DATABASE_PATH: dbPath,
+  MFA_ENCRYPTION_KEY: randomBytes(32).toString("hex"),
+}
+
+export default defineConfig({
+  testDir: "./tests/e2e",
+  timeout: 45_000,
+  expect: { timeout: 10_000 },
+  fullyParallel: false,
+  workers: 1,
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+  use: {
+    ...devices["Desktop Chrome"],
+    baseURL: origin,
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+  },
+  webServer: [
+    {
+      command: "node tests/e2e/server.mjs",
+      url: "http://127.0.0.1:8787/api/health",
+      reuseExistingServer: false,
+      timeout: 60_000,
+      env: apiEnv,
+    },
+    {
+      command: "npm run dev -- --host 127.0.0.1 --port 5173 --strictPort",
+      url: origin,
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+  ],
+})
