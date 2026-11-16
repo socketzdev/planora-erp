@@ -1,34 +1,131 @@
-# API Planora (contrato vigente)
+# API HTTP do Planora: contrato implementado
 
-Base: /api, mesma origem do frontend. POST/PATCH exigem Origin exata, Content-Type JSON e limite 8192 bytes. Sessão por cookie HttpOnly. Erros: { code, message }. Sem sessão retorna 401; sem role retorna 403.
+**Fonte:** `server/app.mjs`, `server/admin.mjs`, `src/lib/auth-client.ts`. API interna **same-origin** `/api`; **não** é API pública versionada nem plataforma de multi-tenancy.
 
-## Autenticação
+## Regras transversais
 
-GET /api/health: status do banco.
-GET /api/auth/me: id, email, role, mfaEnabled.
-POST /api/auth/login: email, password e code opcional, 401 MFA_REQUIRED se falta MFA.
-POST /api/auth/logout: encerra a sessão.
-POST /api/auth/logout-all: senha atual + MFA quando habilitado; revoga todas.
-POST /api/auth/change-password: exige senha atual, nova senha (12-128) e MFA se habilitado.
-GET /api/auth/mfa/status: status e códigos de recuperação restantes.
-POST /api/auth/mfa/start: senha atual e emissão de desafio TOTP temporário.
-POST /api/auth/mfa/confirm: TOTP; repetidas falhas invalidam o desafio pendente.
-POST /api/auth/mfa/disable: senha atual e segundo fator.
-POST /api/auth/mfa/recovery/rotate: senha e segundo fator.
+- GETs respondem JSON, exceto quando não houver conteúdo. POST/PATCH exigem `Origin` exatamente igual a `APP_ORIGIN` e `Content-Type: application/json` (aceita parâmetros como charset); body limitado a **8192 bytes**. Nenhum CORS `*`.
+- Sessão no cookie `planora_session` em dev ou `__Host-planora_session` em produção; HttpOnly, SameSite=Strict, Path=/, Secure em produção. UI usa `fetch(...,{credentials:'same-origin',cache:'no-store'})`.
+- Status comuns: 200 OK, 201 criado, 204 sem corpo, 400 entrada inválida, 401 não autenticado/credenciais/MFA, 403 Origin ou papel insuficiente, 404 rota/recurso, 405 método inválido em auth, 409 conflito, 413 corpo grande, 415 Content-Type, 429 limit, 500 erro interno sanitizado.
+- Formato usual de erro: `{"code":"CODIGO","message":"Texto em PT-BR"}`; algumas rotas desconhecidas retornam apenas `{"code":"NOT_FOUND"}`. **Não** depender de texto `message` para lógica de frontend, usar `code`.
+- `GET /api/health` não exige sessão e verifica apenas SQL `SELECT 1`, respondendo `{"ok":true}` no sucesso.
+- Todas as rotas `/api/admin/*` exigem sessão válida e papel `superadmin` **atual no banco**, não papel cacheado no frontend.
 
-Falhas repetidas de autenticação, senha de reautenticação, segundo fator e confirmação de enrolamento geram bloqueio 429 TRY_LATER, persistido em SQLite.
+## Autenticação e sessão
 
-## Superadmin
+| Método | Rota | Entrada | Retorno |
+|---|---|---|---|
+| GET | `/api/auth/me` | cookie | `{user}`; 401 sem sessão |
+| POST | `/api/auth/login` | `{email,password,code?}` | `{user}` + cookie; 401 `MFA_REQUIRED` se 2FA pendente |
+| POST | `/api/auth/logout` | `{}` | 204; expira cookie e sessão atual |
+| POST | `/api/auth/logout-all` | `{password,code?}` | 204; revoga todas as sessões |
+| POST | `/api/auth/change-password` | `{password,newPassword,code?}` | 204; revoga sessões |
+| GET | `/api/auth/mfa/status` | cookie | `{mfaEnabled,remainingRecoveryCodes}` |
+| POST | `/api/auth/mfa/start` | `{password}` | `{secret,otpauthUrl,expiresInSeconds:600}` |
+| POST | `/api/auth/mfa/confirm` | `{code}` | `{recoveryCodes:[...],message}`; cria sessão substituta |
+| POST | `/api/auth/mfa/disable` | `{password,code}` | `{mfaEnabled:false}`; cria sessão substituta |
+| POST | `/api/auth/mfa/recovery/rotate` | `{password,code}` | `{recoveryCodes:[...]}` |
 
-Todas as rotas exigem role superadmin conferido no banco.
+`user` público: `{id:string,email:string,role:"user"|"superadmin",mfaEnabled:boolean}`. Sem campos de nome ou telefone. Usuários são criados/promovidos **apenas por CLI local**.
 
-- GET /api/admin/overview: summary (inclui notConfiguredCompanies), trend (12 meses), weeklyTrend (7 semanas), companies (5 recentes), activity (8 eventos auditados), platforms (compatibilidade).
-- GET /api/admin/companies?search=&status=&page=&limit=: busca parcial, status all/active/inactive, page>=1, limit 1..100 (padrão 20), retorno {companies,total,page,limit,pages}.
-- POST /api/admin/companies: name 3..100, phone opcional, idempotencyKey UUID recomendado/fornecido pela UI; platform='food' apenas para compatibilidade. Retorna 201 na criação, 200 para replay idêntico e 409 IDEMPOTENCY_CONFLICT se a chave for reutilizada com outro payload ou operador.
-- PATCH /api/admin/companies/:id: JSON {status:'active'|'inactive'}, retorna company; 404 se ID não existe.
+Exemplo de login:
 
-Pesquisa trata % e _ como literais, não curingas SQL. Paginação acontece no SQLite. O campo company.setupStatus distingue cadastro de ambiente operacional (`not_configured` versus `ready`). POST cria defaults persistentes de locale, moeda e fuso, mas **não provisiona módulos de ERP**. PATCH registra operador, empresa e transição anterior/nova em admin_audit.
+~~~json
+{"email":"admin@exemplo.com","password":"SENHA_DIGITADA_NO_CLIENTE"}
+~~~
 
-## Fuso e proteção
+Se MFA estiver ativo e `code` não for informado, o servidor retorna HTTP 401:
 
-Tendências e datas do Superadmin usam UTC de forma consistente. A tela `/superadmin/security` usa endpoints de MFA já protegidos, com QR gerado localmente no navegador. Em produção, frontend e API devem ser entregues na mesma origem HTTPS por proxy, com CSP e demais headers. A API envia Cache-Control no-store; cookies de produção usam Secure, HttpOnly, SameSite=Strict e prefixo __Host-.
+~~~json
+{"code":"MFA_REQUIRED","mfaRequired":true,"message":"Digite o código do autenticador."}
+~~~
+
+Na próxima tentativa, repetir e-mail + senha + código TOTP (6 dígitos) ou código de recuperação. Segredo TOTP da etapa `start` é altamente sensível: o QR deve ser gerado no próprio navegador, não enviado a terceiros, não logado e não persistido.
+
+## Superadmin: painel
+
+**GET `/api/admin/overview`** retorna:
+
+~~~json
+{
+  "summary": {
+    "totalCompanies": 0,
+    "activeCompanies": 0,
+    "inactiveCompanies": 0,
+    "newThisMonth": 0,
+    "notConfiguredCompanies": 0
+  },
+  "trend": [{"month":"2026-11","label":"nov","total":0,"newCompanies":0}],
+  "weeklyTrend": [{"label":"16 de nov.","newCompanies":0}],
+  "platforms": [{"id":"food","name":"Planora Food","companies":0}],
+  "companies": [],
+  "activity": []
+}
+~~~
+
+O objeto acima é **exemplo ilustrativo do formato, não amostra de dados reais**, e arrays reais possuem 12 meses e 7 semanas; os valores e rótulos dependem da data. A propriedade `platforms` é legada por compatibilidade e **não deve ser apresentada no Superadmin**.
+
+`companies`: no máximo 5 recentes. `activity`: até 8 eventos do `admin_audit` com `{id,event,companyName,details,createdAt}`; `details` inclui `previousStatus` e `status` para transição, ou `setupStatus` na criação.
+
+## Superadmin: empresas
+
+### GET `/api/admin/companies?search=&status=&page=&limit=`
+
+- `search`: nome, no máximo 100 chars; `%`, `_` e `\` tratados como literais, sem SQL injection.
+- `status`: `all` (padrão), `active`, `inactive`.
+- `page`: inteiro >=1 e <=1.000.000; páginas acima do fim são ajustadas para última página.
+- `limit`: inteiro 1..100, padrão 20.
+- Resposta: `{companies:Company[],total:number,page:number,limit:number,pages:number}`.
+
+`Company` público:
+
+~~~json
+{
+  "id": "UUID",
+  "name": "Empresa Exemplo",
+  "phone": "(17) 99999-9999",
+  "platform": "food",
+  "status": "active",
+  "setupStatus": "not_configured",
+  "createdAt": 0
+}
+~~~
+
+`createdAt` é timestamp Unix em **milissegundos**; `0` acima é só placeholder de contrato.
+
+### POST `/api/admin/companies`
+
+~~~json
+{
+  "name": "Empresa Exemplo",
+  "phone": "(17) 99999-9999",
+  "platform": "food",
+  "idempotencyKey": "UUID-V4-GERADO-PELO-CLIENTE"
+}
+~~~
+
+- Nome: 3..100 caracteres após trim/compressão de espaços. Telefone: opcional, 8..25 caracteres em padrão numérico/pontuação permitido.
+- `platform` opcional, quando presente só aceita `food` por compatibilidade.
+- `idempotencyKey` é opcional no **contrato legado** mas **obrigatório como convenção de novos clientes**; UUID válido. A UI gera `crypto.randomUUID()` e preserva a chave durante retry.
+- Primeira solicitação: **201 `{company}`**. Repetição com mesma chave, mesmo operador e mesmo payload normalizado: **200 `{company}`**, sem outra linha/audit. Chave com payload diferente ou outro operador: **409 `IDEMPOTENCY_CONFLICT`**.
+- Grava `companies`, `company_settings` (locale pt-BR, moeda BRL, timezone America/Sao_Paulo) e auditoria sob transação.
+- Retorna `status='active'` (cadastro habilitado), `setupStatus='not_configured'`. **Não provisiona tenant/workspace Food, PDV ou mesas.**
+
+### PATCH `/api/admin/companies/:id`
+
+~~~json
+{"status":"inactive"}
+~~~
+
+- `:id` deve ser UUID validado. Aceita apenas `active` ou `inactive`.
+- 200 `{company}` com status final. 404 `COMPANY_NOT_FOUND` se inexistente; 400 `INVALID_STATUS` se inválido.
+- Quando há transição, registra em `admin_audit` `previousStatus` + `status` e `actor_id`. Repetir mesmo status não gera novo evento.
+- Essa rota **não altera** `setupStatus` nem desativa serviços Food (inexistentes).
+
+## Segurança, erros e detalhes de implementação
+
+- Ações sensíveis exigem reautenticação, e MFA exigirá código quando ativo.
+- `TRY_LATER` (429) pode ocorrer por limites persistidos de IP/conta ou por saturação das verificações scrypt.
+- Origin divergente gera 403 `ORIGIN_REJECTED`; Content-Type incorreto gera 415 `UNSUPPORTED_MEDIA_TYPE`.
+- Segredo de QR/recuperação não deve entrar em logs, pesquisas, armazenamento persistente no navegador nem telemetria.
+- Não existem endpoints `/api/tenants`, PDV, cobrança, colaboradores, Gemini, WhatsApp ou printing. Se forem adicionados, atualizar este contrato e testes HTTP na mesma PR.
