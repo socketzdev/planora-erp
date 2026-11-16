@@ -1,5 +1,7 @@
 # Sidebar oficial shadcn e dashboard compacto
 
+> **HISTÓRICO / LAYOUT ANTERIOR.** Esta descrição inclui elementos/nomes de produto que foram removidos ou alterados. A sidebar atual está em `src/components/app-sidebar.tsx` e não exibe "Planora Food". Consulte [FRONTEND.md](FRONTEND.md), [FILE_MAP.md](FILE_MAP.md) e [DESIGN_SYSTEM_SUPERADMIN.md](DESIGN_SYSTEM_SUPERADMIN.md).
+
 ## Objetivo
 
 Usar a **Sidebar real do shadcn/ui**, não uma aproximação artesanal. Evitar repetição de números enormes e excesso de espaço vertical em um painel com zero empresas.
