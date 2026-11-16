@@ -19,7 +19,7 @@ jobs:
           command: |
             node --version
             npm --version
-            node -e "const major = Number(process.versions.node.split('.')[0]); if (major < 22 || major >= 25) process.exit(1)"
+            node -e "const [major, minor] = process.versions.node.split('.').map(Number); if (major < 22 || (major === 22 && minor < 16) || major >= 25) process.exit(1)"
 
       - run:
           name: Install exact locked dependencies
