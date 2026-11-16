@@ -25,7 +25,7 @@ export function ChannelBreakdownChart({ summary }: { summary: AdminOverview["sum
       <CardContent className="px-5 pb-5 pt-3">
         <div className="relative">
           {total ? (
-            <ChartContainer config={config} className="h-[173px] w-full">
+            <ChartContainer config={config} className="h-[259px] w-full">
               <PieChart>
                 <ChartTooltip content={<ChartTooltipContent />} />
                 <Pie data={points} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={51} outerRadius={71}
@@ -35,7 +35,7 @@ export function ChannelBreakdownChart({ summary }: { summary: AdminOverview["sum
               </PieChart>
             </ChartContainer>
           ) : (
-            <div className="flex h-[173px] items-center justify-center">
+            <div className="flex h-[259px] items-center justify-center">
               <div className="flex size-[135px] items-center justify-center rounded-full border-[20px] border-muted/80 text-[12px] text-muted-foreground">Sem dados</div>
             </div>
           )}

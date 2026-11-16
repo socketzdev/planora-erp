@@ -69,7 +69,7 @@ export function AppSidebar({ activeSection, onNavigate, onCreate }: ShellProps) 
           <SidebarMenu>
             <SidebarMenuItem className="flex items-center gap-1.5">
               <SidebarMenuButton onClick={() => { onCreate(); if (isMobile) setOpenMobile(false) }}
-                tooltip="Criar empresa" className="min-w-8 flex-1 bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/90 active:text-primary-foreground">
+                tooltip="Criar empresa" className="min-w-8 flex-1 bg-[#1e211f] text-white hover:bg-[#383b39] hover:text-white active:bg-[#383b39] active:text-white">
                 <Plus className="size-4" />
                 <span className="text-[13px] font-medium">Criar empresa</span>
               </SidebarMenuButton>

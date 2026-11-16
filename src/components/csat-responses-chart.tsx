@@ -17,7 +17,7 @@ export function CsatResponsesChart({ trend, total }: {
       </CardHeader>
       <CardContent className="px-4 pb-5 pt-6">
         {total > 0 ? (
-          <ChartContainer config={config} className="h-[193px] w-full">
+          <ChartContainer config={config} className="h-[228px] w-full">
             <BarChart data={points} margin={{ left: -25, right: 0, top: 5, bottom: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 5" />
               <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
@@ -27,7 +27,7 @@ export function CsatResponsesChart({ trend, total }: {
             </BarChart>
           </ChartContainer>
         ) : (
-          <div className="flex h-[193px] items-center justify-center rounded-md border border-dashed text-[12px] text-muted-foreground">Sem cadastros registrados</div>
+          <div className="flex h-[228px] items-center justify-center rounded-md border border-dashed text-[12px] text-muted-foreground">Sem cadastros registrados</div>
         )}
       </CardContent>
     </Card>
