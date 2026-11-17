@@ -22,11 +22,13 @@
 | Exportação CSV para Excel / Sheets | **Implementada** | `GET /api/admin/companies/export.csv`, autorização Superadmin e filtros. Não sincroniza contas. |
 | Backups criptografados e restore em novo caminho | **Ferramenta implementada** | Agendamento/offsite/teste de infraestrutura não habilitados |
 | Isolamento lógico de acesso por empresa | **Fundação v4 implementada** | `company_memberships`, `server/tenancy.mjs` e APIs tenant de configuração; não há dados Food |
-| Provisionamento de workspace e gestão de colaboradores | **Não implementados** | `setup_status='not_configured'`, sem convites/cargos/UI de vínculos |
+| Gestão de usuários/cargos por empresa | **Implementada (v5)** | `server/team.mjs`, `company_invitations`, links manuais, workspace, owner/manager/waiter/cashier |
+| Provisionamento de workspace Food | **Não implementado** | `setup_status='not_configured'`; nenhuma operação de restaurante foi criada |
 | Login por telefone/WhatsApp | **Desejo futuro** | Hoje é e-mail/senha, sem provedor SMS/WhatsApp |
 | Operação restaurante: mesas, comandas, PDV, cozinha, estoque | **Não implementada** | Não há endpoints ou tabelas operacionais |
 | Impressão térmica e QR de impressora | **Não implementada** | QR atual é somente autenticação TOTP |
-| Trabalhadores/garçons e app mobile dedicado | **Não implementado** | UI atual é web responsiva do Superadmin |
+| Acesso web responsivo de funcionários | **Implementado (v5)** | `src/components/tenant/tenant-workspace.tsx`, gestão owner/manager, sem PDV |
+| App mobile dedicado | **Não implementado** | Sem React Native/Expo publicado ou interface Food |
 | Agent IA estilo ClickUp, Gemini API key | **Visão futura** | Sem endpoint de agente, sem integração Gemini |
 | Financeiro, assinaturas ou cobrança | **Não implementado** | Não representar receita real ou pagamentos |
 
@@ -39,6 +41,7 @@
 5. Pode listar, pesquisar, filtrar, ativar ou desativar **o cadastro administrativo**; consultar a estrutura de isolamento (vínculos existentes e configurações) via modal shadcn, sem visualizar dados operacionais privados.
 6. Pode abrir contato com empresa via WhatsApp (se telefone válido), exportar cadastros em CSV para planilhas e acessar a página Integrações.
 7. Opcionalmente configura MFA e senha na área de Segurança.
+8. Superadmin gera convite para proprietário; proprietário pode aceitar pelo link seguro, criar conta e administrar sua equipe com cargos reais na área Minha empresa. Sem provisionar Food.
 
 Não há operação Food no fim desse fluxo.
 
