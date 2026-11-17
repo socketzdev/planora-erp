@@ -63,11 +63,15 @@ Uma linha por empresa: `company_id` PK/FK CASCADE, `locale='pt-BR'`, `currency='
 
 `id`, `actor_id` FK users RESTRICT, `entity_type='company'`, `entity_id`, `event`, `details_json` (status anterior/novo sem segredos), `created_at`. A função `auditCompany` garante timestamp de inserção crescente mesmo se eventos ocorrerem no mesmo milissegundo; índice ordena timeline. `auth_audit` separa `id`, `user_id`, `event`, `created_at`; política de limpeza de auth_audit ~90 dias.
 
-### `company_memberships` (v4)
+### `company_memberships` (v4 + v5)
 
-PK composta `(company_id, user_id)`, ambas FKs para `companies(id)` e `users(id)`, com exclusão em cascata de vínculos; `permission` mínima `owner|member`, `created_at`. Índice por usuário/empresa. A migração **não atribui** memberships a usuários ou empresas antigas, nem concede acesso de Superadmin aos recursos tenant. O próximo passo é onboarding/roles granular, item 2.
+PK composta `(company_id, user_id)`, ambas FKs. A coluna legada `permission` permanece `owner|member`; **v5 adiciona `tenant_role`** com CHECK owner/manager/waiter/cashier/viewer, default viewer; owner legado é migrado para owner. Ninguém é associado silenciosamente. Índice por usuário/empresa. Vínculos/cargos e onboarding são gerenciados via `server/team.mjs` (veja [TEAM.md](TEAM.md)).
 
-### `tenant_audit` (v4)
+### `company_invitations` (v5)
+
+`token_hash` SHA-256 é PK, `company_id` FK CASCADE, `email` normalizado, `tenant_role` (owner/manager/waiter/cashier), `invited_by` FK, `created_at`, `expires_at`, `revoked_at`, `consumed_at`, `accepted_by`. Índices por empresa/data e empresa/e-mail. Tokens aleatórios em claro **nunca** são salvos. Limite de 50 convites/empresa/24h e prazo de 48h; retenção/limpeza operacional pendente.
+
+### `tenant_audit` (v4/v5)
 
 `id` UUID, `company_id` FK, `actor_id` FK, `event`, `details_json`, `created_at`; índice `tenant_audit_by_company`. Registra mudança real de fuso de empresa com valores anterior/novo.
 
@@ -79,6 +83,7 @@ PK composta `(company_id, user_id)`, ambas FKs para `companies(id)` e `users(id)
 2. Status/índices/auditoria de companies.
 3. Idempotência, setup, company_settings e details_json.
 4. Associação explícita usuário/empresa e auditoria tenant sem acesso implícito.
+5. Cargo granular por empresa e convites de uso único com token hash; preserva vínculos da v4.
 
 `openDatabase` executa `CREATE TABLE IF NOT EXISTS`, inspeciona `PRAGMA table_info`, adiciona colunas legadas e registra versões sob transação. **Esta não é uma plataforma genérica de migrações versionadas.** A v4 é aditiva e precisa ser exercitada numa cópia restaurada do banco antes da produção. Para mudanças grandes, criar mecanismo de migrations explícitas e reversíveis/planejáveis em PR própria.
 
@@ -103,4 +108,4 @@ PK composta `(company_id, user_id)`, ambas FKs para `companies(id)` e `users(id)
 
 ## Migração futura para tenancy
 
-A fundação v4 definiu a associação usuário/empresa e o escopo de autorização. **Antes de criar tabelas de pedidos**, garantir `company_id` não nulo por recurso, FKs/índices compostos para impedir relações cruzadas, papéis por empresa, testes adversariais e versionamento/concorrência do banco. Veja [TENANCY.md](TENANCY.md). **Não** usar apenas a URL ou um ID vindo do cliente como autoridade.
+A fundação v4/v5 definiu associação usuário/empresa, escopo e cargos. **Antes de criar tabelas de pedidos**, garantir `company_id` não nulo por recurso, FKs/índices compostos para impedir relações cruzadas, permissões Food por ação, testes adversariais e versionamento/concorrência do banco. Veja [TENANCY.md](TENANCY.md). **Não** usar apenas a URL ou um ID vindo do cliente como autoridade.
