@@ -7,7 +7,7 @@ import {
   resetAccountLimit, resetActionUserLimit, revokeAllSessions, pruneOldData,
 } from './store.mjs'
 import { inTransaction } from './db.mjs'
-import { adminOverview, createCompany, listCompanies, updateCompanyStatus } from './admin.mjs'
+import { adminOverview, createCompany, listCompanies, listCompanyActivity, updateCompanyStatus } from './admin.mjs'
 import { parseCompanyExportFilters, writeCompaniesCsv } from './integrations.mjs'
 import { tenantContext, listAccessibleCompanies, readTenantSettings, updateTenantSettings, adminTenantSummary } from './tenancy.mjs'
 import { teamActor, listTeam, createInvitation, invitationDetails, acceptInvitation, changeMember, cancelInvitation } from './team.mjs'
@@ -452,6 +452,17 @@ export function createApiServer({ config, db }) {
         const result = createCompany(db, user, body)
         if (result.error) throw new ApiError(result.error === 'IDEMPOTENCY_CONFLICT' ? 409 : 400, result.error, 'Verifique os dados da empresa.')
         respond(res, result.replayed ? 200 : 201, { company: result.company })
+        return
+      }
+      const activityPath = /^\/api\/admin\/companies\/([a-f0-9-]{36})\/activity$/i.exec(path)
+      if (activityPath && req.method === 'GET') {
+        requireSuperadmin(db, req, config)
+        const result = listCompanyActivity(db, activityPath[1], requestUrl.searchParams)
+        if (result.error) {
+          const status = result.error === 'COMPANY_NOT_FOUND' ? 404 : 400
+          throw new ApiError(status, result.error, 'Não foi possível consultar o histórico.')
+        }
+        respond(res, 200, result)
         return
       }
       const companyStatusPath = /^\/api\/admin\/companies\/([a-f0-9-]{36})$/i.exec(path)
