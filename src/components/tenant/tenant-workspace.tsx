@@ -31,6 +31,9 @@ export function TenantWorkspace({user,onLogout,busy,onSessionExpired}:Props) {
       setError("")
     }).catch(reason => {
       if (!active) return
+      setCompanies([])
+      setSelected("")
+      setWorkspace(null) // Revalidation failure must not leave a stale tenant visible.
       if ((reason as {code?:string})?.code === "UNAUTHENTICATED") onSessionExpired()
       else setError(reason instanceof Error ? reason.message : "Não foi possível carregar suas empresas.")
     }).finally(() => { if(active) setLoading(false) })
