@@ -18,7 +18,7 @@ React 19 + TS + Vite 8, Tailwind 4 + shadcn/ui `radix-nova`/Radix, Lucide icons,
 
 A navegação não usa React Router: `src/components/superadmin/dashboard.tsx` mantém `activeSection` via `window.location.pathname`, `history.pushState` e `popstate`. Deep links precisam do fallback SPA (`try_files {path} /index.html` no Caddy). Atualizações completas durante navegação **não** são o comportamento desejado; depurar rotas e efeitos se surgir reload automático.
 
-`src/App.tsx` consulta `authClient.current()` antes de renderizar. Mostra erro de API com retry, login para visitante, tela de acesso limitado para `role=user`, e dashboard para Superadmin. Mensagens de 401/403 são tratadas no cliente para encerrar a visualização.
+`src/App.tsx` consulta `authClient.current()` antes de renderizar. Mostra erro de API com retry, login para visitante, tela de acesso limitado para `role=user`, e dashboard para Superadmin; usuários comuns veem `TenantWorkspace` com empresas autorizadas, equipe e estado técnico do workspace. Mensagens de 401/403 são tratadas no cliente para encerrar a visualização.
 
 ## Árvore visual simplificada
 
@@ -95,3 +95,10 @@ Os nomes `ConversationVolume`, `CsatResponses` e `RecentConversations` vieram da
 4. Contratos novos exigem atualização simultânea de `src/lib/auth-client.ts`, backend, tests e `docs/API.md`.
 5. Não inserir produtos/áreas ainda não funcionais como links ativos; podem ficar desabilitados com "Em breve".
 6. Testar `npm run build`, `npm run test:e2e` e revisão visual real. Teste de strings em fonte não prova UX.
+
+## Experiência de provisionamento v6
+
+- Criar empresa prepara a estrutura isolada e vazia automaticamente, sem etapas artificiais no modal.
+- Empresas → Estrutura consulta `isolation.workspace` real. Se o cadastro legado não tiver workspace, mostra **Preparar ambiente** e retry; se pronto, informa versão e contagens reais, sem habilitar ações de Food.
+- Área **Minha empresa** usa `GET /api/tenants/:id/workspace` para confirmar no servidor o estado do ambiente selecionado. Alternar empresa descarta o estado anterior; acesso inválido não retorna dados de outro tenant.
+- O visual permanece fundo branco puro, bordas sutis, acentos verdes e shadcn. Veja [WORKSPACE_PROVISIONING.md](WORKSPACE_PROVISIONING.md).
