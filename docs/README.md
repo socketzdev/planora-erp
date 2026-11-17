@@ -1,3 +1,7 @@
+## Retenção de convites e QA adicional (17/11/2026)
+
+Os convites expirados há pelo menos 30 dias agora são removidos automaticamente na manutenção e nas novas criações autorizadas, mantendo auditoria separada. Foram criadas regressões de limpeza e da barreira de identidade em produção: **21/21 testes selecionados PASS** em Node 24.22.3. **Não equivale** à execução completa de testes/E2E da nova HEAD ou CI remoto verde. Leia [SUPERADMIN_RELEASE_GATE_2026-11-17.md](SUPERADMIN_RELEASE_GATE_2026-11-17.md).
+
 ## Situação atual do Superadmin e release gate (17/11/2026)
 
 A fundação administrativa está implementada e testada em sandbox, mas a PR #127 **não está integrada à main** e **não está liberada para produção**. O novo teste de identidade de convite em produção (`tests/production/invite-identity.test.mjs`) passou **1/1** em Node 24.22.3, separado da bateria anterior. Para lista centralizada de funções reais, pendências de CI, infraestrutura, identidade, privacidade e limites do escopo, leia [SUPERADMIN_RELEASE_GATE_2026-11-17.md](SUPERADMIN_RELEASE_GATE_2026-11-17.md). Não inferir que planos, billing, login WhatsApp, agente IA ou Food foram implementados.
