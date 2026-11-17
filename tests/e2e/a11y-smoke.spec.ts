@@ -18,6 +18,9 @@ test("Superadmin reports have one main landmark, a heading and keyboard-operable
   await page.getByLabel("E-mail").fill("playwright-admin@example.test")
   await page.getByLabel("Senha").fill("playwright-admin-password-123!")
   await page.getByRole("button", { name: "Entrar" }).click()
+  // Wait for authenticated Superadmin UI before a full page navigation.
+  // Otherwise the login POST can be aborted and the session cookie never stored.
+  await expect(page.getByRole("heading", { name: "Visão geral do Superadmin Planora" })).toHaveCount(1)
   await page.goto("/superadmin/reports")
   await expect(page.getByRole("main")).toHaveCount(1)
   await expect(page.getByRole("heading", { level: 1, name: "Relatórios" })).toBeVisible()
