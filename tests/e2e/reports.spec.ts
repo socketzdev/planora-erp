@@ -27,7 +27,8 @@ test("Superadmin reports use real company activity and never fabricate financial
   })
   expect(created.status()).toBe(201)
   await page.getByRole("button", { name: "Atualizar", exact: true }).click()
-  await expect(page.getByText(name)).toBeVisible()
+  // A company can have both registration and workspace audit entries.
+  await expect(page.getByText(name).first()).toBeVisible()
   await page.getByRole("button", { name: "Ver empresas" }).click()
   await expect(page.getByRole("heading", { name: "Todas as empresas" })).toBeVisible()
   await page.goBack()
