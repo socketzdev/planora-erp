@@ -87,6 +87,18 @@ function requireSuperadmin(db, req, config) {
   return user
 }
 
+// Password verification is asynchronous. Sessions and credentials may be revoked
+// while scrypt runs, so every sensitive action must recheck the persisted state.
+function requireFreshSensitiveUser(db, req, config, snapshot) {
+  const latest = requireUser(db, req, config)
+  if (latest.id !== snapshot.id ||
+    latest.password_hash !== snapshot.password_hash ||
+    latest.mfa_secret_cipher !== snapshot.mfa_secret_cipher) {
+    throw new ApiError(401, 'UNAUTHENTICATED', 'A segurança da conta mudou. Entre novamente.')
+  }
+  return latest
+}
+
 function failCredentials() { throw new ApiError(401, 'INVALID_CREDENTIALS', 'E-mail, senha ou código inválido.') }
 function badInput() { throw new ApiError(400, 'INVALID_INPUT', 'Verifique os campos enviados.') }
 
@@ -140,31 +152,47 @@ async function login(db, req, res, config, body) {
     audit(db, 'auth.login_failed', user?.id ?? null)
     failCredentials()
   }
-  if (user.mfa_secret_cipher && typeof body.code !== 'string') {
+  // Re-read the row after scrypt to refuse stale passwords or MFA changes.
+  const fresh = db.prepare('SELECT * FROM users WHERE id = ? AND active = 1').get(user.id)
+  if (!fresh || fresh.password_hash !== user.password_hash ||
+    fresh.mfa_secret_cipher !== user.mfa_secret_cipher) failCredentials()
+  if (fresh.mfa_secret_cipher && typeof body.code !== 'string') {
     respond(res, 401, { code: 'MFA_REQUIRED', mfaRequired: true, message: 'Digite o código do autenticador.' })
     return
   }
-  if (user.mfa_secret_cipher && !consumeFactor(db, user, body.code, config)) {
+  if (fresh.mfa_secret_cipher && !consumeFactor(db, fresh, body.code, config)) {
     recordFailure(db, buckets)
-    audit(db, 'auth.mfa_failed', user.id)
+    audit(db, 'auth.mfa_failed', fresh.id)
     failCredentials()
   }
-  resetAccountLimit(db, email, config)
-  const response = returnNewSession(db, user, res, config)
-  audit(db, 'auth.login_success', user.id)
+  // Also guard the session creation with SQLite's write lock. Another process
+  // can change credentials between the first fresh read and this transaction.
+  const response = inTransaction(db, () => {
+    const latest = db.prepare('SELECT * FROM users WHERE id = ? AND active = 1').get(fresh.id)
+    if (!latest || latest.password_hash !== user.password_hash ||
+      latest.mfa_secret_cipher !== user.mfa_secret_cipher) failCredentials()
+    resetAccountLimit(db, email, config)
+    const session = returnNewSession(db, latest, res, config)
+    audit(db, 'auth.login_success', latest.id)
+    return session
+  })
   respond(res, 200, response)
 }
 
 async function changePassword(db, req, res, config, body) {
   const user = requireUser(db, req, config)
   await verifyCurrentPassword(db, req, body, user, config)
-  requireSensitiveFactor(db, req, user, body.code, config)
+  const fresh = requireFreshSensitiveUser(db, req, config, user)
+  requireSensitiveFactor(db, req, fresh, body.code, config)
   try { validatePassword(body.newPassword) }
   catch { throw new ApiError(400, 'INVALID_PASSWORD', 'A nova senha precisa ter entre 12 e 128 caracteres.') }
   if (body.password === body.newPassword) throw new ApiError(400, 'PASSWORD_REUSE', 'Escolha uma senha diferente da atual.')
   const newHash = await hashPassword(body.newPassword)
   inTransaction(db, () => {
-    db.prepare('UPDATE users SET password_hash = ?, password_changed_at = ? WHERE id = ?').run(newHash, Date.now(), user.id)
+    requireFreshSensitiveUser(db, req, config, user)
+    const updated = db.prepare('UPDATE users SET password_hash = ?, password_changed_at = ? WHERE id = ? AND password_hash = ? AND active = 1')
+      .run(newHash, Date.now(), user.id, user.password_hash)
+    if (updated.changes !== 1) throw new ApiError(401, 'UNAUTHENTICATED', 'A segurança da conta mudou. Entre novamente.')
     revokeAllSessions(db, user.id)
     audit(db, 'auth.password_changed', user.id)
   })
@@ -176,6 +204,7 @@ async function startMfa(db, req, res, config, body) {
   const user = requireUser(db, req, config)
   if (user.mfa_secret_cipher) throw new ApiError(409, 'MFA_ALREADY_ENABLED', 'O autenticador já está ativado.')
   await verifyCurrentPassword(db, req, body, user, config)
+  requireFreshSensitiveUser(db, req, config, user)
   const secret = createTotpSecret()
   const expiresAt = Date.now() + 10 * 60 * 1000
   db.prepare('UPDATE users SET mfa_pending_cipher = ?, mfa_pending_until = ? WHERE id = ?')
@@ -225,7 +254,8 @@ async function disableMfa(db, req, res, config, body) {
   const user = requireUser(db, req, config)
   if (!user.mfa_secret_cipher) throw new ApiError(400, 'MFA_NOT_ENABLED', 'Autenticador não está ativado.')
   await verifyCurrentPassword(db, req, body, user, config)
-  requireSensitiveFactor(db, req, user, body.code, config)
+  const fresh = requireFreshSensitiveUser(db, req, config, user)
+  requireSensitiveFactor(db, req, fresh, body.code, config)
   const token = inTransaction(db, () => {
     db.prepare(`UPDATE users SET mfa_secret_cipher = NULL, mfa_pending_cipher = NULL,
       mfa_pending_until = NULL, mfa_last_step = -1 WHERE id = ?`).run(user.id)
@@ -242,7 +272,8 @@ async function rotateRecoveryCodes(db, req, res, config, body) {
   const user = requireUser(db, req, config)
   if (!user.mfa_secret_cipher) throw new ApiError(400, 'MFA_NOT_ENABLED', 'Autenticador não está ativado.')
   await verifyCurrentPassword(db, req, body, user, config)
-  requireSensitiveFactor(db, req, user, body.code, config)
+  const fresh = requireFreshSensitiveUser(db, req, config, user)
+  requireSensitiveFactor(db, req, fresh, body.code, config)
   const codes = createRecoveryCodes()
   inTransaction(db, () => {
     db.prepare('DELETE FROM recovery_codes WHERE user_id = ?').run(user.id)
@@ -256,7 +287,8 @@ async function rotateRecoveryCodes(db, req, res, config, body) {
 async function logoutAll(db, req, res, config, body) {
   const user = requireUser(db, req, config)
   await verifyCurrentPassword(db, req, body, user, config)
-  requireSensitiveFactor(db, req, user, body.code, config)
+  const fresh = requireFreshSensitiveUser(db, req, config, user)
+  requireSensitiveFactor(db, req, fresh, body.code, config)
   revokeAllSessions(db, user.id)
   audit(db, 'auth.sessions_revoked', user.id)
   clearSessionCookie(res, config)
