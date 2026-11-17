@@ -1,6 +1,6 @@
 # Arquitetura atual do Planora
 
-**Snapshot:** `main` em `fd9dff4`, 2026-11-16. Arquitetura **single-server**, sem serviços externos mandatórios em runtime da API.
+**Snapshot:** arquitetura v6 na branch de desenvolvimento `feat/team-and-workspace-foundation-v6-20261117`; `main` permanece na v4 até merge. Arquitetura **single-server**, sem serviços externos mandatórios em runtime da API.
 
 ## Visão geral
 
@@ -23,6 +23,7 @@ Browser  http://localhost:5173  (dev)
          ├─ exportação CSV: integrations.mjs (GET só Superadmin)
          ├─ isolamento lógico: tenancy.mjs (contexto/membership/escopo)
          ├─ gestão de equipe e convites: team.mjs (RBAC v5)
+         ├─ preparação idempotente: provisioning.mjs (workspace técnico v6)
          ├─ /api/tenants/*: associação explícita e settings por empresa
          ├─ /api/admin/companies/:id/isolation: metadados administrativos
          └─ SQLite DatabaseSync / WAL: db.mjs
@@ -30,6 +31,8 @@ Browser  http://localhost:5173  (dev)
                 ├─ companies / company_settings / company_memberships
                 ├─ company_invitations (hash e estado de convite v5)
                 ├─ tenant_audit (eventos isolados por company_id)
+                ├─ company_provisioning / food_workspaces (v6)
+                ├─ food_categories / food_tables (v6: estrutura vazia)
                 └─ auth_audit / admin_audit / schema_migrations
 ~~~
 
@@ -73,8 +76,12 @@ Não existe ORM, microserviço, Redis, fila, Postgres, GraphQL, provisionamento 
 
 ## Arquitetura ainda ausente
 
-A fundação v4 já possui contexto tenant confiável, associação membro→empresa, queries de configurações isoladas e testes de acesso cruzado. A v5 acrescentou **cargos granulares, onboarding por convite, gestão e revogação via UI**; ainda serão necessários **provisionamento transacional Food, FKs compostas nas futuras tabelas de pedidos/mesas, verificação de identidade para produção, testes de concorrência e escala**. Não apresentar a fundação como ERP operacional pronto. Veja [TENANCY.md](TENANCY.md).
+A fundação v4 já possui contexto tenant confiável, associação membro→empresa, queries de configurações isoladas e testes de acesso cruzado. A v5 acrescentou **cargos granulares, onboarding por convite, gestão e revogação via UI**; ainda serão necessários **APIs de operação Food, FKs compostas nos futuros pedidos/itens, verificação de identidade para produção, testes de concorrência e escala**. Não apresentar a fundação como ERP operacional pronto. Veja [TENANCY.md](TENANCY.md).
 
 ## Não quebrar a arquitetura sem ADR
 
 Qualquer migração para Postgres, API framework, React Router, autenticação por telefone, cloud, mobile, billing ou agente exige um registro em [DECISIONS.md](DECISIONS.md), plano de migração e testes. A preferência por código modular é mandatória, mas evitar refatoração gratuita.
+
+## Limite v6
+
+Novas empresas têm bootstrap técnico automático na transação de cadastro. Empresas legadas são preparadas por endpoint administrativo idempotente. A preparação cria apenas a raiz isolada e esquemas vazios de categorias/mesas, não entrega CRUD operacional. O usuário de restaurante só consulta o estado se tiver membership válido; o Superadmin não entra em dados privados por bypass. Consulte [WORKSPACE_PROVISIONING.md](WORKSPACE_PROVISIONING.md).
