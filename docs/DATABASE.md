@@ -1,6 +1,6 @@
 # Banco de dados e migrações (contrato atual)
 
-**Implementação fonte:** `server/db.mjs` e `server/admin.mjs`. Banco único SQLite via `node:sqlite`/`DatabaseSync`; o banco **não** implementa isolamento operacional multiempresa. Arquivo padrão: `./data/planora-auth.sqlite` (definido por `AUTH_DATABASE_PATH`).
+**Implementação fonte:** `server/db.mjs`, `server/admin.mjs` e `server/tenancy.mjs`. Banco único SQLite via `node:sqlite`/`DatabaseSync`. A migração v4 implementa **isolamento lógico na API** para recursos existentes, sem bases físicas independentes e sem operações Food. Consulte [TENANCY.md](TENANCY.md). Arquivo padrão: `./data/planora-auth.sqlite` (definido por `AUTH_DATABASE_PATH`).
 
 ## Conexão e transações
 
@@ -63,6 +63,14 @@ Uma linha por empresa: `company_id` PK/FK CASCADE, `locale='pt-BR'`, `currency='
 
 `id`, `actor_id` FK users RESTRICT, `entity_type='company'`, `entity_id`, `event`, `details_json` (status anterior/novo sem segredos), `created_at`. A função `auditCompany` garante timestamp de inserção crescente mesmo se eventos ocorrerem no mesmo milissegundo; índice ordena timeline. `auth_audit` separa `id`, `user_id`, `event`, `created_at`; política de limpeza de auth_audit ~90 dias.
 
+### `company_memberships` (v4)
+
+PK composta `(company_id, user_id)`, ambas FKs para `companies(id)` e `users(id)`, com exclusão em cascata de vínculos; `permission` mínima `owner|member`, `created_at`. Índice por usuário/empresa. A migração **não atribui** memberships a usuários ou empresas antigas, nem concede acesso de Superadmin aos recursos tenant. O próximo passo é onboarding/roles granular, item 2.
+
+### `tenant_audit` (v4)
+
+`id` UUID, `company_id` FK, `actor_id` FK, `event`, `details_json`, `created_at`; índice `tenant_audit_by_company`. Registra mudança real de fuso de empresa com valores anterior/novo.
+
 ### `schema_migrations`
 
 `version` INTEGER PK, `description`, `applied_at`. Versões hoje registradas:
@@ -70,8 +78,9 @@ Uma linha por empresa: `company_id` PK/FK CASCADE, `locale='pt-BR'`, `currency='
 1. Baseline: login, sessões, MFA e companies.
 2. Status/índices/auditoria de companies.
 3. Idempotência, setup, company_settings e details_json.
+4. Associação explícita usuário/empresa e auditoria tenant sem acesso implícito.
 
-`openDatabase` executa `CREATE TABLE IF NOT EXISTS`, inspeciona `PRAGMA table_info`, adiciona colunas legadas e registra versões sob transação. **Esta não é uma plataforma genérica de migrações versionadas.** Para mudanças grandes, criar mecanismo de migrations explícitas e reversíveis/planejáveis em PR própria.
+`openDatabase` executa `CREATE TABLE IF NOT EXISTS`, inspeciona `PRAGMA table_info`, adiciona colunas legadas e registra versões sob transação. **Esta não é uma plataforma genérica de migrações versionadas.** A v4 é aditiva e precisa ser exercitada numa cópia restaurada do banco antes da produção. Para mudanças grandes, criar mecanismo de migrations explícitas e reversíveis/planejáveis em PR própria.
 
 ## Índices atuais relevantes
 
