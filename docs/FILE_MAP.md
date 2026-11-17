@@ -27,7 +27,7 @@
 | `server/store.mjs` | Sessões, rate limit, auditoria de autenticação |
 | `server/password.mjs` | Hash/verificação scrypt e controle de concorrência |
 | `server/mfa.mjs` | TOTP, Base32, AES-GCM, recovery code |
-| `server/db.mjs` | SQLite, schema, índices, migrations v1-v3, transações |
+| `server/db.mjs` | SQLite, schema, índices, migrations v1-v4, transações |
 | `server/admin.mjs` | KPIs, buscas, criação/status de empresas, auditoria |
 | `server/tenancy.mjs` | Fronteira tenant servidor, contexto por membership, settings e relatório administrativo de isolamento |
 | `server/integrations.mjs` | Exportação CSV de empresas com filtros, prevenção de fórmulas e streaming |
