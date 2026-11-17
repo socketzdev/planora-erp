@@ -27,9 +27,10 @@
 | `server/store.mjs` | Sessões, rate limit, auditoria de autenticação |
 | `server/password.mjs` | Hash/verificação scrypt e controle de concorrência |
 | `server/mfa.mjs` | TOTP, Base32, AES-GCM, recovery code |
-| `server/db.mjs` | SQLite, schema, índices, migrations v1-v4, transações |
+| `server/db.mjs` | SQLite, schema, índices, migrations v1-v5, transações |
 | `server/admin.mjs` | KPIs, buscas, criação/status de empresas, auditoria |
-| `server/tenancy.mjs` | Fronteira tenant servidor, contexto por membership, settings e relatório administrativo de isolamento |
+| `server/tenancy.mjs` | Fronteira tenant servidor, contexto e role, settings e relatório de isolamento |
+| `server/team.mjs` | Permissões por empresa, convites com hash, aceitação e revogação, auditoria |
 | `server/integrations.mjs` | Exportação CSV de empresas com filtros, prevenção de fórmulas e streaming |
 | `server/cli.mjs` | Setup local, usuários, papéis, senha e recuperação MFA |
 | `server/backup.mjs` | Backup, verify e restore AES-GCM |
@@ -67,7 +68,10 @@
 | `src/components/indicator.tsx` | Elementos de indicador |
 | `src/components/dashboard-skeleton.tsx` | Estado de carregamento |
 | `src/components/superadmin/companies-page.tsx` | Busca, filtros, paginação, status, WhatsApp, CSV e modal Estrutura |
-| `src/components/superadmin/company-isolation-dialog.tsx` | Modal shadcn com dados reais de tenant, vínculos, estados loading/erro/empty |
+| `src/components/superadmin/company-isolation-dialog.tsx` | Modal shadcn com dados reais de tenant, vínculos, estados loading/erro/empty e seção Equipe |
+| `src/components/tenant/team-management.tsx` | Gestão compartilhada de equipe com cargos/convites/revogação e controles shadcn |
+| `src/components/tenant/tenant-workspace.tsx` | Espaço não-Superadmin com empresas autorizadas, equipe e segurança da conta |
+| `src/components/tenant/accept-invite.tsx` | Fluxo de convite por link, login ou cadastro seguro de usuário |
 | `src/components/superadmin/integrations-page.tsx` | Hub real de integrações gratuitas e marcações honestas do que ainda é planejado |
 | `src/lib/integration-links.ts` | Normaliza telefones e gera links wa.me seguros e voluntários |
 | `src/components/superadmin/create-company-dialog.tsx` | Criação idempotente via modal |
@@ -91,6 +95,8 @@
 | `tests/qr.test.mjs` | Encoder QR vendorizado |
 | `tests/integrations.test.mjs` | CSV admin, autorização e revogação, filtros, fórmula e auditoria |
 | `tests/tenancy.test.mjs` | V4 SQLite persistente, autorização tenant, cross-tenant, revogação, escrita e auditoria |
+| `tests/team.test.mjs` | V5 migration, RBAC, invites, expiração, CSRF, cross-tenant, último owner, cadastro de conta |
+| `tests/e2e/team.spec.ts` | Chromium: Superadmin convida owner, usuário cria conta, owner convida garçom, acesso restrito |
 | `tests/companies-ui.test.mjs`, `sidebar-*.test.mjs`, `superadmin-ui.test.mjs`, `illustrations.test.mjs` | Testes **estáticos/de fonte**, não E2E visual |
 | `tests/e2e/server.mjs` | API e usuário fictício em banco temporário, só testes |
 | `tests/e2e/superadmin.spec.ts` | Playwright/Chromium: quatro fluxos de navegador; dados únicos por teste |
