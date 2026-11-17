@@ -128,6 +128,21 @@ O objeto acima é **exemplo ilustrativo do formato, não amostra de dados reais*
 
 Quando válido retorna **200 `text/csv; charset=utf-8`** como anexo `planora-empresas.csv`, BOM UTF-8, separador `;`, campos em aspas e células protegidas contra prefixos de fórmulas (com limitações descritas em [INTEGRATIONS.md](INTEGRATIONS.md)). Colunas: ID, Empresa, Telefone, Status, Ambiente, Cadastro UTC. A exportação lê SQLite via iterador com backpressure. Cada operação válida registra `admin.companies_exported` em `auth_audit`. **Não é API do Google Sheets/Excel nem sincronização.**
 
+## Isolamento multiempresa v4
+
+Sem acesso implícito de Superadmin aos dados dos tenants; autenticação real `requireUser` e vínculo `company_memberships` verificado em SQLite, com empresa e usuário ativos. Rotas novas, úteis para a futura interface Food, mas **não** implementam provisionamento nem operação de restaurante.
+
+| Método | Rota | Proteção / resultado |
+|---|---|---|
+| GET | `/api/tenants` | Sessão obrigatória; `{companies:[{id,name,setupStatus,permission}]}` para empresas ativas explicitamente vinculadas ao usuário |
+| GET | `/api/tenants/:companyId/settings` | Membro ativo da empresa ativa; `{settings:{companyId,locale,currency,timezone}}` |
+| PATCH | `/api/tenants/:companyId/settings` | `permission='owner'`, Origin exata, JSON `{timezone:'America/Sao_Paulo'}` validado com Intl; somente `company_id` autorizado; retorna `{settings}` e audita mudanças |
+| GET | `/api/admin/companies/:companyId/isolation` | Apenas Superadmin; `{isolation:{companyId,name,status,setupStatus,settings,members:{total,owners,active}}}`; sem dados operacionais Food |
+
+Erro 404 `TENANT_NOT_FOUND` para tenant inexistente, inativo ou sem vínculo, independentemente de ser Superadmin; 403 `TENANT_READ_ONLY` para membro autorizado sem permissão de escrita; 400 `INVALID_TENANT_SETTINGS` para payload inválido; 401 sem sessão. `PATCH` não aceita `companyId` no body e exige Origin correta. `owner/member` são permissões transitórias mínimas: gestão de funcionários/cargos por empresa é o item 2 e não possui UI/API pública nesta etapa.
+
+Para detalhes de segurança, migração e regras dos futuros pedidos/mesas, veja [TENANCY.md](TENANCY.md).
+
 ## Segurança, erros e detalhes de implementação
 
 - Ações sensíveis exigem reautenticação, e MFA exigirá código quando ativo.
