@@ -114,7 +114,7 @@ export function CompanyIsolationDialog({ company, onClose, onAccessRevoked }: Pr
           </div>
         )}
         <div className="flex justify-end">
-          <Button variant="outline" size="sm" onClick={onClose}>Fechar</Button>
+          <Button variant="outline" size="sm" onClick={onClose}>Concluir</Button>
         </div>
       </DialogContent>
     </Dialog>
