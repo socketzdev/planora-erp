@@ -288,10 +288,14 @@ export function createApiServer({ config, db }) {
         return
       }
 
-      // A one-time bearer invitation is transferred manually (URL hash, never a logged query).
-      const invitationPreviewPath = /^\/api\/team\/invitations\/([A-Za-z0-9_-]{43})$/.exec(path)
-      if (invitationPreviewPath && req.method === 'GET') {
-        const invitation = invitationDetails(db, invitationPreviewPath[1])
+      // Keep invitation bearer tokens out of HTTP request targets and reverse-proxy logs.
+      // The browser fragment is never transmitted with the page request; preview uses JSON.
+      if (path === '/api/team/invitations/preview' && req.method === 'POST') {
+        if (req.headers.origin !== config.origin) throw new ApiError(403, 'ORIGIN_REJECTED', 'Origem não permitida.')
+        const body = await readJson(req)
+        if (Object.keys(body).length !== 1 || typeof body.token !== 'string' ||
+          !/^[A-Za-z0-9_-]{43}$/.test(body.token)) badInput()
+        const invitation = invitationDetails(db, body.token)
         if (!invitation) throw new ApiError(404, 'INVITE_UNAVAILABLE', 'Convite inválido ou expirado.')
         respond(res, 200, { invitation })
         return
