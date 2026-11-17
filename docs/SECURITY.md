@@ -51,6 +51,14 @@
 - `GET /api/health` informa apenas saúde básica do SQLite; não é verificação de prontidão de todos os serviços.
 - Content Security Policy restritiva na API; CSP do frontend é responsabilidade do proxy (Caddyfile exemplo).
 
+## Isolamento tenant de dados existente (v4)
+
+- `company_memberships` exige associação explícita de um usuário a uma empresa, sem atribuição automática (inclusive Superadmin). Consulta `tenantContext` usa banco para confirmar **empresa ativa + usuário ativo + vínculo**.
+- `GET /api/tenants` retorna só empresas vinculadas; GET/PATCH de settings usam `company_id` do contexto autorizado em SQL parametrizado. PATCH exige owner e revalida vínculo dentro da transação antes da escrita, além de Origin exata.
+- Identificadores de tenant inexistentes, revogados ou de outras empresas retornam 404 idêntico. Testes verificam Alice/empresa A e Bob/empresa B, usuário inativo, empresa inativa, role Superadmin sem vínculo e tentativa de body spoofing.
+- Console Superadmin pode examinar apenas metadados de isolamento em API administrativa separada. O modal shadcn não abre o acesso privado de tenants.
+- **Limite:** SQLite único não fornece Row Level Security nativa; integridade da fronteira depende de usar o contexto + WHERE company_id em toda API privada futura. Roles detalhadas, convites, provisionamento e auditoria operacional Food ainda não existem. Veja [TENANCY.md](TENANCY.md).
+
 ## Riscos a resolver ANTES de produção
 
 - CI verde **executado**, não falso status (problema atual de alocação de runner).
