@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Skeleton } from "@/components/ui/skeleton"
 import { adminClient, AuthApiError, type Company, type CompanyIsolation } from "@/lib/auth-client"
 import { TeamManagement } from "@/components/tenant/team-management"
+import { CompanyActivityHistory } from "./company-activity-history"
 
 type Props = {
   company: Company | null
@@ -52,6 +53,7 @@ export function CompanyIsolationDialog({ company, onClose, onAccessRevoked, onUp
       const result = await adminClient.provisionCompany(company.id)
       setDetails(current => current && current.companyId === company.id
         ? { ...current, setupStatus: "ready", workspace: result.workspace } : current)
+      setRevision(value => value + 1)
       onUpdated?.()
     } catch (reason) {
       if (reason instanceof AuthApiError && ["UNAUTHENTICATED", "FORBIDDEN"].includes(reason.code)) {
@@ -161,6 +163,7 @@ export function CompanyIsolationDialog({ company, onClose, onAccessRevoked, onUp
                 </div>
               </div>
             </div>
+            <CompanyActivityHistory key={details.companyId + ":" + revision} companyId={details.companyId} onAccessRevoked={onAccessRevoked} />
           </div>
         )}
         <div className="flex justify-end">
