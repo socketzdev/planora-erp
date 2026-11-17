@@ -2,6 +2,15 @@
 
 > Registro de marcos verificáveis. **Não** confundir merges com homologação de produção. A base tem histórico de mudanças antes desta organização; esta página não pretende reconstruir cada commit antigo.
 
+## 2026-11-17 • Equipes v5 + provisionamento técnico v6 (branch, ainda não integrado)
+
+- Equipes/cargos por empresa com convites por link, gestão proprietário/gerente, onboarding e acesso dos funcionários, sem dados privados em bypass Superadmin.
+- Migração SQLite v6: `company_provisioning`, `food_workspaces`, `food_categories`, `food_tables`, inicialmente vazias. Cadastro de empresa agora cria workspace técnico atomica/idempotentemente, com retry administrativo para legadas.
+- API de leitura do estado do workspace isolada por membership e UI de estrutura/retry; `setup_status=ready` não equivale a PDV ou atendimento em operação.
+- Endurecimento do serviço de equipe para reconfirmar papel de Superadmin e teste de regressão contra revogação.
+- Validação local isolada: 46/46 testes backend selecionados, TypeScript/Vite build PASS (2.092 módulos); `npm test` 55/56 na cópia efêmera, com única falha por imagem `.webp` **não copiada**, não por regressão de lógica identificada. E2E/CI remoto no HEAD v6 ainda pendentes.
+- Documentação atualizada em [WORKSPACE_PROVISIONING.md](WORKSPACE_PROVISIONING.md), [TEAM.md](TEAM.md), [TENANCY.md](TENANCY.md), API, database, frontend e handoff. **Não fazer merge/afirmar produção sem validação faltante.**
+
 ## 2026-11-16 • Fundação multiempresa com isolamento lógico (migração v4, PR #126)
 
 - Associação explícita `(company_id,user_id)` e `tenant_audit` com FKs/índices, migração v4 aditiva. Nenhum membership é concedido silenciosamente a empresas existentes.
