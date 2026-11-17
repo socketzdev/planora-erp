@@ -122,6 +122,5 @@ export function adminTenantSummary(db, companyId) {
     setupStatus: row.setup_status,
     settings: { locale: row.locale, currency: row.currency, timezone: row.timezone },
     members: { total: counts.total, owners: counts.owners, active: counts.active_members },
-    operationalWorkspaceReady: false,
   }
 }
