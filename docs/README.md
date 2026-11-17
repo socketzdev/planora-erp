@@ -1,6 +1,6 @@
 # Base de conhecimento do Planora
 
-> **Índice canônico para humanos e agentes de IA.** Atualizado em 2026-11-16, a partir da `main` no commit `fd9dff4bb1492d9bac392a3601bfc78f8cfecc45`. Antes de trabalhar, confirme o HEAD atual: o código é a fonte da verdade quando este índice ficar desatualizado.
+> **Índice canônico para humanos e agentes de IA.** Atualização de desenvolvimento em 2026-11-17 na branch `feat/team-and-workspace-foundation-v6-20261117`. A `main` ainda não inclui necessariamente v5/v6. Antes de trabalhar, confirme o HEAD atual: o código é a fonte da verdade quando este índice ficar desatualizado.
 
 ## Ordem obrigatória de leitura
 
@@ -21,7 +21,7 @@
 
 ## Arquitetura multiempresa v4
 
-- [TENANCY.md](TENANCY.md): auditoria antes da implementação, vínculos explícitos, autorização servidor, migração SQLite v4, APIs isoladas, testes de acesso horizontal e padrões obrigatórios para futuros módulos Food. **O gerenciamento de usuários/cargos foi implementado na v5; o provisionamento automático Food continua pendente**. Consulte [TEAM.md](TEAM.md).
+- [TENANCY.md](TENANCY.md): auditoria antes da implementação, vínculos explícitos, autorização servidor, migração SQLite v4, APIs isoladas, testes de acesso horizontal e padrões obrigatórios para futuros módulos Food. **O gerenciamento de equipes está implementado na v5 e o bootstrap técnico vazio na v6; pedidos/PDV ainda não existem**. Consulte [TEAM.md](TEAM.md).
 
 ## Integrações disponíveis no Superadmin
 
@@ -66,3 +66,7 @@ Se uma ferramenta não lê automaticamente o adaptador, abra manualmente `AGENTS
 ## Como manter a documentação viva
 
 Toda PR que alterar API, fluxo, schema, componentes públicos ou escopo deve atualizar o documento correspondente **na mesma PR**, mais [CHANGELOG.md](CHANGELOG.md) se representar um marco. Informe SHA, comandos realmente executados e pendências sem inventar resultados. Antes de encerrar uma tarefa, atualize [AI_HANDOFF.md](AI_HANDOFF.md) com o estado verificável para o próximo agente.
+
+## Fundação de workspace técnico v6
+
+- [WORKSPACE_PROVISIONING.md](WORKSPACE_PROVISIONING.md): schema, criação transacional, retries, autorização tenant, semântica de `ready`, endpoints, testes e limites do trabalho. Nenhum menu/mesa/pedido é inventado e o Food operacional permanece em desenvolvimento.
