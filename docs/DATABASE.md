@@ -103,4 +103,4 @@ PK composta `(company_id, user_id)`, ambas FKs para `companies(id)` e `users(id)
 
 ## Migração futura para tenancy
 
-Antes de criar tabela de pedidos, definir identidades por empresa, FKs e `company_id` não nulo por recurso; validar escopo em autorização do servidor, reforçar integridade por índices/unique compostos, testar acesso cross-tenant e planejar versionamento/concorrência de banco. **Não** usar apenas a URL ou um ID vindo do cliente como autoridade.
+A fundação v4 definiu a associação usuário/empresa e o escopo de autorização. **Antes de criar tabelas de pedidos**, garantir `company_id` não nulo por recurso, FKs/índices compostos para impedir relações cruzadas, papéis por empresa, testes adversariais e versionamento/concorrência do banco. Veja [TENANCY.md](TENANCY.md). **Não** usar apenas a URL ou um ID vindo do cliente como autoridade.
