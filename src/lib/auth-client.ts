@@ -37,6 +37,17 @@ export type TenantCompany = {
   role: TeamRole
 }
 
+export type WorkspaceStatus = {
+  companyId: string
+  companyActive: boolean
+  status: 'pending' | 'provisioning' | 'ready' | 'failed'
+  schemaVersion: number | null
+  attempts: number
+  readyAt: number | null
+  errorCode: string | null
+  counts: { categories: number; tables: number }
+}
+
 export type CompanyIsolation = {
   companyId: string
   name: string
@@ -44,6 +55,7 @@ export type CompanyIsolation = {
   setupStatus: 'not_configured' | 'ready'
   settings: { locale: string | null; currency: string | null; timezone: string | null }
   members: { total: number; owners: number; active: number }
+  workspace: WorkspaceStatus
 }
 
 export type AdminOverview = {
@@ -143,6 +155,8 @@ export const adminClient = {
   },
   companyIsolation: (id: string) =>
     request<{ isolation: CompanyIsolation }>('/api/admin/companies/' + encodeURIComponent(id) + '/isolation'),
+  provisionCompany: (id: string) =>
+    request<{ workspace: WorkspaceStatus; replayed: boolean }>('/api/admin/companies/' + encodeURIComponent(id) + '/provision', {}),
   setCompanyStatus: (id: string, status: 'active' | 'inactive') =>
     request<{ company: Company }>('/api/admin/companies/' + encodeURIComponent(id), { status }, 'PATCH'),
 }
@@ -150,6 +164,8 @@ export const adminClient = {
 /** Future Food frontend may only use these APIs after explicit membership onboarding. */
 export const tenantClient = {
   companies: () => request<{ companies: TenantCompany[] }>('/api/tenants'),
+  workspace: (companyId: string) =>
+    request<{ workspace: WorkspaceStatus }>('/api/tenants/' + encodeURIComponent(companyId) + '/workspace'),
   settings: (companyId: string) =>
     request<{ settings: TenantSettings }>('/api/tenants/' + encodeURIComponent(companyId) + '/settings'),
   updateTimezone: (companyId: string, timezone: string) =>
