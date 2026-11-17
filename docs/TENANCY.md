@@ -37,10 +37,10 @@ O bootstrap `openDatabase()` preserva as linhas legadas, cria tabelas/índices q
 |---|---|---|
 | `GET /api/tenants` | Usuário autenticado | Somente empresas ativas nas quais tem vínculo válido, com id, nome, setupStatus e permission |
 | `GET /api/tenants/:companyId/settings` | Qualquer membro ativo da empresa ativa | `{settings:{companyId,locale,currency,timezone}}` |
-| `PATCH /api/tenants/:companyId/settings` | Somente membro `owner`, com Origin exata e JSON | Recebe exclusivamente `{timezone:"America/Sao_Paulo"}`; IANA timezone validada; salva apenas empresa autorizada; audita se mudou |
+| `PATCH /api/tenants/:companyId/settings` | Membro `owner` ou `manager` (v5), com Origin exata e JSON | Recebe exclusivamente `{timezone:"America/Sao_Paulo"}`; IANA timezone validada; salva apenas empresa autorizada; audita se mudou |
 | `GET /api/admin/companies/:companyId/isolation` | Superadmin | Metadados administrativos: empresa, `setupStatus`, defaults e contagens de vínculos; **não** traz operações ou dados Food |
 
-As rotas de tenant negam ID inexistente, empresa desativada ou sem vínculo com o **mesmo 404 `TENANT_NOT_FOUND`** para não facilitar enumeração. Uma conta `member` válida recebe 403 `TENANT_READ_ONLY` para tentar alterar configuração; não ter vínculo nunca concede leitura. Usuário sem sessão recebe 401. Escrita de origem externa recebe 403.
+As rotas de tenant negam ID inexistente, empresa desativada ou sem vínculo com o **mesmo 404 `TENANT_NOT_FOUND`** para não facilitar enumeração. Uma conta `waiter`, `cashier` ou `viewer` recebe 403 `TENANT_READ_ONLY` ao tentar alterar configuração; não ter vínculo nunca concede leitura. Usuário sem sessão recebe 401. Escrita de origem externa recebe 403.
 
 `company_id` no corpo do PATCH, campos inesperados, timezones inválidas e payloads além do formato são rejeitados; IDs em URL **nunca** são por si só autorização.
 
@@ -72,10 +72,14 @@ As rotas de tenant negam ID inexistente, empresa desativada ou sem vínculo com 
 
 ## Próximas etapas, propositalmente não incluídas
 
-- **Item 2**: cadastrar e gerenciar membros/proprietários via fluxo legítimo; papéis granulares `owner/manager/waiter/cashier`, convites/revogação e UI de operadores, sem editar SQLite manualmente. A migração atual **não atribui membros a empresas**, logo a lista tenant de empresas existentes pode permanecer vazia até esse passo.
+- **Item 2 CONCLUÍDO na v5**: cargos, convites por link de 48h, aceite/cadastro, revogação, UI de equipe para Superadmin/owner/manager e área de funcionário. Veja [TEAM.md](TEAM.md). A migração ainda **não atribui membros silenciosamente** a empresas antigas; a vinculação é feita por convite aceito.
 - **Item 3**: provisionamento idempotente de workspace Food, estados pending/ready/failed, onboarding e preparo dos recursos iniciais.
 - Operação Food e dados transacionais: mesas, comandas, produtos e pedidos não existem ainda; a infraestrutura desta etapa não equivale a isolamento destes módulos inexistentes.
 - Produção: auditoria independente, scripts de backup/restore aplicados a DB real, observabilidade, CI remoto verde, segurança de infra, tenancy + roles auditadas em carga real.
+
+## Evolução posterior: equipes e cargos v5
+
+A v5 manteve a fronteira de isolamento v4 e adicionou **gestão de vínculo por cargo antes do Food**, incluindo convite por link manual, registro/login, gestão proprietário/gerente, revogação e auditoria. O registro de usuário depende da posse do link; a verificação independente de identidade/e-mail segue pendente para produção. Documentação e matriz de permissões: [TEAM.md](TEAM.md).
 
 ## Critério de aceite desta etapa
 
@@ -84,5 +88,5 @@ As rotas de tenant negam ID inexistente, empresa desativada ou sem vínculo com 
 - [x] Leitura e escrita de configurações por empresa com checagem SQL, auditoria e negação de ID cruzado.
 - [x] API administrativa com metadados não operacionais e modal shadcn funcional.
 - [x] Testes HTTP/SQLite e de navegador adicionados, com resultados efetivos documentados em [TESTING.md](TESTING.md).
-- [ ] Vinculação e cargos por empresa (item 2).
+- [x] Vinculação, cargos e convites por empresa (item 2, migração v5) documentados em [TEAM.md](TEAM.md).
 - [ ] Provisionamento real Food (item 3).
