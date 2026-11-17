@@ -79,6 +79,13 @@ jobs:
           name: Chromium end-to-end tests
           command: npm run test:e2e
 
+      - run:
+          name: Cross-browser smoke (Chromium, Firefox, WebKit and Mobile)
+          command: npm run test:compat
+
+      - store_test_results:
+          path: test-results
+
       - store_artifacts:
           path: playwright-report
           destination: playwright-report
