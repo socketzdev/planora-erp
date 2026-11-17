@@ -2,13 +2,20 @@
 
 **Data:** 2026-11-17. **Repositório privado:** `socketzdev/planora-erp`. **Nome do produto:** Planora, nunca “Planora 2.0”. **Branch de trabalho v5/v6:** `feat/team-and-workspace-foundation-v6-20261117`. A `main` foi confirmada em `fdb5987b3eefe5cf86cca733a6e60fdf4041dcd9` no início desta tarefa, com PR #126 de isolamento v4 integrado. **V5/v6 ainda não integradas** neste snapshot. **PR #127 em draft:** https://github.com/socketzdev/planora-erp/pull/127. Não afirmar merge sem verificar. Revalidar no GitHub antes de usar qualquer número/estado deste documento.
 
-## Fechamento parcial do Superadmin (17/11/2026)
 
-Foi adicionada a camada de gestão de cadastros e trilha de auditoria: `server/admin.mjs` permite `PATCH` restrito para `name,phone,status` e exporta `listCompanyActivity`; `server/app.mjs` serve `GET /api/admin/companies/:id/activity` somente para Superadmin; `src/lib/auth-client.ts` implementa cliente e tipos; novos componentes `edit-company-dialog.tsx` e `company-activity-history.tsx`, ligados à página Empresas e modal Estrutura. Testes: `tests/company-management.test.mjs` e `tests/e2e/superadmin.spec.ts` (caso novo de edição + histórico).
+## Superadmin: homologação intensiva concluída localmente em 17/11/2026
 
-**Evidência de validação:** cópia fiel de 156 arquivos da branch em Vercel Sandbox Node 24.22.1 / Amazon Linux 2023, `npm ci`, `npm test` **58/58**, `npm run build` e `npm audit --omit=dev --audit-level=high` (0 vulnerabilidades), todos PASS. Chromium instalou, bibliotecas instaladas via `dnf`, mas o browser não conseguiu digitar nos campos e todos os 8 testes Playwright falharam no login; **não interpretar como homologação E2E**. GitHub Actions da PR está sem runner (run 44024312153, steps vazios). `main` NÃO recebeu os commits de Superadmin v5-v7. A PR #127 continua draft até comprovação.
+A PR #127 contém a fundação v5/v6 + gestão administrativa adicional v7. Editar empresa e histórico: `server/admin.mjs`, `server/app.mjs`, `src/lib/auth-client.ts`, `src/components/superadmin/edit-company-dialog.tsx`, `company-activity-history.tsx`.
 
-Leia **[SUPERADMIN_COMPLETION.md](SUPERADMIN_COMPLETION.md)** para estado exato, limitações, requisitos de homologação e próxima execução.
+**Evidência executada no Ubuntu 26.04.1 + Node 24.22.3, commit funcional `2d5364b7df6a1c73c0380745daa3f6d5c7c462c6`**:
+- `npm ci`: PASS; `npm test`: **58/58 PASS**; `npm run build`: PASS; `npm audit --omit=dev --audit-level=high`: **0 vulnerabilidades reportadas**.
+- `npm run test:stress`: **1.300.000 verificações determinísticas** em 7/7 testes, incluindo rejeição de inputs, mass assignment, UUIDs e 100.000 pares user/tenant; NÃO são 1,3 milhão de sessões E2E.
+- `npm run test:e2e`: **30/30 Playwright Chromium PASS**, backend HTTP real; 16 cenários novos de API, 6 de viewport/resiliência, fluxos antigos de login/MFA/empresa/equipe.
+- `npm run benchmark:admin`: 100.000 empresas sintéticas em SQLite de memória, overview 55,70 ms e listagem 0,24 ms (medidas locais, não SLA).
+
+**Importante:** o antigo sandbox Amazon Linux falhou na entrada de texto; essa limitação foi superada repetindo a suíte no Ubuntu com Chromium funcional. **GitHub Actions ainda falha antes das etapas** no run 44074149155 (dois jobs, `steps=[]`), exigindo investigação do runner/conta. `main` ainda intacta; PR #127 draft; não afirmar produção homologada nem merge.
+
+Documentação completa e comandos: [HOMOLOGATION_SUPERADMIN_2026-11-17.md](HOMOLOGATION_SUPERADMIN_2026-11-17.md) e [SUPERADMIN_COMPLETION.md](SUPERADMIN_COMPLETION.md). **Faltam CI remoto, restore drill de dados reais, infra HTTPS e pentest externo**.
 
 ## Resumo executivo
 
