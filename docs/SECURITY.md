@@ -1,3 +1,7 @@
+## Limpeza de convites e homologação focal (17/11/2026)
+
+`server/store.mjs` agora expõe `pruneExpiredInvitations(db, now)` com janela operacional de **30 dias após a expiração**; `server/team.mjs` também aciona a limpeza na criação de convites. A lista de membros/convites ativos e a trilha `tenant_audit` são preservadas. Testes automatizados confirmaram a purga e a barreira de identidade no modo produção. **21/21 testes selecionados PASS** no sandbox Node 24.22.3, cobrindo `tests/api.test.mjs`, `tests/team.test.mjs`, `tests/provisioning.test.mjs`, `tests/invitation-retention.test.mjs` e `tests/production/invite-identity.test.mjs`. A bateria completa/CI da HEAD ainda não foi repetida; política LGPD completa segue aberta.
+
 # Modelo de segurança e limites reais
 
 **Não é pentest nem atestado de produção.** Este documento descreve controles presentes no código do snapshot de 2026-11-16 e riscos ainda abertos. Implementação principal em `server/app.mjs`, `store.mjs`, `mfa.mjs`, `password.mjs`, `config.mjs`.
