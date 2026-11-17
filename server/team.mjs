@@ -164,9 +164,12 @@ export function changeMember(db, actor, userId, role) {
     if (!manageable(actor.role,oldRole)) return {error:'TEAM_FORBIDDEN'}
     if (role !== null && !manageable(actor.role,role)) return {error:'TEAM_FORBIDDEN'}
     if (userId === actor.userId) return {error:'TEAM_SELF_CHANGE_FORBIDDEN'}
-    const owners = db.prepare(`SELECT COUNT(*) AS n FROM company_memberships
-      WHERE company_id=? AND permission='owner'`).get(actor.companyId).n
-    if (oldRole === 'owner' && role !== 'owner' && owners <= 1) return {error:'LAST_OWNER'}
+    const activeOwners = db.prepare(`SELECT COUNT(*) AS n FROM company_memberships m
+      JOIN users u ON u.id=m.user_id
+      WHERE m.company_id=? AND m.permission='owner' AND u.active=1`).get(actor.companyId).n
+    // Never leave an active company without an active owner by removing the last one.
+    if (oldRole === 'owner' && previous.active===1 && role !== 'owner' && activeOwners <= 1)
+      return {error:'LAST_OWNER'}
     if (role === oldRole) return { changed:false }
     if (role === null) db.prepare('DELETE FROM company_memberships WHERE company_id=? AND user_id=?')
       .run(actor.companyId,userId)
