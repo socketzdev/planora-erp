@@ -9,6 +9,7 @@ import {
 import { inTransaction } from './db.mjs'
 import { adminOverview, createCompany, listCompanies, updateCompanyStatus } from './admin.mjs'
 import { parseCompanyExportFilters, writeCompaniesCsv } from './integrations.mjs'
+import { tenantContext, listAccessibleCompanies, readTenantSettings, updateTenantSettings, adminTenantSummary } from './tenancy.mjs'
 
 const DUMMY_PASSWORD_HASH = 'scrypt$v1$4707d8065d23fc6a27a316931e40e8e8$a9884adecf1024a46e9efeb990fc8b2900eaacd4bf6a26fdae1bc2a609ebb9281a3f8786c9c6450ac943528cf09927d20e4bdb27f09bb4ffc67aaaf9c0ebe87e'
 const COOKIE_AGE = 7 * 24 * 60 * 60
@@ -275,6 +276,47 @@ export function createApiServer({ config, db }) {
       if (path === '/api/health' && req.method === 'GET') {
         db.prepare('SELECT 1').get()
         respond(res, 200, { ok: true })
+        return
+      }
+      // Only explicitly enrolled members can read tenant-private data.
+      // Tenant resources never use Superadmin privilege as an implicit bypass.
+      if (path === '/api/tenants' && req.method === 'GET') {
+        const user = requireUser(db, req, config)
+        respond(res, 200, { companies: listAccessibleCompanies(db, user) })
+        return
+      }
+      const tenantSettingsPath = /^\\/api\\/tenants\\/([a-f0-9-]{36})\\/settings$/i.exec(path)
+      if (tenantSettingsPath && (req.method === 'GET' || req.method === 'PATCH')) {
+        if (req.method === 'PATCH' && req.headers.origin !== config.origin) {
+          throw new ApiError(403, 'ORIGIN_REJECTED', 'Origem não permitida.')
+        }
+        const user = requireUser(db, req, config)
+        const tenant = tenantContext(db, user, tenantSettingsPath[1])
+        // Use the same 404 for nonexistent or inaccessible company IDs.
+        if (!tenant) throw new ApiError(404, 'TENANT_NOT_FOUND', 'Empresa não encontrada.')
+        if (req.method === 'GET') {
+          const settings = readTenantSettings(db, tenant)
+          if (!settings) throw new ApiError(404, 'TENANT_SETTINGS_NOT_FOUND', 'Configuração indisponível.')
+          respond(res, 200, { settings })
+        } else {
+          const body = await readJson(req)
+          const result = updateTenantSettings(db, tenant, user, body)
+          if (result.error) {
+            const code = result.error
+            const status = code === 'TENANT_READ_ONLY' ? 403 : code === 'TENANT_NOT_FOUND' ||
+              code === 'TENANT_SETTINGS_NOT_FOUND' ? 404 : 400
+            throw new ApiError(status, code, 'Não foi possível atualizar as configurações.')
+          }
+          respond(res, 200, result)
+        }
+        return
+      }
+      const adminIsolationPath = /^\\/api\\/admin\\/companies\\/([a-f0-9-]{36})\\/isolation$/i.exec(path)
+      if (adminIsolationPath && req.method === 'GET') {
+        requireSuperadmin(db, req, config)
+        const details = adminTenantSummary(db, adminIsolationPath[1])
+        if (!details) throw new ApiError(404, 'COMPANY_NOT_FOUND', 'Empresa não encontrada.')
+        respond(res, 200, { isolation: details })
         return
       }
       if (path === '/api/admin/overview' && req.method === 'GET') {
