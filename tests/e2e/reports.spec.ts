@@ -8,6 +8,9 @@ test("Superadmin reports use real company activity and never fabricate financial
   await page.getByLabel("E-mail").fill("playwright-admin@example.test")
   await page.getByLabel("Senha").fill("playwright-admin-password-123!")
   await page.getByRole("button", { name: "Entrar" }).click()
+  // Wait for authenticated Superadmin UI before a full page navigation.
+  // Otherwise the login POST can be aborted and the session cookie never stored.
+  await expect(page.getByRole("heading", { name: "Visão geral do Superadmin Planora" })).toHaveCount(1)
   await page.goto("/superadmin/reports")
   await expect(page.getByRole("heading", { name: "Relatórios" })).toBeVisible()
   await expect(page.getByText("Empresas cadastradas", { exact: true })).toBeVisible()
@@ -37,6 +40,9 @@ test("reports page works on narrow mobile viewport without horizontal overflow",
   await page.getByLabel("E-mail").fill("playwright-admin@example.test")
   await page.getByLabel("Senha").fill("playwright-admin-password-123!")
   await page.getByRole("button", { name: "Entrar" }).click()
+  // Wait for authenticated Superadmin UI before a full page navigation.
+  // Otherwise the login POST can be aborted and the session cookie never stored.
+  await expect(page.getByRole("heading", { name: "Visão geral do Superadmin Planora" })).toHaveCount(1)
   await page.goto("/superadmin/reports")
   await expect(page.getByRole("heading", { name: "Relatórios" })).toBeVisible()
   const sizes = await page.evaluate(() => ({
