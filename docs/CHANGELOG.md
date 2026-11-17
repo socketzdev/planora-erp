@@ -1,3 +1,9 @@
+## 2026-11-17 • QA adicional de identidade e release gate do Superadmin (PR #127)
+
+- Adicionado `tests/production/invite-identity.test.mjs`: **1/1 PASS em Vercel Sandbox com Node v24.22.3**; checa proteção do cadastro por convite, conta existente autenticada, Origin, ausência de consumo do convite negado. Foi um teste focal novo, **não** reexecução integral do projeto.
+- Criado `docs/SUPERADMIN_RELEASE_GATE_2026-11-17.md`: inventário do Superadmin, bloqueios G0/G1/G2 e próximos recursos G3 explicitamente distintos.
+- Ainda **NO-GO**: PR sem merge, CI CircleCI da HEAD não confirmado, Actions sem runner, sem host HTTPS/backup offsite/identidade independente e revisão externa. Nenhum Food operacional adicionado.
+
 # Changelog do Planora
 
 ## Fechamento de Superadmin: QA e identidade por convite (17/11/2026)
