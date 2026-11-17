@@ -27,6 +27,10 @@
 
 - [INTEGRATIONS.md](INTEGRATIONS.md): WhatsApp click-to-chat, exportação CSV para planilhas, segurança, privacidade, limites e próximos conectores. Não confundir com WhatsApp Business API, OTP ou sincronização externa.
 
+## Skills de engenharia recomendadas
+
+- [ENGINEERING_SKILLS.md](ENGINEERING_SKILLS.md): pesquisa de skills Apple/design, React/Vite, acessibilidade, Playwright e OWASP; uso seguro, limites e comandos opcionais. Nenhuma instalação automática é necessária.
+
 ## Entrada automática por ferramenta de IA
 
 Todas apontam para o **mesmo contrato central** `AGENTS.md`. Não criar regras paralelas que divergem.
