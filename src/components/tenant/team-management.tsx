@@ -21,6 +21,7 @@ type Props = {
   actorRole: "superadmin" | TeamRole
   currentUserId?: string
   onAccessRevoked?: () => void
+  onChanged?: () => void
 }
 
 type Pending = { kind: "remove"; userId: string; email: string }
@@ -34,7 +35,7 @@ function allowed(role: Props["actorRole"]): TeamRole[] {
   return []
 }
 
-export function TeamManagement({ companyId, scope, actorRole, currentUserId, onAccessRevoked }: Props) {
+export function TeamManagement({ companyId, scope, actorRole, currentUserId, onAccessRevoked, onChanged }: Props) {
   const [data, setData] = useState<TeamList | null>(null)
   const [loading, setLoading] = useState(true)
   const [refresh, setRefresh] = useState(0)
@@ -80,9 +81,10 @@ export function TeamManagement({ companyId, scope, actorRole, currentUserId, onA
     setCopied(false)
     try {
       const result = await teamClient.invite(companyId,scope,email.trim(),role)
-      setInviteLink(window.location.origin + window.location.pathname + "#invite=" + result.invitation.token)
+      setInviteLink(window.location.origin + "/#invite=" + result.invitation.token)
       setEmail("")
       setRefresh(value => value + 1)
+      onChanged?.()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Não foi possível convidar a pessoa.")
     } finally { setBusy(false) }
@@ -98,6 +100,7 @@ export function TeamManagement({ companyId, scope, actorRole, currentUserId, onA
       if (pending.kind === "revoke") await teamClient.revokeInvite(companyId,scope,pending.id)
       setPending(null)
       setRefresh(value => value + 1)
+      onChanged?.()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Não foi possível atualizar o acesso.")
       setPending(null)
