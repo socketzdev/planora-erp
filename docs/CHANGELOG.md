@@ -2,6 +2,13 @@
 
 > Registro de marcos verificáveis. **Não** confundir merges com homologação de produção. A base tem histórico de mudanças antes desta organização; esta página não pretende reconstruir cada commit antigo.
 
+## 2026-11-16 • Fundação multiempresa com isolamento lógico (migração v4)
+
+- Associação explícita `(company_id,user_id)` e `tenant_audit` com FKs/índices, migração v4 aditiva. Nenhum membership é concedido silenciosamente a empresas existentes.
+- Contexto tenant no servidor, sem acesso automático de Superadmin, rota GET de empresas vinculadas, GET/PATCH de settings isolados por empresa com owner para escrita, checagem dupla e auditoria.
+- Resumo administrativo de estrutura por empresa, modal shadcn no Superadmin com vínculos e defaults reais, visual branco e acentos verdes.
+- Testes de acesso horizontal, revogação, empresa inativa e schema, testes de navegador, docs [TENANCY.md](TENANCY.md). **Gestão de membros, papéis reais de funcionários e provisionamento Food ainda pendentes**.
+
 ## 2026-11-16 • Integrações gratuitas reais no Superadmin (PR #125)
 
 - WhatsApp click-to-chat: links externos oficiais para contatos com DDD válido, abertura após clique, sem mensagens automáticas.
