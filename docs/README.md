@@ -47,6 +47,13 @@ Se uma ferramenta não lê automaticamente o adaptador, abra manualmente `AGENTS
 - [CIRCLECI.md](CIRCLECI.md): configuração do CircleCI Free, custo em créditos, integração com GitHub privado, ativação pelo proprietário e verificação do primeiro pipeline. O arquivo `.circleci/config.yml` foi adicionado, mas o CI **não é considerado ativo ou verde** antes da autorização do CircleCI e da execução real.
 - O workflow antigo do GitHub Actions foi mantido intacto enquanto a integração CircleCI não estiver validada.
 
+## Homologação estendida e preparação de produção (17/11/2026)
+
+- [HOMOLOGATION_CIRCLECI_EXTENDED_2026-11-17.md](HOMOLOGATION_CIRCLECI_EXTENDED_2026-11-17.md): bateria ampliada de 60 testes Node, 43 Playwright, 1,3 milhão de verificações e 4 testes de recovery, aprovados em ambiente isolado. **Não equivale a deploy real.**
+- [PRODUCTION_READINESS_2026-11-17.md](PRODUCTION_READINESS_2026-11-17.md): controles reais implementados no código, unit systemd, verificador HTTPS somente leitura, **8/8 testes novos PASS**, preparação de infraestrutura, gates de liberação e riscos ainda abertos.
+- [DEPLOYMENT.md](DEPLOYMENT.md): instalação HTTPS/Caddy e backend em loopback; exemplos não instalados.
+- O CircleCI ficou verde em commit anterior **`9a49d701cd`**, confirmado por captura do proprietário; **novo head ainda sem status remoto observável**. A PR #127 segue sem merge na main. Nenhuma plataforma conectada revelou deploy da versão atual em ambiente de produção.
+
 ## Regras de confiabilidade
 
 - **Implementado** = existe código executável nessa base, não apenas um botão, design, teste textual ou documento.
