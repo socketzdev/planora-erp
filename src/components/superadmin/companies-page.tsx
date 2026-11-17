@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Building2, ChevronLeft, ChevronRight, Download, MessageCircle, RefreshCw, Search } from "lucide-react"
+import { Building2, ChevronLeft, ChevronRight, Download, MessageCircle, Pencil, RefreshCw, Search } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card"
@@ -10,6 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { adminClient, AuthApiError, type Company, type CompanyList } from "@/lib/auth-client"
 import { whatsappChatUrl } from "@/lib/integration-links"
 import { CompanyIsolationDialog } from "./company-isolation-dialog"
+import { EditCompanyDialog } from "./edit-company-dialog"
 
 type CompanyStatusFilter = "all" | "active" | "inactive"
 const formatDate = new Intl.DateTimeFormat("pt-BR", {
@@ -37,6 +38,7 @@ export function CompaniesPage({
   const [reload, setReload] = useState(0)
   const [pending, setPending] = useState<Company | null>(null)
   const [detailsCompany, setDetailsCompany] = useState<Company | null>(null)
+  const [editing, setEditing] = useState<Company | null>(null)
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -60,6 +62,7 @@ export function CompaniesPage({
           onAccessRevoked()
           return
         }
+        setData(null)
         setError(reason instanceof Error ? reason.message : "Não foi possível listar as empresas.")
       })
       .finally(() => { if (current) setLoading(false) })
@@ -196,6 +199,10 @@ export function CompaniesPage({
                           </a>
                         </Button>
                       )}
+                      <Button type="button" variant="outline" size="sm" className="h-8 text-[11px]"
+                        onClick={() => setEditing(company)} aria-label={"Editar " + company.name}>
+                        <Pencil className="size-3.5" /> Editar
+                      </Button>
                       <Button type="button" variant="ghost" size="sm"
                         className="h-8 text-[11px] text-[#156a43] hover:bg-[#eff7f1] hover:text-[#156a43]"
                         onClick={() => setDetailsCompany(company)} aria-label={"Ver estrutura de " + company.name}>
@@ -243,6 +250,8 @@ export function CompaniesPage({
         </CardContent>
       </Card>
 
+      <EditCompanyDialog company={editing} onClose={() => setEditing(null)}
+        onAccessRevoked={onAccessRevoked} onUpdated={() => { setReload(value => value + 1); onUpdated() }} />
       <CompanyIsolationDialog company={detailsCompany} onClose={() => setDetailsCompany(null)} onAccessRevoked={onAccessRevoked} onUpdated={() => { setReload(value => value + 1); onUpdated() }} />
 
       <Dialog open={!!pending} onOpenChange={open => { if (!open && !saving) setPending(null) }}>
