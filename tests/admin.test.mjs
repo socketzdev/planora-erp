@@ -147,12 +147,12 @@ test('company status updates enforce origin, role, audit and summary', async t =
   assert.equal(stats.payload.summary.inactiveCompanies, 1)
   assert.equal((await request('/api/admin/companies?status=inactive', undefined, admin.cookie)).payload.total, 1)
   const audit = db.prepare('SELECT event, entity_id, actor_id FROM admin_audit WHERE entity_id = ? ORDER BY created_at').all(id)
-  assert.equal(audit.length, 2)
-  assert.equal(audit[1].event, 'admin.company_status_changed')
-  assert.equal(audit[1].entity_id, id)
+  assert.equal(audit.length, 3)
+  assert.equal(audit[2].event, 'admin.company_status_changed')
+  assert.equal(audit[2].entity_id, id)
   const changedAgain = await request('/api/admin/companies/' + id, { status: 'inactive' }, admin.cookie, undefined, 'PATCH')
   assert.equal(changedAgain.status, 200)
-  assert.equal(db.prepare('SELECT COUNT(*) AS total FROM admin_audit WHERE entity_id = ?').get(id).total, 2)
+  assert.equal(db.prepare('SELECT COUNT(*) AS total FROM admin_audit WHERE entity_id = ?').get(id).total, 3)
 })
 
 test('HTTP registration idempotency returns 201 once and 200 on safe replay', async t => {
