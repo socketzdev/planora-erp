@@ -27,9 +27,20 @@ test("owner onboarding creates account and manages team without access to Food",
   const ownerContext=await browser.newContext()
   try {
     const owner=await ownerContext.newPage()
+    const token = new URL(inviteLink).hash.replace(/^#invite=/, "")
+    const inviteRequests: { path: string; method: string; body: string | null }[] = []
+    owner.on("request", request => {
+      const url = new URL(request.url())
+      if (url.pathname.startsWith("/api/team/invitations/")) {
+        inviteRequests.push({ path: url.pathname + url.search, method: request.method(), body: request.postData() })
+      }
+    })
     await owner.goto(inviteLink)
     await expect(owner.getByRole("heading",{name:"Convite para o Planora"})).toBeVisible()
     await expect(owner.getByText(companyName)).toBeVisible()
+    expect(inviteRequests.some(request => request.path === "/api/team/invitations/preview" &&
+      request.method === "POST" && request.body && JSON.parse(request.body).token === token)).toBe(true)
+    expect(inviteRequests.every(request => !request.path.includes(token))).toBe(true)
     await owner.getByRole("textbox",{name:"Nova senha"}).fill("local-owner-strong-password-123!")
     await owner.getByRole("textbox",{name:"Confirmar senha"}).fill("local-owner-strong-password-123!")
     await owner.getByRole("button",{name:"Criar conta e aceitar convite"}).click()
