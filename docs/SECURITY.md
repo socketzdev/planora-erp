@@ -68,6 +68,12 @@
 - Proteção do último proprietário **ativo** e bloqueio de autoalteração; auditoria com cargo e ID, sem guardar senha/token em claro. API de tenant segue bloqueada a Superadmin sem membership explícito.
 - Testes de fluxo e regras no [TEAM.md](TEAM.md) e em `tests/team.test.mjs` + `tests/e2e/team.spec.ts`.
 
+## Escrita exclusiva e íntegra de backups (hardening 17/11/2026)
+
+- `server/backup.mjs` escreve dados criptografados e arquivos restaurados usando o **mesmo descritor** aberto com `wx` (0600). Não fecha/reabre com `w`, impedindo troca de symlink durante esse intervalo. Chama `sync()` no arquivo escrito e remove destino parcial em erro de cópia. A validação AES-GCM e `PRAGMA integrity_check`/FK ocorre antes da publicação.
+- `tests/backup.test.mjs` recusa arquivo existente e symlink de destino sem alterar sentinel; testes de WAL/restauração continuam válidos. Segundo sandbox Node 24.22.3: backup/persistência 4/4, recovery 4/4, stress 7/7.
+- **Limite de produção:** ainda é preciso projetar retenção, backup offsite, política de chaves, fsync do diretório e recuperação real após falha de energia; a proteção acima não homologa armazenamento de produção. Veja [HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md](HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md).
+
 ## Riscos a resolver ANTES de produção
 
 - CI verde **executado**, não falso status (problema atual de alocação de runner).

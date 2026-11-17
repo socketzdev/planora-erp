@@ -2,6 +2,10 @@
 
 > Nunca afirmar "tudo testado" com base na existência de arquivos. Indicar **ambiente, commit e resultados realmente executados**.
 
+## Regressão pós-hardening do backup (17/11/2026)
+
+Commit `eee3f04c122d22083865e4e42eded824866c058d`, Node.js 24.22.3, segundo Vercel Sandbox temporário: **4/4 backup/persistência, 4/4 recovery SQLite, 7/7 stress com 1.300.000 verificações determinísticas**. Teste novo recusa sobrescrita de backup, restore e links simbólicos. A bateria de 63 Node, 43 Chromium E2E, 4 browsers e build abaixo foi executada **antes** desta mudança isolada de backup, sem reexecução integral posterior. CI remoto na HEAD final não comprovado. Evidência detalhada em [HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md](HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md).
+
 ## Snapshot final de QA da PR #127, sem Food (17/11/2026)
 
 Veja [HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md](HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md) para SHA, escopo, evidências e bloqueios. Na cópia fiel verificada por **134/134 hashes** do snapshot de código `548c02f65b4e62ea0c400d4af9cca9d1755ed8e7` passaram: **63/63 Node, 43/43 Playwright E2E Chromium, 4/4 browsers, 8/8 produção, 4/4 recovery, 7/7 stress (1,3 milhão de verificações determinísticas), build TypeScript/Vite e npm audit de produção 0 vulnerabilidades reportadas**. A seção de testes abaixo contém registros **históricos**, anteriores a esse snapshot. CI remoto da HEAD atual e produção continuam sem homologação; `main` não recebe automaticamente esses resultados.

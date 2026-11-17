@@ -1,7 +1,11 @@
 # Handoff atual do Planora para qualquer IA
 
-**Data:** 2026-11-17. **Repositório privado:** `socketzdev/planora-erp`. **Nome do produto:** Planora, nunca “Planora 2.0”. **Branch de trabalho v5/v6:** `feat/team-and-workspace-foundation-v6-20261117`. A `main` foi confirmada em `fdb5987b3eefe5cf86cca733a6e60fdf4041dcd9` no início desta tarefa, com PR #126 de isolamento v4 integrado. **V5/v6 ainda não integradas** neste snapshot. **PR #127 em draft:** https://github.com/socketzdev/planora-erp/pull/127. Não afirmar merge sem verificar. Revalidar no GitHub antes de usar qualquer número/estado deste documento.
+**Data:** 2026-11-17. **Repositório privado:** `socketzdev/planora-erp`. **Nome do produto:** Planora, nunca “Planora 2.0”. **Branch de trabalho v5/v6:** `feat/team-and-workspace-foundation-v6-20261117`. A `main` foi confirmada em `fdb5987b3eefe5cf86cca733a6e60fdf4041dcd9` no início desta tarefa, com PR #126 de isolamento v4 integrado. **V5/v6 ainda não integradas** neste snapshot. **PR #127 aberta, ready for review, ainda sem merge:** https://github.com/socketzdev/planora-erp/pull/127. Não afirmar merge sem verificar. Revalidar no GitHub antes de usar qualquer número/estado deste documento.
 
+
+## Hardening adicional de backup (17/11/2026, PR #127, SEM Food)
+
+Após a primeira homologação ampla, corrigiu-se `server/backup.mjs`: criação exclusiva `wx` sem fechar e reabrir o destino, protegendo contra janela TOCTOU/symlink tanto em backup quanto em restore; teste de link simbólico/overwrite em `tests/backup.test.mjs`. **Commit funcional mais recente: `eee3f04c122d22083865e4e42eded824866c058d`.** Em segundo sandbox Node 24.22.3: backup/persistência **4/4 PASS**, recovery **4/4 PASS**, stress **7/7 PASS** (1.300.000 checks). Ver [HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md](HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md). **Não afirmar que `npm test` 63/63, E2E 43/43 e build foram reexecutados após essa correção**; esses números são da base anterior, com QA incremental específico no novo commit. GitHub Actions dessa HEAD não iniciou etapas; CircleCI da HEAD segue não verificado. **Não fazer merge nem iniciar Food** até gates requeridos.
 
 ## Homologação final da fundação SEM Food (17/11/2026, PR #127)
 

@@ -2,6 +2,13 @@
 
 > Registro de marcos verificáveis. **Não** confundir merges com homologação de produção. A base tem histórico de mudanças antes desta organização; esta página não pretende reconstruir cada commit antigo.
 
+## 2026-11-17 • Hardening adicional de backup/restore (PR #127, branch)
+
+- Fechado risco de TOCTOU/symlink no destino: escrita do backup/restore pelo mesmo descriptor exclusivo `wx`, sem reabrir com `w`; `fsync` de arquivo e remoção em caso de falha.
+- Adicionada regressão HTTP-independente para impedir sobrescrita e escrita por symlink; segundo sandbox Node 24: **4/4 backup/persistência, 4/4 recovery e 7/7 stress** com 1.300.000 verificações.
+- Commit do código testado: `eee3f04c122d22083865e4e42eded824866c058d`. Os 63 testes Node completos, 43 Playwright e build mencionados abaixo são de snapshot anterior; nova suíte integral/CI remoto não confirmada depois desse ajuste.
+- **Nada de Planora Food operacional, deploy ou merge na main.**
+
 ## 2026-11-17 • Homologação e acessibilidade final da fundação (PR #127, branch)
 
 - Corrigido landmark `main` duplicado no shell do Superadmin; mantido layout branco e scroll original. Testes Playwright de relatórios aguardam login completo e tratam múltiplos eventos legítimos do mesmo cadastro.

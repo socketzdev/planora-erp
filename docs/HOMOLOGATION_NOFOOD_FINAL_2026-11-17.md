@@ -3,8 +3,20 @@
 **Data:** 17/11/2026  
 **Pull request:** [#127](https://github.com/socketzdev/planora-erp/pull/127)  
 **Branch:** `feat/team-and-workspace-foundation-v6-20261117`  
-**Snapshot de código e testes auditado:** `548c02f65b4e62ea0c400d4af9cca9d1755ed8e7` (o SHA desta documentação será posterior; sem alterações funcionais depois dos testes).  
+**Snapshot de QA amplo (frontend/backend):** `548c02f65b4e62ea0c400d4af9cca9d1755ed8e7`. **Correção posterior e testes isolados de backup:** `eee3f04c122d22083865e4e42eded824866c058d` (ver adendo abaixo). Não atribuir os testes anteriores à HEAD posterior.  
 **Ambiente:** Vercel Sandbox isolado, Linux/Node.js **24.22.3**, base SQLite e credenciais sintéticas, sem conexão a clientes reais. Cópia do projeto preparada fora de produção.
+
+## Adendo de hardening do backup, sem Food (17/11/2026)
+
+**Código final de backup testado:** `eee3f04c122d22083865e4e42eded824866c058d` (nova documentação posterior, sem mudanças funcionais). `server/backup.mjs` abandonou a sequência insegura de criar `wx`, fechar e reabrir com `w` para escrever backup e restore. A cópia agora é feita pelo mesmo `FileHandle` aberto exclusivamente (`wx`, modo 0600, `sync`), com remoção de arquivo parcial quando a escrita falha. `tests/backup.test.mjs` ganhou teste de overwrite e symlink de destino, sem tocar na origem.
+
+**Execução independente pós-correção:** Vercel Sandbox Linux, Node.js 24.22.3, DB sintético, nova cópia dos módulos atuais obtida diretamente do repositório GitHub.
+
+- `node --test tests/backup.test.mjs tests/persistence-hardening.test.mjs`: **4/4 PASS**, incluindo recusa de symlink/arquivo preexistente, integridade criptográfica, WAL e restauração;
+- `node --test tests/stress/recovery-concurrency.test.mjs`: **4/4 PASS**, WAL/backup/restauração e múltiplos processos;
+- `node --test tests/stress/superadmin-million.test.mjs`: **7/7 PASS**, 1.300.000 verificações determinísticas.
+
+**Importante:** a bateria anterior `npm test` **63/63**, `Playwright` **43/43**, browsers **4/4**, build e audit de dependências foi executada antes da mudança de `server/backup.mjs`. Como a mudança é isolada em backup e teste, a nova bateria direcionada valida a área afetada, **mas não representa uma reexecução integral de `npm test` ou CircleCI na última HEAD**. Os 134 hashes verificados cobriam o snapshot de QA amplo anterior; a nova cópia foi obtida diretamente por arquivos do GitHub, sem claim de 134 hashes posteriores. GitHub Actions de `eee3f04...` falhou sem executar nenhum step (`steps=[]` nos dois jobs). CircleCI privado da HEAD final segue sem status verificável.
 
 ## Resultado observável
 
