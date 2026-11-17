@@ -11,6 +11,7 @@ import { adminOverview, createCompany, listCompanies, updateCompanyStatus } from
 import { parseCompanyExportFilters, writeCompaniesCsv } from './integrations.mjs'
 import { tenantContext, listAccessibleCompanies, readTenantSettings, updateTenantSettings, adminTenantSummary } from './tenancy.mjs'
 import { teamActor, listTeam, createInvitation, invitationDetails, acceptInvitation, changeMember, cancelInvitation } from './team.mjs'
+import { provisionWorkspace, workspaceStatus } from './provisioning.mjs'
 
 const DUMMY_PASSWORD_HASH = 'scrypt$v1$4707d8065d23fc6a27a316931e40e8e8$a9884adecf1024a46e9efeb990fc8b2900eaacd4bf6a26fdae1bc2a609ebb9281a3f8786c9c6450ac943528cf09927d20e4bdb27f09bb4ffc67aaaf9c0ebe87e'
 const COOKIE_AGE = 7 * 24 * 60 * 60
@@ -367,6 +368,14 @@ export function createApiServer({ config, db }) {
         respond(res,200,result)
         return
       }
+      const tenantWorkspacePath = /^\/api\/tenants\/([a-f0-9-]{36})\/workspace$/i.exec(path)
+      if (tenantWorkspacePath && req.method === 'GET') {
+        const user = requireUser(db,req,config)
+        const tenant = tenantContext(db,user,tenantWorkspacePath[1])
+        if (!tenant) throw new ApiError(404,'TENANT_NOT_FOUND','Empresa não encontrada.')
+        respond(res,200,{workspace:workspaceStatus(db,tenant.companyId)})
+        return
+      }
       const tenantSettingsPath = /^\/api\/tenants\/([a-f0-9-]{36})\/settings$/i.exec(path)
       if (tenantSettingsPath && (req.method === 'GET' || req.method === 'PATCH')) {
         if (req.method === 'PATCH' && req.headers.origin !== config.origin) {
@@ -393,12 +402,27 @@ export function createApiServer({ config, db }) {
         }
         return
       }
+      const provisionPath = /^\/api\/admin\/companies\/([a-f0-9-]{36})\/provision$/i.exec(path)
+      if (provisionPath && req.method === 'POST') {
+        if (req.headers.origin !== config.origin)
+          throw new ApiError(403,'ORIGIN_REJECTED','Origem não permitida.')
+        const user = requireSuperadmin(db,req,config)
+        const body = await readJson(req)
+        if (Object.keys(body).length !== 0) badInput()
+        const result = provisionWorkspace(db,user,provisionPath[1])
+        if (result.error) {
+          const status = result.error === 'COMPANY_NOT_FOUND' ? 404 : 409
+          throw new ApiError(status,result.error,'Não foi possível preparar o ambiente.')
+        }
+        respond(res,result.replayed ? 200 : 201,result)
+        return
+      }
       const adminIsolationPath = /^\/api\/admin\/companies\/([a-f0-9-]{36})\/isolation$/i.exec(path)
       if (adminIsolationPath && req.method === 'GET') {
         requireSuperadmin(db, req, config)
         const details = adminTenantSummary(db, adminIsolationPath[1])
         if (!details) throw new ApiError(404, 'COMPANY_NOT_FOUND', 'Empresa não encontrada.')
-        respond(res, 200, { isolation: details })
+        respond(res, 200, { isolation: { ...details, workspace: workspaceStatus(db,details.companyId) } })
         return
       }
       if (path === '/api/admin/overview' && req.method === 'GET') {
