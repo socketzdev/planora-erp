@@ -5,12 +5,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { LoginForm } from "@/components/login-form"
 import { AuthApiError, authClient, type AuthUser } from "@/lib/auth-client"
 
+const AcceptInvite = lazy(() => import("@/components/tenant/accept-invite").then(module => ({ default: module.AcceptInvite })))
+const TenantWorkspace = lazy(() => import("@/components/tenant/tenant-workspace").then(module => ({ default: module.TenantWorkspace })))
+
 const SuperadminDashboard = lazy(() =>
   import("@/components/superadmin/dashboard").then(module => ({ default: module.SuperadminDashboard }))
 )
 
 export default function App() {
   const [user, setUser] = useState<AuthUser | null>(null)
+  const [invitationToken, setInvitationToken] = useState(() => /^#invite=([A-Za-z0-9_-]{43})$/.exec(window.location.hash)?.[1] ?? null)
   const [checking, setChecking] = useState(true)
   const [startupError, setStartupError] = useState("")
   const [checkRevision, setCheckRevision] = useState(0)
@@ -58,8 +62,19 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    document.title = user?.role === "superadmin" ? "Superadmin | Planora" : "Entrar | Planora"
-  }, [user])
+    const onHashChange = () => setInvitationToken(/^#invite=([A-Za-z0-9_-]{43})$/.exec(window.location.hash)?.[1] ?? null)
+    window.addEventListener("hashchange", onHashChange)
+    return () => window.removeEventListener("hashchange", onHashChange)
+  }, [])
+
+  const finishInvite = useCallback(() => {
+    window.history.replaceState(null, "", window.location.pathname + window.location.search)
+    setInvitationToken(null)
+  }, [])
+
+  useEffect(() => {
+    document.title = invitationToken ? "Convite | Planora" : user?.role === "superadmin" ? "Superadmin | Planora" : user ? "Minhas empresas | Planora" : "Entrar | Planora"
+  }, [user, invitationToken])
 
   if (checking) {
     return <div className="flex min-h-svh items-center justify-center text-sm text-muted-foreground" role="status">Verificando sessão...</div>
@@ -85,6 +100,12 @@ export default function App() {
     )
   }
 
+  if (invitationToken) {
+    return <Suspense fallback={<p role="status" className="p-8 text-sm text-muted-foreground">Carregando convite...</p>}>
+      <AcceptInvite token={invitationToken} user={user} onAuthenticated={setUser} onComplete={finishInvite} onLogout={logout} />
+    </Suspense>
+  }
+
   if (!user) {
     return (
       <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
@@ -94,21 +115,9 @@ export default function App() {
   }
 
   if (user.role !== "superadmin") {
-    return (
-      <div className="flex min-h-svh w-full items-center justify-center p-6">
-        <Card className="w-full max-w-md">
-          <CardHeader>
-            <CardTitle>Você entrou no Planora</CardTitle>
-            <CardDescription>Esta conta ainda não possui acesso ao Superadmin. Entre em contato com o operador da plataforma.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="break-all text-sm text-muted-foreground">{user.email}</p>
-            <Button variant="outline" disabled={busy} onClick={logout}>{busy ? "Saindo..." : "Sair da conta"}</Button>
-            {logoutError && <p role="alert" className="text-sm text-destructive">{logoutError}</p>}
-          </CardContent>
-        </Card>
-      </div>
-    )
+    return <Suspense fallback={<p role="status" className="p-8 text-sm text-muted-foreground">Carregando empresas...</p>}>
+      <TenantWorkspace user={user} onLogout={logout} busy={busy} onSessionExpired={sessionExpired} />
+    </Suspense>
   }
 
   return (
