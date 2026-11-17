@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react"
-import { ArrowLeft, CheckCircle2, KeyRound, Loader2, ShieldCheck, UserPlus } from "lucide-react"
+import { ArrowLeft, KeyRound, Loader2, ShieldCheck, UserPlus } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
