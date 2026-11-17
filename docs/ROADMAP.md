@@ -44,15 +44,15 @@
 
 - [x] **Etapa 1:** criar a fundação de isolamento lógico de dados: migration v4, vínculos explícitos, checagem servidor sem bypass Superadmin, settings por empresa, audit e testes de acesso cross-tenant. Consulte [TENANCY.md](TENANCY.md).
 - [x] Modal shadcn **Estrutura** com contagens reais por empresa, sem provisionar nem habilitar Food.
-- [ ] **Etapa 2:** administração real dos vínculos, usuários e papéis com convites/gestão; hoje só esquema e teste, sem onboarding operacional.
+- [x] **Etapa 2:** gestão real de usuários e cargos por tenant (v5), convites manuais de uso único, criação de conta, owner/manager/waiter/cashier, UI shadcn, revogação e testes de segurança. Veja [TEAM.md](TEAM.md).
 - [ ] **Etapa 3:** provisionamento idempotente do workspace e recursos Food.
 
 
-- [ ] Especificar tenant/empresa, membros, papéis por empresa e matriz de permissões.
+- [x] Definir tenant/empresa, associação de usuários, cargos e matriz básica por empresa (v4/v5). Os privilégios de pedidos/mesas serão criados com as APIs Food.
 - [ ] Definir modelo de provisionamento e ciclo de vida (pending/provisioning/ready/failed) com retry idempotente, transações e compensação.
 - [x] Isolamento lógico e FK/escopo para configurações existentes com `company_id`, vínculo e testes na v4. **Ainda faltam** isolamento e FKs compostas para os futuros pedidos, mesas, comandas e recursos operacionais Food.
 - [ ] Testes contra acesso cross-tenant e autorização horizontal, concorrência, desativação, exclusão e retenção.
-- [ ] Formalizar convite/onboarding, recuperação, revogação de colaborador e auditoria.
+- [x] Convite manual de 48h, onboarding com senha, recuperação administrativa via CLI, revogação de vínculo e auditoria por empresa. **Pendente para produção:** verificação independente de identidade/e-mail, reset self-service, retenção e antiautomação.
 - [ ] Decidir se SQLite único segue adequado ou se migração para outro DB é necessária, com ADR documentada.
 
 ## P3: operação Planora Food (módulo futuro, explicitamente aprovado caso a caso)
@@ -61,7 +61,7 @@
 - [ ] Mesas, abertura por toque, estados, comandas, adicionar itens, transferir, dividir conta e concluir.
 - [ ] PDV balcão e fluxo de caixa com modelo de cobrança/pagamento definido, sem gateway obrigatório não solicitado.
 - [ ] Pedidos/cozinha e impressão térmica de comandas, protocolos/printers suportados e testes reais. Evitar assumir KDS obrigatório.
-- [ ] Usuários de operação com papéis de garçom/caixa/gerente e auditoria por ação.
+- [x] Cargos por empresa garçom/caixa/gerente criados na v5 e auditados em administração de equipe. **Pendente:** permissões e auditoria de ações Food reais, que ainda não existem.
 - [ ] Cliente/CRM, estoque (se aprovado), relatórios reais e sincronização confiável.
 - [ ] Web mobile-first; avaliar app Expo/RN após estabilizar APIs e perfis; não criar duas implementações divergentes.
 
