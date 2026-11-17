@@ -1,3 +1,9 @@
+# Status atualizado após QA de identidade (17/11/2026)
+
+**Fonte de verdade atual:** [SUPERADMIN_RELEASE_GATE_2026-11-17.md](SUPERADMIN_RELEASE_GATE_2026-11-17.md). A PR #127 encontra-se **aberta, pronta para revisão (não draft), porém não integrada**. Seu conteúdo funcional foi homologado em sandbox no SHA `6a0de7cd` (67/67 Node e 43/43 E2E), e o teste focal `tests/production/invite-identity.test.mjs` foi executado posteriormente (**1/1 PASS em Node 24.22.3**). CI remoto da HEAD, domínio real, backup externo e revisão independente seguem pendentes; **produção NO-GO**. As seções abaixo são histórico de rodadas anteriores e não devem prevalecer sobre esta atualização.
+
+---
+
 # Superadmin: estado de fechamento da fundação (17/11/2026)
 
 > Estado real do código, não um certificado de produção. O módulo administrativo está em **PR #127 (draft)**, ainda sem merge na `main`. Não declarar “Superadmin 100% homologado” ou “pronto para clientes” sem cumprir os gates abaixo.
