@@ -1,6 +1,6 @@
 # API HTTP do Planora: contrato implementado
 
-**Fonte:** `server/app.mjs`, `server/admin.mjs`, `src/lib/auth-client.ts`. API interna **same-origin** `/api`; **não** é API pública versionada nem plataforma de multi-tenancy.
+**Fonte:** `server/app.mjs`, `server/admin.mjs`, `server/provisioning.mjs`, `src/lib/auth-client.ts`. API interna **same-origin** `/api`; **não** é API pública versionada nem plataforma de multi-tenancy.
 
 ## Regras transversais
 
@@ -158,3 +158,13 @@ Para detalhes de segurança, migração e regras dos futuros pedidos/mesas, veja
 - Origin divergente gera 403 `ORIGIN_REJECTED`; Content-Type incorreto gera 415 `UNSUPPORTED_MEDIA_TYPE`.
 - Segredo de QR/recuperação não deve entrar em logs, pesquisas, armazenamento persistente no navegador nem telemetria.
 - **Existem** endpoints isolados `/api/tenants` para configurações e `/api/.../team` para convites e membros (v5). **Não existem** endpoints de pedidos/PDV, cobrança, Gemini, WhatsApp Business API ou printing. Se forem adicionados, atualizar este contrato e testes HTTP na mesma PR.
+
+## Provisionamento v6 e leitura de workspace
+
+| Método | Rota | Autorização | Retorno |
+|---|---|---|---|
+| `POST` | `/api/admin/companies/:id/provision` | Superadmin, Origin exata, JSON `{}`, empresa ativa | `201 {workspace,replayed:false}` ou `200 {workspace,replayed:true}`; 404 se ausente, 409 se inativa |
+| `GET` | `/api/admin/companies/:id/isolation` | Superadmin | `isolation.workspace` com estado e contagens técnicas (junto aos metadados existentes) |
+| `GET` | `/api/tenants/:id/workspace` | Membro ativo de empresa ativa | `{workspace}`; 404 sem vínculo/empresa inativa, inclusive Superadmin sem membership explícito |
+
+`workspace` contém `companyId,companyActive,status,schemaVersion,attempts,readyAt,errorCode,counts:{categories,tables}`. `status=ready` exige registro de provisionamento, raiz técnica e `companies.setup_status=ready`. A criação normal via `POST /api/admin/companies` já provisiona um workspace **vazio e transacional**. Não implica API Food operacional. Detalhes: [WORKSPACE_PROVISIONING.md](WORKSPACE_PROVISIONING.md).
