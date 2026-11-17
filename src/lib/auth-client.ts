@@ -73,6 +73,14 @@ export type AdminOverview = {
   activity: Array<{ id: string; event: string; companyName: string; createdAt: number; details: { previousStatus?: string; status?: string; setupStatus?: string } | null }>
 }
 
+export type CompanyActivity = {
+  events: Array<{ id: string; event: string; createdAt: number; actorEmail: string }>
+  total: number
+  page: number
+  pages: number
+  limit: number
+}
+
 export type CompanyList = {
   companies: Company[]
   total: number
@@ -157,6 +165,10 @@ export const adminClient = {
     request<{ isolation: CompanyIsolation }>('/api/admin/companies/' + encodeURIComponent(id) + '/isolation'),
   provisionCompany: (id: string) =>
     request<{ workspace: WorkspaceStatus; replayed: boolean }>('/api/admin/companies/' + encodeURIComponent(id) + '/provision', {}),
+  updateCompany: (id: string, changes: { name?: string; phone?: string }) =>
+    request<{ company: Company }>('/api/admin/companies/' + encodeURIComponent(id), changes, 'PATCH'),
+  companyActivity: (id: string, page = 1) =>
+    request<CompanyActivity>('/api/admin/companies/' + encodeURIComponent(id) + '/activity?page=' + encodeURIComponent(String(page)) + '&limit=6'),
   setCompanyStatus: (id: string, status: 'active' | 'inactive') =>
     request<{ company: Company }>('/api/admin/companies/' + encodeURIComponent(id), { status }, 'PATCH'),
 }
