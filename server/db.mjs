@@ -150,6 +150,43 @@ export function openDatabase(filePath) {
       CREATE INDEX IF NOT EXISTS company_invitations_by_email
         ON company_invitations(company_id, email, consumed_at, revoked_at);
     `)
+    // v6: per-company workspace bootstrap and empty operational foundations.
+    // Table and category data is never seeded with fictitious customers or inventory.
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS company_provisioning (
+        company_id TEXT PRIMARY KEY REFERENCES companies(id) ON DELETE CASCADE,
+        status TEXT NOT NULL CHECK (status IN ('pending','provisioning','ready','failed')),
+        attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+        updated_at INTEGER NOT NULL,
+        ready_at INTEGER,
+        error_code TEXT
+      );
+      CREATE TABLE IF NOT EXISTS food_workspaces (
+        company_id TEXT PRIMARY KEY REFERENCES companies(id) ON DELETE CASCADE,
+        schema_version INTEGER NOT NULL DEFAULT 1 CHECK (schema_version >= 1),
+        created_at INTEGER NOT NULL,
+        provisioned_by TEXT NOT NULL REFERENCES users(id) ON DELETE RESTRICT
+      );
+      CREATE TABLE IF NOT EXISTS food_categories (
+        company_id TEXT NOT NULL REFERENCES food_workspaces(company_id) ON DELETE CASCADE,
+        id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY (company_id, id)
+      );
+      CREATE INDEX IF NOT EXISTS food_categories_order
+        ON food_categories(company_id, sort_order, id);
+      CREATE TABLE IF NOT EXISTS food_tables (
+        company_id TEXT NOT NULL REFERENCES food_workspaces(company_id) ON DELETE CASCADE,
+        id TEXT NOT NULL,
+        number INTEGER NOT NULL CHECK (number > 0),
+        label TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY (company_id, id),
+        UNIQUE (company_id, number)
+      );
+    `)
     db.exec('CREATE UNIQUE INDEX IF NOT EXISTS companies_request_key ON companies(request_key)')
     db.exec("INSERT OR IGNORE INTO company_settings(company_id, locale, currency, timezone, created_at) SELECT id, 'pt-BR', 'BRL', 'America/Sao_Paulo', created_at FROM companies")
     const recorded = new Set(db.prepare('SELECT version FROM schema_migrations').all().map(row => row.version))
@@ -173,6 +210,10 @@ export function openDatabase(filePath) {
     if (!recorded.has(5)) {
       db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (5, ?, ?)')
         .run('Company-scoped staff roles and one-time, hashed invitation records', stamp)
+    }
+    if (!recorded.has(6)) {
+      db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (6, ?, ?)')
+        .run('Idempotent workspace bootstrap with company-scoped empty Food foundations', stamp)
     }
   })
   return db
