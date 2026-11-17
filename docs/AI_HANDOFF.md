@@ -1,80 +1,81 @@
-# Handoff para a próxima IA
+# Handoff atual do Planora para qualquer IA
 
-**Projeto:** Planora, repositório privado `socketzdev/planora-erp`, branch principal `main`. **Nunca chamar o produto de "Planora 2.0".**
+**Data:** 2026-11-17. **Repositório privado:** `socketzdev/planora-erp`. **Nome do produto:** Planora, nunca “Planora 2.0”. **Branch de trabalho v5/v6:** `feat/team-and-workspace-foundation-v6-20261117`. A `main` foi confirmada em `fdb5987b3eefe5cf86cca733a6e60fdf4041dcd9` no início desta tarefa, com PR #126 de isolamento v4 integrado. **V5/v6 ainda não integradas** neste snapshot. Revalidar no GitHub antes de usar qualquer número/estado deste documento.
 
-**Fotografia da base:** 2026-11-16, commit `fd9dff4bb1492d9bac392a3601bfc78f8cfecc45` (PR #122 integrado). A documentação canônica foi preparada na **PR #123**, separada da PR #122 que alterou o código. Consulte o estado da PR no GitHub antes de afirmar que foi integrada. Verifique o HEAD antes de afirmar que ainda corresponde a este estado.
+## Resumo executivo
 
-## Fundação de isolamento de tenants (v4)
+A reconstrução atual **não é o antigo ERP completo**: é uma base limpa Node/SQLite + React/Vite/shadcn com login, Superadmin, empresas, indicadores reais, MFA, backups e equipes por tenant. A nova **v6 cria um workspace técnico isolado e vazio na mesma transação do cadastro** e permite retry para cadastros antigos, mas NÃO entrega operação Food.
 
-**PR #126** (verificar merge): branch `feat/tenant-isolation-v4-20261116` (validação isolada Node24: **43/43 Node, 6/6 Chromium, build/typecheck/audit aprovados**): migration SQLite v4 com `company_memberships` e `tenant_audit`, serviço `server/tenancy.mjs`, `/api/tenants` e settings por empresa, acesso membro/owner explicitamente registrado, Superadmin sem bypass nas APIs tenant, API administrativa de metadados `/api/admin/companies/:id/isolation`, modal shadcn **Estrutura** nas Empresas. Documentação integral em [TENANCY.md](TENANCY.md). **Ainda NÃO existem** gerência de colaboradores, convites, provisionamento ou Food operacional; nenhum usuário recebe membership automaticamente. Conferir PR, merge, status dos testes e SHA antes de declarar a feature publicada.
+**Módulos inexistentes:** PDV, comandas/pedidos, catálogo com CRUD, edição de mesas, cozinha, impressora térmica, pagamentos, financeiro real, billing, autenticação WhatsApp, API externa, app Expo e Agent Gemini. Esquemas vazios de `food_categories` e `food_tables` **não equivalem a módulos**.
 
-## CI alternativo adicionado após PR #123
+## Regras de arquitetura e UI aprovadas
 
-**Integração preparada na PR #124:** a branch `ci/circleci-free-20261116` adiciona `.circleci/config.yml` e [CIRCLECI.md](CIRCLECI.md) para rodar Node, build, auditoria e Playwright no CircleCI Free sem depender do GitHub-hosted runner. **Conta CircleCI ainda não foi autorizada/conectada nesta sessão; nenhuma execução CircleCI foi observada.** O antigo workflow do GitHub Actions permanece para preservar regras/required checks até a alternativa passar. Confira PR, SHA e situação do CircleCI antes de declarar que a migração foi concluída.
+- Frontend: React 19, TS, Vite 8, Tailwind 4, shadcn/ui radix-nova, Efferd Dashboard 3 e Recharts. Fundo branco puro, verde como acento e gradientes internos suaves, organização visual Apple-inspired; **não** pintar o fundo verde nem exibir “Planora Food” no Superadmin.
+- Backend: Node 24 recomendado, HTTP/ESM, `node:sqlite` DatabaseSync, SQLite WAL com `BEGIN IMMEDIATE`; nenhum ORM, gateway, JWT, e-mail ou WhatsApp automático.
+- Backend é a única autoridade para role e `company_id`. A role Superadmin não bypassa as APIs privadas `/api/tenants/*`.
+- Sessões em cookie HttpOnly SameSite=Strict, senhas scrypt, TOTP opcional, Origin exata para mutações, auditoria e idempotência de cadastro.
+- Não criar métricas monetárias fictícias nem menus clicáveis para operações ausentes.
+- Não fazer merge de mudança funcional com E2E/CI desconhecidos sem avaliação explícita de risco.
 
-## Feature de integrações gratuitas (verificar PR e merge)
+## Linha do tempo verificável
 
-**PR #125:** branch `feat/integrations-whatsapp-csv-20261116`, integrações locais e sem credenciais externas: ação WhatsApp click-to-chat em empresas com número completo e exportação CSV (endpoint Superadmin, auditado e filtrável) em nova tela `/superadmin/integrations`. Veja [INTEGRATIONS.md](INTEGRATIONS.md), testes `tests/integrations.test.mjs` e `tests/e2e/integrations.spec.ts`. **NÃO há API WhatsApp, OAuth Google/Microsoft, sincronização ou cobrança.** Conferir a PR, o merge e o estado real dos testes antes de afirmar entrega na `main`.
+- PR #122: base Superadmin endurecida.
+- PR #123: documentação canônica e `AGENTS.md`.
+- PR #124: CircleCI Free configurado, **mas serviço não foi comprovadamente conectado ou executado**.
+- PR #125: Integrações gratuitas manuais WhatsApp click-to-chat e exportação CSV; sem API externa.
+- PR #126 **integrado na main**: migração v4 e isolamento lógico com `company_memberships` e `tenant_audit`.
+- **v5, branch `feat/tenant-team-roles-invites-v5-20261117` (não integrada):** migração v5 `tenant_role` e convites de token de 256 bits (somente SHA-256 no DB), owner/manager/waiter/cashier/viewer, convites 48h de uso único, novo registro por senha ou login existente, equipe no Superadmin e workspace por membro, revogação e auditoria. Segurança corrigida: revalidar Superadmin ativo no banco em toda mutação de equipe e teste contra ator stale.
+- **v6, branch `feat/team-and-workspace-foundation-v6-20261117` (não integrada):** incorpora v5 e migração v6, cadastro automático atômico de workspace, retry para cadastros legados, estado real consultável por membros autorizados e UI shadcn branca. Consulte [WORKSPACE_PROVISIONING.md](WORKSPACE_PROVISIONING.md).
 
-## Leia isto em 60 segundos
+## Fluxos implementados nas branches v5/v6
 
-Planora é um **SaaS ERP em reconstrução**. A implementação **atual** é uma base de autenticação real e **Superadmin de cadastros de empresas**, não o ERP operacional. Frontend: Vite 8 + React 19 + TS + Tailwind 4 + shadcn/ui radix-nova/Efferd 3 + Recharts. Backend: Node.js ESM com `node:http`, `node:crypto`, `node:sqlite` (DatabaseSync) e SQLite/WAL. Não há ORM, JWT, serviço de e-mail, gateway, API WhatsApp nem módulos Food operacionais.
+1. Superadmin autenticado cria empresa via `POST /api/admin/companies` com idempotencyKey; a transação agora insere empresa/configurações + workspace técnico e atualiza `setup_status='ready'`.
+2. No diretório Empresas → Estrutura, vê dados reais/contagem, membros/convites e o estado `workspace`. Empresas legadas têm botão **Preparar ambiente**, rota `POST /api/admin/companies/:id/provision`.
+3. Superadmin convida proprietário por link com fragmento `#invite=TOKEN`. O primeiro proprietário **não** aparece automaticamente. Link enviado manualmente, e-mail de conta nova **não é verificado independentemente**: não usar sem revisão de identidade em produção.
+4. Proprietário aceita convite, faz login e acessa “Suas empresas”, gerencia cargos e convida equipe conforme matriz RBAC. Garçom/caixa não gerenciam membros.
+5. `GET /api/tenants/:id/workspace` mostra ao membro ativo que a fundação técnica foi preparada, com contagens verdadeiras (inicialmente zero). Não libera atendimento, impressão ou caixa.
 
-### O que está pronto em código
+**Sentidos indispensáveis:** `company.status='active'` é cadastro habilitado; `company.setup_status='ready'` significa bootstrap técnico de estrutura, **não** restaurante operando; `platform='food'` é campo técnico legado, sem branding no Superadmin. `company_provisioning.status` representa a tentativa/consistência do workspace, sem filas externas.
 
-- Login com e-mail/senha, sessão via cookie HttpOnly no mesmo domínio, papéis `user`/`superadmin`, recuperação administrativa por CLI.
-- MFA TOTP opcional: ativar via QR local, validar, códigos de recuperação, rotacionar/desativar, alterar senha.
-- Superadmin: `/superadmin`, `/superadmin/companies`, `/superadmin/security` com histórico do navegador; dashboard com números do SQLite, quatro painéis e atividades auditadas.
-- Empresas: cadastro idempotente, telefone opcional, busca/filtro/paginação, mudança de status e defaults em `company_settings`.
-- Backups SQLite online criptografados AES-256-GCM, verificação e restauração em **novo arquivo**, não sobre banco vivo.
-- Responsive sidebar shadcn, ilustração com X, menu com ações reais; áreas futuras desabilitadas.
+## Onde alterar
 
-### Atenção: armadilhas semânticas
-
-- `companies.status='active'` = **cadastro habilitado**. NÃO é "restaurante funcionando".
-- `companies.setup_status='not_configured'` permanece assim: NÃO há provisionamento Food. O valor `ready` existe no CHECK para um futuro fluxo, sem endpoint de provisionamento.
-- `companies.platform='food'` e `overview.platforms` são campos técnicos legados/compatibilidade; não mostrar "Planora Food" no Superadmin.
-- "Financeiro" na aparência visual NÃO significa que existam receitas, transações, cobranças ou gateway. Não criar KPIs monetários inventados.
-- Autenticador **opcional**; o código atual usa **e-mail/senha**, não telefone/WhatsApp.
-- Banco usa timestamps Unix **em milissegundos**, embora SQL converta para segundos em `strftime`. Tendências administrativas são UTC; saudação da UI usa `America/Sao_Paulo`.
-- A imagem lateral e os SVGs são locais; QR é renderizado no navegador sem serviço externo.
-
-## Última validação conhecida
-
-Em 2026-11-16, na branch do PR #122: ambiente efêmero Ubuntu/Node **24.22.3**, `npm ci` instalou 521 pacotes; `npm run build` aprovado (2.086 módulos); `npm test` **33/33**; `npm audit --omit=dev --audit-level=high` **zero alertas**; `npm run test:e2e` **4/4** no Chromium. Esses resultados não são uma certificação de produção. A cobertura E2E MFA inclui o início com QR, **não** o ciclo completo de ativação/desativação com recuperação no browser.
-
-**Bloqueio externo conhecido:** GitHub Actions da `main`, incluindo a execução posterior ao merge #122, reporta `failure` em ambos os jobs **antes de receber runner** (`runner_id=0`, nome vazio, `steps=[]`, ~3 segundos). Não inferir falha de teste a partir desse status. Investigar disponibilidade/permissões de runners, uso/cota e billing da conta. Não forjar status verde nem remover gates. Veja [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
-
-## Trabalhos pendentes de maior prioridade
-
-1. Resolver alocação de runners do GitHub Actions e obter pipeline verde no SHA da `main`.
-2. Validar atualização/restauração com cópia de banco persistente real em ambiente de ensaio, sem arriscar dados.
-3. Aumentar testes E2E de MFA (fluxo completo), estados de rede, responsividade e acessibilidade; revisar possíveis falhas de UI reais.
-4. Antes de produção: TLS/CSP/cookie no domínio final, backup offsite com restore drill, observabilidade/alertas, testes concorrentes/adversariais e revisão independente de segurança.
-5. Projetar isolamento multitenant e provisionamento transacional antes de implementar operação Food.
-6. Futuro: Food/mesas, comandas, PDV, impressão térmica, perfis de colaboradores, relatórios e agente IA tipo painel lateral. Isto NÃO está implementado.
-
-## Ritual obrigatório de continuação
-
-1. Ler `AGENTS.md`, [docs/README.md](README.md) e este arquivo; inspecionar `git status`, branch e HEAD.
-2. Localizar a função real via [FILE_MAP.md](FILE_MAP.md); ler o código e testes próximos.
-3. Declarar o que é observado, o que é hipótese e o que será alterado. Nunca afirmar commit/merge/CI sem checar GitHub.
-4. Implementar mudanças isoladas; migrar dados de modo seguro; adicionar testes verificáveis.
-5. Executar `npm ci`, `npm test`, `npm run build`, `npm audit --omit=dev --audit-level=high`, `npm run test:e2e` quando disponíveis.
-6. Registrar SHA, resultados e limitações; atualizar documentos afetados e este handoff antes de terminar.
-
-## Não se perder: onde procurar
-
-| Preciso de… | Ler/editar |
+| Necessidade | Arquivos |
 |---|---|
-| Rotas HTTP | `server/app.mjs`, `docs/API.md` |
-| Banco/migrações | `server/db.mjs`, `docs/DATABASE.md` |
-| Regras empresas/métricas | `server/admin.mjs` |
-| Sessões e limites | `server/store.mjs`, `server/password.mjs`, `server/mfa.mjs` |
-| Login e estado inicial | `src/App.tsx`, `src/components/login-form.tsx` |
+| Rotas/API | `server/app.mjs`, `docs/API.md` |
+| SQLite + migrations | `server/db.mjs`, `docs/DATABASE.md` |
+| Criar empresa/admin | `server/admin.mjs` |
+| Provisionamento v6 | `server/provisioning.mjs`, `docs/WORKSPACE_PROVISIONING.md` |
+| Autorizações tenant | `server/tenancy.mjs`, `docs/TENANCY.md` |
+| Equipes v5 | `server/team.mjs`, `docs/TEAM.md` |
 | Cliente HTTP tipado | `src/lib/auth-client.ts` |
-| Layout da aplicação | `src/components/superadmin/dashboard.tsx`, `src/components/app-*.tsx` |
-| Página empresas | `src/components/superadmin/companies-page.tsx` |
-| MFA visual | `src/components/superadmin/security-page.tsx` |
-| KPIs e gráficos | `src/components/dashboard.tsx`, `src/components/*chart.tsx`, `src/components/stats.tsx` |
-| Testes e deploy | `tests/`, `playwright.config.ts`, `.github/workflows/auth-check.yml`, `deploy/` |
+| Login/convite | `src/App.tsx`, `src/components/tenant/accept-invite.tsx` |
+| Funcionários | `src/components/tenant/team-management.tsx`, `tenant-workspace.tsx` |
+| Estrutura no Superadmin | `src/components/superadmin/company-isolation-dialog.tsx` |
+| Testes v5/v6 | `tests/team.test.mjs`, `tests/provisioning.test.mjs`, `tests/e2e/team.spec.ts` |
+| Testes existentes | `tests/*.test.mjs`, `tests/e2e/*.spec.ts` |
+
+## Evidência executada na branch v6, 2026-11-17
+
+Testes em Vercel Sandbox Node 24 com fontes de texto do repositório privado:
+
+| Comando | Resultado |
+|---|---|
+| `node --test` dez famílias de auth/admin/tenancy/team/provisioning/integrations | **46/46 PASS** |
+| `npm ci --no-audit --no-fund` | PASS |
+| `npm run build` (TypeScript + Vite) | PASS, 2.092 módulos |
+| `npm test` | **55/56 PASS**, único teste interrompido por ausência na cópia de `public/illustrations/sidebar-highlight.webp` binário; não foi possível transferir esse arquivo pelo conector GitHub |
+| `npm run test:e2e` | **NÃO executado**; sandbox encerrou durante a preparação do Chromium |
+| `npm audit --omit=dev --audit-level=high` | **NÃO executado** no HEAD v6 |
+| CI remoto em HEAD final | **Não verificado**; problema histórico de runner GitHub continua sem confirmação de solução |
+
+Os testes e build acima valem para o snapshot do sandbox **antes das duas últimas correções de limpeza de estado UI**, que ainda precisam de revalidação no HEAD final. Não dizer “todos os testes passaram”, “UI homologada”, “PR integrada” ou “seguro para produção”. Nenhuma migração v6 ocorreu em banco real de cliente.
+
+## Próximos passos mandatórios
+
+1. Confirmar SHA/branch e revisar a PR v5/v6; executar `npm ci`, `npm test`, `npm run build`, `npm audit --omit=dev --audit-level=high` e `npm run test:e2e` **no HEAD final** com **todos os arquivos binários originais**.
+2. Playwright em Chromium: criar empresa → Estrutura pronta e vazia → convite owner → cadastro → equipe → consulta workspace; falha de rede, 390/768/1440px, Escape/teclado, estados desativados, proteção de permissões, retry de empresa legada.
+3. Backup verificado/restauração em cópia de DB persistente v4/v5 → v6; concorrência entre processos de escrita e observabilidade.
+4. Corrigir CI remoto sem runner, evitar bypass de gates e só então considerar merge à `main`.
+5. Após isso, iniciar **Planora Food operacional**: contrato de categorias/produtos, mesas, comandas, PDV e impressão com isolamento `company_id` e permissões de owner/manager/waiter/cashier em cada endpoint. Nenhum recurso é criado por mera aparência de UI.
+
+**Leitura obrigatória:** [../AGENTS.md](../AGENTS.md), [README.md](README.md), [TEAM.md](TEAM.md), [TENANCY.md](TENANCY.md), [WORKSPACE_PROVISIONING.md](WORKSPACE_PROVISIONING.md), [TESTING.md](TESTING.md) e [SECURITY.md](SECURITY.md).
