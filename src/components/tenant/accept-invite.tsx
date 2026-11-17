@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react"
 import { ArrowLeft, KeyRound, Loader2, ShieldCheck, UserPlus } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { LoginForm } from "@/components/login-form"
 import { AuthApiError, authClient, teamClient, type AuthUser, type InvitePreview } from "@/lib/auth-client"
@@ -80,7 +80,7 @@ export function AcceptInvite({ token, user, onAuthenticated, onComplete, onLogou
           <CardHeader className="space-y-3">
             <div className="flex size-11 items-center justify-center rounded-xl bg-[#ebf8ed] text-[#16804f]"><ShieldCheck className="size-5" /></div>
             <div className="space-y-1">
-              <CardTitle className="text-xl tracking-tight">Convite para o Planora</CardTitle>
+              <h1 className="text-xl font-semibold tracking-tight">Convite para o Planora</h1>
               <CardDescription>Entre ou crie sua conta para ter acesso à empresa indicada. Este convite só pode ser usado uma vez.</CardDescription>
             </div>
           </CardHeader>
