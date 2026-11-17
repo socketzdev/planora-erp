@@ -1,6 +1,6 @@
 # Banco de dados e migrações (contrato atual)
 
-**Implementação fonte:** `server/db.mjs`, `server/admin.mjs` e `server/tenancy.mjs`. Banco único SQLite via `node:sqlite`/`DatabaseSync`. A migração v4 implementa **isolamento lógico na API** para recursos existentes, sem bases físicas independentes e sem operações Food. Consulte [TENANCY.md](TENANCY.md). Arquivo padrão: `./data/planora-auth.sqlite` (definido por `AUTH_DATABASE_PATH`).
+**Implementação fonte:** `server/db.mjs`, `server/admin.mjs`, `server/tenancy.mjs` e `server/provisioning.mjs`. Banco único SQLite via `node:sqlite`/`DatabaseSync`. A migração v4 implementa **isolamento lógico na API** para recursos existentes, sem bases físicas independentes e sem operações Food. Consulte [TENANCY.md](TENANCY.md). Arquivo padrão: `./data/planora-auth.sqlite` (definido por `AUTH_DATABASE_PATH`).
 
 ## Conexão e transações
 
@@ -109,3 +109,9 @@ PK composta `(company_id, user_id)`, ambas FKs. A coluna legada `permission` per
 ## Migração futura para tenancy
 
 A fundação v4/v5 definiu associação usuário/empresa, escopo e cargos. **Antes de criar tabelas de pedidos**, garantir `company_id` não nulo por recurso, FKs/índices compostos para impedir relações cruzadas, permissões Food por ação, testes adversariais e versionamento/concorrência do banco. Veja [TENANCY.md](TENANCY.md). **Não** usar apenas a URL ou um ID vindo do cliente como autoridade.
+
+## Migração v6: preparação técnica por empresa
+
+A v6 adiciona `company_provisioning` (`company_id` PK, status `pending|provisioning|ready|failed`, contador de tentativas e datas), `food_workspaces` (`company_id` PK, schema_version), `food_categories` e `food_tables` com escopo obrigatório `company_id` e chaves compostas. Não há dados fictícios/seeding em categorias e mesas. O cadastro novo grava a estrutura de forma atômica (`BEGIN IMMEDIATE`); empresas antigas permanecem pendentes até POST administrativo de provisionamento. Leia [WORKSPACE_PROVISIONING.md](WORKSPACE_PROVISIONING.md).
+
+`companies.setup_status='ready'` passa a indicar **somente bootstrap técnico** da empresa. A API de workspace verifica de forma independente a presença real da raiz técnica; esse estado **não habilita** pedidos, PDV, pagamentos ou impressão. Antes de aplicar v6 em DB persistente, gerar e restaurar backup em ambiente isolado.
