@@ -16,7 +16,12 @@ function activeCompany(db, companyId) {
 }
 export function teamActor(db, user, companyId, admin = false) {
   if (!activeCompany(db, companyId)) return null
-  if (admin && user.role === 'superadmin') return { companyId, userId: user.id, role: 'superadmin' }
+  // Recheck the stored global role and active status on every call. Request-level
+  // authorization is not enough when an actor was captured before a role change.
+  if (admin) {
+    const permitted = db.prepare("SELECT 1 FROM users WHERE id=? AND role='superadmin' AND active=1").get(user.id)
+    return permitted ? { companyId, userId: user.id, role: 'superadmin' } : null
+  }
   const tenant = tenantContext(db, user, companyId)
   if (!tenant || !['owner','manager'].includes(tenant.role)) return null
   return { companyId, userId: user.id, role: tenant.role }
