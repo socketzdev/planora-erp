@@ -58,13 +58,13 @@ npm run test:e2e
 
 Para operações de banco e desempenho: `npm run benchmark:admin`. Não execute Playwright com servidor de desenvolvimento já ocupando as portas **5173/8787**; ele sobe seus próprios processos e banco **temporário**.
 
-**Última evidência conhecida:** em 2026-11-17, a branch de equipes v5 passou em ambiente isolado Node24 com **51 testes Node, 7 Playwright/Chromium, build e typecheck aprovados e audit sem vulnerabilidades reportadas**. Isso não é CI remoto verde nem homologação de produção. O snapshot anterior PR #125 tinha 37 Node/5 Playwright. O GitHub Actions da `main` continuou falhando **antes da alocação de runner**, sem etapas executadas. Não considerar CI nem produção homologados. Veja [docs/TESTING.md](docs/TESTING.md) e [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+**Evidência funcional mais recente (17/11/2026):** em Linux/Node24 isolado, **60/60 testes Node, 39/39 Playwright + 4/4 smoke multi-engine, 4/4 recovery, build e auditoria sem vulnerabilidades de produção reportadas**. Uma bateria separada executou **1.300.000 verificações determinísticas** (não E2E independentes). Em uma alteração posterior da mesma branch, `npm run test:production` passou **8/8** e a regressão relacionada `admin-hardening/api/security-remediation/tenancy` passou **18/18**. A execução CircleCI **verificada como verde foi a do commit anterior `9a49d701cd`**, ainda não a HEAD atual. Não afirmar novo CI remoto verde, merge na `main` nem produção hospedada. Relatórios: [homologação ampliada](docs/HOMOLOGATION_CIRCLECI_EXTENDED_2026-11-17.md) e [produção](docs/PRODUCTION_READINESS_2026-11-17.md).
 
 ## CI gratuito (CircleCI Free)
 
 O arquivo [`.circleci/config.yml`](.circleci/config.yml) configura **um único job** com `npm ci`, testes Node, build TypeScript/Vite, `npm audit` e Playwright/Chromium. O job usa a imagem oficial do Playwright **1.65.1** já com browsers instalados e um executor Docker Medium para evitar problemas de memória do navegador.
 
-O CircleCI Free oferece **30.000 créditos/mês** e não exige cartão; quando esgotados, os builds privados param até a renovação. **A integração com a conta CircleCI ainda exige autorização pelo proprietário do repositório e não deve ser chamada de aprovada antes do primeiro pipeline verde.** O workflow antigo GitHub Actions foi mantido até a alternativa passar.
+O CircleCI Free oferece **30.000 créditos/mês** e não exige cartão; quando esgotados, os builds privados param até a renovação. **A integração CircleCI já foi autorizada pelo proprietário e passou no commit `9a49d701cd`; a HEAD mais nova ainda precisa ser confirmada.** O workflow antigo GitHub Actions foi mantido até a alternativa passar.
 
 Consulte [docs/CIRCLECI.md](docs/CIRCLECI.md) para conectar o GitHub privado, habilitar o projeto e acompanhar os resultados.
 
@@ -84,3 +84,15 @@ A chave de backup é separada da chave MFA. A ferramenta recusa sobrescrita de b
 Comece pelo **[índice de documentação](docs/README.md)**. Ele referencia produto, arquitetura, mapa de arquivos, banco, API, segurança, interface, design system, desenvolvimento, CI, testes, deploy, recuperação, troubleshooting, decisões e roadmap.
 
 **Status de lançamento:** beta local do Superadmin. Nenhum deploy público ou homologação de segurança foi atestado por este README.
+
+## Segurança pré-produção (não implantada)
+
+O backend em modo produção exige proxy HTTPS, `AUTH_HOST` somente loopback (`127.0.0.1` ou `::1`) e chave MFA válida. Os exemplos versionados incluem [serviço systemd da API](deploy/planora-api.service), [template de ambiente sem segredos](deploy/planora.env.production.example) e [Caddy HTTPS](deploy/Caddyfile.example).
+
+```bash
+npm run test:production
+# Depois de publicar em domínio HTTPS legítimo:
+npm run smoke:production -- https://DOMINIO_CONTROLADO
+```
+
+Esses testes **não substituem** domínio real com TLS, backup offsite, restore drill, monitoramento, auditoria independente ou regras LGPD. Veja [docs/PRODUCTION_READINESS_2026-11-17.md](docs/PRODUCTION_READINESS_2026-11-17.md).
