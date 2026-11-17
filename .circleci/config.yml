@@ -14,12 +14,40 @@ jobs:
     steps:
       - checkout
 
+      # Playwright 1.65.1's Docker image is built with Node.js 26, while
+      # Planora deliberately targets Node.js 24 LTS. Keep the browser image
+      # pinned and install an independently verified Node 24 release.
       - run:
-          name: Verify Node and npm
+          name: Install verified Node.js 24 LTS (Playwright image ships Node 26)
           command: |
+            set -euo pipefail
+            NODE_VERSION=24.22.3
+            NODE_ARCH="$(uname -m)"
+            case "$NODE_ARCH" in
+              x86_64) NODE_ARCH=x64 ;;
+              aarch64) NODE_ARCH=arm64 ;;
+              *) echo "Unsupported Node.js CPU architecture: $NODE_ARCH" >&2; exit 1 ;;
+            esac
+            NODE_FILE="node-v${NODE_VERSION}-linux-${NODE_ARCH}.tar.gz"
+            NODE_URL="https://nodejs.org/dist/v${NODE_VERSION}"
+            mkdir -p "$HOME/.local/node" /tmp/planora-node-download
+            cd /tmp/planora-node-download
+            curl --fail --silent --show-error --location --retry 3 "$NODE_URL/$NODE_FILE" -o "$NODE_FILE"
+            curl --fail --silent --show-error --location --retry 3 "$NODE_URL/SHASUMS256.txt" -o SHASUMS256.txt
+            grep -F "  $NODE_FILE" SHASUMS256.txt | sha256sum --check --status
+            tar -xzf "$NODE_FILE" -C "$HOME/.local/node" --strip-components=1
+            echo 'export PATH="$HOME/.local/node/bin:$PATH"' >> "$BASH_ENV"
+            source "$BASH_ENV"
+            test "$(node --version)" = "v$NODE_VERSION"
             node --version
             npm --version
-            node -e "const [major, minor] = process.versions.node.split('.').map(Number); if (major < 22 || (major === 22 && minor < 16) || major >= 25) process.exit(1)"
+
+      - run:
+          name: Verify supported Node.js 24 runtime
+          command: |
+            node -e "const major=Number(process.versions.node.split('.')[0]); if (major !== 24) {console.error('Planora CI needs Node.js 24 LTS'); process.exit(1)}"
+            node -e "require('node:sqlite')"
+            node --version
 
       - run:
           name: Install exact locked dependencies
