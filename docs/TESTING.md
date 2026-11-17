@@ -2,6 +2,10 @@
 
 > Nunca afirmar "tudo testado" com base na existência de arquivos. Indicar **ambiente, commit e resultados realmente executados**.
 
+## Homologação integrada mais recente: autenticação, backup e UI (17/11/2026)
+
+**Fonte atual:** [HOMOLOGATION_AUTH_BACKUP_FINAL_2026-11-17.md](HOMOLOGATION_AUTH_BACKUP_FINAL_2026-11-17.md), snapshot de código `6a0de7cd881b9719c995ceef6baff8b0385b0af3`, Vercel Sandbox Node 24.22.3, 149/149 arquivos por hash: `npm ci` 521 pacotes; **67/67 Node, 43/43 Chromium Playwright, 4/4 browsers, 8/8 produção, 7/7 stress (1.300.000 verificações determinísticas), 4/4 recovery, build TS/Vite PASS e npm audit produção sem vulnerabilidades reportadas**. Três novos testes de concorrência da autenticação foram reproduzidos como FAIL pré-fix e PASS pós-fix, sem esconder falhas nem pular testes. Relatórios anteriores abaixo são históricos. CI remoto e produção **não** homologados.
+
 ## Regressão pós-hardening do backup (17/11/2026)
 
 Commit `eee3f04c122d22083865e4e42eded824866c058d`, Node.js 24.22.3, segundo Vercel Sandbox temporário: **4/4 backup/persistência, 4/4 recovery SQLite, 7/7 stress com 1.300.000 verificações determinísticas**. Teste novo recusa sobrescrita de backup, restore e links simbólicos. A bateria de 63 Node, 43 Chromium E2E, 4 browsers e build abaixo foi executada **antes** desta mudança isolada de backup, sem reexecução integral posterior. CI remoto na HEAD final não comprovado. Evidência detalhada em [HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md](HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md).

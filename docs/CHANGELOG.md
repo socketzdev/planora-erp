@@ -2,6 +2,13 @@
 
 > Registro de marcos verificáveis. **Não** confundir merges com homologação de produção. A base tem histórico de mudanças antes desta organização; esta página não pretende reconstruir cada commit antigo.
 
+## 2026-11-17 • Race conditions de autenticação + homologação integral (PR #127, branch)
+
+- Cobertos três cenários antes vulneráveis por credenciais obsoletas durante scrypt: senha trocada durante login, MFA ativado durante login e sessão revogada durante alteração de senha; testes vermelhos antes e verdes depois da correção.
+- Login revalida hash e MFA sob transação antes de criar sessão; ações sensíveis revalidam sessão/credenciais, troca de senha usa guarda contra sobrescrita concorrente.
+- Reconstrução exata da cópia executável do commit `6a0de7cd881b9719c995ceef6baff8b0385b0af3` (149/149 hashes) e homologação: **67 Node, 43 Chromium E2E, 4 browsers, 8 produção, 7 stress (1.3 milhão de verificações), 4 recovery, build PASS, audit prod 0 vulnerabilidades reportadas**. Evidência: [HOMOLOGATION_AUTH_BACKUP_FINAL_2026-11-17.md](HOMOLOGATION_AUTH_BACKUP_FINAL_2026-11-17.md).
+- PR #127 não integrada à main; GitHub Actions falha sem steps e CircleCI da HEAD não comprovado. Produção NO-GO; Food operacional fora do escopo.
+
 ## 2026-11-17 • Hardening adicional de backup/restore (PR #127, branch)
 
 - Fechado risco de TOCTOU/symlink no destino: escrita do backup/restore pelo mesmo descriptor exclusivo `wx`, sem reabrir com `w`; `fsync` de arquivo e remoção em caso de falha.

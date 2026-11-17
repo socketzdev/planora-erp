@@ -2,6 +2,12 @@
 
 **Não é pentest nem atestado de produção.** Este documento descreve controles presentes no código do snapshot de 2026-11-16 e riscos ainda abertos. Implementação principal em `server/app.mjs`, `store.mjs`, `mfa.mjs`, `password.mjs`, `config.mjs`.
 
+## Revisão de concorrência de credenciais e backup (17/11/2026)
+
+No commit `6a0de7cd881b9719c995ceef6baff8b0385b0af3` foram corrigidos dois riscos anteriormente não cobertos. Durante scrypt assíncrono, login e ações sensíveis agora revalidam sessão, hash de senha, estado MFA e usuário ativo. O login cria sessão sob `BEGIN IMMEDIATE` com revalidação final, enquanto mudança de senha usa guarda transacional e `WHERE password_hash = ?`. `tests/auth-races.test.mjs` reproduziu três violações no código antigo (status 200/200/204 em vez de 401) e passou após a correção. A gravação de backup/restore passou a usar o mesmo descritor exclusivo `wx` sem reabertura e testes de sobrescrita/symlink. Evidência detalhada em [HOMOLOGATION_AUTH_BACKUP_FINAL_2026-11-17.md](HOMOLOGATION_AUTH_BACKUP_FINAL_2026-11-17.md).
+
+Esses controles não são pentest independente, nem comprovam prontidão para clientes reais. Convite por link sem verificação independente do e-mail, CircleCI da HEAD sem evidência verde, TLS real, backup offsite e monitoramento continuam pendentes.
+
 ## Fronteiras de confiança
 
 1. **Navegador não é confiável.** Qualquer parâmetro, role, company id, status, Origin e cookie precisam de validação no servidor.

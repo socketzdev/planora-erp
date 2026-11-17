@@ -53,6 +53,8 @@ Se uma ferramenta não lê automaticamente o adaptador, abra manualmente `AGENTS
 
 ## Homologação estendida e preparação de produção (17/11/2026)
 
+- **[HOMOLOGATION_AUTH_BACKUP_FINAL_2026-11-17.md](HOMOLOGATION_AUTH_BACKUP_FINAL_2026-11-17.md)**: **homologação mais recente** da PR #127, com correção de races de scrypt/sessões, proteção de backup por descritor exclusivo, 149 hashes e validação integral 67 Node + 43 Chromium + 4 browsers + produção/stress/recovery. **Substitui números de snapshots anteriores.**
+
 - **[HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md](HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md): evidência mais recente da PR #127 (SHA de código, 134 hashes, 63 Node + 43 Chromium + 4 compat + production/recovery/stress, build e audit); escopo sem Food, correções e gates restantes. Sobrepõe contagens de snapshots antigos abaixo.**
 
 - [HOMOLOGATION_CIRCLECI_EXTENDED_2026-11-17.md](HOMOLOGATION_CIRCLECI_EXTENDED_2026-11-17.md): bateria ampliada de 60 testes Node, 43 Playwright, 1,3 milhão de verificações e 4 testes de recovery, aprovados em ambiente isolado. **Não equivale a deploy real.**

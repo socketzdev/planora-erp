@@ -2,6 +2,10 @@
 
 > **Veredito atual: NO-GO para clientes reais.** Fundamentos de segurança e infraestrutura foram testados em sandbox, mas não há domínio HTTPS de produção, servidor de aplicação monitorado ou cópia externa de backup comprovados. A PR #127 continua sem merge em `main` enquanto o CircleCI da HEAD não for confirmado.
 
+## Atualização de homologação integral (17/11/2026)
+
+O commit `6a0de7cd881b9719c995ceef6baff8b0385b0af3` passou 67/67 Node, 43/43 E2E, 4/4 browsers, 8/8 configurações de produção, 7/7 stress e 4/4 recovery, build PASS e auditoria de dependências de produção 0 vulnerabilidades reportadas. Código/testes/recursos verificados por 149 hashes. Corrigidas races de scrypt/sessão e TOCTOU de backup. Consulte [HOMOLOGATION_AUTH_BACKUP_FINAL_2026-11-17.md](HOMOLOGATION_AUTH_BACKUP_FINAL_2026-11-17.md). **O veredito segue NO-GO para clientes reais**: o GitHub Actions falhou sem executar steps no SHA testado; CircleCI da HEAD, domínio TLS, backup offsite, monitoramento e confirmação de identidade de convites ainda não estão verificados.
+
 ## Evidência da rodada atual
 
 - Teste `npm run test:production`: **8/8 PASS** em Vercel Sandbox Ubuntu, Node **24.22.3**, dados e servidor locais descartáveis.
