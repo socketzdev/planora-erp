@@ -49,7 +49,7 @@ export function LoginForm({
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <Card>
         <CardHeader>
-          <CardTitle>{step === "mfa" ? "Verifique sua identidade" : "Entrar no Planora"}</CardTitle>
+          <CardTitle><h1 className="text-lg">{step === "mfa" ? "Verifique sua identidade" : "Entrar no Planora"}</h1></CardTitle>
           <CardDescription>
             {step === "mfa"
               ? "Digite o código do autenticador ou um código de recuperação."
