@@ -136,8 +136,16 @@ export function revokeAllSessions(db, userId) {
   db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId)
 }
 
+// Retain expired invitation metadata only for a bounded operational window.
+// Tenant audit events stay in tenant_audit and are not altered by this purge.
+export function pruneExpiredInvitations(db, now = Date.now()) {
+  const cutoff = now - 30 * 24 * 60 * 60 * 1000
+  return db.prepare('DELETE FROM company_invitations WHERE expires_at <= ?').run(cutoff).changes
+}
+
 export function pruneOldData(db, now = Date.now()) {
   db.prepare('DELETE FROM sessions WHERE idle_until <= ? OR expires_at <= ?').run(now, now)
   db.prepare('DELETE FROM login_limits WHERE window_start < ? AND blocked_until < ?').run(now - LIMIT_WINDOW_MS, now)
   db.prepare('DELETE FROM auth_audit WHERE created_at < ?').run(now - 90 * 24 * 60 * 60 * 1000)
+  pruneExpiredInvitations(db, now)
 }
