@@ -58,6 +58,7 @@ Os nomes `ConversationVolume`, `CsatResponses` e `RecentConversations` vieram da
 - `CompaniesPage` chama `adminClient.listCompanies` com `search/status/page/limit` (padrão 20).
 - Buscar nome, filtrar status, paginar, ativar ou desativar o **cadastro administrativo**, com confirmação e feedback.
 - Exibe estado de configuração separado (`Não configurado`/pronto). Não alterar status operacional para "pronto" sem endpoint real.
+- Ação **Estrutura** abre `CompanyIsolationDialog` com Radix/shadcn. Busca por API segura os dados de `company_settings` e contagens reais de `company_memberships`. Mostra estado vazio de membros, loading, erro e retry, **sem** prometer workspace operacional. Respeita layout branco com verde como acento.
 - Possui ação WhatsApp para telefones com DDD/internacional completo e download CSV dos cadastros filtrados. São ferramentas locais, sem autenticação externa; consulte [INTEGRATIONS.md](INTEGRATIONS.md).
 - Modal de cadastro aceita nome e telefone opcional, gera UUID com `crypto.randomUUID()` e mantém a mesma chave de idempotência após falha de rede; fecha e reinicializa após sucesso/cancelamento.
 - A criação persiste `company_settings` mas NÃO cria ambientes Food, usuários colaboradores ou mesas.
