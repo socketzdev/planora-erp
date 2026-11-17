@@ -1,5 +1,13 @@
 # Superadmin: rodada de revisão, skills e gates de liberação (17/11/2026)
 
+> **Atualização de QA ao fim da revisão de 17/11/2026:**
+> - `npm test`: **57/57 PASS** nos testes reconstruídos na rodada, **após** inclusão de limpeza de convites expirados em `server/store.mjs`/`server/team.mjs`; novos dois testes de retenção cobertos. Não é a árvore inteira de testes.
+> - `CI=true npm run test:e2e`: **42/42 PASS** depois da correção do breadcrumb de Relatórios (e correção do seletor do próprio teste). Esta execução ocorreu **antes** da alteração posterior de retenção no backend.
+> - `CI=true npm run test:compat`: **4/4 PASS** Chromium desktop, Firefox, WebKit, Chromium mobile, após ajuste do breadcrumb e antes da retenção.
+> - `npm run test:production`: **9/9 PASS** incluindo teste adicional de identidade em produção. `npm run test:stress`: **7/7 PASS**; `npm run test:recovery`: **4/4 PASS**; build TypeScript/Vite **PASS**, 2.096 módulos; auditoria de produção: zero vulnerabilidades reportadas. Esses últimos testes não são homologação de infraestrutura real.
+> - QA em sandbox com dados descartáveis, Node 24.22.3 e package-lock original. GitHub Actions e CircleCI na HEAD final continuam **não homologados**; PR ainda não integrada à main, **NO-GO de produção**.
+
+
 ## Identificação
 
 - PR: [#127](https://github.com/socketzdev/planora-erp/pull/127) (branch `feat/team-and-workspace-foundation-v6-20261117`), **aberta e não integrada à `main`** durante esta revisão.
