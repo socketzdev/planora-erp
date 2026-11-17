@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { authClient, tenantClient, type AuthUser, type TenantCompany } from "@/lib/auth-client"
+import { tenantClient, type AuthUser, type TenantCompany } from "@/lib/auth-client"
 import { ROLE_LABELS, TeamManagement } from "./team-management"
 
 type Props = { user: AuthUser; onLogout: () => Promise<void>; busy: boolean; onSessionExpired: () => void }
