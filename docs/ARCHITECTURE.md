@@ -21,13 +21,17 @@ Browser  http://localhost:5173  (dev)
          ├─ autorização de Superadmin: checagem no SQLite
          ├─ empresas e analytics: admin.mjs
          ├─ exportação CSV: integrations.mjs (GET só Superadmin)
+         ├─ isolamento lógico: tenancy.mjs (contexto/membership/escopo)
+         ├─ /api/tenants/*: associação explícita e settings por empresa
+         ├─ /api/admin/companies/:id/isolation: metadados administrativos
          └─ SQLite DatabaseSync / WAL: db.mjs
                 ├─ users / sessions / login_limits / recovery_codes
-                ├─ companies / company_settings
+                ├─ companies / company_settings / company_memberships
+                ├─ tenant_audit (eventos isolados por company_id)
                 └─ auth_audit / admin_audit / schema_migrations
 ~~~
 
-Não existe ORM, microserviço, Redis, fila, Postgres, GraphQL, API pública de colaboradores, tenancy operacional ou gateway.
+Não existe ORM, microserviço, Redis, fila, Postgres, GraphQL, onboarding/convites de colaboradores, provisionamento Food ou gateway. **Há isolamento lógico de acesso a settings tenant** com vínculos explícitos e autenticação no servidor, sem dados operacionais Food. Consulte [TENANCY.md](TENANCY.md).
 
 ## Frontend
 
@@ -47,6 +51,7 @@ Não existe ORM, microserviço, Redis, fila, Postgres, GraphQL, API pública de 
 - `server/password.mjs`: scrypt; no máximo duas verificações pesadas simultâneas por processo.
 - `server/mfa.mjs`: Base32/TOTP, AES-GCM do segredo e HMAC dos códigos de recuperação.
 - `server/admin.mjs`: consulta agregada do dashboard, listagem SQL, criação idempotente e transição de status com auditoria.
+- `server/tenancy.mjs`: contexto tenant por user/company, listagem restrita, acesso a configurações, mutação protegida por owner e resumo de isolamento para Superadmin.
 - `server/db.mjs`: schema, índices, migrações aditivas e `BEGIN IMMEDIATE`/`COMMIT` com rollback.
 - `server/backup.mjs` e `backup-cli.mjs`: snapshot SQLite, criptografia e restauração para novo arquivo.
 
