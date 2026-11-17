@@ -69,7 +69,7 @@ test("account security offers optional QR enrollment without third-party request
   await expect(page.getByRole("button", { name: "Configurar autenticador" })).toBeVisible()
 })
 
-test("company structure dialog shows real tenant boundaries without claiming Food is ready", async ({ page }) => {
+test("company structure dialog shows bootstrapped empty workspace without claiming Food operations", async ({ page }) => {
   await login(page)
   await page.getByRole("button", { name: "Criar empresa" }).first().click()
   const name = "Estrutura E2E " + Date.now()
@@ -84,7 +84,9 @@ test("company structure dialog shows real tenant boundaries without claiming Foo
   await expect(dialog.getByText("Configuração isolada")).toBeVisible()
   await expect(dialog.getByText("America/Sao_Paulo")).toBeVisible()
   await expect(dialog.locator("[data-tenant-member-count]")).toHaveText("0")
-  await expect(dialog.getByText("Ambiente operacional ainda não provisionado")).toBeVisible()
+  await expect(dialog.getByText("Estrutura operacional preparada")).toBeVisible()
+  await expect(dialog.getByText("0 categorias", { exact: false })).toBeVisible()
+  await expect(dialog.getByRole("button", { name: "Preparar ambiente" })).toHaveCount(0)
   await dialog.getByRole("button", { name: "Concluir", exact: true }).click()
   await expect(dialog).not.toBeVisible()
 })
