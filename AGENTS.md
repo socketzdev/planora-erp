@@ -12,11 +12,11 @@
 
 ## Estado atual e proibições de marketing técnico
 
-**Existe:** Node.js/SQLite, login por e-mail/senha, sessão cookie, MFA TOTP opcional, Superadmin, dashboard real, CRUD administrativo parcial de empresas, migração SQLite v3, backup criptografado, navegação shadcn e testes. Inclui integrações **sem OAuth** no Superadmin: WhatsApp click-to-chat por link e exportação CSV de cadastros para planilhas. Veja [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
+**Existe:** Node.js/SQLite, login por e-mail/senha, sessão cookie, MFA TOTP opcional, Superadmin, dashboard real, CRUD administrativo parcial de empresas, migração SQLite v6, backup criptografado, navegação shadcn e testes. Inclui integrações **sem OAuth** no Superadmin: WhatsApp click-to-chat por link e exportação CSV de cadastros para planilhas. Veja [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 
-**A fundação v4 de isolamento lógico e a gestão de equipes v5 existem:** contexto de tenant no servidor, vínculos e cargos por empresa, convites de uso único, onboarding com senha, área de funcionários e controles de proprietário/gerente. Consulte [docs/TENANCY.md](docs/TENANCY.md) e [docs/TEAM.md](docs/TEAM.md). **Não existe ainda:** provisionamento de workspace Food, mesas/comandas/PDV, impressão, estoque, financeiro real/billing, gateway, WhatsApp OTP/login, agente IA funcional, app mobile. Não confundir controle de acesso com módulo Food pronto. NÃO apresentar recursos futuros como prontos nem mostrar telas clicáveis falsas.
+**A fundação v4 de isolamento lógico e a gestão de equipes v5 existem:** contexto de tenant no servidor, vínculos e cargos por empresa, convites de uso único, onboarding com senha, área de funcionários e controles de proprietário/gerente. Consulte [docs/TENANCY.md](docs/TENANCY.md) e [docs/TEAM.md](docs/TEAM.md). **A v6 prepara automaticamente o workspace técnico isolado e vazio**, mas **não existe ainda:** operação Food de mesas/comandas/PDV, impressão, estoque, financeiro real/billing, gateway, WhatsApp OTP/login, agente IA funcional, app mobile. Não confundir controle de acesso com módulo Food pronto. NÃO apresentar recursos futuros como prontos nem mostrar telas clicáveis falsas.
 
-**Sentidos exatos:** `company.status=active` é cadastro ativo, não "empresa operando"; `setupStatus=not_configured` significa operação não provisionada. `platform=food` é compatibilidade técnica, ocultar branding Food no Superadmin.
+**Sentidos exatos:** `company.status=active` é cadastro ativo, não "empresa operando"; `setupStatus=ready` significa apenas workspace técnico preparado, **não** restaurante funcionando. `not_configured` indica cadastro legado pendente de bootstrap. `platform=food` é compatibilidade técnica, ocultar branding Food no Superadmin.
 
 ## Stack que deve ser preservada
 
@@ -66,3 +66,7 @@ Em 2026-11-16, jobs `Quality checks` na `main` terminaram `failure` com `runner_
 - Não manter comentário ou documentação que afirme que um recurso existe quando há apenas uma intenção ou mock.
 - Antes de pedir ajuda ao usuário, conferir o código e histórico: não solicitar novamente informações que constem nos documentos.
 - Use [docs/ROADMAP.md](docs/ROADMAP.md) como lista priorizada, não como autorização para construir tudo de uma vez.
+
+## Fundação v6 (não confundir com Food final)
+
+A nova criação de empresa grava workspace isolado e vazio na mesma transação SQLite; cadastros legados podem ser preparados por rota administrativa idempotente. O status `ready` corresponde somente à infraestrutura técnica; ainda não há tela/serviço de pedidos, mesas funcionais, PDV ou impressão. Consulte [docs/WORKSPACE_PROVISIONING.md](docs/WORKSPACE_PROVISIONING.md). Sem CI remoto e E2E verde no HEAD, não fazer merge de implementação não homologada.
