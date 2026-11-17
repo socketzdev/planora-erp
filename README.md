@@ -1,6 +1,6 @@
 # Planora
 
-**ERP SaaS em reconstrução.** Neste momento o repositório entrega uma base de autenticação e um **Superadmin administrativo** com cadastro de empresas, indicadores reais e configurações iniciais. A operação Food e o isolamento multitenant **ainda não existem**.
+**ERP SaaS em reconstrução.** Neste momento o repositório entrega uma base de autenticação e um **Superadmin administrativo** com cadastro de empresas, indicadores reais e configurações iniciais. A operação Food **ainda não existe**; o isolamento lógico de configurações e os vínculos de funcionários por empresa já existem (v4/v5).
 
 > 🤖 **Outra IA vai trabalhar aqui? Comece por [AGENTS.md](AGENTS.md), [docs/README.md](docs/README.md) e [docs/AI_HANDOFF.md](docs/AI_HANDOFF.md).** Esses arquivos explicam toda a arquitetura, decisões, limites e próximos passos.
 
@@ -9,13 +9,13 @@
 - Login com e-mail/senha (scrypt), sessão segura via cookie HttpOnly, papéis `user` e `superadmin`, MFA TOTP opcional com QR Code local e recuperação.
 - Dashboard Superadmin: KPIs do SQLite, tendências mensais/semanais, empresas recentes, atividade auditada; sem métricas monetárias fictícias.
 - Empresas: cadastro transacional/idempotente, defaults de locale/moeda/fuso, busca, status, paginação e auditoria das transições.
-- **Isolamento multiempresa v4**: vínculos explícitos usuário/empresa com autorização de servidor, APIs tenant de configuração e auditoria por empresa, testes contra acesso cruzado, modal **Estrutura** no Superadmin. Sem vinculação/convites pela UI até a próxima etapa. Leia [docs/TENANCY.md](docs/TENANCY.md).
+- **Isolamento multiempresa v4 + equipes v5**: vínculo explícito, autorização no backend, cargos proprietário/gerente/garçom/caixa, convites temporários por link manual, onboarding de conta com senha, revogação de acesso, área Minha empresa e gestão no modal **Estrutura** do Superadmin. Consulte [docs/TENANCY.md](docs/TENANCY.md) e [docs/TEAM.md](docs/TEAM.md).
 - Navegação: `/superadmin`, `/superadmin/companies`, `/superadmin/security`, `/superadmin/integrations`; menu shadcn/Efferd 3 responsivo, branco com verde como acento.
 - Integrações gratuitas de Superadmin: link manual WhatsApp para telefones completos e exportação CSV protegida para Excel/Google Sheets. **Não** é API do WhatsApp nem sincronização OAuth. Veja [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 - Banco SQLite WAL com migrações aditivas, backup online criptografado AES-256-GCM, verificação e restauração para caminho novo.
 - Testes HTTP/SQLite, unitários e Playwright; scripts de benchmark e deploy exemplo com Caddy.
 
-**Não implementado:** ERP Food operacional, provisionamento de workspace, gestão de colaboradores/cargos por empresa, mesas, comandas, PDV, estoque, impressão, financeiro/cobrança, WhatsApp login, agente de IA, app móvel. O isolamento v4 é lógico para os recursos implementados, não segregação física nem módulos Food. `status=active` é somente o status do cadastro.
+**Não implementado:** ERP Food operacional, provisionamento de workspace, mesas, comandas, PDV, estoque, impressão, financeiro/cobrança, WhatsApp login, agente de IA, app móvel. O isolamento v4/v5 é lógico, não segregação física nem API de pedidos. Convites exigem compartilhamento manual, sem verificação de e-mail de novos usuários. `status=active` é somente o status do cadastro.
 
 ## Tecnologias
 
@@ -58,7 +58,7 @@ npm run test:e2e
 
 Para operações de banco e desempenho: `npm run benchmark:admin`. Não execute Playwright com servidor de desenvolvimento já ocupando as portas **5173/8787**; ele sobe seus próprios processos e banco **temporário**.
 
-**Última evidência conhecida:** em 2026-11-16, a branch de isolamento tenant v4 foi validada em sandbox Node24 com **43 testes Node, 6 Playwright/Chromium, build TypeScript/Vite, typecheck e audit sem vulnerabilidades reportadas**. Isso não é CI remoto verde nem homologação de produção. O snapshot anterior PR #125 tinha 37 Node/5 Playwright. O GitHub Actions da `main` continuou falhando **antes da alocação de runner**, sem etapas executadas. Não considerar CI nem produção homologados. Veja [docs/TESTING.md](docs/TESTING.md) e [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+**Última evidência conhecida:** em 2026-11-17, a branch de equipes v5 passou em ambiente isolado Node24 com **51 testes Node, 7 Playwright/Chromium, build e typecheck aprovados e audit sem vulnerabilidades reportadas**. Isso não é CI remoto verde nem homologação de produção. O snapshot anterior PR #125 tinha 37 Node/5 Playwright. O GitHub Actions da `main` continuou falhando **antes da alocação de runner**, sem etapas executadas. Não considerar CI nem produção homologados. Veja [docs/TESTING.md](docs/TESTING.md) e [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 ## CI gratuito (CircleCI Free)
 
