@@ -81,7 +81,7 @@ export function AcceptInvite({ token, user, onAuthenticated, onComplete, onLogou
             <div className="flex size-11 items-center justify-center rounded-xl bg-[#ebf8ed] text-[#16804f]"><ShieldCheck className="size-5" /></div>
             <div className="space-y-1">
               <h1 className="text-xl font-semibold tracking-tight">Convite para o Planora</h1>
-              <CardDescription>Entre ou crie sua conta para ter acesso à empresa indicada. Este convite só pode ser usado uma vez.</CardDescription>
+              <CardDescription>Entre na conta convidada para acessar a empresa indicada. Este convite só pode ser usado uma vez.</CardDescription>
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -100,6 +100,14 @@ export function AcceptInvite({ token, user, onAuthenticated, onComplete, onLogou
                     {busy && <Loader2 className="size-4 animate-spin" />} Aceitar e entrar na empresa
                   </Button>
                   {user.email.toLowerCase() !== details.email.toLowerCase() && <Button variant="outline" className="w-full" onClick={() => void onLogout()}>Sair e entrar com outra conta</Button>}
+                </div>
+              ) : !details.selfRegistrationAllowed ? (
+                <div className="space-y-3">
+                  <p className="rounded-lg border border-[#dcebe0] bg-[#fbfdfb] p-3 text-[12px] text-muted-foreground">
+                    Cadastro de novas contas por link desativado por segurança. Se você ainda não tem conta,
+                    solicite ao administrador que crie e verifique sua conta antes de aceitar o convite.
+                  </p>
+                  <LoginForm onAuthenticated={onAuthenticated} />
                 </div>
               ) : existingLogin ? (
                 <div className="space-y-2">

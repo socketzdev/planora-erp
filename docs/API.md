@@ -186,3 +186,7 @@ Não permite atualizar IDs, plataforma, dono, \`setup_status\`, informações de
 ### \`GET /api/admin/companies/:id/activity?page=1&limit=10\` (Superadmin)
 
 Histórico **da empresa especificada** obtido de \`admin_audit\`, separado de qualquer dado Food privado. \`page\` inteiro positivo até 100000; \`limit\` inteiro 1–50. Retorna \`200 {events,total,page,pages,limit}\`, sendo cada evento \`{id,event,createdAt,actorEmail}\`. **Não** devolve \`details_json\` nem segredos. ID inexistente retorna 404; paginação inválida retorna 400; usuários sem cargo Superadmin não têm acesso (403).
+
+## Proteção de convites no modo de produção (17/11/2026)
+
+`POST /api/team/invitations/preview` retorna agora `invitation.selfRegistrationAllowed: boolean`; o valor é `false` no modo de produção. `POST /api/team/invitations/accept` sem uma sessão válida de conta existente, para um convite válido a e-mail ainda não registrado, retorna 403 `INVITE_IDENTITY_VERIFICATION_REQUIRED`, sem registrar usuário ou consumir o convite. Para aceitação em produção, criar e autenticar a conta por procedimento administrativo de identidade; a API confere a igualdade do e-mail. Dev/test mantém cadastro via link. Consulte [TEAM.md](TEAM.md).

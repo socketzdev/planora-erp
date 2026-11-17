@@ -19,7 +19,7 @@ export type TeamRole = "owner" | "manager" | "waiter" | "cashier" | "viewer"
 export type TeamMember = { userId: string; email: string; role: TeamRole; active: boolean; createdAt: number }
 export type TeamInvitation = { id: string; email: string; role: Exclude<TeamRole, "viewer">; createdAt: number; expiresAt: number }
 export type TeamList = { members: TeamMember[]; invitations: TeamInvitation[] }
-export type InvitePreview = { email: string; role: TeamRole; companyName: string; expiresAt: number }
+export type InvitePreview = { email: string; role: TeamRole; companyName: string; expiresAt: number; selfRegistrationAllowed: boolean }
 export type TeamScope = "admin" | "tenant"
 
 export type TenantSettings = {

@@ -70,3 +70,7 @@ A resposta da criação de convite contém o token **uma só vez**; a listagem m
 ## Evolução: fundação v6
 
 A migração v6 prepara o workspace **técnico, isolado e vazio** de cada nova empresa, com retry administrativo para legadas e status real consultado por funcionários. O primeiro proprietário ainda ingressa por convite, sem membership automático. **Operação Food continua pendente**, inclusive APIs de mesas, comandas, catálogo e PDV. Veja [WORKSPACE_PROVISIONING.md](WORKSPACE_PROVISIONING.md).
+
+## Bloqueio conservador de identidade em produção (17/11/2026)
+
+Em `NODE_ENV=production`, `POST /api/team/invitations/accept` **não cadastra usuário novo pela posse de um link**. Para convite válido destinado a e-mail ainda não registrado, retorna 403 `INVITE_IDENTITY_VERIFICATION_REQUIRED` sem consumir o token, cadastrar usuário ou computar hash de senha. A prévia sinaliza `selfRegistrationAllowed:false` e a tela mostra o login e orientação. Para aceitar, o administrador precisa confirmar a identidade do destinatário por procedimento externo confiável, provisionar a conta manualmente com `npm run auth:create` e transmitir credenciais por canal seguro; somente a conta existente logada com e-mail correspondente poderá ingressar. Em `NODE_ENV=development`/`test`, o fluxo de cadastro local permanece habilitado para QA. Essa barreira não é um serviço de verificação de e-mail nem resolve sozinha o onboarding público; precisam existir política de identidade, controle de entrega, revisão independente e testes de produção.

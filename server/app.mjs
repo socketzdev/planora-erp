@@ -329,7 +329,7 @@ export function createApiServer({ config, db }) {
           !/^[A-Za-z0-9_-]{43}$/.test(body.token)) badInput()
         const invitation = invitationDetails(db, body.token)
         if (!invitation) throw new ApiError(404, 'INVITE_UNAVAILABLE', 'Convite inválido ou expirado.')
-        respond(res, 200, { invitation })
+        respond(res, 200, { invitation: { ...invitation, selfRegistrationAllowed: config.mode !== 'production' } })
         return
       }
       if (path === '/api/team/invitations/accept' && req.method === 'POST') {
@@ -343,6 +343,12 @@ export function createApiServer({ config, db }) {
         if (!preview) throw new ApiError(404,'INVITE_UNAVAILABLE','Convite inválido ou expirado.')
         if (!current && db.prepare('SELECT 1 FROM users WHERE email=?').get(preview.email)) {
           throw new ApiError(409,'INVITE_LOGIN_REQUIRED','Entre na conta existente antes de aceitar.')
+        }
+        // Invite possession does not prove control of the recipient e-mail.
+        // Until verification exists, production only admits pre-created accounts.
+        if (!current && config.mode === 'production') {
+          throw new ApiError(403, 'INVITE_IDENTITY_VERIFICATION_REQUIRED',
+            'Cadastro por convite indisponível. Solicite ao administrador a criação da sua conta.')
         }
         let passwordHash = null
         if (!current) {
