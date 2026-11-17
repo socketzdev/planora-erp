@@ -1,3 +1,7 @@
+## Situação atual do Superadmin e release gate (17/11/2026)
+
+A fundação administrativa está implementada e testada em sandbox, mas a PR #127 **não está integrada à main** e **não está liberada para produção**. O novo teste de identidade de convite em produção (`tests/production/invite-identity.test.mjs`) passou **1/1** em Node 24.22.3, separado da bateria anterior. Para lista centralizada de funções reais, pendências de CI, infraestrutura, identidade, privacidade e limites do escopo, leia [SUPERADMIN_RELEASE_GATE_2026-11-17.md](SUPERADMIN_RELEASE_GATE_2026-11-17.md). Não inferir que planos, billing, login WhatsApp, agente IA ou Food foram implementados.
+
 # Base de conhecimento do Planora
 
 > **Índice canônico para humanos e agentes de IA.** Atualização de desenvolvimento em 2026-11-17 na branch `feat/team-and-workspace-foundation-v6-20261117`. A `main` ainda não inclui necessariamente v5/v6. Antes de trabalhar, confirme o HEAD atual: o código é a fonte da verdade quando este índice ficar desatualizado.
