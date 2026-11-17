@@ -17,6 +17,12 @@ A PR #127 contém a fundação v5/v6 + gestão administrativa adicional v7. Edit
 
 Documentação completa e comandos: [HOMOLOGATION_SUPERADMIN_2026-11-17.md](HOMOLOGATION_SUPERADMIN_2026-11-17.md) e [SUPERADMIN_COMPLETION.md](SUPERADMIN_COMPLETION.md). **Faltam CI remoto, restore drill de dados reais, infra HTTPS e pentest externo**.
 
+## Complemento de homologação em disco e multiprocessos
+
+No mesmo dia, foi executada a suíte adicional `tests/persistence-hardening.test.mjs` (**2/2 PASS**) com SQLite WAL persistente: quatro processos escreveram 240 empresas, totalizando 241 cadastros, e verificou-se backup criptografado, restauração integral, FK, auditoria, workspace e rejeição de adulteração/chave incorreta. Também foi executada `tests/stress/recovery-concurrency.test.mjs` (**4/4 PASS**) cobrindo convites/equipe restaurados, 100 provisões em múltiplos processos e 8 processos disputando a mesma idempotency key. **São 6/6 testes adicionais comprovados**, sobre dados sintéticos, não dados reais.
+
+As evidências e o escopo exato estão em [HOMOLOGATION_SUPERADMIN_2026-11-17.md](HOMOLOGATION_SUPERADMIN_2026-11-17.md) e [TESTING.md](TESTING.md). O `npm test` global havia passado **58/58** antes do novo arquivo; a suíte nova foi executada separadamente, portanto **não** afirmar nova contagem global verificada. PR #127 segue draft e CI remoto sem steps. Nada disso homologa produção.
+
 ## Resumo executivo
 
 A reconstrução atual **não é o antigo ERP completo**: é uma base limpa Node/SQLite + React/Vite/shadcn com login, Superadmin, empresas, indicadores reais, MFA, backups e equipes por tenant. A nova **v6 cria um workspace técnico isolado e vazio na mesma transação do cadastro** e permite retry para cadastros antigos, mas NÃO entrega operação Food.
