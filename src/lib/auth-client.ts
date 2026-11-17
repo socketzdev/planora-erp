@@ -15,6 +15,13 @@ export type Company = {
   createdAt: number
 }
 
+export type TeamRole = "owner" | "manager" | "waiter" | "cashier" | "viewer"
+export type TeamMember = { userId: string; email: string; role: TeamRole; active: boolean; createdAt: number }
+export type TeamInvitation = { id: string; email: string; role: Exclude<TeamRole, "viewer">; createdAt: number; expiresAt: number }
+export type TeamList = { members: TeamMember[]; invitations: TeamInvitation[] }
+export type InvitePreview = { email: string; role: TeamRole; companyName: string; expiresAt: number }
+export type TeamScope = "admin" | "tenant"
+
 export type TenantSettings = {
   companyId: string
   locale: string
@@ -27,6 +34,7 @@ export type TenantCompany = {
   name: string
   setupStatus: 'not_configured' | 'ready'
   permission: 'owner' | 'member'
+  role: TeamRole
 }
 
 export type CompanyIsolation = {
@@ -146,4 +154,49 @@ export const tenantClient = {
     request<{ settings: TenantSettings }>('/api/tenants/' + encodeURIComponent(companyId) + '/settings'),
   updateTimezone: (companyId: string, timezone: string) =>
     request<{ settings: TenantSettings }>('/api/tenants/' + encodeURIComponent(companyId) + '/settings', { timezone }, 'PATCH'),
+}
+
+async function teamRequest<T>(path: string, method: 'GET' | 'POST' | 'PATCH' | 'DELETE' = 'GET', body?: object): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch(path, {
+      method,
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch {
+    throw new AuthApiError("NETWORK", "Não foi possível acessar o servidor.")
+  }
+  const payload = await response.json().catch(() => null)
+  if (!response.ok) {
+    const error = payload as ErrorPayload | null
+    throw new AuthApiError(error?.code ?? "REQUEST_FAILED", error?.message ?? "Não foi possível concluir a operação.")
+  }
+  return payload as T
+}
+
+function teamBase(companyId: string, scope: TeamScope) {
+  return (scope === "admin" ? "/api/admin/companies/" : "/api/tenants/") +
+    encodeURIComponent(companyId) + "/team"
+}
+
+export const teamClient = {
+  list: (companyId: string, scope: TeamScope) =>
+    teamRequest<TeamList>(teamBase(companyId, scope)),
+  invite: (companyId: string, scope: TeamScope, email: string, role: string) =>
+    teamRequest<{ invitation: { token: string; email: string; role: TeamRole; expiresAt: number } }>(
+      teamBase(companyId,scope), "POST", { email, role }),
+  changeRole: (companyId: string, scope: TeamScope, userId: string, role: TeamRole) =>
+    teamRequest<{ changed: boolean }>(teamBase(companyId,scope) + "/members/" + encodeURIComponent(userId), "PATCH", { role }),
+  remove: (companyId: string, scope: TeamScope, userId: string) =>
+    teamRequest<{ changed: boolean }>(teamBase(companyId,scope) + "/members/" + encodeURIComponent(userId), "DELETE"),
+  revokeInvite: (companyId: string, scope: TeamScope, id: string) =>
+    teamRequest<{ revoked: boolean }>(teamBase(companyId,scope) + "/invitations/" + encodeURIComponent(id), "DELETE"),
+  preview: (token: string) =>
+    teamRequest<{ invitation: InvitePreview }>("/api/team/invitations/" + encodeURIComponent(token)),
+  accept: (token: string, password?: string) =>
+    teamRequest<{ membership: { companyId: string; role: TeamRole; email: string; registered: boolean } }>(
+      "/api/team/invitations/accept", "POST", password === undefined ? { token } : { token, password }),
 }
