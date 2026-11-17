@@ -69,7 +69,7 @@ test('legacy database gains additive columns, settings, and migration versions t
     assert.ok(companyCols.includes('request_key'))
     assert.ok(auditCols.includes('details_json'))
     const versions = db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map(row => row.version)
-    assert.deepEqual(versions, [1, 2, 3, 4])
+    assert.deepEqual(versions, [1, 2, 3, 4, 5])
     assert.doesNotThrow(() => db.prepare('SELECT * FROM company_settings').all())
   } finally { db.close() }
 })
