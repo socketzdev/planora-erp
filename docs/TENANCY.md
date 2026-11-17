@@ -73,7 +73,7 @@ As rotas de tenant negam ID inexistente, empresa desativada ou sem vínculo com 
 ## Próximas etapas, propositalmente não incluídas
 
 - **Item 2 CONCLUÍDO na v5**: cargos, convites por link de 48h, aceite/cadastro, revogação, UI de equipe para Superadmin/owner/manager e área de funcionário. Veja [TEAM.md](TEAM.md). A migração ainda **não atribui membros silenciosamente** a empresas antigas; a vinculação é feita por convite aceito.
-- **Item 3**: provisionamento idempotente de workspace Food, estados pending/ready/failed, onboarding e preparo dos recursos iniciais.
+- **Item 3 (fundação técnica v6) CONCLUÍDO na branch**: workspace vazio idempotente, estados de preparo, retries e leitura autorizada; ainda não há operações Food. Leia [WORKSPACE_PROVISIONING.md](WORKSPACE_PROVISIONING.md).
 - Operação Food e dados transacionais: mesas, comandas, produtos e pedidos não existem ainda; a infraestrutura desta etapa não equivale a isolamento destes módulos inexistentes.
 - Produção: auditoria independente, scripts de backup/restore aplicados a DB real, observabilidade, CI remoto verde, segurança de infra, tenancy + roles auditadas em carga real.
 
@@ -89,4 +89,4 @@ A v5 manteve a fronteira de isolamento v4 e adicionou **gestão de vínculo por 
 - [x] API administrativa com metadados não operacionais e modal shadcn funcional.
 - [x] Testes HTTP/SQLite e de navegador adicionados, com resultados efetivos documentados em [TESTING.md](TESTING.md).
 - [x] Vinculação, cargos e convites por empresa (item 2, migração v5) documentados em [TEAM.md](TEAM.md).
-- [ ] Provisionamento real Food (item 3).
+- [x] Provisionamento **técnico** isolado e vazio (item 3, v6). [ ] Construção dos módulos Food operacionais.
