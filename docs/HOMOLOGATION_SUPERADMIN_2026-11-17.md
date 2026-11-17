@@ -80,3 +80,24 @@ Os Playwright tests inicializam o servidor e SQLite de teste via playwright.conf
 ## Critério de aceite
 
 **Fundação do Superadmin validada localmente pelo conjunto acima**, mas **não produção homologada** e **não integrada à main**. O próximo gate externo é CI realmente executado e verde; depois homologação de ambiente persistente de produção, segurança e recuperação. Não confundir workspace "ready" com operação de restaurante pronta.
+
+## Complemento: persistência e recuperação com concorrência multiprocesso
+
+Após a bateria Playwright e o benchmark, foram adicionados e **executados em sandbox separado Ubuntu / Node 24.22.3**:
+
+| Suíte e comando | Resultado comprovado |
+|---|---|
+| `node --test tests/persistence-hardening.test.mjs` | **2/2 PASS** (397,9 ms), banco SQLite WAL persistente, 4 escritores independentes criando 240 empresas, total 241 empresas/workspaces, auditoria, backup AES-GCM, restore integral, integridade e FK, rejeição de chave incorreta, arquivo adulterado e overwrite |
+| `node --test tests/stress/recovery-concurrency.test.mjs` | **4/4 PASS** (460,5 ms), backup com convites, equipe, auditoria e idempotência, mutação de ciphertext, 4 processos criando 100 empresas e 8 processos repetindo uma chave de cadastro |
+
+**6/6 casos de recuperação/persistência aprovados**. Os seis são testes Node distintos; as entidades sintéticas não representam usuários reais ou benchmark de rede.
+
+**Nota de snapshot:** o primeiro conjunto de 30 Playwright + 58 Node + 1.300.000 verificações foi realizado antes da adição de `tests/persistence-hardening.test.mjs`; o novo teste foi executado separadamente, não afirmar que o `npm test` ampliado tenha sido reexecutado na HEAD documental. Ambos os conjuntos usam fonte da mesma branch, mas em commits diferentes. `main` ainda não foi integrada.
+
+### Limitações que persistem
+
+- Nenhuma execução de restore em banco de cliente ou produção; apenas SQLite temporário persistido em disco e dados fictícios.
+- Não foram exercitados ataques reais de rede, HA, volumes de I/O sob carga de produção ou restore de backup remoto offsite.
+- O GitHub Actions ainda falha **antes** da execução dos steps. Resolver permissões/runner/billing da conta é um gate externo.
+- Nenhum dos resultados acima dispensa pentest profissional e revisão operacional antes de produção.
+
