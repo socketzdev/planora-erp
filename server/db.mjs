@@ -100,6 +100,29 @@ export function openDatabase(filePath) {
     if (!companyColumns.has('request_fingerprint')) db.exec('ALTER TABLE companies ADD COLUMN request_fingerprint TEXT')
     const auditColumns = new Set(db.prepare('PRAGMA table_info(admin_audit)').all().map(row => row.name))
     if (!auditColumns.has('details_json')) db.exec('ALTER TABLE admin_audit ADD COLUMN details_json TEXT')
+    // Foundation v4: no implicit memberships, no global tenant bypass.
+    // Seeded exclusively via trusted administrative provisioning in a future step.
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS company_memberships (
+        company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        permission TEXT NOT NULL CHECK (permission IN ('owner', 'member')),
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY (company_id, user_id)
+      );
+      CREATE INDEX IF NOT EXISTS company_memberships_by_user
+        ON company_memberships(user_id, company_id);
+      CREATE TABLE IF NOT EXISTS tenant_audit (
+        id TEXT PRIMARY KEY,
+        company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE RESTRICT,
+        actor_id TEXT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+        event TEXT NOT NULL,
+        details_json TEXT,
+        created_at INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS tenant_audit_by_company
+        ON tenant_audit(company_id, created_at DESC, id DESC);
+    `)
     db.exec('CREATE UNIQUE INDEX IF NOT EXISTS companies_request_key ON companies(request_key)')
     db.exec("INSERT OR IGNORE INTO company_settings(company_id, locale, currency, timezone, created_at) SELECT id, 'pt-BR', 'BRL', 'America/Sao_Paulo', created_at FROM companies")
     const recorded = new Set(db.prepare('SELECT version FROM schema_migrations').all().map(row => row.version))
@@ -115,6 +138,10 @@ export function openDatabase(filePath) {
     if (!recorded.has(3)) {
       db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (3, ?, ?)')
         .run('Idempotent company registration, setup tracking and status audit details', stamp)
+    }
+    if (!recorded.has(4)) {
+      db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (4, ?, ?)')
+        .run('Explicit tenant membership boundaries and tenant-scoped audit', stamp)
     }
   })
   return db
