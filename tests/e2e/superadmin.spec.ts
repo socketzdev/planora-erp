@@ -85,6 +85,6 @@ test("company structure dialog shows real tenant boundaries without claiming Foo
   await expect(dialog.getByText("America/Sao_Paulo")).toBeVisible()
   await expect(dialog.locator("[data-tenant-member-count]")).toHaveText("0")
   await expect(dialog.getByText("Ambiente operacional ainda não provisionado")).toBeVisible()
-  await dialog.getByRole("button", { name: "Fechar", exact: true }).click()
+  await dialog.getByRole("button", { name: "Concluir", exact: true }).click()
   await expect(dialog).not.toBeVisible()
 })
