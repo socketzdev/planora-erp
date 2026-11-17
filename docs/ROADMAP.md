@@ -45,11 +45,11 @@
 - [x] **Etapa 1:** criar a fundação de isolamento lógico de dados: migration v4, vínculos explícitos, checagem servidor sem bypass Superadmin, settings por empresa, audit e testes de acesso cross-tenant. Consulte [TENANCY.md](TENANCY.md).
 - [x] Modal shadcn **Estrutura** com contagens reais por empresa, sem provisionar nem habilitar Food.
 - [x] **Etapa 2:** gestão real de usuários e cargos por tenant (v5), convites manuais de uso único, criação de conta, owner/manager/waiter/cashier, UI shadcn, revogação e testes de segurança. Veja [TEAM.md](TEAM.md).
-- [ ] **Etapa 3:** provisionamento idempotente do workspace e recursos Food.
+- [x] **Etapa 3 (fundação técnica):** provisionamento transacional/idempotente do workspace vazio e esquema básico de categorias/mesas, sem operações, UI de retry e testes Node. Veja [WORKSPACE_PROVISIONING.md](WORKSPACE_PROVISIONING.md).
 
 
 - [x] Definir tenant/empresa, associação de usuários, cargos e matriz básica por empresa (v4/v5). Os privilégios de pedidos/mesas serão criados com as APIs Food.
-- [ ] Definir modelo de provisionamento e ciclo de vida (pending/provisioning/ready/failed) com retry idempotente, transações e compensação.
+- [x] Ciclo de vida técnico `pending/provisioning/ready/failed` com criação atômica e retry idempotente; `ready` NÃO significa PDV ou mesas operacionais.
 - [x] Isolamento lógico e FK/escopo para configurações existentes com `company_id`, vínculo e testes na v4. **Ainda faltam** isolamento e FKs compostas para os futuros pedidos, mesas, comandas e recursos operacionais Food.
 - [ ] Testes contra acesso cross-tenant e autorização horizontal, concorrência, desativação, exclusão e retenção.
 - [x] Convite manual de 48h, onboarding com senha, recuperação administrativa via CLI, revogação de vínculo e auditoria por empresa. **Pendente para produção:** verificação independente de identidade/e-mail, reset self-service, retenção e antiautomação.
