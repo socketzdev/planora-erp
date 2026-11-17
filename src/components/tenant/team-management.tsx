@@ -55,6 +55,7 @@ export function TeamManagement({ companyId, scope, actorRole, currentUserId, onA
       .then(value => { if (live) setData(value) })
       .catch(reason => {
         if (!live) return
+        setData(null) // Fail closed: never keep a previous team visible after a denied refresh.
         if (reason instanceof AuthApiError && reason.code === "UNAUTHENTICATED") onAccessRevoked?.()
         setError(reason instanceof Error ? reason.message : "Não foi possível carregar a equipe.")
       })
