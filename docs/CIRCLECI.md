@@ -1,6 +1,8 @@
 # CircleCI gratuito: CI principal alternativo do Planora
 
-**Situação:** configuração pronta no GitHub em `.circleci/config.yml`. Para começar a executar, o dono do repositório precisa **autorizar o vínculo GitHub ↔ CircleCI na própria conta**. Apenas com o arquivo versionado NÃO há execução ativa e não é possível declarar o pipeline aprovado.
+**Situação em 17/11/2026:** projeto CircleCI efetivamente conectado ao GitHub, acionamento por push funcionando e **pipeline `build-and-test` verde no commit `9a49d701cd` da branch de trabalho**, confirmado por captura fornecida pelo proprietário. A configuração foi posteriormente ampliada com novos cenários; o status remoto da versão ampliada **ainda precisa ser confirmado**. Isso não comprova `main` verde nem produção homologada.
+
+A bateria estendida, testada localmente em Linux isolado com **60 testes Node, 39 Playwright E2E, 4 testes multi-browser, 1.300.000 verificações de estresse e 4 casos de recovery**, está documentada em [HOMOLOGATION_CIRCLECI_EXTENDED_2026-11-17.md](HOMOLOGATION_CIRCLECI_EXTENDED_2026-11-17.md).
 
 ## Por que CircleCI
 
@@ -19,7 +21,7 @@ Referências:
 - https://playwright.dev/docs/ci
 - https://mcr.microsoft.com/en-us/product/playwright/tags
 
-## Ativação, única etapa manual obrigatória
+## Ativação (histórico: conexão já realizada)
 
 1. Acesse https://circleci.com/signup/ e selecione o **plano Free**, sem cadastrar cartão.
 2. Conecte sua conta do **GitHub**; aprove a instalação/integração do CircleCI para **somente** `socketzdev/planora-erp`, se essa opção aparecer.
@@ -40,7 +42,10 @@ Um único job `planora-quality` no Docker **Medium** usa a imagem pública ofici
 4. `npm run build`: TypeScript + bundle Vite.
 5. `npm audit --omit=dev --audit-level=high`: auditoria de dependências de produção.
 6. `npm run test:e2e`: testes Playwright/Chromium, que sobem **servidores e banco temporários**, sem banco ou segredo de produção.
-7. Armazena `playwright-report/` e `test-results/` como artefatos se presentes, para diagnóstico.
+7. `npm run test:stress`: 1.300.000 verificações determinísticas de segurança e isolamento, não 1,3 milhão de E2E.
+8. `npm run test:recovery`: backup, escrita SQLite multiprocesso e idempotência.
+9. `npm run test:compat`: smoke test em Chromium desktop, Firefox desktop, WebKit desktop e Chromium mobile.
+10. Salva resultados JUnit em `test-results/` e os artefatos `playwright-report/` / `test-results/` para diagnóstico.
 
 **Não foram adicionadas chaves de deploy, integrações externas, acesso a banco real ou permissões de escrita em produção.** Nenhum job publica site, cria empresa real ou altera a API remota.
 
@@ -64,13 +69,14 @@ Um único job `planora-quality` no Docker **Medium** usa a imagem pública ofici
 
 ## Quando desligar o GitHub Actions antigo
 
-**Não desabilitar ainda:** manter `.github/workflows/auth-check.yml` intacto até a primeira execução real verde do CircleCI, e revisar quaisquer proteções de branch/status checks. Depois, com confirmação do usuário, podemos trocar o gate obrigatório para o CircleCI e reduzir/desabilitar o antigo workflow, sem dar sucesso falso.
+**Não desabilitar ainda:** a primeira execução na branch já ficou verde, mas `main` e o gate obrigatório da suíte ampliada não foram homologados no CircleCI. Manter `.github/workflows/auth-check.yml` até que a integração final e as proteções da branch sejam revisadas. Depois, com confirmação do usuário, podemos trocar o gate obrigatório para o CircleCI e reduzir/desabilitar o antigo workflow, sem dar sucesso falso.
 
 ## Critério para declarar CI do Planora migrado
 
 - [x] Configuração CircleCI versionada no repo.
-- [ ] Conta CircleCI Free criada pelo proprietário (autorização externa).
-- [ ] Integração GitHub autorizada para o repo privado.
-- [ ] Projeto e trigger CircleCI configurados.
-- [ ] Pipeline CircleCI com steps de Node, build, audit e Playwright **executado e verde** na `main`.
+- [x] Conta CircleCI criada e projeto acessível pelo proprietário (confirmado por captura).
+- [x] GitHub conectado ao repositório privado: pipeline acionado por push na branch da PR.
+- [x] Projeto e trigger configurados: execução verde no commit `9a49d701cd`.
+- [x] Primeira execução real CircleCI aprovada na **branch da PR** (`9a49d701cd`, evidência do proprietário).
+- [ ] Confirmar execução **verde da suíte ampliada na HEAD final** e depois na `main` após merge revisado.
 - [ ] Proteções de branch/required checks revisadas sem enfraquecer segurança.
