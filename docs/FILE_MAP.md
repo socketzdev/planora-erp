@@ -108,3 +108,13 @@
 ## Dívidas de nomeação
 
 Alguns componentes importados da referência Efferd mantiveram nomes do domínio de atendimento (`RecentConversations`, `SupportActivity`, `CsatResponsesChart`, `FirstReplyTimeChart`), mas exibem **dados de empresas**. Não assumir que existem tickets, CSAT ou chamadas de suporte. Renomear só com refactor completo de imports/testes, em PR separada.
+
+## Arquivos adicionados na fundação v6
+
+| Arquivo | Responsabilidade |
+|---|---|
+| `server/provisioning.mjs` | Estado, transação de bootstrap idempotente e leitura segura de workspace |
+| `tests/provisioning.test.mjs` | Criação automática, replay, origem, isolamento, falha e migração v5→v6 |
+| `docs/WORKSPACE_PROVISIONING.md` | Contrato/limites do bootstrap isolado |
+| `src/components/superadmin/company-isolation-dialog.tsx` | Indicador real e botão de recuperação para empresas antigas |
+| `src/components/tenant/tenant-workspace.tsx` | Consulta real do workspace por membro autorizado |
