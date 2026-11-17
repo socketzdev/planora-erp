@@ -2,6 +2,13 @@
 
 > Registro de marcos verificáveis. **Não** confundir merges com homologação de produção. A base tem histórico de mudanças antes desta organização; esta página não pretende reconstruir cada commit antigo.
 
+## 2026-11-17 • Homologação e acessibilidade final da fundação (PR #127, branch)
+
+- Corrigido landmark `main` duplicado no shell do Superadmin; mantido layout branco e scroll original. Testes Playwright de relatórios aguardam login completo e tratam múltiplos eventos legítimos do mesmo cadastro.
+- Revisão de regressão do convite por POST JSON com token protegido; fluxo E2E completo verificado.
+- QA isolado na base de código `548c02f65b4e62ea0c400d4af9cca9d1755ed8e7`: 134/134 hashes, 63/63 Node, 43/43 Chromium E2E, 4/4 browsers, 8/8 produção, 4/4 recovery, 7/7 stress (1.300.000 checks), build PASS, audit produção 0 vulnerabilidades reportadas. Consulte [HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md](HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md).
+- **Não foi feito merge nem deploy**; CI remoto da HEAD final e `main` pendentes. **Sem operação Planora Food**.
+
 ## 2026-11-17 • Endurecimento de segurança dos convites (PR #127, branch)
 - Corrigido fluxo de prévia de convite: o token bearer deixa de circular na URL HTTP e passa a ser enviado em JSON via `POST /api/team/invitations/preview` (Origin exata, corpo validado). A rota GET anterior retorna 404.
 - Testes HTTP de regressão cobrem prévia, token inválido, Origin forjada e inexistência de endpoint URL com token; documentação API, segurança e equipe atualizada. Testes remotos da nova HEAD ainda aguardam confirmação.

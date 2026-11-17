@@ -2,6 +2,10 @@
 
 > Nunca afirmar "tudo testado" com base na existência de arquivos. Indicar **ambiente, commit e resultados realmente executados**.
 
+## Snapshot final de QA da PR #127, sem Food (17/11/2026)
+
+Veja [HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md](HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md) para SHA, escopo, evidências e bloqueios. Na cópia fiel verificada por **134/134 hashes** do snapshot de código `548c02f65b4e62ea0c400d4af9cca9d1755ed8e7` passaram: **63/63 Node, 43/43 Playwright E2E Chromium, 4/4 browsers, 8/8 produção, 4/4 recovery, 7/7 stress (1,3 milhão de verificações determinísticas), build TypeScript/Vite e npm audit de produção 0 vulnerabilidades reportadas**. A seção de testes abaixo contém registros **históricos**, anteriores a esse snapshot. CI remoto da HEAD atual e produção continuam sem homologação; `main` não recebe automaticamente esses resultados.
+
 ## Atualização de homologação: 17/11/2026
 
 A evidência mais recente da branch está em [HOMOLOGATION_SUPERADMIN_2026-11-17.md](HOMOLOGATION_SUPERADMIN_2026-11-17.md). **Esta seção substitui conclusões antigas sobre Playwright não executado no Amazon Linux.** O código foi testado novamente em Ubuntu 26.04.1 com Chromium funcional.

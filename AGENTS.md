@@ -10,6 +10,10 @@
 - Fonte de verdade: **código no HEAD** > testes atuais > [docs/README.md](docs/README.md), documentação canônica > notas históricas > memória ou suposições.
 - Ao encontrar divergência entre código e documento, verifique no código, corrija o documento na mesma PR e registre a decisão.
 
+## Congelamento de escopo nesta fase (decisão do proprietário, 17/11/2026)
+
+**Não desenvolver Planora Food operacional até pedido explícito.** Permitido nesta etapa: autenticação, Superadmin, gestão de empresas/equipes, isolamento e bootstrap técnico de workspace vazio, testes, segurança, documentação, CI e preparação de produção. **Proibido sem nova autorização:** telas/APIs de mesas, pedidos, comandas, catálogo de itens, PDV, cozinha, estoque, impressão e qualquer mock que os apresente como funcionais. Resultados da auditoria final estão em [docs/HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md](docs/HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md). Um pedido posterior expresso pode alterar este escopo.
+
 ## Estado atual e proibições de marketing técnico
 
 **Existe:** Node.js/SQLite, login por e-mail/senha, sessão cookie, MFA TOTP opcional, Superadmin, dashboard real, CRUD administrativo parcial de empresas, migração SQLite v6, backup criptografado, navegação shadcn e testes. Inclui integrações **sem OAuth** no Superadmin: WhatsApp click-to-chat por link e exportação CSV de cadastros para planilhas. Veja [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).

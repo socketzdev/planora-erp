@@ -48,10 +48,12 @@ Se uma ferramenta não lê automaticamente o adaptador, abra manualmente `AGENTS
 
 ## Integração contínua alternativa (plano gratuito)
 
-- [CIRCLECI.md](CIRCLECI.md): configuração do CircleCI Free, custo em créditos, integração com GitHub privado, ativação pelo proprietário e verificação do primeiro pipeline. O arquivo `.circleci/config.yml` foi adicionado, mas o CI **não é considerado ativo ou verde** antes da autorização do CircleCI e da execução real.
+- [CIRCLECI.md](CIRCLECI.md): configuração do CircleCI Free, custo em créditos, integração com GitHub privado, ativação pelo proprietário e verificação do primeiro pipeline. O CircleCI chegou a executar um pipeline verde na branch em commit histórico `9a49d701cd`; isso **não confirma verde na HEAD atual nem na `main`**. O workflow GitHub Actions segue sem executar steps.
 - O workflow antigo do GitHub Actions foi mantido intacto enquanto a integração CircleCI não estiver validada.
 
 ## Homologação estendida e preparação de produção (17/11/2026)
+
+- **[HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md](HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md): evidência mais recente da PR #127 (SHA de código, 134 hashes, 63 Node + 43 Chromium + 4 compat + production/recovery/stress, build e audit); escopo sem Food, correções e gates restantes. Sobrepõe contagens de snapshots antigos abaixo.**
 
 - [HOMOLOGATION_CIRCLECI_EXTENDED_2026-11-17.md](HOMOLOGATION_CIRCLECI_EXTENDED_2026-11-17.md): bateria ampliada de 60 testes Node, 43 Playwright, 1,3 milhão de verificações e 4 testes de recovery, aprovados em ambiente isolado. **Não equivale a deploy real.**
 - [PRODUCTION_READINESS_2026-11-17.md](PRODUCTION_READINESS_2026-11-17.md): controles reais implementados no código, unit systemd, verificador HTTPS somente leitura, **8/8 testes novos PASS**, preparação de infraestrutura, gates de liberação e riscos ainda abertos.

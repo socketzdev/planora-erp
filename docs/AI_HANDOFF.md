@@ -3,6 +3,12 @@
 **Data:** 2026-11-17. **Repositório privado:** `socketzdev/planora-erp`. **Nome do produto:** Planora, nunca “Planora 2.0”. **Branch de trabalho v5/v6:** `feat/team-and-workspace-foundation-v6-20261117`. A `main` foi confirmada em `fdb5987b3eefe5cf86cca733a6e60fdf4041dcd9` no início desta tarefa, com PR #126 de isolamento v4 integrado. **V5/v6 ainda não integradas** neste snapshot. **PR #127 em draft:** https://github.com/socketzdev/planora-erp/pull/127. Não afirmar merge sem verificar. Revalidar no GitHub antes de usar qualquer número/estado deste documento.
 
 
+## Homologação final da fundação SEM Food (17/11/2026, PR #127)
+
+**Snapshot de código avaliado: `548c02f65b4e62ea0c400d4af9cca9d1755ed8e7`.** Em sandbox isolado com 134/134 hashes de código/testes/config verificados contra GitHub: `npm test` **63/63**, `CI=true npm run test:e2e` **43/43**, compat Chromium/Firefox/WebKit/mobile **4/4**, produção **8/8**, recovery **4/4**, stress **7/7 (1.300.000 verificações determinísticas)**, build TS/Vite **PASS**, audit de produção **0 vulnerabilidades reportadas**. Detalhes e limites: [HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md](HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md).
+
+Correções incluídas na PR: token de convite fora de URLs HTTP (POST JSON), único landmark `main` no Superadmin, e testes E2E sincronizados após login/seletores de relatórios não ambíguos. **PR #127 ainda aberta; CircleCI para HEAD final não confirmado; GitHub Actions sem steps; `main` e produção não homologadas.** NÃO iniciar operação Planora Food até solicitação expressa. Próximos passos: CircleCI remoto verde no SHA atual, gates/merge, HTTPS/backup offsite/monitoramento/identidade e validação da `main`.
+
 ## Correção de segurança adicional: token de convite (17/11/2026, PR #127)
 
 A prévia de convite deixou de usar `GET /api/team/invitations/:token`, que colocava o bearer token em URLs HTTP potencialmente registradas no reverse proxy. Agora `POST /api/team/invitations/preview` recebe `{token}` no body JSON com verificação de `Origin`. O cliente e os testes HTTP foram atualizados; a rota GET antiga não existe mais. O link inicial continua com fragmento `#invite=TOKEN`, mantido no navegador. **Esta correção não verifica a propriedade do e-mail nem torna o fluxo aprovado para produção**. Não afirmar CI verde nesta nova HEAD sem execução remota confirmada.
