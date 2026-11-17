@@ -1,5 +1,6 @@
 import { randomUUID, createHash } from 'node:crypto'
 import { inTransaction } from './db.mjs'
+import { provisionWorkspaceTx } from './provisioning.mjs'
 import { audit } from './store.mjs'
 
 function publicCompany(row) {
@@ -167,12 +168,15 @@ export function createCompany(db, user, body) {
     db.prepare(
       'INSERT INTO companies (id, name, slug, phone, platform, status, setup_status, request_key, request_fingerprint, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     ).run(id, name, slug + '-' + id.slice(0, 8), phone || null, 'food', 'active', 'not_configured', key, key ? fingerprint : null, now, user.id)
-    // Persist defaults. A Food workspace is NOT ready until operational modules are implemented.
+    // Persist defaults and bootstrap an isolated, EMPTY workspace atomically.
+    // No menus, customers, orders or operational abilities are fabricated.
     db.prepare('INSERT INTO company_settings(company_id, locale, currency, timezone, created_at) VALUES (?, ?, ?, ?, ?)')
       .run(id, 'pt-BR', 'BRL', 'America/Sao_Paulo', now)
     audit(db, 'admin.company_created', user.id)
     auditCompany(db, 'admin.company_created', user.id, id, { status: 'active', setupStatus: 'not_configured' })
-    return { company: publicCompany({ id, name, phone, platform: 'food', status: 'active', setup_status: 'not_configured', created_at: now }), replayed: false }
+    const setup = provisionWorkspaceTx(db,user.id,id)
+    if (setup.error) throw new Error('Company workspace bootstrap failed')
+    return { company: publicCompany({ id, name, phone, platform: 'food', status: 'active', setup_status: 'ready', created_at: now }), replayed: false }
   })
 }
 
