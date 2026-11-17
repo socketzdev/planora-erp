@@ -223,7 +223,7 @@ export const teamClient = {
   revokeInvite: (companyId: string, scope: TeamScope, id: string) =>
     teamRequest<{ revoked: boolean }>(teamBase(companyId,scope) + "/invitations/" + encodeURIComponent(id), "DELETE"),
   preview: (token: string) =>
-    teamRequest<{ invitation: InvitePreview }>("/api/team/invitations/" + encodeURIComponent(token)),
+    teamRequest<{ invitation: InvitePreview }>("/api/team/invitations/preview", "POST", { token }),
   accept: (token: string, password?: string) =>
     teamRequest<{ membership: { companyId: string; role: TeamRole; email: string; registered: boolean } }>(
       "/api/team/invitations/accept", "POST", password === undefined ? { token } : { token, password }),
