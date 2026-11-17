@@ -1,6 +1,6 @@
 # Handoff atual do Planora para qualquer IA
 
-**Data:** 2026-11-17. **Repositório privado:** `socketzdev/planora-erp`. **Nome do produto:** Planora, nunca “Planora 2.0”. **Branch de trabalho v5/v6:** `feat/team-and-workspace-foundation-v6-20261117`. A `main` foi confirmada em `fdb5987b3eefe5cf86cca733a6e60fdf4041dcd9` no início desta tarefa, com PR #126 de isolamento v4 integrado. **V5/v6 ainda não integradas** neste snapshot. Revalidar no GitHub antes de usar qualquer número/estado deste documento.
+**Data:** 2026-11-17. **Repositório privado:** `socketzdev/planora-erp`. **Nome do produto:** Planora, nunca “Planora 2.0”. **Branch de trabalho v5/v6:** `feat/team-and-workspace-foundation-v6-20261117`. A `main` foi confirmada em `fdb5987b3eefe5cf86cca733a6e60fdf4041dcd9` no início desta tarefa, com PR #126 de isolamento v4 integrado. **V5/v6 ainda não integradas** neste snapshot. **PR #127 em draft:** https://github.com/socketzdev/planora-erp/pull/127. Não afirmar merge sem verificar. Revalidar no GitHub antes de usar qualquer número/estado deste documento.
 
 ## Resumo executivo
 
