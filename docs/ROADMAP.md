@@ -42,9 +42,15 @@
 
 ## P2: fundação multitenant antes do Food
 
+- [x] **Etapa 1:** criar a fundação de isolamento lógico de dados: migration v4, vínculos explícitos, checagem servidor sem bypass Superadmin, settings por empresa, audit e testes de acesso cross-tenant. Consulte [TENANCY.md](TENANCY.md).
+- [x] Modal shadcn **Estrutura** com contagens reais por empresa, sem provisionar nem habilitar Food.
+- [ ] **Etapa 2:** administração real dos vínculos, usuários e papéis com convites/gestão; hoje só esquema e teste, sem onboarding operacional.
+- [ ] **Etapa 3:** provisionamento idempotente do workspace e recursos Food.
+
+
 - [ ] Especificar tenant/empresa, membros, papéis por empresa e matriz de permissões.
 - [ ] Definir modelo de provisionamento e ciclo de vida (pending/provisioning/ready/failed) com retry idempotente, transações e compensação.
-- [ ] Criar isolamento de recursos por `company_id` com FK/índices e escopo verificado em toda query; não confiar só em URL/frontend.
+- [x] Isolamento lógico e FK/escopo para configurações existentes com `company_id`, vínculo e testes na v4. **Ainda faltam** isolamento e FKs compostas para os futuros pedidos, mesas, comandas e recursos operacionais Food.
 - [ ] Testes contra acesso cross-tenant e autorização horizontal, concorrência, desativação, exclusão e retenção.
 - [ ] Formalizar convite/onboarding, recuperação, revogação de colaborador e auditoria.
 - [ ] Decidir se SQLite único segue adequado ou se migração para outro DB é necessária, com ADR documentada.

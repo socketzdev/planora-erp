@@ -15,6 +15,29 @@ export type Company = {
   createdAt: number
 }
 
+export type TenantSettings = {
+  companyId: string
+  locale: string
+  currency: string
+  timezone: string
+}
+
+export type TenantCompany = {
+  id: string
+  name: string
+  setupStatus: 'not_configured' | 'ready'
+  permission: 'owner' | 'member'
+}
+
+export type CompanyIsolation = {
+  companyId: string
+  name: string
+  status: 'active' | 'inactive'
+  setupStatus: 'not_configured' | 'ready'
+  settings: { locale: string | null; currency: string | null; timezone: string | null }
+  members: { total: number; owners: number; active: number }
+}
+
 export type AdminOverview = {
   summary: {
     totalCompanies: number
@@ -110,6 +133,17 @@ export const adminClient = {
     params.set('limit', String(filters.limit ?? 20))
     return request<CompanyList>('/api/admin/companies?' + params.toString())
   },
+  companyIsolation: (id: string) =>
+    request<{ isolation: CompanyIsolation }>('/api/admin/companies/' + encodeURIComponent(id) + '/isolation'),
   setCompanyStatus: (id: string, status: 'active' | 'inactive') =>
     request<{ company: Company }>('/api/admin/companies/' + encodeURIComponent(id), { status }, 'PATCH'),
+}
+
+/** Future Food frontend may only use these APIs after explicit membership onboarding. */
+export const tenantClient = {
+  companies: () => request<{ companies: TenantCompany[] }>('/api/tenants'),
+  settings: (companyId: string) =>
+    request<{ settings: TenantSettings }>('/api/tenants/' + encodeURIComponent(companyId) + '/settings'),
+  updateTimezone: (companyId: string, timezone: string) =>
+    request<{ settings: TenantSettings }>('/api/tenants/' + encodeURIComponent(companyId) + '/settings', { timezone }, 'PATCH'),
 }

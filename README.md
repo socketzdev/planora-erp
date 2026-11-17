@@ -9,12 +9,13 @@
 - Login com e-mail/senha (scrypt), sessão segura via cookie HttpOnly, papéis `user` e `superadmin`, MFA TOTP opcional com QR Code local e recuperação.
 - Dashboard Superadmin: KPIs do SQLite, tendências mensais/semanais, empresas recentes, atividade auditada; sem métricas monetárias fictícias.
 - Empresas: cadastro transacional/idempotente, defaults de locale/moeda/fuso, busca, status, paginação e auditoria das transições.
+- **Isolamento multiempresa v4**: vínculos explícitos usuário/empresa com autorização de servidor, APIs tenant de configuração e auditoria por empresa, testes contra acesso cruzado, modal **Estrutura** no Superadmin. Sem vinculação/convites pela UI até a próxima etapa. Leia [docs/TENANCY.md](docs/TENANCY.md).
 - Navegação: `/superadmin`, `/superadmin/companies`, `/superadmin/security`, `/superadmin/integrations`; menu shadcn/Efferd 3 responsivo, branco com verde como acento.
 - Integrações gratuitas de Superadmin: link manual WhatsApp para telefones completos e exportação CSV protegida para Excel/Google Sheets. **Não** é API do WhatsApp nem sincronização OAuth. Veja [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 - Banco SQLite WAL com migrações aditivas, backup online criptografado AES-256-GCM, verificação e restauração para caminho novo.
 - Testes HTTP/SQLite, unitários e Playwright; scripts de benchmark e deploy exemplo com Caddy.
 
-**Não implementado:** ERP Food operacional, provisionamento de tenant, mesas, comandas, PDV, estoque, colaboradores por empresa, impressão, financeiro/cobrança, WhatsApp login, agente de IA, app móvel. `status=active` é somente o status do cadastro.
+**Não implementado:** ERP Food operacional, provisionamento de workspace, gestão de colaboradores/cargos por empresa, mesas, comandas, PDV, estoque, impressão, financeiro/cobrança, WhatsApp login, agente de IA, app móvel. O isolamento v4 é lógico para os recursos implementados, não segregação física nem módulos Food. `status=active` é somente o status do cadastro.
 
 ## Tecnologias
 
@@ -57,7 +58,7 @@ npm run test:e2e
 
 Para operações de banco e desempenho: `npm run benchmark:admin`. Não execute Playwright com servidor de desenvolvimento já ocupando as portas **5173/8787**; ele sobe seus próprios processos e banco **temporário**.
 
-**Última evidência conhecida:** em 2026-11-16, a PR #125 de integrações gratuitas passou **37 testes Node, 5 Playwright/Chromium, build TypeScript/Vite** e auditoria de produção sem vulnerabilidades, no sandbox isolado. O snapshot anterior PR #122 tinha 33 Node/4 Playwright. O GitHub Actions da `main` continuou falhando **antes da alocação de runner**, sem etapas executadas. Não considerar CI nem produção homologados. Veja [docs/TESTING.md](docs/TESTING.md) e [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+**Última evidência conhecida:** em 2026-11-16, a branch de isolamento tenant v4 foi validada em sandbox Node24 com **43 testes Node, 6 Playwright/Chromium, build TypeScript/Vite, typecheck e audit sem vulnerabilidades reportadas**. Isso não é CI remoto verde nem homologação de produção. O snapshot anterior PR #125 tinha 37 Node/5 Playwright. O GitHub Actions da `main` continuou falhando **antes da alocação de runner**, sem etapas executadas. Não considerar CI nem produção homologados. Veja [docs/TESTING.md](docs/TESTING.md) e [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 ## CI gratuito (CircleCI Free)
 

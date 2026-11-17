@@ -29,9 +29,11 @@ Para `npm run test:e2e`, deixe livres **127.0.0.1:8787** e **127.0.0.1:5173**. P
 | `tests/backup.test.mjs` | SQLite WAL backup criptografado/verify/restore |
 | `tests/qr.test.mjs` | encoder local de QR para `otpauth` |
 | `tests/integrations.test.mjs` | download CSV, autorização, role, filtro, injeção por fórmulas e auditoria |
+| `tests/tenancy.test.mjs` | empresas isoladas com usuários diferentes, owner/member, acesso horizontal, revogação, migração persistente v4 e FKs |
 | `tests/companies-ui.test.mjs`, `sidebar-*.test.mjs`, `superadmin-ui.test.mjs`, `illustrations.test.mjs` | **inspeção estática da fonte/arquivos**, não prova comportamento visual |
 | `tests/e2e/superadmin.spec.ts` | Chromium: cadastro/cancelamento/paginação/status/logout; mobile sem overflow; deep links/back; início de MFA via QR |
 | `tests/e2e/integrations.spec.ts` | Chromium: página Integrações, download CSV e URL correta de contato WhatsApp |
+| `tests/e2e/superadmin.spec.ts` (teste de Estrutura) | Modal shadcn, dados reais de empresa, configuração, vínculos 0 e mensagem correta de não provisionamento |
 
 Testes E2E completos de **ativação TOTP, recuperação e desativação** continuam pendentes. Não contar o teste de QR como substituto.
 
@@ -46,6 +48,22 @@ Branch `feat/integrations-whatsapp-csv-20261116`. Ambiente efêmero Vercel Sandb
 - `CI=true npm run test:e2e`: **5/5** aprovados no Chromium após corrigir seletores e independência entre testes.
 
 Não foi realizada integração com contas externas, pentest, operação multitenant nem CI remoto verde. Esta evidência vale **somente para o código da feature validado no sandbox**, não é homologação de produção. Documentação geral: [INTEGRATIONS.md](INTEGRATIONS.md).
+
+## Evidência real da migração de isolamento v4 (2026-11-16)
+
+Branch `feat/tenant-isolation-v4-20261116` e testes em **Vercel Sandbox efêmero Ubuntu 26.04/Node 24.22.3**. Cópia obtida via GitHub privado: **143/143 arquivos com Git blob SHA-1 verificado** antes da instalação. Após corrigir as expectativas antigas de versões de migration e evitar ambiguidade acessível no botão do modal, a validação final comprovou:
+
+| Verificação | Resultado |
+|---|---|
+| `npm ci --no-audit --no-fund` | **PASS**, 521 pacotes |
+| `npm test` | **43/43 PASS**; inclui regressões v4 de auth, SQL, revogação e migração |
+| `npm run typecheck` | **PASS** |
+| `npm run build` | **PASS**, TypeScript + Vite, 2.089 módulos |
+| `npm audit --omit=dev --audit-level=high` | **0 vulnerabilidades reportadas** |
+| `CI=true npm run test:e2e` | **6/6 PASS** no Chromium, inclusive modal de isolamento |
+| `npm run benchmark:admin` | PASS com 1k/10k/100k empresas simuladas em memória; não mede concorrência real |
+
+**Limites:** não houve teste em banco vivo, certificação independente, tenants Food operacionais, integração de funcionários ou execução verde de CI GitHub Actions/CircleCI. Requisitos de produção continuam pendentes. Projeto da etapa: [TENANCY.md](TENANCY.md).
 
 ## Evidência conhecida em 2026-11-16
 

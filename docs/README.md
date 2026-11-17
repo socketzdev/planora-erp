@@ -15,6 +15,10 @@
 9. [DEPLOYMENT.md](DEPLOYMENT.md), [RUNBOOK.md](RUNBOOK.md) e [TROUBLESHOOTING.md](TROUBLESHOOTING.md): operação, backup e incidentes.
 10. [DECISIONS.md](DECISIONS.md), [ROADMAP.md](ROADMAP.md) e [CHANGELOG.md](CHANGELOG.md): escolhas, tarefas não realizadas e marcos.
 
+## Arquitetura multiempresa v4
+
+- [TENANCY.md](TENANCY.md): auditoria antes da implementação, vínculos explícitos, autorização servidor, migração SQLite v4, APIs isoladas, testes de acesso horizontal e padrões obrigatórios para futuros módulos Food. **Não confundir com usuários/cargos por empresa nem provisionamento automático**, que ainda não estão prontos.
+
 ## Integrações disponíveis no Superadmin
 
 - [INTEGRATIONS.md](INTEGRATIONS.md): WhatsApp click-to-chat, exportação CSV para planilhas, segurança, privacidade, limites e próximos conectores. Não confundir com WhatsApp Business API, OTP ou sincronização externa.
