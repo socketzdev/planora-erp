@@ -4,7 +4,7 @@
 
 ## Estado de referência
 
-**Entregue:** login e sessão real, MFA opcional, Superadmin com indicadores reais e CRUD administrativo parcial de empresas, idempotência, migração v3, backups criptografados com CLI, UI shadcn responsiva. **Local beta**, não produção ou ERP Food.
+**Implementado na branch da PR #127:** login e sessão real, MFA opcional, Superadmin com indicadores reais, cadastro/edição/ativação de empresas, histórico administrativo paginado, provisionamento v6, equipe por tenant v5, idempotência, backups criptografados por CLI e UI shadcn. **Validação parcial em sandbox** (58 testes Node, build e auditoria PASS; E2E e CI ainda pendentes). Não representa produção nem ERP Food.
 
 ## Alternativa de CI sem pagamento
 
@@ -32,6 +32,19 @@
 - [ ] Política de logs sem segredos, retenção e exclusão conforme legislação aplicável.
 - [ ] Revisão de segurança independente, proteção edge, teste adversarial, plano de incidentes e verificação de dependências.
 - [ ] Estabelecer regras de liberação/rollback e health/readiness mais amplo.
+
+## Fechamento do Superadmin: gestão administrativa e evidências (17/11/2026)
+
+- [x] Edição de nome/telefone com validação estrita e auditoria transacional, sem liberar campos de provisionamento/tenant.
+- [x] Histórico real de alterações por empresa, com paginação, identificação do responsável e acesso somente Superadmin.
+- [x] Edição e histórico visíveis em componentes shadcn da página Empresas e do modal Estrutura.
+- [x] Em sandbox Node 24.22.1, **58/58 testes Node passaram**, build passou e auditoria das dependências de produção reportou 0 vulnerabilidades.
+- [ ] **E2E Chromium verde**: browser em Amazon Linux 2023 não inseriu caracteres em inputs mesmo após instalar dependências pelo dnf, invalidando a suíte Playwright. Nenhum E2E foi aprovado nesta versão.
+- [ ] **CI remoto verde e merge revisado na main**: run GitHub Actions `44024312153` falhou com zero steps/jobs; requer liberação de runner ou conectar CircleCI Free.
+- [ ] QA visual e acessibilidade real, backup/restore de SQLite persistente, autorização adversarial e testes de concorrência.
+- [ ] Homologação de produção apenas com servidor HTTPS/proxy, monitoramento, restore drill e revisão independente.
+
+Evidência e bloqueios completos em [SUPERADMIN_COMPLETION.md](SUPERADMIN_COMPLETION.md).
 
 ## Integrações gratuitas do Superadmin
 
