@@ -1,3 +1,7 @@
+## CI remoto da nova HEAD, verificado por API GitHub (17/11/2026)
+
+A HEAD `66d3b4e62ad4689cfc85bca58ba3ee831741118d` concluiu o workflow GitHub Actions **failure**, run [44157779140](https://github.com/socketzdev/planora-erp/actions/runs/44157779140). Os jobs `API, SQLite, TypeScript and bundle` e `Browser E2E - Chromium` retornaram failure, **ambos com 0 etapas** conforme endpoint de steps. Isso confirma falta de execução efetiva dos testes naquele runner; não prova falha do código nem resolve o motivo administrativo de startup. O status privado do CircleCI para a HEAD permanece inacessível ao conector GitHub (**403**). Não marcar qualquer check remoto como verde.
+
 ## Ajuste técnico de retenção e regressão (17/11/2026)
 
 - **Implementado:** limpeza de convites 30 dias após expiração, tanto em manutenção normal de auth como durante criação de convites autorizados. Eventos `tenant_audit` mantidos. Códigos: `server/store.mjs`, `server/team.mjs`; cobertura: `tests/invitation-retention.test.mjs` (2 casos).
