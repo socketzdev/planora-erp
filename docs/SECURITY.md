@@ -8,7 +8,7 @@
 2. **Servidor/API** deve validar autenticação e autorização com SQLite em cada operação protegida. Esconder menu no React NÃO é autorização.
 3. **Proxy** só é confiável se identificado por `AUTH_TRUSTED_PROXY_IP` e se sobrescrever `X-Real-IP`. Não confiar em cabeçalho fornecido pelo cliente diretamente.
 4. **Banco SQLite/segredos** são recursos locais privilegiados; restringir acesso do usuário do SO, arquivos, backup e diretórios.
-5. **Multitenancy ainda não existe**. Nunca anunciar separação de dados operacionais entre empresas.
+5. **Fundação de isolamento lógico v4 existe** para configurações de empresas, sem dados Food. Nunca anunciar separação de dados operacionais que ainda não existem nem confundir banco único com isolamento físico.
 
 ## Controles implementados
 
