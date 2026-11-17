@@ -67,6 +67,6 @@ A resposta da criação de convite contém o token **uma só vez**; a listagem m
 - Testes verificam pelo menos duas empresas, administrador, owner, manager, waiter, signin existente/novo, expiração, revogação, último owner ativo, tentativa cross-tenant e CSRF. Resultados de execução registrados em [TESTING.md](TESTING.md).
 - GitHub Actions continua sem runner; testes externos em sandbox não equivalem a CI verde, auditoria independente nem implantação segura.
 
-## Próximo item 3
+## Evolução: fundação v6
 
-Criar **provisionamento automático** de workspace Food, estados de criação/retry, recursos iniciais, onboarding idempotente por empresa e ligação entre usuário autorizado e interface Food. Não criar mesas fictícias ou habilitar Food antes de ter APIs e dados operacionais verdadeiros.
+A migração v6 prepara o workspace **técnico, isolado e vazio** de cada nova empresa, com retry administrativo para legadas e status real consultado por funcionários. O primeiro proprietário ainda ingressa por convite, sem membership automático. **Operação Food continua pendente**, inclusive APIs de mesas, comandas, catálogo e PDV. Veja [WORKSPACE_PROVISIONING.md](WORKSPACE_PROVISIONING.md).
