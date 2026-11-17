@@ -1,3 +1,7 @@
+## Retenção técnica automática de convites (17/11/2026)
+
+A partir desta revisão, `pruneExpiredInvitations(db, now)` elimina convites cuja expiração ocorreu **há 30 dias ou mais**. A limpeza é chamada tanto na rotina periódica/oportunista `pruneOldData` (requisições de autenticação) quanto antes da criação de novos convites autorizados. Convites ativos e expirados há menos de 30 dias permanecem; auditoria `tenant_audit` **não é apagada**. Regressões `tests/invitation-retention.test.mjs` cobrem o limite, preservação e oportunidades de purga. Isso é somente uma política técnica para dados transitórios, **não substitui aprovação da política LGPD/retention para os demais dados**.
+
 # Equipes e permissões por empresa · Migração SQLite v5
 
 > Implementação do item 2 da Fundação Multiempresa. **Há autenticação, cadastro e gestão efetiva de funcionários por empresa, mas ainda não há PDV, pedidos, mesas nem provisionamento Food.** O banco é SQLite único, com isolamento lógico na API, não bancos físicos separados.
