@@ -30,6 +30,8 @@ Para `npm run test:e2e`, deixe livres **127.0.0.1:8787** e **127.0.0.1:5173**. P
 | `tests/qr.test.mjs` | encoder local de QR para `otpauth` |
 | `tests/integrations.test.mjs` | download CSV, autorização, role, filtro, injeção por fórmulas e auditoria |
 | `tests/tenancy.test.mjs` | empresas isoladas com usuários diferentes, owner/member, acesso horizontal, revogação, migração persistente v4 e FKs |
+| `tests/team.test.mjs` | RBAC de equipe, onboarding por convite, superadmin revogado, expiração/CSRF e migração v5 |
+| `tests/provisioning.test.mjs` | bootstrap v6, rollback/retry, isolamento, idempotência, migração persistente |
 | `tests/companies-ui.test.mjs`, `sidebar-*.test.mjs`, `superadmin-ui.test.mjs`, `illustrations.test.mjs` | **inspeção estática da fonte/arquivos**, não prova comportamento visual |
 | `tests/e2e/superadmin.spec.ts` | Chromium: cadastro/cancelamento/paginação/status/logout; mobile sem overflow; deep links/back; início de MFA via QR |
 | `tests/e2e/integrations.spec.ts` | Chromium: página Integrações, download CSV e URL correta de contato WhatsApp |
@@ -104,3 +106,19 @@ O repositório contém `.circleci/config.yml`, um único job Docker Medium com i
 ## Relato obrigatório de execução
 
 Em PR e [AI_HANDOFF.md](AI_HANDOFF.md), registrar: `branch`, SHA do HEAD, Node/OS, comandos, quantidade de testes, erros e limitações, se Playwright utilizou Chromium e se CI recebeu runner. Não repetir evidência de SHA antigo como confirmação de código novo.
+
+## Validação v6 realizada em 2026-11-17
+
+Branch `feat/team-and-workspace-foundation-v6-20261117`, Vercel Sandbox Node 24. Os fontes de texto foram copiados do repositório privado via conector GitHub para uma cópia efêmera. A cópia não inclui o binário `public/illustrations/sidebar-highlight.webp` (o fetch de blob binário foi rejeitado), e **isso afeta um teste estático**.
+
+| Verificação executada | Resultado verificado |
+|---|---|
+| `node --test` com dez famílias de testes de API, DB, auth, tenancy, team, provisioning, backup e integrações | **46/46 PASS** |
+| `npm ci --no-audit --no-fund` | **PASS**, código de saída 0 |
+| `npm run build` (inclui `tsc -b` + Vite) | **PASS**, 2.092 módulos transformados |
+| `npm test` (suíte Node completa no snapshot) | **55/56 PASS**, 1 falha por arquivo `.webp` não materializado na cópia do sandbox, não por assert de lógica de produto |
+| Playwright Chromium | **NÃO EXECUTADO** no HEAD v6: o sandbox de validação encerrou antes da execução |
+| `npm audit --omit=dev --audit-level=high` | **NÃO EXECUTADO** no HEAD v6 |
+| GitHub Actions / CircleCI remoto | **SEM EXECUÇÃO VERDE CONFIRMADA** |
+
+O build aprova TypeScript e empacotamento, mas não prova que os fluxos de navegador, acessibilidade, hardware ou segurança de produção foram homologados. Antes do merge, validar a suíte inteira num clone com **binários originais** e rodar Playwright em Chromium com DB de teste. Nenhuma migração v6 foi aplicada ao banco persistente real do usuário.
