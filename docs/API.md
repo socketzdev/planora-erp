@@ -168,3 +168,21 @@ Para detalhes de segurança, migração e regras dos futuros pedidos/mesas, veja
 | `GET` | `/api/tenants/:id/workspace` | Membro ativo de empresa ativa | `{workspace}`; 404 sem vínculo/empresa inativa, inclusive Superadmin sem membership explícito |
 
 `workspace` contém `companyId,companyActive,status,schemaVersion,attempts,readyAt,errorCode,counts:{categories,tables}`. `status=ready` exige registro de provisionamento, raiz técnica e `companies.setup_status=ready`. A criação normal via `POST /api/admin/companies` já provisiona um workspace **vazio e transacional**. Não implica API Food operacional. Detalhes: [WORKSPACE_PROVISIONING.md](WORKSPACE_PROVISIONING.md).
+
+## Administração de empresas: edição e histórico
+
+### \`PATCH /api/admin/companies/:id\` (Superadmin)
+
+Requer sessão Superadmin, \`Origin\` same-origin exata e \`Content-Type: application/json\`. Aceita **somente** um ou mais campos opcionais:
+
+| Campo | Regras |
+|---|---|
+| \`name\` | String, remove espaços extremos e compacta espaços internos; tamanho final 3–100 caracteres |
+| \`phone\` | String; vazio remove o telefone; quando presente, 8–25 caracteres com dígitos, espaços, \`+\`, \`-\` e parênteses |
+| \`status\` | \`active\` ou \`inactive\` |
+
+Não permite atualizar IDs, plataforma, dono, \`setup_status\`, informações de provisionamento, data nem vínculos. Campos desconhecidos, corpo vazio e valores inválidos retornam 400. Empresa ausente retorna 404. A resposta é \`200 {company,changed}\`. Mudanças são transacionais; repetição sem alteração real não cria evento de auditoria. Alterações de nome/telefone geram \`admin.company_updated\` contendo apenas nomes dos campos alterados, **sem copiar o valor de telefone no log**. Mudanças de status continuam gerando \`admin.company_status_changed\`.
+
+### \`GET /api/admin/companies/:id/activity?page=1&limit=10\` (Superadmin)
+
+Histórico **da empresa especificada** obtido de \`admin_audit\`, separado de qualquer dado Food privado. \`page\` inteiro positivo até 100000; \`limit\` inteiro 1–50. Retorna \`200 {events,total,page,pages,limit}\`, sendo cada evento \`{id,event,createdAt,actorEmail}\`. **Não** devolve \`details_json\` nem segredos. ID inexistente retorna 404; paginação inválida retorna 400; usuários sem cargo Superadmin não têm acesso (403).
