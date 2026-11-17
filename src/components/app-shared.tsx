@@ -38,7 +38,7 @@ export const navGroups: SidebarNavGroup[] = [
       ],
     },
     { title: "Financeiro", icon: <Wallet className="size-4" />, disabled: true },
-    { title: "Relatórios", icon: <BarChart3 className="size-4" />, disabled: true },
+    { title: "Relatórios", section: "reports", icon: <BarChart3 className="size-4" /> },
   ] },
   { label: "Organização", items: [
     { title: "Segurança", section: "security", icon: <ShieldCheck className="size-4" /> },
