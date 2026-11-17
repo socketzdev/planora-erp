@@ -123,6 +123,33 @@ export function openDatabase(filePath) {
       CREATE INDEX IF NOT EXISTS tenant_audit_by_company
         ON tenant_audit(company_id, created_at DESC, id DESC);
     `)
+
+    // v5 is additive: keep v4 owner/member permission for compatibility with
+    // existing databases; tenant_role holds the granular, company-scoped role.
+    // Historical `member` rows become read-only viewers (never gain authority).
+    const membershipColumns = new Set(db.prepare('PRAGMA table_info(company_memberships)').all().map(row => row.name))
+    if (!membershipColumns.has('tenant_role')) {
+      db.exec("ALTER TABLE company_memberships ADD COLUMN tenant_role TEXT NOT NULL DEFAULT 'viewer' CHECK (tenant_role IN ('owner','manager','waiter','cashier','viewer'))")
+      db.exec("UPDATE company_memberships SET tenant_role = 'owner' WHERE permission = 'owner'")
+    }
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS company_invitations (
+        token_hash TEXT PRIMARY KEY,
+        company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+        email TEXT NOT NULL COLLATE NOCASE,
+        tenant_role TEXT NOT NULL CHECK (tenant_role IN ('owner','manager','waiter','cashier')),
+        invited_by TEXT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+        created_at INTEGER NOT NULL,
+        expires_at INTEGER NOT NULL,
+        revoked_at INTEGER,
+        consumed_at INTEGER,
+        accepted_by TEXT REFERENCES users(id) ON DELETE SET NULL
+      );
+      CREATE INDEX IF NOT EXISTS company_invitations_by_company
+        ON company_invitations(company_id, created_at DESC);
+      CREATE INDEX IF NOT EXISTS company_invitations_by_email
+        ON company_invitations(company_id, email, consumed_at, revoked_at);
+    `)
     db.exec('CREATE UNIQUE INDEX IF NOT EXISTS companies_request_key ON companies(request_key)')
     db.exec("INSERT OR IGNORE INTO company_settings(company_id, locale, currency, timezone, created_at) SELECT id, 'pt-BR', 'BRL', 'America/Sao_Paulo', created_at FROM companies")
     const recorded = new Set(db.prepare('SELECT version FROM schema_migrations').all().map(row => row.version))
@@ -142,6 +169,10 @@ export function openDatabase(filePath) {
     if (!recorded.has(4)) {
       db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (4, ?, ?)')
         .run('Explicit tenant membership boundaries and tenant-scoped audit', stamp)
+    }
+    if (!recorded.has(5)) {
+      db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (5, ?, ?)')
+        .run('Company-scoped staff roles and one-time, hashed invitation records', stamp)
     }
   })
   return db
