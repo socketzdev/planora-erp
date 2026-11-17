@@ -1,3 +1,10 @@
+## 2026-11-17 • Retenção de convite e QA focal, ainda sem release (PR #127)
+
+- O backend agora elimina registros de convites **30 dias após sua expiração**, durante o prune de autenticação e na criação autorizada de novos convites, preservando as trilhas `tenant_audit`.
+- Dois testes novos em `tests/invitation-retention.test.mjs` + regressão de produção `tests/production/invite-identity.test.mjs`.
+- **21/21 PASS em Node 24.22.3** para as 5 famílias focalizadas (api, team, provisioning, invitation-retention, production/invite-identity). **Não** declarar suíte integral da HEAD aprovada, E2E repetido ou CircleCI verde; sandbox encerrou antes da ampliação.
+- Novo runbook: `docs/SUPERADMIN_RELEASE_GATE_2026-11-17.md`. Produção NO-GO e PR aberta.
+
 ## 2026-11-17 • QA adicional de identidade e release gate do Superadmin (PR #127)
 
 - Adicionado `tests/production/invite-identity.test.mjs`: **1/1 PASS em Vercel Sandbox com Node v24.22.3**; checa proteção do cadastro por convite, conta existente autenticada, Origin, ausência de consumo do convite negado. Foi um teste focal novo, **não** reexecução integral do projeto.
