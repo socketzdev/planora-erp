@@ -134,14 +134,22 @@ Sem acesso implícito de Superadmin aos dados dos tenants; autenticação real `
 
 | Método | Rota | Proteção / resultado |
 |---|---|---|
-| GET | `/api/tenants` | Sessão obrigatória; `{companies:[{id,name,setupStatus,permission}]}` para empresas ativas explicitamente vinculadas ao usuário |
+| GET | `/api/tenants` | Sessão obrigatória; `{companies:[{id,name,setupStatus,permission,role}]}` para empresas ativas explicitamente vinculadas |
 | GET | `/api/tenants/:companyId/settings` | Membro ativo da empresa ativa; `{settings:{companyId,locale,currency,timezone}}` |
-| PATCH | `/api/tenants/:companyId/settings` | `permission='owner'`, Origin exata, JSON `{timezone:'America/Sao_Paulo'}` validado com Intl; somente `company_id` autorizado; retorna `{settings}` e audita mudanças |
+| PATCH | `/api/tenants/:companyId/settings` | `role='owner'|'manager'`, Origin exata, JSON `{timezone:'America/Sao_Paulo'}`; somente empresa autorizada; retorna `{settings}` e audita mudanças |
 | GET | `/api/admin/companies/:companyId/isolation` | Apenas Superadmin; `{isolation:{companyId,name,status,setupStatus,settings,members:{total,owners,active}}}`; sem dados operacionais Food |
 
-Erro 404 `TENANT_NOT_FOUND` para tenant inexistente, inativo ou sem vínculo, independentemente de ser Superadmin; 403 `TENANT_READ_ONLY` para membro autorizado sem permissão de escrita; 400 `INVALID_TENANT_SETTINGS` para payload inválido; 401 sem sessão. `PATCH` não aceita `companyId` no body e exige Origin correta. `owner/member` são permissões transitórias mínimas: gestão de funcionários/cargos por empresa é o item 2 e não possui UI/API pública nesta etapa.
+Erro 404 `TENANT_NOT_FOUND` para tenant inexistente, inativo ou sem vínculo, independentemente de ser Superadmin; 403 `TENANT_READ_ONLY` para membro autorizado sem permissão de escrita; 400 `INVALID_TENANT_SETTINGS` para payload inválido; 401 sem sessão. `PATCH` não aceita `companyId` no body e exige Origin correta. A v5 acrescenta `role` granular `owner/manager/waiter/cashier/viewer` mantendo `permission` v4 por compatibilidade. Gestão de equipe e convites estão documentadas em [TEAM.md](TEAM.md).
 
 Para detalhes de segurança, migração e regras dos futuros pedidos/mesas, veja [TENANCY.md](TENANCY.md).
+
+## Gestão de equipe e convites (v5)
+
+- `GET/POST /api/admin/companies/:companyId/team` e `GET/POST /api/tenants/:companyId/team`: lista de membros/convites e emissão de link; Superadmin na rota administrativa, owner/manager na rota tenant, empresa ativa.
+- `PATCH /api/.../:companyId/team/members/:userId` com `{role}`; `DELETE /api/.../:companyId/team/members/:userId` para revogar; `DELETE /api/.../:companyId/team/invitations/:tokenHash` para cancelar convite.
+- `GET /api/team/invitations/:token` confirma um token ativo; `POST /api/team/invitations/accept` aceita `{token,password?}`. Novo usuário define senha; conta existente **deve estar autenticada** e ter o e-mail correspondente. Token nunca aparece em listas ou logs.
+- Troca/revogação de cargos autorizada no servidor, no escopo do tenant, impedindo remoção do último proprietário ativo e autoalteração do vínculo. Alterações/convites auditados.
+- **Link manual, sem verificação automática de e-mail e sem integração paga.** Não expor convites publicamente. Veja matriz RBAC, contrato de erro, segurança e aceitação em [TEAM.md](TEAM.md).
 
 ## Segurança, erros e detalhes de implementação
 
@@ -149,4 +157,4 @@ Para detalhes de segurança, migração e regras dos futuros pedidos/mesas, veja
 - `TRY_LATER` (429) pode ocorrer por limites persistidos de IP/conta ou por saturação das verificações scrypt.
 - Origin divergente gera 403 `ORIGIN_REJECTED`; Content-Type incorreto gera 415 `UNSUPPORTED_MEDIA_TYPE`.
 - Segredo de QR/recuperação não deve entrar em logs, pesquisas, armazenamento persistente no navegador nem telemetria.
-- **Existem** endpoints isolados `/api/tenants` para memberships e configurações (v4). **Não existem** endpoints de pedidos/PDV, cobrança, gestão de colaboradores/convites, Gemini, WhatsApp Business API ou printing. Se forem adicionados, atualizar este contrato e testes HTTP na mesma PR.
+- **Existem** endpoints isolados `/api/tenants` para configurações e `/api/.../team` para convites e membros (v5). **Não existem** endpoints de pedidos/PDV, cobrança, Gemini, WhatsApp Business API ou printing. Se forem adicionados, atualizar este contrato e testes HTTP na mesma PR.
