@@ -184,7 +184,7 @@ export function CompaniesPage({
                     </Badge>
                   </TableCell>
                   <TableCell className="text-[12px] text-muted-foreground">
-                    {company.setupStatus === "ready" ? "Pronto" : "Não configurado"}
+                    {company.setupStatus === "ready" ? "Estrutura preparada" : "Não configurado"}
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-2">
@@ -243,7 +243,7 @@ export function CompaniesPage({
         </CardContent>
       </Card>
 
-      <CompanyIsolationDialog company={detailsCompany} onClose={() => setDetailsCompany(null)} onAccessRevoked={onAccessRevoked} />
+      <CompanyIsolationDialog company={detailsCompany} onClose={() => setDetailsCompany(null)} onAccessRevoked={onAccessRevoked} onUpdated={() => { setReload(value => value + 1); onUpdated() }} />
 
       <Dialog open={!!pending} onOpenChange={open => { if (!open && !saving) setPending(null) }}>
         <DialogContent className="max-w-md">
