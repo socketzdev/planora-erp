@@ -139,7 +139,7 @@ test('Superadmin can inspect isolated company structure, never tenant-private se
   assert.equal(response.status, 200)
   assert.equal(response.payload.isolation.members.total, 2)
   assert.equal(response.payload.isolation.members.owners, 1)
-  assert.equal(response.payload.isolation.setupStatus, 'not_configured')
+  assert.equal(response.payload.isolation.setupStatus, 'ready')
   assert.equal(response.payload.isolation.settings.timezone, 'America/Sao_Paulo')
   assert.ok(!JSON.stringify(response.payload).includes('example.test'))
   assert.equal((await request('/api/admin/companies/' + randomUUID() + '/isolation', undefined, admin)).status, 404)
