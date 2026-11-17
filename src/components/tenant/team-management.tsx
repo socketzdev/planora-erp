@@ -84,7 +84,6 @@ export function TeamManagement({ companyId, scope, actorRole, currentUserId, onA
       setInviteLink(window.location.origin + "/#invite=" + result.invitation.token)
       setEmail("")
       setRefresh(value => value + 1)
-      onChanged?.()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Não foi possível convidar a pessoa.")
     } finally { setBusy(false) }
