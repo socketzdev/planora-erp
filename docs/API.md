@@ -147,7 +147,7 @@ Para detalhes de segurança, migração e regras dos futuros pedidos/mesas, veja
 
 - `GET/POST /api/admin/companies/:companyId/team` e `GET/POST /api/tenants/:companyId/team`: lista de membros/convites e emissão de link; Superadmin na rota administrativa, owner/manager na rota tenant, empresa ativa.
 - `PATCH /api/.../:companyId/team/members/:userId` com `{role}`; `DELETE /api/.../:companyId/team/members/:userId` para revogar; `DELETE /api/.../:companyId/team/invitations/:tokenHash` para cancelar convite.
-- `GET /api/team/invitations/:token` confirma um token ativo; `POST /api/team/invitations/accept` aceita `{token,password?}`. Novo usuário define senha; conta existente **deve estar autenticada** e ter o e-mail correspondente. Token nunca aparece em listas ou logs.
+- `POST /api/team/invitations/preview` com JSON `{token}` confirma um token ativo sem colocá-lo na URL; exige `Origin` exata e `Content-Type: application/json`. `POST /api/team/invitations/accept` aceita `{token,password?}`. Novo usuário define senha; conta existente **deve estar autenticada** e ter o e-mail correspondente. Token não aparece em paths de requisições, listas ou logs de acesso HTTP. A rota antiga `GET /api/team/invitations/:token` retorna 404.
 - Troca/revogação de cargos autorizada no servidor, no escopo do tenant, impedindo remoção do último proprietário ativo e autoalteração do vínculo. Alterações/convites auditados.
 - **Link manual, sem verificação automática de e-mail e sem integração paga.** Não expor convites publicamente. Veja matriz RBAC, contrato de erro, segurança e aceitação em [TEAM.md](TEAM.md).
 
