@@ -70,7 +70,7 @@ Não existe ORM, microserviço, Redis, fila, Postgres, GraphQL, onboarding/convi
 
 ## Arquitetura ainda ausente
 
-Para multiempresa real serão necessários: contexto de tenant confiável, autorização membro→empresa por recurso, papéis por empresa, operações transacionais de provisionamento, isolamento em query/índices/testes, migrations e estratégia de concorrência/escala. Não anexar esses conceitos superficialmente à tabela `companies` e anunciar ERP pronto.
+A fundação v4 já possui contexto tenant confiável, associação membro→empresa, queries de configurações isoladas e testes de acesso cruzado. Ainda serão necessários **papéis granulares, onboarding e revogação via UI, provisionamento transacional Food, FKs compostas nas futuras tabelas de pedidos/mesas, testes de concorrência e escala**. Não apresentar a fundação como ERP operacional pronto. Veja [TENANCY.md](TENANCY.md).
 
 ## Não quebrar a arquitetura sem ADR
 
