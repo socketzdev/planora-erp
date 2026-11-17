@@ -87,3 +87,12 @@
 - [ ] Schema legada e backup/rollback considerados.
 - [ ] Documentação do contrato/ameaças atualizada.
 - [ ] Evidência de teste e monitoramento do ambiente real antes de declarar produção.
+
+## Superfícies v5/v6 adicionadas (revisão pendente)
+
+- Serviço de equipe reconfirma no SQLite papel e ativação do Superadmin antes de cada mutação. Revogação invalida novos convites mesmo com objeto de ator antigo.
+- Links de convite são bearer tokens de uso único: distribuição manual e posse do link **não validam e-mail de conta nova**. Exigem avaliação de identidade, abuso, retenção e recovery antes de produção externa.
+- `POST /api/admin/companies/:id/provision`: Origin exata, corpo `{}`, sessão e papel Superadmin atualizados; transação `BEGIN IMMEDIATE` e contador de tentativas; empresas inativas não podem ser preparadas.
+- `GET /api/tenants/:id/workspace`: escopo de empresa derivado de associação persistida; Superadmin global sem bypass. Status técnico não concede privilégios operacionais.
+- Após erro inesperado no banco, a tentativa é revertida e registra `failed` apenas quando ainda é possível escrever com segurança. Revisar logs internos, operações de backup, isolamento e restore antes de ir à produção.
+- A presente branch foi validada em sandbox para backend e build, **mas não** possui pentest, E2E final, auditoria independente ou CI remoto verde; ver [TESTING.md](TESTING.md).
