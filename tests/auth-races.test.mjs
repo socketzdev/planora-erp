@@ -28,21 +28,34 @@ async function fixture(t) {
     return { status: response.status, body: await response.json().catch(() => null),
       cookie: response.headers.get('set-cookie')?.split(';')[0] }
   }
-  // The app's server callback is registered first; this listener executes after
-  // it snapshots credentials and suspends on async scrypt. No sleeps or timers.
-  function onRequest(path, mutate) {
-    let count = 0
-    server.on('request', req => {
-      if (req.url === path && count++ === 0) mutate()
-    })
+  // Deterministic race injection: change persisted credentials after the route
+  // reads the original user row, before async scrypt finishes. No sleeps/timers.
+  function onUserSnapshot(queryFragment, mutate) {
+    const originalPrepare = db.prepare.bind(db)
+    let fired = false
+    db.prepare = sql => {
+      const statement = originalPrepare(sql)
+      if (typeof sql === 'string' && sql.includes(queryFragment)) {
+        const originalGet = statement.get.bind(statement)
+        statement.get = (...args) => {
+          const row = originalGet(...args)
+          if (row && !fired) {
+            fired = true
+            mutate()
+          }
+          return row
+        }
+      }
+      return statement
+    }
   }
-  return { db, id, email, password, config, request, onRequest }
+  return { db, id, email, password, config, request, onUserSnapshot }
 }
 
 test('in-flight login cannot issue a session using a password replaced during scrypt', async t => {
   const f = await fixture(t)
   const latestHash = await hashPassword('changed-by-another-session-123!')
-  f.onRequest('/api/auth/login', () => {
+  f.onUserSnapshot('SELECT * FROM users WHERE email = ? AND active = 1', () => {
     f.db.prepare('UPDATE users SET password_hash=?,password_changed_at=? WHERE id=?')
       .run(latestHash,Date.now(),f.id)
   })
@@ -55,7 +68,7 @@ test('in-flight login cannot issue a session using a password replaced during sc
 test('in-flight login cannot bypass MFA enabled during password verification', async t => {
   const f = await fixture(t)
   const cipher = encryptSecret(createTotpSecret(),f.config.encryptionKey)
-  f.onRequest('/api/auth/login', () => {
+  f.onUserSnapshot('SELECT * FROM users WHERE email = ? AND active = 1', () => {
     f.db.prepare('UPDATE users SET mfa_secret_cipher=? WHERE id=?').run(cipher,f.id)
   })
   const response = await f.request('/api/auth/login',{email:f.email,password:f.password})
@@ -68,7 +81,7 @@ test('revoked session cannot finish an in-flight password change or overwrite ne
   const login = await f.request('/api/auth/login',{email:f.email,password:f.password})
   assert.equal(login.status,200)
   const latestHash = await hashPassword('operator-reset-password-123!')
-  f.onRequest('/api/auth/change-password', () => {
+  f.onUserSnapshot('SELECT * FROM users WHERE id = ? AND active = 1', () => {
     f.db.prepare('UPDATE users SET password_hash=?,password_changed_at=? WHERE id=?')
       .run(latestHash,Date.now(),f.id)
     f.db.prepare('DELETE FROM sessions WHERE user_id=?').run(f.id)
