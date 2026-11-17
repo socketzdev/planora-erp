@@ -1,3 +1,7 @@
+## Atualização de fechamento do Superadmin (17/11/2026, após QA de convites)
+
+Foi adicionado `tests/production/invite-identity.test.mjs` para comprovar a política fail-closed de onboarding em produção: novo cadastro por convite sem identidade verificada recebe 403 sem criar conta nem consumir token; conta existente autenticada pode aceitar link do mesmo e-mail, e Origin forjada não consome convite. **Teste focal executado 1/1 PASS em Vercel Sandbox Node v24.22.3**, sobre cópia do backend e SQLite sintético. As suites anteriores 67/67 Node + 43/43 E2E etc são do commit funcional `6a0de7cd`, NÃO foram reexecutadas na nova HEAD. Consulte `docs/SUPERADMIN_RELEASE_GATE_2026-11-17.md` para inventário e checks remotos/infra/segurança que continuam pendentes. Não houve merge, deploy, credenciais de cliente nem Planora Food operacional.
+
 # Handoff atual do Planora para qualquer IA
 
 ## Fechamento de Superadmin: QA e identidade por convite (17/11/2026)
