@@ -2,6 +2,16 @@
 
 > Documento de **planejamento**, não catálogo de recursos existentes. Atualizado a partir do código e prioridades em 2026-11-16. Nenhuma data de entrega é compromisso sem planejamento operacional.
 
+## Release-gates atualizados (17/11/2026)
+
+- [x] CircleCI conectado pelo proprietário e primeira execução remota **Success** no commit `9a49d701cd` da branch; configuração atual inclui 60 testes Node (snapshot anterior), 39 Playwright, 4 smoke cross-browser, 4 recovery, 1,3 milhão de verificações e **8 testes adicionais de configuração de produção**.
+- [x] Novas verificações de produção (modo HTTPS, cookies `Secure`, CSP, HSTS, proxy confiável, backend só loopback, modelos systemd/Caddy) **8/8 PASS**; regressão backend relacionada **18/18 PASS** em sandbox Node 24.
+- [x] Serviço `deploy/planora-api.service` e verificador `npm run smoke:production` criados, sem segredos, DNS, operações de escrita ou deploy automático.
+- [ ] **Confirmar CircleCI verde no HEAD final** da PR #127. A conexão GitHub não autoriza ler status privados dos commits (HTTP 403); GitHub Actions continua falhando antes dos steps.
+- [ ] **Revisar e integrar PR #127 na main somente após CI de HEAD aprovado**; não forçar proteção da branch. Não confundir `mergeable=true` com CI aprovado.
+- [ ] **Homologação real de produção:** domínio HTTPS, backend Node24 supervisionado, volume persistente, backups offsite comprovados, restore drill representativo, alerta/monitoramento, teste de carga, auditoria WCAG/pentest, LGPD e verificação de identidade para convites. Status **NO-GO** até esses gates.
+- Documento canônico: [PRODUCTION_READINESS_2026-11-17.md](PRODUCTION_READINESS_2026-11-17.md), com comandos, responsáveis e evidência exata. Os itens antigos abaixo preservam histórico e não substituem este gate.
+
 ## Estado de referência
 
 **Implementado na branch da PR #127:** login e sessão real, MFA opcional, Superadmin com indicadores reais, cadastro/edição/ativação de empresas, histórico administrativo paginado, provisionamento v6, equipe por tenant v5, idempotência, backups criptografados por CLI e UI shadcn. **Validação local intensiva** (58 testes Node, 1.300.000 verificações de estresse, 30 Playwright Chromium, build e auditoria PASS; CI remoto e produção ainda pendentes). Não representa produção nem ERP Food.
