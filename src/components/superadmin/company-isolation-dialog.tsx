@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 import { adminClient, AuthApiError, type Company, type CompanyIsolation } from "@/lib/auth-client"
+import { TeamManagement } from "@/components/tenant/team-management"
 
 type Props = {
   company: Company | null
@@ -42,7 +43,7 @@ export function CompanyIsolationDialog({ company, onClose, onAccessRevoked }: Pr
 
   return (
     <Dialog open={company !== null} onOpenChange={open => { if (!open) onClose() }}>
-      <DialogContent className="max-h-[min(90vh,760px)] max-w-[540px] overflow-y-auto rounded-[22px] border-border/80 bg-white p-5 shadow-xl sm:p-7">
+      <DialogContent className="max-h-[min(90vh,760px)] max-w-[660px] overflow-y-auto rounded-[22px] border-border/80 bg-white p-5 shadow-xl sm:p-7">
         <div className="space-y-1.5 pr-8">
           <div className="mb-3 flex size-11 items-center justify-center rounded-xl border border-[#d7ebdd] bg-[#edf8f0] text-[#127a49]">
             <ShieldCheck className="size-5" aria-hidden="true" />
@@ -100,6 +101,14 @@ export function CompanyIsolationDialog({ company, onClose, onAccessRevoked }: Pr
               </div>
             </div>
 
+            {details.status === "active" ? (
+              <div className="rounded-xl border border-border/80 bg-white p-4 sm:p-5">
+                <TeamManagement companyId={details.companyId} scope="admin" actorRole="superadmin"
+                  onAccessRevoked={onAccessRevoked} onChanged={() => setRevision(value => value + 1)} />
+              </div>
+            ) : <p className="rounded-xl border border-border/80 p-4 text-[12px] text-muted-foreground">
+              Ative o cadastro da empresa antes de gerenciar convites e vínculos.
+            </p>}
             <div className="flex items-start gap-3 rounded-xl border border-border/80 bg-[#fafcfb] p-4">
               <LockKeyhole className="mt-0.5 size-4 shrink-0 text-[#168251]" />
               <div className="space-y-1">
@@ -107,7 +116,7 @@ export function CompanyIsolationDialog({ company, onClose, onAccessRevoked }: Pr
                 <p className="text-[11px] leading-relaxed text-muted-foreground">
                   {details.setupStatus === "ready"
                     ? "Cadastro marcado como pronto, mas o ambiente operacional e os recursos Food ainda não existem nesta base."
-                    : "As regras de isolamento já existem. A criação do workspace, os cargos e o acesso de funcionários serão habilitados nas próximas etapas."}
+                    : "O acesso de proprietários e funcionários pode ser configurado acima. O espaço operacional Food será criado na próxima etapa."}
                 </p>
               </div>
             </div>
