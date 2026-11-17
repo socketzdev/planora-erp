@@ -265,7 +265,7 @@ async function logoutAll(db, req, res, config, body) {
 
 export function createApiServer({ config, db }) {
   let requestCount = 0
-  return createServer(async (req, res) => {
+  const server = createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('X-Frame-Options', 'DENY')
@@ -524,4 +524,13 @@ export function createApiServer({ config, db }) {
       respond(res, 500, { code: 'INTERNAL_ERROR', message: 'Erro interno. Tente novamente.' })
     }
   })
+  // Fail closed on stalled or oversized HTTP sessions before they occupy resources.
+  // No response body or credential is logged when these limits trigger.
+  server.headersTimeout = 15_000
+  server.requestTimeout = 30_000
+  server.timeout = 30_000
+  server.keepAliveTimeout = 5_000
+  server.maxHeadersCount = 64
+  server.maxRequestsPerSocket = 1_000
+  return server
 }
