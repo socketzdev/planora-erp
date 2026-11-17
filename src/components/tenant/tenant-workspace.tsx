@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { tenantClient, type AuthUser, type TenantCompany } from "@/lib/auth-client"
+import { tenantClient, type AuthUser, type TenantCompany, type WorkspaceStatus } from "@/lib/auth-client"
 import { ROLE_LABELS, TeamManagement } from "./team-management"
 import { SecurityPage } from "@/components/superadmin/security-page"
 
@@ -17,6 +17,8 @@ export function TenantWorkspace({user,onLogout,busy,onSessionExpired}:Props) {
   const [error,setError] = useState("")
   const [refresh,setRefresh] = useState(0)
   const [showSecurity,setShowSecurity] = useState(false)
+  const [workspace,setWorkspace] = useState<WorkspaceStatus | null>(null)
+  const [workspaceError,setWorkspaceError] = useState("")
 
   useEffect(() => {
     let active = true
@@ -34,6 +36,21 @@ export function TenantWorkspace({user,onLogout,busy,onSessionExpired}:Props) {
     }).finally(() => { if(active) setLoading(false) })
     return () => { active = false }
   },[refresh,onSessionExpired])
+
+  useEffect(() => {
+    let live = true
+    setWorkspace(null)
+    setWorkspaceError("")
+    if (!selected || loading) return
+    tenantClient.workspace(selected).then(result => {
+      if (live) setWorkspace(result.workspace)
+    }).catch(reason => {
+      if (!live) return
+      if ((reason as { code?: string })?.code === "UNAUTHENTICATED") onSessionExpired()
+      else setWorkspaceError(reason instanceof Error ? reason.message : "Não foi possível consultar o ambiente.")
+    })
+    return () => { live = false }
+  },[selected,loading,refresh,onSessionExpired])
 
   const company = companies.find(item => item.id === selected) ?? null
   return (
@@ -101,9 +118,13 @@ export function TenantWorkspace({user,onLogout,busy,onSessionExpired}:Props) {
                 <div className="rounded-xl border border-[#deeee2] bg-[#fbfefc] p-4">
                   <p className="font-semibold">{company.name}</p>
                   <p className="mt-1 text-[12px] text-muted-foreground">Seu cargo: <strong className="text-foreground">{ROLE_LABELS[company.role]}</strong></p>
-                  <p className="mt-2 text-[11px] text-muted-foreground">
-                    O workspace Food ainda não foi provisionado. Esta área é destinada ao controle seguro de acesso da equipe.
-                  </p>
+                  {workspaceError && <p role="alert" className="mt-2 text-[11px] text-destructive">{workspaceError}</p>}
+                  {!workspace && !workspaceError && <p role="status" className="mt-2 text-[11px] text-muted-foreground">Verificando estrutura do ambiente...</p>}
+                  {workspace && <p className="mt-2 text-[11px] text-muted-foreground">
+                    {workspace.status === "ready"
+                      ? "Estrutura isolada preparada. O cardápio e as mesas começam vazios; comandas, PDV e impressão serão disponibilizados durante a implementação do atendimento."
+                      : "O ambiente desta empresa ainda não foi preparado. Solicite ao Superadmin que conclua o provisionamento."}
+                  </p>}
                 </div>
               </>}
             </CardContent>
