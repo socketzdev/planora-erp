@@ -15,9 +15,13 @@
 9. [DEPLOYMENT.md](DEPLOYMENT.md), [RUNBOOK.md](RUNBOOK.md) e [TROUBLESHOOTING.md](TROUBLESHOOTING.md): operação, backup e incidentes.
 10. [DECISIONS.md](DECISIONS.md), [ROADMAP.md](ROADMAP.md) e [CHANGELOG.md](CHANGELOG.md): escolhas, tarefas não realizadas e marcos.
 
+## Equipes e permissões por empresa (v5)
+
+- [TEAM.md](TEAM.md): cargos owner/manager/waiter/cashier, convites por link manual de 48h e uso único, cadastro de conta, gestão por empresa, limites de segurança, APIs, testes e próximos passos.
+
 ## Arquitetura multiempresa v4
 
-- [TENANCY.md](TENANCY.md): auditoria antes da implementação, vínculos explícitos, autorização servidor, migração SQLite v4, APIs isoladas, testes de acesso horizontal e padrões obrigatórios para futuros módulos Food. **Não confundir com usuários/cargos por empresa nem provisionamento automático**, que ainda não estão prontos.
+- [TENANCY.md](TENANCY.md): auditoria antes da implementação, vínculos explícitos, autorização servidor, migração SQLite v4, APIs isoladas, testes de acesso horizontal e padrões obrigatórios para futuros módulos Food. **O gerenciamento de usuários/cargos foi implementado na v5; o provisionamento automático Food continua pendente**. Consulte [TEAM.md](TEAM.md).
 
 ## Integrações disponíveis no Superadmin
 
