@@ -12,6 +12,7 @@ import { CompaniesPage } from "./companies-page"
 import type { Section } from "@/components/app-shell"
 const SecurityPage = lazy(() => import("./security-page").then(module => ({ default: module.SecurityPage })))
 const IntegrationsPage = lazy(() => import("./integrations-page").then(module => ({ default: module.IntegrationsPage })))
+const ReportsPage = lazy(() => import("./reports-page").then(module => ({ default: module.ReportsPage })))
 
 function sectionFromLocation(): Section {
   const path = window.location.pathname
