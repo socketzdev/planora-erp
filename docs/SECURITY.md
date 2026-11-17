@@ -8,7 +8,7 @@
 2. **Servidor/API** deve validar autenticação e autorização com SQLite em cada operação protegida. Esconder menu no React NÃO é autorização.
 3. **Proxy** só é confiável se identificado por `AUTH_TRUSTED_PROXY_IP` e se sobrescrever `X-Real-IP`. Não confiar em cabeçalho fornecido pelo cliente diretamente.
 4. **Banco SQLite/segredos** são recursos locais privilegiados; restringir acesso do usuário do SO, arquivos, backup e diretórios.
-5. **Fundação de isolamento lógico v4 existe** para configurações de empresas, sem dados Food. Nunca anunciar separação de dados operacionais que ainda não existem nem confundir banco único com isolamento físico.
+5. **Fundação de isolamento lógico v4 + RBAC de equipes v5 existe** para configurações e administração de acesso, sem dados operacionais Food. Nunca anunciar separação de dados operacionais que ainda não existem nem confundir banco único com isolamento físico.
 
 ## Controles implementados
 
@@ -54,10 +54,19 @@
 ## Isolamento tenant de dados existente (v4)
 
 - `company_memberships` exige associação explícita de um usuário a uma empresa, sem atribuição automática (inclusive Superadmin). Consulta `tenantContext` usa banco para confirmar **empresa ativa + usuário ativo + vínculo**.
-- `GET /api/tenants` retorna só empresas vinculadas; GET/PATCH de settings usam `company_id` do contexto autorizado em SQL parametrizado. PATCH exige owner e revalida vínculo dentro da transação antes da escrita, além de Origin exata.
+- `GET /api/tenants` retorna só empresas vinculadas; GET/PATCH de settings usam `company_id` do contexto autorizado em SQL parametrizado. PATCH exige owner ou manager e revalida vínculo dentro da transação antes da escrita, além de Origin exata.
 - Identificadores de tenant inexistentes, revogados ou de outras empresas retornam 404 idêntico. Testes verificam Alice/empresa A e Bob/empresa B, usuário inativo, empresa inativa, role Superadmin sem vínculo e tentativa de body spoofing.
 - Console Superadmin pode examinar apenas metadados de isolamento em API administrativa separada. O modal shadcn não abre o acesso privado de tenants.
-- **Limite:** SQLite único não fornece Row Level Security nativa; integridade da fronteira depende de usar o contexto + WHERE company_id em toda API privada futura. Roles detalhadas, convites, provisionamento e auditoria operacional Food ainda não existem. Veja [TENANCY.md](TENANCY.md).
+- **Limite:** SQLite único não fornece RLS nativa; a fronteira depende de `company_id` e contexto seguro em toda API futura. **Papéis detalhados e convites v5 existem**, mas provisionamento e auditoria operacional Food ainda não. Veja [TENANCY.md](TENANCY.md).
+
+## Segurança da gestão de equipe v5
+
+- Atribuição de proprietário só pela API do Superadmin; owner pode gerir manager/waiter/cashier, manager só waiter/cashier. Toda mudança é validada por `teamActor` em consulta ao banco dentro da transação; sem confiar em opções escondidas na UI.
+- Links de convite usam token 256-bit aleatório guardado apenas como SHA-256, validade 48h, uso único, revogação, substituição e associação exata ao e-mail. Listas não contêm token. Não há mecanismo externo de e-mail nem SMS/WhatsApp API.
+- **Limitação crítica de produção:** para novos usuários, posse do link confirma o destinatário, **não** uma verificação independente do e-mail. Compartilhar apenas por canal confiável; definir verificação real, proteção contra abuso, retenção e política LGPD antes de clientes reais.
+- Senhas de usuários novos são derivadas por scrypt e nunca reveladas ao Superadmin. Usuários existentes devem fazer login para aceitar convites. Revogação de vínculo é efetiva na requisição seguinte, sem depender de expiração de sessão.
+- Proteção do último proprietário **ativo** e bloqueio de autoalteração; auditoria com cargo e ID, sem guardar senha/token em claro. API de tenant segue bloqueada a Superadmin sem membership explícito.
+- Testes de fluxo e regras no [TEAM.md](TEAM.md) e em `tests/team.test.mjs` + `tests/e2e/team.spec.ts`.
 
 ## Riscos a resolver ANTES de produção
 
