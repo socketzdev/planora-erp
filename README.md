@@ -9,12 +9,13 @@
 - Login com e-mail/senha (scrypt), sessão segura via cookie HttpOnly, papéis `user` e `superadmin`, MFA TOTP opcional com QR Code local e recuperação.
 - Dashboard Superadmin: KPIs do SQLite, tendências mensais/semanais, empresas recentes, atividade auditada; sem métricas monetárias fictícias.
 - Empresas: cadastro transacional/idempotente, defaults de locale/moeda/fuso, busca, status, paginação e auditoria das transições.
+- **Isolamento multiempresa v4**: vínculos explícitos usuário/empresa com autorização de servidor, APIs tenant de configuração e auditoria por empresa, testes contra acesso cruzado, modal **Estrutura** no Superadmin. Sem vinculação/convites pela UI até a próxima etapa. Leia [docs/TENANCY.md](docs/TENANCY.md).
 - Navegação: `/superadmin`, `/superadmin/companies`, `/superadmin/security`, `/superadmin/integrations`; menu shadcn/Efferd 3 responsivo, branco com verde como acento.
 - Integrações gratuitas de Superadmin: link manual WhatsApp para telefones completos e exportação CSV protegida para Excel/Google Sheets. **Não** é API do WhatsApp nem sincronização OAuth. Veja [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 - Banco SQLite WAL com migrações aditivas, backup online criptografado AES-256-GCM, verificação e restauração para caminho novo.
 - Testes HTTP/SQLite, unitários e Playwright; scripts de benchmark e deploy exemplo com Caddy.
 
-**Não implementado:** ERP Food operacional, provisionamento de tenant, mesas, comandas, PDV, estoque, colaboradores por empresa, impressão, financeiro/cobrança, WhatsApp login, agente de IA, app móvel. `status=active` é somente o status do cadastro.
+**Não implementado:** ERP Food operacional, provisionamento de workspace, gestão de colaboradores/cargos por empresa, mesas, comandas, PDV, estoque, impressão, financeiro/cobrança, WhatsApp login, agente de IA, app móvel. O isolamento v4 é lógico para os recursos implementados, não segregação física nem módulos Food. `status=active` é somente o status do cadastro.
 
 ## Tecnologias
 
