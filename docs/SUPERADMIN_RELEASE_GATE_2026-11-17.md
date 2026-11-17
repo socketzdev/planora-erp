@@ -1,3 +1,9 @@
+## Ajuste técnico de retenção e regressão (17/11/2026)
+
+- **Implementado:** limpeza de convites 30 dias após expiração, tanto em manutenção normal de auth como durante criação de convites autorizados. Eventos `tenant_audit` mantidos. Códigos: `server/store.mjs`, `server/team.mjs`; cobertura: `tests/invitation-retention.test.mjs` (2 casos).
+- **Evidência nova:** `node --test tests/team.test.mjs tests/api.test.mjs tests/provisioning.test.mjs tests/invitation-retention.test.mjs tests/production/invite-identity.test.mjs`: **21/21 PASS**, Node **v24.22.3**, sandbox de QA Linux isolado com versões atuais desses arquivos. Esse teste focal **não** representa o `npm test` completo, build, Playwright ou CircleCI na nova HEAD.
+- **Limitação:** o sandbox encerrou antes da tentativa de executar todas as outras famílias Node; reexecutar suíte integral na CI da HEAD. O corte de 30 dias é política técnica provisória para convites vencidos, **não substitui** inventário e aprovação de retenção/eliminação LGPD.
+
 # Superadmin | release gate e pendências ordenadas (17/11/2026)
 
 > **Estado: fundação funcional em QA; NÃO liberado em produção.** Documento de execução atualizado após o teste adicional de convites. A PR #127 permanece a fonte de verdade. Esta etapa NÃO inclui Planora Food operacional.
