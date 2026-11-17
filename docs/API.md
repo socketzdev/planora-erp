@@ -149,4 +149,4 @@ Para detalhes de segurança, migração e regras dos futuros pedidos/mesas, veja
 - `TRY_LATER` (429) pode ocorrer por limites persistidos de IP/conta ou por saturação das verificações scrypt.
 - Origin divergente gera 403 `ORIGIN_REJECTED`; Content-Type incorreto gera 415 `UNSUPPORTED_MEDIA_TYPE`.
 - Segredo de QR/recuperação não deve entrar em logs, pesquisas, armazenamento persistente no navegador nem telemetria.
-- Não existem endpoints `/api/tenants`, PDV, cobrança, colaboradores, Gemini, WhatsApp ou printing. Se forem adicionados, atualizar este contrato e testes HTTP na mesma PR.
+- **Existem** endpoints isolados `/api/tenants` para memberships e configurações (v4). **Não existem** endpoints de pedidos/PDV, cobrança, gestão de colaboradores/convites, Gemini, WhatsApp Business API ou printing. Se forem adicionados, atualizar este contrato e testes HTTP na mesma PR.
