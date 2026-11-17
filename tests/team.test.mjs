@@ -179,3 +179,26 @@ test('v5 migration preserves legacy owner/member without upgrading read-only mem
     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM schema_migrations WHERE version=5').get().n,1)
   } finally {db?.close();rmSync(dir,{recursive:true,force:true})}
 })
+
+
+test('manager can update scoped preferences; waiter cannot manage settings or team',async t=>{
+  const f=await fixture(t)
+  const settings='/api/tenants/'+f.a+'/settings'
+  assert.equal((await f.call(settings,'PATCH',{timezone:'America/Manaus'},f.manager)).status,200)
+  const inv=(await f.call(f.routeA,'POST',{email:'outsider@example.test',role:'waiter'},f.owner)).body.invitation.token
+  assert.equal((await f.call('/api/team/invitations/accept','POST',{token:inv},f.outsider)).status,201)
+  assert.equal((await f.call(settings,'PATCH',{timezone:'UTC'},f.outsider)).status,403)
+  assert.equal((await f.call(f.routeA,'POST',{email:'bad@example.test',role:'cashier'},f.outsider)).status,404)
+  assert.equal((await f.call(settings, 'GET', undefined,f.outsider)).body.settings.timezone,'America/Manaus')
+})
+
+test('disabled second owner does not make removing the last active owner safe',async t=>{
+  const f=await fixture(t)
+  const second=(await f.call(f.adminA,'POST',{email:'outsider@example.test',role:'owner'},f.admin)).body.invitation.token
+  assert.equal((await f.call('/api/team/invitations/accept','POST',{token:second},f.outsider)).status,201)
+  f.db.prepare('UPDATE users SET active=0 WHERE id=?').run(f.ids.outsider)
+  const result=await f.call(f.adminA+'/members/'+f.ids.owner,'DELETE',undefined,f.admin)
+  assert.equal(result.status,409)
+  assert.equal(result.body.code,'LAST_OWNER')
+  assert.equal(f.db.prepare("SELECT COUNT(*) AS n FROM company_memberships WHERE company_id=? AND permission='owner'").get(f.a).n,2)
+})
