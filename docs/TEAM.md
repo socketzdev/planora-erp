@@ -14,7 +14,7 @@ A v4 possuía somente `company_memberships.permission=owner|member` e as permiss
 - `server/tenancy.mjs` retorna agora `role` granular com `company_id` derivado do banco e permite que `owner` e `manager` atualizem as configurações da empresa. `viewer` é apenas leitura. O Superadmin continua **sem bypass** às APIs privadas, mesmo podendo administrar cadastros e vínculos.
 - UI Superadmin: **Empresas → Estrutura → Equipe e permissões**. Usa shadcn/Radix, fundo branco, bordas finas, acentos verde claro, lista real, empty/loading/erro/retry, convites, cópia do link, atualização e confirmação de revogação/troca de cargo.
 - UI de proprietário/gerente: **Minhas empresas** após login, seleção de empresa autorizada, equipe com permissões adequadas, senha e MFA opcionais na área **Minha segurança**. Garçom/caixa vê apenas o próprio vínculo e não consegue administrar equipe. Nenhum workspace Food falso.
-- Aceitação: link de uso único `https://SEU_HOST/#invite=TOKEN`, passado **manualmente** pelo responsável por um canal confiável (sem e-mail/WhatsApp API). Fragmento `#invite=` evita mandar token ao servidor no request inicial. A UI lê o fragmento e consulta a API de convite para verificar o token. **Conta nova** define senha 12–128 caracteres, cria usuário local e entra automaticamente. **Conta existente** precisa autenticar primeiro **com o mesmo e-mail**; o convite nunca substitui senha existente.
+- Aceitação: link de uso único `https://SEU_HOST/#invite=TOKEN`, passado **manualmente** pelo responsável por um canal confiável (sem e-mail/WhatsApp API). Fragmento `#invite=` evita mandar token ao servidor no request inicial. A UI lê o fragmento e consulta `POST /api/team/invitations/preview` com JSON `{token}` e `Origin` exata, para nunca colocar o segredo na URL HTTP ou nos logs de acesso. **Conta nova** define senha 12–128 caracteres, cria usuário local e entra automaticamente. **Conta existente** precisa autenticar primeiro **com o mesmo e-mail**; o convite nunca substitui senha existente.
 - A senha não é enviada por e-mail nem aparece no Superadmin. Nenhuma credencial externa, gateway, token API do WhatsApp, Google OAuth ou serviço pago foi adicionado.
 
 ## Matriz de acesso
@@ -47,7 +47,7 @@ A v4 possuía somente `company_memberships.permission=owner|member` e as permiss
 | `PATCH .../team/members/:userId` | Trocar cargo `{role}` | Admin, owner/manager conforme matriz |
 | `DELETE .../team/members/:userId` | Revogar acesso | Admin, owner/manager conforme matriz |
 | `DELETE .../team/invitations/:id` | Revogar convite | Admin, owner/manager conforme matriz |
-| `GET /api/team/invitations/:token` | Dados básicos para exibir o convite | Token válido, não consumido/revogado, empresa ativa |
+| `POST /api/team/invitations/preview` | `{token}` no JSON, nunca na URL; `Origin` exata | Token válido, não consumido/revogado, empresa ativa |
 | `POST /api/team/invitations/accept` | `{token,password?}` | Novo usuário define senha; existente deve estar autenticado com e-mail coincidente |
 
 O cliente não decide o cargo que recebe. O banco vincula a identidade **ao e-mail informado no convite**; para contas já existentes exige login da própria conta. Todos os POST/PATCH/DELETE verificam a Origin correta, além de cookie e `teamActor` nas rotas administrativas. Empresas desconhecidas, inativas ou sem vínculo retornam 404 nas APIs de tenant para dificultar enumeração. Mutação revalida permissões dentro da transação SQLite.
