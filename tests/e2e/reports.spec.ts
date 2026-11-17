@@ -13,7 +13,7 @@ test("Superadmin reports use real company activity and never fabricate financial
   await expect(page.getByRole("heading", { name: "Visão geral do Superadmin Planora" })).toHaveCount(1)
   await page.goto("/superadmin/reports")
   await expect(page.getByRole("heading", { name: "Relatórios" })).toBeVisible()
-  await expect(page.getByRole("banner").getByText("Relatórios", { exact: true })).toBeVisible()
+  await expect(page.locator("header").getByText("Relatórios", { exact: true })).toBeVisible()
   await expect(page.getByText("Empresas cadastradas", { exact: true })).toBeVisible()
   await expect(page.getByText("Novos cadastros por mês")).toBeVisible()
   await expect(page.getByRole("link", { name: /Exportar CSV/ })).toHaveAttribute(
