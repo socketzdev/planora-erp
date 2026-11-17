@@ -2,7 +2,7 @@
 
 > Registro de marcos verificáveis. **Não** confundir merges com homologação de produção. A base tem histórico de mudanças antes desta organização; esta página não pretende reconstruir cada commit antigo.
 
-## 2026-11-16 • Fundação multiempresa com isolamento lógico (migração v4)
+## 2026-11-16 • Fundação multiempresa com isolamento lógico (migração v4, PR #126)
 
 - Associação explícita `(company_id,user_id)` e `tenant_audit` com FKs/índices, migração v4 aditiva. Nenhum membership é concedido silenciosamente a empresas existentes.
 - Contexto tenant no servidor, sem acesso automático de Superadmin, rota GET de empresas vinculadas, GET/PATCH de settings isolados por empresa com owner para escrita, checagem dupla e auditoria.
