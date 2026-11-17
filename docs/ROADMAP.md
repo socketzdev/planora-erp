@@ -4,7 +4,7 @@
 
 ## Estado de referência
 
-**Implementado na branch da PR #127:** login e sessão real, MFA opcional, Superadmin com indicadores reais, cadastro/edição/ativação de empresas, histórico administrativo paginado, provisionamento v6, equipe por tenant v5, idempotência, backups criptografados por CLI e UI shadcn. **Validação parcial em sandbox** (58 testes Node, build e auditoria PASS; E2E e CI ainda pendentes). Não representa produção nem ERP Food.
+**Implementado na branch da PR #127:** login e sessão real, MFA opcional, Superadmin com indicadores reais, cadastro/edição/ativação de empresas, histórico administrativo paginado, provisionamento v6, equipe por tenant v5, idempotência, backups criptografados por CLI e UI shadcn. **Validação local intensiva** (58 testes Node, 1.300.000 verificações de estresse, 30 Playwright Chromium, build e auditoria PASS; CI remoto e produção ainda pendentes). Não representa produção nem ERP Food.
 
 ## Alternativa de CI sem pagamento
 
@@ -39,12 +39,13 @@
 - [x] Histórico real de alterações por empresa, com paginação, identificação do responsável e acesso somente Superadmin.
 - [x] Edição e histórico visíveis em componentes shadcn da página Empresas e do modal Estrutura.
 - [x] Em sandbox Node 24.22.1, **58/58 testes Node passaram**, build passou e auditoria das dependências de produção reportou 0 vulnerabilidades.
-- [ ] **E2E Chromium verde**: browser em Amazon Linux 2023 não inseriu caracteres em inputs mesmo após instalar dependências pelo dnf, invalidando a suíte Playwright. Nenhum E2E foi aprovado nesta versão.
-- [ ] **CI remoto verde e merge revisado na main**: run GitHub Actions `44024312153` falhou com zero steps/jobs; requer liberação de runner ou conectar CircleCI Free.
-- [ ] QA visual e acessibilidade real, backup/restore de SQLite persistente, autorização adversarial e testes de concorrência.
+- [x] **E2E Chromium verde:** suíte completa reexecutada no Ubuntu 26.04.1, **30/30 testes passaram**, incluindo 16 cenários novos HTTP de segurança e 6 de responsividade/resiliência. Ambiente anterior Amazon Linux foi substituído, não há mais bloqueio de navegador no ambiente atual.
+- [ ] **CI remoto verde e merge revisado na main:** run GitHub Actions `44074149155` falhou com jobs sem executar etapas (`steps=[]`); requer liberar runners ou conectar CircleCI Free.
+- [x] QA de overflow em 320/390/768/1440px, comportamento Escape/foco, limpeza de dados antigos após erro de rede, autorizações adversariais e idempotência HTTP com 20 requisições simultâneas, em Playwright no Ubuntu.
+- [ ] Auditoria WCAG abrangente, teste persistente de backup/restore com migração representativa e concorrência real **entre processos**, além de validação de acessibilidade com tecnologia assistiva.
 - [ ] Homologação de produção apenas com servidor HTTPS/proxy, monitoramento, restore drill e revisão independente.
 
-Evidência e bloqueios completos em [SUPERADMIN_COMPLETION.md](SUPERADMIN_COMPLETION.md).
+Evidência e bloqueios completos em [SUPERADMIN_COMPLETION.md](SUPERADMIN_COMPLETION.md) e [HOMOLOGATION_SUPERADMIN_2026-11-17.md](HOMOLOGATION_SUPERADMIN_2026-11-17.md).
 
 ## Integrações gratuitas do Superadmin
 
