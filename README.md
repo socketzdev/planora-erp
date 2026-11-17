@@ -58,7 +58,7 @@ npm run test:e2e
 
 Para operações de banco e desempenho: `npm run benchmark:admin`. Não execute Playwright com servidor de desenvolvimento já ocupando as portas **5173/8787**; ele sobe seus próprios processos e banco **temporário**.
 
-**Última evidência conhecida:** em 2026-11-16, a PR #125 de integrações gratuitas passou **37 testes Node, 5 Playwright/Chromium, build TypeScript/Vite** e auditoria de produção sem vulnerabilidades, no sandbox isolado. O snapshot anterior PR #122 tinha 33 Node/4 Playwright. O GitHub Actions da `main` continuou falhando **antes da alocação de runner**, sem etapas executadas. Não considerar CI nem produção homologados. Veja [docs/TESTING.md](docs/TESTING.md) e [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+**Última evidência conhecida:** em 2026-11-16, a branch de isolamento tenant v4 foi validada em sandbox Node24 com **43 testes Node, 6 Playwright/Chromium, build TypeScript/Vite, typecheck e audit sem vulnerabilidades reportadas**. Isso não é CI remoto verde nem homologação de produção. O snapshot anterior PR #125 tinha 37 Node/5 Playwright. O GitHub Actions da `main` continuou falhando **antes da alocação de runner**, sem etapas executadas. Não considerar CI nem produção homologados. Veja [docs/TESTING.md](docs/TESTING.md) e [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 ## CI gratuito (CircleCI Free)
 
