@@ -6,7 +6,7 @@
 
 ## Fundação de isolamento de tenants (v4)
 
-Branch `feat/tenant-isolation-v4-20261116`: migration SQLite v4 com `company_memberships` e `tenant_audit`, serviço `server/tenancy.mjs`, `/api/tenants` e settings por empresa, acesso membro/owner explicitamente registrado, Superadmin sem bypass nas APIs tenant, API administrativa de metadados `/api/admin/companies/:id/isolation`, modal shadcn **Estrutura** nas Empresas. Documentação integral em [TENANCY.md](TENANCY.md). **Ainda NÃO existem** gerência de colaboradores, convites, provisionamento ou Food operacional; nenhum usuário recebe membership automaticamente. Conferir PR, merge, status dos testes e SHA antes de declarar a feature publicada.
+Branch `feat/tenant-isolation-v4-20261116` (validação isolada Node24: **43/43 Node, 6/6 Chromium, build/typecheck/audit aprovados**): migration SQLite v4 com `company_memberships` e `tenant_audit`, serviço `server/tenancy.mjs`, `/api/tenants` e settings por empresa, acesso membro/owner explicitamente registrado, Superadmin sem bypass nas APIs tenant, API administrativa de metadados `/api/admin/companies/:id/isolation`, modal shadcn **Estrutura** nas Empresas. Documentação integral em [TENANCY.md](TENANCY.md). **Ainda NÃO existem** gerência de colaboradores, convites, provisionamento ou Food operacional; nenhum usuário recebe membership automaticamente. Conferir PR, merge, status dos testes e SHA antes de declarar a feature publicada.
 
 ## CI alternativo adicionado após PR #123
 
