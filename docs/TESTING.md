@@ -2,6 +2,27 @@
 
 > Nunca afirmar "tudo testado" com base na existência de arquivos. Indicar **ambiente, commit e resultados realmente executados**.
 
+## Atualização de homologação: 17/11/2026
+
+A evidência mais recente da branch está em [HOMOLOGATION_SUPERADMIN_2026-11-17.md](HOMOLOGATION_SUPERADMIN_2026-11-17.md). **Esta seção substitui conclusões antigas sobre Playwright não executado no Amazon Linux.** O código foi testado novamente em Ubuntu 26.04.1 com Chromium funcional.
+
+- `npm test`: **58/58 PASS** na cópia completa de 159 arquivos antes da inclusão das novas suítes de persistência.
+- `npm run test:stress`: **1.300.000 verificações determinísticas, 7/7 testes PASS**, propriedades de UUID, validação, tenant/role e mass assignment.
+- `npm run test:e2e`: **30/30 PASS** em Chromium real, API e SQLite efêmeros, incluindo verificação 320/390/768/1440 px, Escape, erros de rede e concorrência de requisições.
+- `npm run build`: PASS; `npm audit --omit=dev --audit-level=high`: 0 vulnerabilidades reportadas.
+- **Homologação adicional de WAL persistente em disco**, Node 24.22.3 / Ubuntu, em cópia isolada dos módulos: `node --test tests/persistence-hardening.test.mjs` **2/2 PASS** (4 processos, 240 empresas concorrentes, 241 workspaces, backup AES-GCM, restore, chaves incorretas, tampering e sobrescrita), e `node --test tests/stress/recovery-concurrency.test.mjs` **4/4 PASS** (vínculos de equipe/convites, 100 provisões entre processos, 8 processos com mesma chave). A suíte nova `tests/persistence-hardening.test.mjs` integra `npm test` através de `tests/*.test.mjs`, mas **o total ampliado de `npm test` ainda não foi reexecutado no snapshot completo após sua inclusão**.
+- Benchmark administrativo com 100.000 empresas em memória: overview 55,70 ms, lista 0,24 ms, em execução única. **Não equivale a desempenho de produção.**
+
+Os testes com disco e backups usam **dados sintéticos**, não restauram bancos de clientes reais. GitHub Actions ainda não executa nenhum step nos runners; execução no Vercel Sandbox não equivale a CI remoto verde. Segurança e infraestrutura de produção ainda exigem auditoria e recuperação operacional independentes.
+
+### Comandos adicionais
+
+```bash
+npm run test:stress
+npm run test:recovery
+node --test tests/persistence-hardening.test.mjs
+```
+
 ## Comandos para validar
 
 ~~~bash
