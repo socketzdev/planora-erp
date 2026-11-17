@@ -2,6 +2,14 @@
 
 **Data:** 2026-11-17. **Repositório privado:** `socketzdev/planora-erp`. **Nome do produto:** Planora, nunca “Planora 2.0”. **Branch de trabalho v5/v6:** `feat/team-and-workspace-foundation-v6-20261117`. A `main` foi confirmada em `fdb5987b3eefe5cf86cca733a6e60fdf4041dcd9` no início desta tarefa, com PR #126 de isolamento v4 integrado. **V5/v6 ainda não integradas** neste snapshot. **PR #127 em draft:** https://github.com/socketzdev/planora-erp/pull/127. Não afirmar merge sem verificar. Revalidar no GitHub antes de usar qualquer número/estado deste documento.
 
+## Fechamento parcial do Superadmin (17/11/2026)
+
+Foi adicionada a camada de gestão de cadastros e trilha de auditoria: `server/admin.mjs` permite `PATCH` restrito para `name,phone,status` e exporta `listCompanyActivity`; `server/app.mjs` serve `GET /api/admin/companies/:id/activity` somente para Superadmin; `src/lib/auth-client.ts` implementa cliente e tipos; novos componentes `edit-company-dialog.tsx` e `company-activity-history.tsx`, ligados à página Empresas e modal Estrutura. Testes: `tests/company-management.test.mjs` e `tests/e2e/superadmin.spec.ts` (caso novo de edição + histórico).
+
+**Evidência de validação:** cópia fiel de 156 arquivos da branch em Vercel Sandbox Node 24.22.1 / Amazon Linux 2023, `npm ci`, `npm test` **58/58**, `npm run build` e `npm audit --omit=dev --audit-level=high` (0 vulnerabilidades), todos PASS. Chromium instalou, bibliotecas instaladas via `dnf`, mas o browser não conseguiu digitar nos campos e todos os 8 testes Playwright falharam no login; **não interpretar como homologação E2E**. GitHub Actions da PR está sem runner (run 44024312153, steps vazios). `main` NÃO recebeu os commits de Superadmin v5-v7. A PR #127 continua draft até comprovação.
+
+Leia **[SUPERADMIN_COMPLETION.md](SUPERADMIN_COMPLETION.md)** para estado exato, limitações, requisitos de homologação e próxima execução.
+
 ## Resumo executivo
 
 A reconstrução atual **não é o antigo ERP completo**: é uma base limpa Node/SQLite + React/Vite/shadcn com login, Superadmin, empresas, indicadores reais, MFA, backups e equipes por tenant. A nova **v6 cria um workspace técnico isolado e vazio na mesma transação do cadastro** e permite retry para cadastros antigos, mas NÃO entrega operação Food.
