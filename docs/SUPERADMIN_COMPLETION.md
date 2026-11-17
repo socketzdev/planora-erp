@@ -22,29 +22,32 @@
 
 Veja [API.md](API.md), [TEAM.md](TEAM.md), [TENANCY.md](TENANCY.md) e [WORKSPACE_PROVISIONING.md](WORKSPACE_PROVISIONING.md).
 
-## Validação reproduzível concluída
+## Homologação local executada (17/11/2026)
 
-**Branch** `feat/team-and-workspace-foundation-v6-20261117`; snapshot dos testes Node: commit `fb6f3733480f41951496288ec21ba82180cfa30a` + commits anteriores de código. Ambiente isolado Amazon Linux 2023, Node **24.22.1**, projeto Vercel Sandbox `planora-ci-validation`, 156 arquivos recuperados do repositório, incluindo `public/illustrations/sidebar-highlight.webp`.
+Na branch v5-v7 da PR #127, código funcional validado até \`2d5364b7df6a1c73c0380745daa3f6d5c7c462c6\`, em Vercel Sandbox **Ubuntu 26.04.1 / Node 24.22.3** com cópia completa de **159 arquivos**, incluindo binário .webp original.
 
-| Gate | Resultado observado |
+| Gate | Resultado executado |
 |---|---|
-| `npm ci --no-audit --no-fund` | PASS |
-| `npm test` | **58 testes passaram, 0 falharam** |
-| `npm run build` | PASS: TypeScript + Vite |
-| `npm audit --omit=dev --audit-level=high` | PASS: **0 vulnerabilidades reportadas** |
-| `npm run test:e2e` em Chromium | **NÃO VALIDADO**: faltavam bibliotecas no primeiro ciclo; instaladas pelo `dnf`, mas o browser conseguia disparar `keydown` e não inseria texto em inputs. Os oito cenários falharam no pré-requisito de login. Isso não prova que o frontend esteja quebrado nem que funcione corretamente |
-| GitHub Actions PR #127 | **FALHA DE INFRA**: run `44024312153`, jobs sem nenhum step executado (`steps: []`), ainda sem runner funcional |
+| npm ci --no-audit --no-fund | **PASS** |
+| npm test | **58/58 PASS** |
+| npm run test:stress | **1.300.000 verificações** em 7/7 testes Node, 0 falhas, 9,1 s |
+| npm run build | **PASS**, TypeScript e Vite |
+| npm audit --omit=dev --audit-level=high | **PASS**, 0 vulnerabilidades reportadas |
+| npm run test:e2e | **30/30 PASS**, Playwright Chromium real, 58,4 s |
+| npm run benchmark:admin | **PASS**, visão geral com 100.000 empresas sintéticas em 55,70 ms e listagem paginada em 0,24 ms em SQLite de memória (uma execução, sem rede) |
+| GitHub Actions na HEAD validada | **Ainda bloqueado**: run 44074149155 terminou failure, ambos jobs com steps=[] |
 
-O teste novo de edição/histórico foi adicionado ao Playwright após a primeira bateria Node e incluído na segunda tentativa Chromium. Nenhuma bateria E2E pode ser alegada como aprovada nesse SHA.
+**Atenção à contagem:** 1.300.000 são verificações determinísticas de propriedades/rejeições, NÃO 1.300.000 casos E2E independentes nem usuários concorrentes. O Playwright executou 30 casos separados, incluindo 16 novos de API e 6 de viewport/resiliência, sobre backend real e banco descartável. O teste de concorrência foi de 20 requisições simultâneas de cadastro idempotente. Testado dashboard/lista sem overflow em 320, 390, 768, 1440px; modal via Escape e falhas de rede.
 
-## Pendências obrigatórias de fechamento
+O Chromium do sandbox anterior Amazon Linux apresentava problema de entrada de texto. A homologação atual foi repetida em **Ubuntu** com Chromium funcional e resultou 30/30 verde. Logs do comando e a metodologia estão documentados em [HOMOLOGATION_SUPERADMIN_2026-11-17.md](HOMOLOGATION_SUPERADMIN_2026-11-17.md).
 
-1. Rodar **Playwright completo** em Linux suportado com browser funcional, especialmente edição de empresa e histórico, convites, sessão/MFA, desktop/móvel, acessibilidade e navegação por teclado.
-2. Fazer QA visual real em resoluções de 390, 768, 1440 px, verificar overflow, estados vazios e erros de rede. Layout não foi aprovado por screenshots nesta execução.
-3. Desbloquear CI (runner Actions ou CircleCI Free conectado pelo proprietário), obter execução remota verde para o HEAD exato; não contornar checks.
-4. Migrar e restaurar uma **cópia representativa de SQLite persistente** com backup e rollback; validar concorrência cross-processo, isolamento adversarial e carga.
-5. Para clientes reais, definir infraestrutura HTTPS/proxy/observabilidade, backup offsite/restore drill e revisão de segurança independente.
-6. Se “completo” também incluir comercial/financeiro de SaaS: **planos, billing, cobrança e pagamentos são futuro**, não aparentar dinheiro recebido quando não existe fonte real. Não colocar telas fictícias.
+## Pendências obrigatórias antes de produção
+
+1. **Desbloquear o CI GitHub/CircleCI e obter jobs reais executados e verdes**, sem ignorar checks, depois revisar o merge da PR #127.
+2. Exercitar restauração de uma **cópia real** de SQLite persistente, rollback e concorrência multiprocesso com dados representativos. Os testes de backup existentes usam DB de teste, não dados reais.
+3. Testes de carga com rede/disco/usuários simultâneos, observabilidade, infraestrutura HTTPS/proxy e backup offsite.
+4. Avaliação WCAG abrangente/tecnologia assistiva, pentest independente, controle de identidade dos convites e revisão de segurança de produção.
+5. Se o escopo inclui SaaS financeiro: planos, assinaturas, cobrança e pagamentos **não foram implementados**. Não exibir faturamento fictício.
 
 **Sem invenções:** `setup_status=ready` significa workspace **técnico** preparado, não catálogo, mesas, PDV, comanda ou impressão do Food. WhatsApp é apenas click-to-chat, não autenticação por WhatsApp oficial. Não inferir receitas/lucro de empresas cadastradas.
 
