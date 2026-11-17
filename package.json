@@ -26,7 +26,8 @@
     "benchmark:admin": "node scripts/benchmark-admin.mjs",
     "test:stress": "node --test tests/stress/superadmin-million.test.mjs",
     "test:e2e:chromium": "playwright test --project=chromium",
-    "test:recovery": "node --test tests/stress/recovery-concurrency.test.mjs"
+    "test:recovery": "node --test tests/stress/recovery-concurrency.test.mjs",
+    "test:compat": "playwright test --config playwright.compat.config.ts"
   },
   "dependencies": {
     "react": "^19.2.0",
