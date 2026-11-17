@@ -30,9 +30,10 @@ export function AppShell(props: ShellProps) {
         style={{ marginTop: 0, marginRight: 0, borderTopLeftRadius: 0, borderTopRightRadius: 0 }}
       >
         <AppHeader {...props} />
-        <main id="planora-main-scroll" className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 md:p-6">
+        {/* SidebarInset renders the page's single <main> landmark; avoid nested mains. */}
+        <div id="planora-main-scroll" className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 md:p-6">
           <div className="mx-auto w-[95.238095%] max-w-[1650px] [zoom:1.05]">{props.children}</div>
-        </main>
+        </div>
       </SidebarInset>
     </SidebarProvider>
   )
