@@ -8,6 +8,7 @@ import { createApiServer } from '../server/app.mjs'
 import { createCompany } from '../server/admin.mjs'
 import { openDatabase } from '../server/db.mjs'
 import { hashPassword } from '../server/password.mjs'
+import { teamActor, createInvitation } from '../server/team.mjs'
 
 async function fixture(t) {
   const db = openDatabase(':memory:')
@@ -201,4 +202,17 @@ test('disabled second owner does not make removing the last active owner safe',a
   assert.equal(result.status,409)
   assert.equal(result.body.code,'LAST_OWNER')
   assert.equal(f.db.prepare("SELECT COUNT(*) AS n FROM company_memberships WHERE company_id=? AND permission='owner'").get(f.a).n,2)
+})
+
+test('stale Superadmin actor cannot create invites after role revocation or deactivation', async t => {
+  const f = await fixture(t)
+  const actor = teamActor(f.db, { id: f.ids.admin, role: 'superadmin' }, f.a, true)
+  assert.equal(actor.role, 'superadmin')
+  f.db.prepare("UPDATE users SET role='user' WHERE id=?").run(f.ids.admin)
+  assert.equal(teamActor(f.db, { id: f.ids.admin, role: 'superadmin' }, f.a, true), null)
+  assert.equal(createInvitation(f.db, actor, { email: 'denied@example.test', role: 'owner' }).error, 'TEAM_FORBIDDEN')
+  f.db.prepare("UPDATE users SET role='superadmin', active=0 WHERE id=?").run(f.ids.admin)
+  assert.equal(teamActor(f.db, { id: f.ids.admin, role: 'superadmin' }, f.a, true), null)
+  assert.equal(createInvitation(f.db, actor, { email: 'denied2@example.test', role: 'owner' }).error, 'TEAM_FORBIDDEN')
+  assert.equal(f.db.prepare("SELECT COUNT(*) AS total FROM company_invitations").get().total, 0)
 })
