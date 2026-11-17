@@ -3,6 +3,22 @@
 **Data:** 2026-11-17. **Repositório privado:** `socketzdev/planora-erp`. **Nome do produto:** Planora, nunca “Planora 2.0”. **Branch de trabalho v5/v6:** `feat/team-and-workspace-foundation-v6-20261117`. A `main` foi confirmada em `fdb5987b3eefe5cf86cca733a6e60fdf4041dcd9` no início desta tarefa, com PR #126 de isolamento v4 integrado. **V5/v6 ainda não integradas** neste snapshot. **PR #127 em draft:** https://github.com/socketzdev/planora-erp/pull/127. Não afirmar merge sem verificar. Revalidar no GitHub antes de usar qualquer número/estado deste documento.
 
 
+## ATUALIZAÇÃO DE RELEASE MAIS RECENTE: CI, merge e produção (17/11/2026)
+
+**Esta seção prevalece sobre números históricos abaixo.** O usuário solicitou verificar CI da HEAD, integrar a PR #127 em `main` e preparar/homologar produção. **O CircleCI verde verificado por captura é do commit antigo `9a49d701cd`**. Status privado da HEAD mais recente não é consultável pelo conector atual (`GitHub get_commit_combined_status` retorna 403); um workflow antigo GitHub Actions segue concluindo `failure` sem executar etapas. **Não declarar merge feito nem produção aprovada.** Revalidar HEAD antes de realizar qualquer mutação.
+
+Realizado nesta rodada:
+- Proteção adicional em `server/config.mjs`: `NODE_ENV=production` **recusa `AUTH_HOST` público**, só permite `127.0.0.1` ou `::1`; exigir proxy HTTPS explícito.
+- Novo serviço systemd de menor privilégio `deploy/planora-api.service`, modelo de configuração `deploy/planora.env.production.example` sem secrets e topologia Caddy com API em loopback.
+- Novo smoke HTTP somente leitura `scripts/production-smoke.mjs`, execução com `npm run smoke:production -- https://DOMINIO_REAL` **apenas quando houver ambiente hospedado**; verifica health, auth anônima, SPA, HSTS, CSP e cache. Não executado em domínio real.
+- `npm run test:production`: **8/8 testes PASS**, Linux Ubuntu + Node 24.22.3, cookies Secure/HttpOnly, Origin, proxy, headers, fail-closed, e análises estáticas dos modelos de deploy. O CircleCI passou a executar a suíte por comando separado.
+- Verificação de regressão de configuração em quatro testes de backend existentes: **18/18 PASS** (`admin-hardening`, `api`, `security-remediation`, `tenancy`), sem alterar schema/API Food.
+- Consulta aos projetos Vercel conectados encontrou ambiente de QA e previews antigos; **nenhuma produção da HEAD atual identificada**, portanto bloqueia smoke e testes TLS reais.
+
+Handoff operacional e gates: [PRODUCTION_READINESS_2026-11-17.md](PRODUCTION_READINESS_2026-11-17.md), [DEPLOYMENT.md](DEPLOYMENT.md). A bateria funcional mais extensa, em snapshot anterior, está em [HOMOLOGATION_CIRCLECI_EXTENDED_2026-11-17.md](HOMOLOGATION_CIRCLECI_EXTENDED_2026-11-17.md): **60 Node, 39 Playwright, 4 smoke multicross-browser, 4 recovery, 1.300.000 verificações**. **Não repetir esses números como se tivessem sido reexecutados depois das mudanças de produção sem confirmar nova HEAD no CircleCI.**
+
+Pendências reais: (1) confirmação `Success` no CircleCI do último SHA, (2) revisão e merge controlado PR #127, (3) domínio e host com HTTPS, backup offsite, monitoramento, restore drill representativo, pentest/a11y e revisão LGPD. `main` intocada nesta rodada.
+
 ## Superadmin: homologação intensiva concluída localmente em 17/11/2026
 
 A PR #127 contém a fundação v5/v6 + gestão administrativa adicional v7. Editar empresa e histórico: `server/admin.mjs`, `server/app.mjs`, `src/lib/auth-client.ts`, `src/components/superadmin/edit-company-dialog.tsx`, `company-activity-history.tsx`.
