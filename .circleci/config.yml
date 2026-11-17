@@ -58,6 +58,10 @@ jobs:
           command: npm test
 
       - run:
+          name: Production mode, HTTPS, session cookie and reverse proxy security tests
+          command: npm run test:production
+
+      - run:
           name: 1.3 million deterministic security and tenant checks
           command: npm run test:stress
 
