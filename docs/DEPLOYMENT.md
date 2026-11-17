@@ -1,6 +1,6 @@
 # Deployment e homologação: NÃO liberado para produção
 
-A aplicação atual é um **beta local do Superadmin** e não um ERP multitenant operacional. Este guia registra o desenho de instalação; `deploy/Caddyfile.example` e `.service/.timer` são **exemplos**, não infraestrutura implantada ou testada em domínio real.
+A aplicação atual entrega a fundação administrativa do Superadmin, ainda **não homologada para clientes reais**. O ambiente Linux local passou pela bateria de segurança e pelos novos testes de configuração de produção (**8/8 PASS**), mas o domínio/servidor HTTPS, monitoramento e backup offsite **não foram implantados**. Os arquivos `deploy/Caddyfile.example`, `deploy/planora-api.service`, `deploy/planora-backup.service/.timer` e `deploy/planora.env.production.example` são **modelos**, não prova de deploy. Consulte [PRODUCTION_READINESS_2026-11-17.md](PRODUCTION_READINESS_2026-11-17.md) para o plano de liberação e blockers.
 
 ## Arquitetura esperada
 
@@ -25,7 +25,7 @@ A aplicação atual é um **beta local do Superadmin** e não um ERP multitenant
 ## Banco, migração e rollback
 
 - Fazer `backup:create`, validar com `backup:verify`, guardar cópia offsite **antes** de update de código/schema.
-- A API aplica migrations aditivas até **schema_migrations v3** ao abrir DB. Testar upgrade em **cópia do arquivo** e conferir `PRAGMA integrity_check`, login, empresas, auditoria.
+- A API aplica migrations aditivas até **schema_migrations v6** ao abrir DB. Testar upgrade em **cópia do arquivo** e conferir `PRAGMA integrity_check`, login, empresas, auditoria.
 - Não reverter binário de aplicação com schema novo sem testar compatibilidade. Ter versão do código, banco e .env correspondentes ao rollback.
 - Restauração: parar API, preservar DB atual, restaurar backup para **caminho novo**, validar, trocar manualmente com serviço parado e revalidar login. Nunca sobrescrever banco em uso.
 - Backups online AES-256-GCM e restore utilitário estão implementados, porém **agendamento, envio offsite e restore drill ainda não habilitados** apenas por haver scripts.
@@ -40,7 +40,7 @@ A aplicação atual é um **beta local do Superadmin** e não um ERP multitenant
 ## Gates de go/no-go para produção
 
 - [ ] Requisitos de produto/isolamento de dados atendidos para o público-alvo.
-- [ ] CI do GitHub **executou jobs** e está verde no SHA; atualmente runner não alocado.
+- [ ] CircleCI da **HEAD final** executado e verde com resultados JUnit; a primeira execução verde foi em commit anterior, e o GitHub Actions não consegue executar steps.
 - [ ] Testes Node e Playwright recentes, acessibilidade e navegação em dispositivo real.
 - [ ] Testes adversariais, carga, concorrência e revisão externa de segurança.
 - [ ] TLS e headers validados no domínio final, cookie Secure e Origin exata.
@@ -48,4 +48,16 @@ A aplicação atual é um **beta local do Superadmin** e não um ERP multitenant
 - [ ] Métricas, alertas, resposta a incidentes, proteção de logs/segredos.
 - [ ] Reversão documentada e testada, mudança de schema auditada.
 
-**Nenhuma dessas condições de produção foi declarada cumprida pelo merge do PR #122.** A evidência de 33 testes Node/4 E2E é do ambiente isolado, não do domínio final.
+**Não liberar produção ou marcar merge concluído só com o sandbox.** A evidência de testes mais recente está em [HOMOLOGATION_CIRCLECI_EXTENDED_2026-11-17.md](HOMOLOGATION_CIRCLECI_EXTENDED_2026-11-17.md) e [PRODUCTION_READINESS_2026-11-17.md](PRODUCTION_READINESS_2026-11-17.md); não comprova serviços externos, domínio ou banco real.
+
+## Gate de produção reproduzível (novo)
+
+A API em `NODE_ENV=production` agora **recusa `AUTH_HOST` diferente de `127.0.0.1` ou `::1`**. Este projeto documenta apenas a instalação com proxy HTTPS no mesmo host; nunca expor a porta 8787. O operador deve manter `/usr/bin/node` na versão 24 LTS ou ajustar o `ExecStart` da unidade, sem executar Node 26 da imagem de Playwright.
+
+```bash
+npm run test:production
+# Somente DEPOIS de criar domínio HTTPS real, sem segredos nem mutações:
+npm run smoke:production -- https://DOMINIO_CONTROLADO
+```
+
+Os **8 testes de produção** foram executados em Linux isolado; não houve smoke no domínio real. Cabeçalhos/cookies em TLS real, recuperação offsite, monitoramento, proteção da identidade dos convites e requisitos LGPD precisam de evidência antes de clientes. Os comandos exatos de operação estão no [relatório de preparação](PRODUCTION_READINESS_2026-11-17.md).
