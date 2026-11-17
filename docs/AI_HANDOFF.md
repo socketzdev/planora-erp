@@ -3,6 +3,10 @@
 **Data:** 2026-11-17. **Repositório privado:** `socketzdev/planora-erp`. **Nome do produto:** Planora, nunca “Planora 2.0”. **Branch de trabalho v5/v6:** `feat/team-and-workspace-foundation-v6-20261117`. A `main` foi confirmada em `fdb5987b3eefe5cf86cca733a6e60fdf4041dcd9` no início desta tarefa, com PR #126 de isolamento v4 integrado. **V5/v6 ainda não integradas** neste snapshot. **PR #127 em draft:** https://github.com/socketzdev/planora-erp/pull/127. Não afirmar merge sem verificar. Revalidar no GitHub antes de usar qualquer número/estado deste documento.
 
 
+## Correção de segurança adicional: token de convite (17/11/2026, PR #127)
+
+A prévia de convite deixou de usar `GET /api/team/invitations/:token`, que colocava o bearer token em URLs HTTP potencialmente registradas no reverse proxy. Agora `POST /api/team/invitations/preview` recebe `{token}` no body JSON com verificação de `Origin`. O cliente e os testes HTTP foram atualizados; a rota GET antiga não existe mais. O link inicial continua com fragmento `#invite=TOKEN`, mantido no navegador. **Esta correção não verifica a propriedade do e-mail nem torna o fluxo aprovado para produção**. Não afirmar CI verde nesta nova HEAD sem execução remota confirmada.
+
 ## ATUALIZAÇÃO DE RELEASE MAIS RECENTE: CI, merge e produção (17/11/2026)
 
 **Esta seção prevalece sobre números históricos abaixo.** O usuário solicitou verificar CI da HEAD, integrar a PR #127 em `main` e preparar/homologar produção. **O CircleCI verde verificado por captura é do commit antigo `9a49d701cd`**. Status privado da HEAD mais recente não é consultável pelo conector atual (`GitHub get_commit_combined_status` retorna 403); um workflow antigo GitHub Actions segue concluindo `failure` sem executar etapas. **Não declarar merge feito nem produção aprovada.** Revalidar HEAD antes de realizar qualquer mutação.
