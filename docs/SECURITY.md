@@ -62,7 +62,7 @@
 ## Segurança da gestão de equipe v5
 
 - Atribuição de proprietário só pela API do Superadmin; owner pode gerir manager/waiter/cashier, manager só waiter/cashier. Toda mudança é validada por `teamActor` em consulta ao banco dentro da transação; sem confiar em opções escondidas na UI.
-- Links de convite usam token 256-bit aleatório guardado apenas como SHA-256, validade 48h, uso único, revogação, substituição e associação exata ao e-mail. Listas não contêm token. Não há mecanismo externo de e-mail nem SMS/WhatsApp API.
+- Links de convite usam token 256-bit aleatório guardado apenas como SHA-256, validade 48h, uso único, revogação, substituição e associação exata ao e-mail. Listas não contêm token. A prévia usa `POST /api/team/invitations/preview` com `{token}` em JSON e `Origin` exata; a rota antiga com token no URL foi removida para reduzir vazamento por logs HTTP/proxy. O fragmento `#invite=` é mantido apenas no navegador; o corpo da requisição também não deve ser registrado. Não há mecanismo externo de e-mail nem SMS/WhatsApp API.
 - **Limitação crítica de produção:** para novos usuários, posse do link confirma o destinatário, **não** uma verificação independente do e-mail. Compartilhar apenas por canal confiável; definir verificação real, proteção contra abuso, retenção e política LGPD antes de clientes reais.
 - Senhas de usuários novos são derivadas por scrypt e nunca reveladas ao Superadmin. Usuários existentes devem fazer login para aceitar convites. Revogação de vínculo é efetiva na requisição seguinte, sem depender de expiração de sessão.
 - Proteção do último proprietário **ativo** e bloqueio de autoalteração; auditoria com cargo e ID, sem guardar senha/token em claro. API de tenant segue bloqueada a Superadmin sem membership explícito.
