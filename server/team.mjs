@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { inTransaction } from './db.mjs'
-import { normalizeEmail } from './store.mjs'
+import { normalizeEmail, pruneExpiredInvitations } from './store.mjs'
 import { tenantContext, validCompanyId } from './tenancy.mjs'
 
 export const TEAM_ROLES = Object.freeze(['owner','manager','waiter','cashier','viewer'])
@@ -85,6 +85,8 @@ export function createInvitation(db, actor, body) {
   return inTransaction(db, () => {
     const fresh = teamActor(db, { id: actor.userId, role: actor.role }, actor.companyId, actor.role === 'superadmin')
     if (!fresh || fresh.role !== actor.role) return { error: 'TEAM_FORBIDDEN' }
+    // Opportunistic cleanup also works when the application has little login traffic.
+    pruneExpiredInvitations(db, now)
     const count = db.prepare('SELECT COUNT(*) AS n FROM company_invitations WHERE company_id=? AND created_at >= ?')
       .get(actor.companyId, now - 86400000).n
     if (count >= 50) return { error: 'INVITE_LIMIT' }
