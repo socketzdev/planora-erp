@@ -68,6 +68,26 @@ test('RBAC: owner manages manager/waiter/cashier, manager limited, Superadmin no
   assert.equal((await f.call(f.routeA,'POST',{email:'new@example.test',role:'waiter'},f.outsider)).status,404)
 })
 
+test('invitation preview accepts only same-origin JSON and never exposes bearer token in URL', async t => {
+  const f = await fixture(t)
+  const created = await f.call(f.adminA, 'POST', { email: 'preview@example.test', role: 'waiter' }, f.admin)
+  assert.equal(created.status, 201)
+  const token = created.body.invitation.token
+  const endpoint = '/api/team/invitations/preview'
+  const preview = await f.call(endpoint, 'POST', { token })
+  assert.equal(preview.status, 200)
+  assert.equal(preview.body.invitation.email, 'preview@example.test')
+  // URL-based preview is deliberately removed: it can leak bearer tokens to proxy logs.
+  assert.equal((await f.call('/api/team/invitations/' + token)).status, 404)
+  assert.equal((await f.call(endpoint, 'GET')).status, 404)
+  assert.equal((await f.call(endpoint, 'POST', { token }, undefined, 'https://evil.example.test')).status, 403)
+  assert.equal((await f.call(endpoint, 'POST', { token }, undefined, '')).status, 403)
+  assert.equal((await f.call(endpoint, 'POST', { token, extra: true })).status, 400)
+  assert.equal((await f.call(endpoint, 'POST', { token: 'invalid' })).status, 400)
+  // Rejected preview requests do not consume the invitation.
+  assert.equal((await f.call(endpoint, 'POST', { token })).status, 200)
+})
+
 test('invitation signup is single-use, email-bound and stored only as SHA-256',async t=>{
   const f=await fixture(t)
   const created=await f.call(f.adminA,'POST',{email:'chef@example.test',role:'owner'},f.admin)
@@ -79,13 +99,13 @@ test('invitation signup is single-use, email-bound and stored only as SHA-256',a
   assert.equal(persisted.email,'chef@example.test')
   assert.equal(persisted.consumed_at,null)
   assert.equal(JSON.stringify(f.db.prepare('SELECT * FROM company_invitations').all()).includes(token),false)
-  assert.equal((await f.call('/api/team/invitations/'+token)).body.invitation.companyName,'Bistrô Aurora')
+  assert.equal((await f.call('/api/team/invitations/preview','POST',{token:token})).body.invitation.companyName,'Bistrô Aurora')
   const accepted=await f.call('/api/team/invitations/accept','POST',{token,password:'strong-first-password-123!'})
   assert.equal(accepted.status,201)
   assert.equal(accepted.body.membership.role,'owner')
   assert.equal(accepted.body.membership.registered,true)
   assert.equal((await f.call('/api/team/invitations/accept','POST',{token,password:'strong-first-password-123!'})).status,404)
-  assert.equal((await f.call('/api/team/invitations/'+token)).status,404)
+  assert.equal((await f.call('/api/team/invitations/preview','POST',{token:token})).status,404)
   const chef=await f.login('chef@example.test','strong-first-password-123!')
   const teams=await f.call('/api/tenants', 'GET', undefined,chef)
   assert.deepEqual(teams.body.companies.map(c=>c.id),[f.a])
@@ -137,17 +157,17 @@ test('invite replacement, revocation, expiry and inactive company block admissio
   const f=await fixture(t)
   const old=(await f.call(f.routeA,'POST',{email:'new2@example.test',role:'waiter'},f.owner)).body.invitation.token
   const next=(await f.call(f.routeA,'POST',{email:'new2@example.test',role:'cashier'},f.owner)).body.invitation.token
-  assert.equal((await f.call('/api/team/invitations/'+old)).status,404)
-  assert.equal((await f.call('/api/team/invitations/'+next)).status,200)
+  assert.equal((await f.call('/api/team/invitations/preview','POST',{token:old})).status,404)
+  assert.equal((await f.call('/api/team/invitations/preview','POST',{token:next})).status,200)
   const hash=createHash('sha256').update(next).digest('hex')
   assert.equal((await f.call(f.routeA+'/invitations/'+hash,'DELETE',undefined,f.manager)).status,200)
-  assert.equal((await f.call('/api/team/invitations/'+next)).status,404)
+  assert.equal((await f.call('/api/team/invitations/preview','POST',{token:next})).status,404)
   const exp=(await f.call(f.routeA,'POST',{email:'expire@example.test',role:'waiter'},f.owner)).body.invitation.token
   f.db.prepare('UPDATE company_invitations SET expires_at=0 WHERE token_hash=?').run(createHash('sha256').update(exp).digest('hex'))
-  assert.equal((await f.call('/api/team/invitations/'+exp)).status,404)
+  assert.equal((await f.call('/api/team/invitations/preview','POST',{token:exp})).status,404)
   const final=(await f.call(f.routeA,'POST',{email:'late@example.test',role:'waiter'},f.owner)).body.invitation.token
   f.db.prepare("UPDATE companies SET status='inactive' WHERE id=?").run(f.a)
-  assert.equal((await f.call('/api/team/invitations/'+final)).status,404)
+  assert.equal((await f.call('/api/team/invitations/preview','POST',{token:final})).status,404)
   assert.equal((await f.call(f.routeA,'GET',undefined,f.owner)).status,404)
 })
 
