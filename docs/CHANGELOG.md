@@ -2,6 +2,10 @@
 
 > Registro de marcos verificáveis. **Não** confundir merges com homologação de produção. A base tem histórico de mudanças antes desta organização; esta página não pretende reconstruir cada commit antigo.
 
+## 2026-11-17 • Endurecimento de segurança dos convites (PR #127, branch)
+- Corrigido fluxo de prévia de convite: o token bearer deixa de circular na URL HTTP e passa a ser enviado em JSON via `POST /api/team/invitations/preview` (Origin exata, corpo validado). A rota GET anterior retorna 404.
+- Testes HTTP de regressão cobrem prévia, token inválido, Origin forjada e inexistência de endpoint URL com token; documentação API, segurança e equipe atualizada. Testes remotos da nova HEAD ainda aguardam confirmação.
+
 ## 2026-11-17 • Equipes v5 + provisionamento técnico v6 (branch, ainda não integrado)
 
 - Equipes/cargos por empresa com convites por link, gestão proprietário/gerente, onboarding e acesso dos funcionários, sem dados privados em bypass Superadmin.
