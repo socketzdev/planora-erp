@@ -285,7 +285,7 @@ export function createApiServer({ config, db }) {
         respond(res, 200, { companies: listAccessibleCompanies(db, user) })
         return
       }
-      const tenantSettingsPath = /^\\/api\\/tenants\\/([a-f0-9-]{36})\\/settings$/i.exec(path)
+      const tenantSettingsPath = /^\/api\/tenants\/([a-f0-9-]{36})\/settings$/i.exec(path)
       if (tenantSettingsPath && (req.method === 'GET' || req.method === 'PATCH')) {
         if (req.method === 'PATCH' && req.headers.origin !== config.origin) {
           throw new ApiError(403, 'ORIGIN_REJECTED', 'Origem não permitida.')
@@ -311,7 +311,7 @@ export function createApiServer({ config, db }) {
         }
         return
       }
-      const adminIsolationPath = /^\\/api\\/admin\\/companies\\/([a-f0-9-]{36})\\/isolation$/i.exec(path)
+      const adminIsolationPath = /^\/api\/admin\/companies\/([a-f0-9-]{36})\/isolation$/i.exec(path)
       if (adminIsolationPath && req.method === 'GET') {
         requireSuperadmin(db, req, config)
         const details = adminTenantSummary(db, adminIsolationPath[1])
