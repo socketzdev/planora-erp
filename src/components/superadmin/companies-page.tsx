@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { adminClient, AuthApiError, type Company, type CompanyList } from "@/lib/auth-client"
 import { whatsappChatUrl } from "@/lib/integration-links"
+import { CompanyIsolationDialog } from "./company-isolation-dialog"
 
 type CompanyStatusFilter = "all" | "active" | "inactive"
 const formatDate = new Intl.DateTimeFormat("pt-BR", {
@@ -35,6 +36,7 @@ export function CompaniesPage({
   const [error, setError] = useState("")
   const [reload, setReload] = useState(0)
   const [pending, setPending] = useState<Company | null>(null)
+  const [detailsCompany, setDetailsCompany] = useState<Company | null>(null)
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -194,6 +196,11 @@ export function CompaniesPage({
                           </a>
                         </Button>
                       )}
+                      <Button type="button" variant="ghost" size="sm"
+                        className="h-8 text-[11px] text-[#156a43] hover:bg-[#eff7f1] hover:text-[#156a43]"
+                        onClick={() => setDetailsCompany(company)} aria-label={"Ver estrutura de " + company.name}>
+                        Estrutura
+                      </Button>
                       <Button type="button" variant="outline" size="sm" className="h-8 text-[11px]"
                         disabled={saving} onClick={() => setPending(company)}>
                         {company.status === "active" ? "Desativar" : "Ativar"}
@@ -235,6 +242,8 @@ export function CompaniesPage({
           </div>
         </CardContent>
       </Card>
+
+      <CompanyIsolationDialog company={detailsCompany} onClose={() => setDetailsCompany(null)} onAccessRevoked={onAccessRevoked} />
 
       <Dialog open={!!pending} onOpenChange={open => { if (!open && !saving) setPending(null) }}>
         <DialogContent className="max-w-md">
