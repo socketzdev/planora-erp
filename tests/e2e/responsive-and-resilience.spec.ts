@@ -15,7 +15,7 @@ for (const width of [320, 390, 768, 1440]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1)
     await page.goto("/superadmin/companies")
     await expect(page.getByRole("heading", { name: "Todas as empresas" })).toBeVisible()
-    await expect(page.getByRole("button", { name: "Criar empresa" })).toBeVisible()
+    await expect(page.getByRole("button", { name: "Criar empresa" }).last()).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1)
   })
 }
