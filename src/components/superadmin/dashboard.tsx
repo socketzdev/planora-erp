@@ -16,7 +16,7 @@ const ReportsPage = lazy(() => import("./reports-page").then(module => ({ defaul
 
 function sectionFromLocation(): Section {
   const path = window.location.pathname
-  return path === "/superadmin/companies" ? "companies" : path === "/superadmin/security" ? "security" : path === "/superadmin/integrations" ? "integrations" : "overview"
+  return path === "/superadmin/companies" ? "companies" : path === "/superadmin/reports" ? "reports" : path === "/superadmin/security" ? "security" : path === "/superadmin/integrations" ? "integrations" : "overview"
 }
 type Props = {
   user: AuthUser
@@ -92,6 +92,11 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
         {activeSection === "companies" ? (
           <CompaniesPage onCreate={() => setDialogOpen(true)}
             onAccessRevoked={onSessionExpired} onUpdated={refresh} refreshKey={revision} />
+        ) : activeSection === "reports" ? (
+          <Suspense fallback={<DashboardSkeleton />}>
+            <ReportsPage data={overview} loading={loading} error={error}
+              onRefresh={refresh} onCompanies={() => navigate("companies")} />
+          </Suspense>
         ) : activeSection === "security" ? (
           <Suspense fallback={<DashboardSkeleton />}>
             <SecurityPage onAccessRevoked={onSessionExpired} refreshKey={revision} />
