@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react"
-import { ArrowRight, Building2, Loader2, LogOut, ShieldCheck, UsersRound } from "lucide-react"
+import { ArrowRight, Building2, KeyRound, Loader2, LogOut, ShieldCheck, UsersRound } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { tenantClient, type AuthUser, type TenantCompany } from "@/lib/auth-client"
 import { ROLE_LABELS, TeamManagement } from "./team-management"
+import { SecurityPage } from "@/components/superadmin/security-page"
 
 type Props = { user: AuthUser; onLogout: () => Promise<void>; busy: boolean; onSessionExpired: () => void }
 
@@ -15,6 +16,7 @@ export function TenantWorkspace({user,onLogout,busy,onSessionExpired}:Props) {
   const [loading,setLoading] = useState(true)
   const [error,setError] = useState("")
   const [refresh,setRefresh] = useState(0)
+  const [showSecurity,setShowSecurity] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -44,9 +46,14 @@ export function TenantWorkspace({user,onLogout,busy,onSessionExpired}:Props) {
               <p className="text-[11px] text-muted-foreground">Minha empresa</p>
             </div>
           </div>
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => void onLogout()}>
-            <LogOut className="size-3.5" /> Sair
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant={showSecurity ? "secondary" : "outline"} onClick={() => setShowSecurity(value => !value)}>
+              <KeyRound className="size-3.5" /> Minha segurança
+            </Button>
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => void onLogout()}>
+              <LogOut className="size-3.5" /> Sair
+            </Button>
+          </div>
         </div>
       </header>
       <main className="mx-auto max-w-5xl space-y-6 px-5 py-8 md:py-10">
@@ -55,6 +62,11 @@ export function TenantWorkspace({user,onLogout,busy,onSessionExpired}:Props) {
           <h1 className="text-2xl font-semibold tracking-tight">Suas empresas</h1>
           <p className="text-[13px] text-muted-foreground">Olá, {user.email}. Aqui você pode consultar seu acesso e gerenciar a equipe quando autorizado.</p>
         </div>
+        {showSecurity && (
+          <div className="rounded-2xl border border-border/80 bg-white p-4 sm:p-6">
+            <SecurityPage onAccessRevoked={onSessionExpired} refreshKey={refresh} />
+          </div>
+        )}
         {error && <Card className="border-red-200"><CardContent className="space-y-3">
           <p role="alert" className="text-[12px] text-destructive">{error}</p>
           <Button size="sm" variant="outline" onClick={() => setRefresh(value => value + 1)}>Tentar novamente</Button>
