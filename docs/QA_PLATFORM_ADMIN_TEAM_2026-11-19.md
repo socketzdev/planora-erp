@@ -1,6 +1,6 @@
 # QA • Equipe administrativa do Planora (19/11/2026)
 
-Escopo: branch `feat/platform-admin-team-shadcn-20261119`, **empilhada sobre a PR #129**, não em `main`. **Ambiente:** sandbox isolado Vercel, diretório `/vercel/planora`, Node.js **24.22.3**, testes de servidor com SQLite nativo, frontend Vite e Playwright Chromium, Firefox, WebKit. A base é descartável; **nenhum banco vivo foi migrado**, nenhum pedido Food foi criado.
+Escopo: **PR #130**, branch `feat/platform-admin-team-shadcn-20261119`, **empilhada sobre a PR #129**, não em `main`. **Ambiente:** sandbox isolado Vercel, diretório `/vercel/planora`, Node.js **24.22.3**, testes de servidor com SQLite nativo, frontend Vite e Playwright Chromium, Firefox, WebKit. A base é descartável; **nenhum banco vivo foi migrado**, nenhum pedido Food foi criado.
 
 ## Execuções efetivas
 
