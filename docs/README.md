@@ -1,3 +1,7 @@
+## Equipe administrativa shadcn da plataforma (branch de desenvolvimento, 19/11/2026)
+
+A página `/superadmin/team` e a migração SQLite v11 adicionam gestão de administradores globais com cargos `owner|admin|viewer`. É **diferente** da gestão de funcionários em uma empresa. API, segurança, migração, QA e limitações em [PLATFORM_ADMIN_TEAM.md](PLATFORM_ADMIN_TEAM.md). A implementação está empilhada sobre a PR #129, ainda sem integração na `main`; CI oficial não confirmado, sem criar Food operacional.
+
 ## Nova autenticação WhatsApp OTP, PR #127 (19/11/2026)
 
 Veja [WHATSAPP_AUTH.md](WHATSAPP_AUTH.md) para vínculo verificado, login por número, MFA, schema v7 e configuração oficial Meta. A entrega real não foi testada e a função fica desabilitada sem credenciais. Testes isolados mais recentes: 81 Node, 44 E2E Chromium, 4 browsers, 9 produção simulada, 4 recovery e 7 stress aprovados; CircleCI remoto ainda pendente.
