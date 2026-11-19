@@ -1,10 +1,10 @@
 ## Continuidade • nova branch de equipe administrativa de Superadmin (19/11/2026)
 
-Branch `feat/platform-admin-team-shadcn-20261119` **baseada na branch da PR #129** `feat/verified-owner-onboarding-20261119`, ainda não em `main`. Inclui novos `server/platform-team.mjs`, migração aditiva SQLite v11, API `/api/admin/team` com controle de acesso server-side, senha + MFA para mutações, auditoria e invalidação de sessões, integração ao shadcn/UI `/superadmin/team` e menu `Organização → Equipe administrativa`, permissões `owner|admin|viewer`. O papel viewer não vê criar/editar/desativar empresas, e seus writes são bloqueados no servidor.
+**PR #130 aberta**, branch `feat/platform-admin-team-shadcn-20261119` **baseada na branch da PR #129** `feat/verified-owner-onboarding-20261119`, ainda não em `main`. Inclui novos `server/platform-team.mjs`, migração aditiva SQLite v11, API `/api/admin/team` com controle de acesso server-side, senha + MFA para mutações, auditoria e invalidação de sessões, integração ao shadcn/UI `/superadmin/team` e menu `Organização → Equipe administrativa`, permissões `owner|admin|viewer`. O papel viewer não vê criar/editar/desativar empresas, e seus writes são bloqueados no servidor.
 
 **Teste executado em sandbox Node v24.22.3:** `npm test` **110/110**, produção simulada **9/9**, recovery **4/4**, stress **7/7**, Playwright **46/46**, cross-browser **4/4**, build/lint/sintaxe PASS e npm audit **0 vulnerabilidades detectadas**. Registro: [QA_PLATFORM_ADMIN_TEAM_2026-11-19.md](QA_PLATFORM_ADMIN_TEAM_2026-11-19.md). Para provisionar um administrador, criar/verificar uma conta ativa por procedimento independente (por exemplo CLI offline) antes de promover pela interface. **Não existe convite de plataforma ou criação aberta de admin, e não houve implantação em produção.**
 
-**Atenção ao fluxo de merges:** #129 ainda é PR aberta, portanto criar PR empilhada sobre sua branch, aguardar CI verde no SHA final de **ambas** e só depois promover separadamente para `main`. CircleCI remoto permanece não confirmado; não fazer merge automático. Preserve o freeze de Food operacional. Ver [PLATFORM_ADMIN_TEAM.md](PLATFORM_ADMIN_TEAM.md).
+**Atenção ao fluxo de merges:** #129 ainda é PR aberta, a PR #130 já está empilhada sobre sua branch. Aguardar CI verde no SHA final de **ambas** e só depois promover separadamente para `main`. CircleCI remoto permanece não confirmado; não fazer merge automático. Preserve o freeze de Food operacional. Ver [PLATFORM_ADMIN_TEAM.md](PLATFORM_ADMIN_TEAM.md).
 
 ---
 
