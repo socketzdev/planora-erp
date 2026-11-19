@@ -78,7 +78,7 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
 
   return (
     <DashboardShell user={user} activeSection={activeSection} onNavigate={navigate}
-      onCreate={()=>setDialogOpen(true)} onRefresh={refresh} refreshing={loading}
+      onCreate={()=>{ if (user.platformRole !== "viewer") setDialogOpen(true) }} onRefresh={refresh} refreshing={loading}
       onLogout={onLogout} loggingOut={busy}>
       <div className="space-y-4" data-planora-design="efferd-dashboard-3-white">
         {activeSection === "overview" && <h1 className="sr-only">Visão geral do Superadmin Planora</h1>}
@@ -91,7 +91,7 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
         )}
         {logoutError&&<p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-700">{logoutError}</p>}
         {activeSection === "companies" ? (
-          <CompaniesPage onCreate={() => setDialogOpen(true)}
+          <CompaniesPage onCreate={() => setDialogOpen(true)} readOnly={user.platformRole === "viewer"}
             onAccessRevoked={onSessionExpired} onUpdated={refresh} refreshKey={revision} />
         ) : activeSection === "reports" ? (
           <Suspense fallback={<DashboardSkeleton />}>
@@ -132,7 +132,7 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
           </>
         )}
       </div>
-      <CreateCompanyDialog open={dialogOpen} onOpenChange={setDialogOpen} onCreated={created} onAccessRevoked={onSessionExpired}/>
+      {user.platformRole !== "viewer" && <CreateCompanyDialog open={dialogOpen} onOpenChange={setDialogOpen} onCreated={created} onAccessRevoked={onSessionExpired}/>}
     </DashboardShell>
   )
 }
