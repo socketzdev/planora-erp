@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createHmac, randomBytes, randomUUID } from 'node:crypto'
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto'
 import { openDatabase } from '../server/db.mjs'
 import { createPlatformInvitation, previewPlatformInvitation, startPlatformInviteOtp } from '../server/platform-invitations.mjs'
 import { grantPlatformAdmin, revokePlatformAdmin, setPlatformAdminRole, listPlatformAdmins } from '../server/platform-team.mjs'
@@ -49,7 +49,7 @@ test('audit: target identity survives 30-day invitation metadata retention clean
   const f=fixture(t),token=f.issue()
   f.db.prepare('UPDATE platform_admin_invitations SET expires_at=? WHERE token_hash=?')
     .run(Date.now()-31*24*60*60*1000,
-      (awaitTokenHash(token)))
+      createHash('sha256').update(token).digest('hex'))
   pruneOldData(f.db)
   const activity=listPlatformAdmins(f.db).activity
   const event=activity.find(item=>item.event==='platform.invitation_created')
@@ -58,10 +58,6 @@ test('audit: target identity survives 30-day invitation metadata retention clean
     'Auditors must retain event attribution even after transient invitation metadata is purged')
 })
 
-function awaitTokenHash(token) {
-  return (awaitHash)(token)
-}
-import { createHash as awaitHash } from 'node:crypto'
 
 test('security: 60-minute invite-phone quota is not erased by 15-minute WhatsApp maintenance',async t=>{
   const f=fixture(t),phone='+5516999999999'
