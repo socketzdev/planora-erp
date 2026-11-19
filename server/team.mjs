@@ -176,6 +176,38 @@ export function startOwnerEnrollment(db, config, token) {
   })
 }
 
+// Fail invalid owner challenges before running expensive password hashing.
+// acceptInvitation repeats verification inside its final transaction to close races.
+export function preflightOwnerEnrollment(db, config, token, code) {
+  if (config.mode !== 'production' || !whatsappEnabled(config) ||
+      typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token) ||
+      typeof code !== 'string' || !/^\\d{6}$/.test(code)) {
+    return {error:'INVALID_OWNER_OTP'}
+  }
+  const hash = createHash('sha256').update(token).digest('hex')
+  return inTransaction(db, () => {
+    const now = Date.now()
+    const invite = db.prepare(`
+      SELECT i.owner_otp_hash,i.owner_otp_expires_at,i.owner_otp_attempts
+      FROM company_invitations i JOIN companies c ON c.id=i.company_id
+      WHERE i.token_hash=? AND i.tenant_role='owner' AND i.owner_phone IS NOT NULL
+        AND i.consumed_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>?
+        AND c.status='active'
+    `).get(hash,now)
+    if (!invite || !invite.owner_otp_hash || !invite.owner_otp_expires_at ||
+        invite.owner_otp_expires_at<=now || invite.owner_otp_attempts>=5) {
+      return {error:'INVALID_OWNER_OTP'}
+    }
+    const provided = ownerOtpHash(config,hash,code)
+    if (!timingSafeEqual(Buffer.from(provided,'hex'),Buffer.from(invite.owner_otp_hash,'hex'))) {
+      db.prepare('UPDATE company_invitations SET owner_otp_attempts=owner_otp_attempts+1 WHERE token_hash=?')
+        .run(hash)
+      return {error:'INVALID_OWNER_OTP'}
+    }
+    return {valid:true}
+  })
+}
+
 export function invalidateOwnerEnrollment(db, token, otpHash) {
   if (typeof token!=='string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) return
   const hash = createHash('sha256').update(token).digest('hex')
