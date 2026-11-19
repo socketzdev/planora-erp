@@ -31,7 +31,8 @@
     "test:production": "node --test tests/production/*.test.mjs",
     "smoke:production": "node scripts/production-smoke.mjs",
     "lint": "eslint src",
-    "backup:offsite": "node scripts/backup-offsite.mjs"
+    "backup:offsite": "node scripts/backup-offsite.mjs",
+    "ci:verify-remote": "node scripts/check-circleci.mjs"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",

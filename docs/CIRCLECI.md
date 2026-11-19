@@ -86,3 +86,18 @@ A conta CircleCI não está acessível por ferramenta de leitura de pipelines ne
 - [x] Primeira execução real CircleCI aprovada na **branch da PR** (`9a49d701cd`, evidência do proprietário).
 - [ ] Confirmar execução **verde da suíte ampliada no CircleCI na HEAD final** e depois na `main` após merge revisado.
 - [ ] Proteções de branch/required checks ajustadas para exigir o job real `planora-quality` do CircleCI, sem checks antigos e sem enfraquecer segurança.
+
+## Gate verificável por SHA exato (19/11/2026)
+
+O novo comando npm run ci:verify-remote -- COMMIT_SHA_COMPLETO faz somente
+leituras na API v2: lista pipelines do projeto na branch configurada, procura
+o SHA solicitado, verifica que o workflow planora-ci e o job planora-quality
+terminaram com status success. Falha com exit code não zero se não houver
+evidência ou se algum passo não estiver aprovado. Nunca dispara novo pipeline.
+
+No ambiente privado do operador, definir CIRCLECI_TOKEN (token pessoal
+de leitura, não no Git), CIRCLECI_PROJECT_SLUG (slug exato mostrado no
+CircleCI, pode variar entre GitHub OAuth e GitHub App) e CIRCLECI_BRANCH.
+Executar com o SHA completo do HEAD da PR. Nunca colar chaves em chats,
+repositórios ou logs. O script usa somente testes simulados nesta sessão:
+não foi fornecida autenticação CircleCI para comprovar o run externo.
