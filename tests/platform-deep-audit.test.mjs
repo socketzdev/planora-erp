@@ -5,6 +5,7 @@ import { openDatabase } from '../server/db.mjs'
 import { createApiServer } from '../server/app.mjs'
 import { createSession } from '../server/store.mjs'
 import { hashPassword } from '../server/password.mjs'
+import { generateTotpCode } from '../server/mfa.mjs'
 import { createPlatformInvitation, previewPlatformInvitation, startPlatformInviteOtp } from '../server/platform-invitations.mjs'
 import { grantPlatformAdmin, revokePlatformAdmin, setPlatformAdminRole, listPlatformAdmins } from '../server/platform-team.mjs'
 import { pruneOldData } from '../server/store.mjs'
@@ -120,4 +121,16 @@ test('incident response: resetting an owner password cancels outstanding invites
   assert.equal(result.status,204,result.body)
   assert.equal(previewPlatformInvitation(f.db,token,f.config).error,'INVITE_UNAVAILABLE',
     'A password rotation must not leave maliciously issued owner invites redeemable')
+})
+
+test('incident response: owner MFA activation cancels invites issued under their previous security posture',async t=>{
+  const f=fixture(t),token=f.issue()
+  const started=await issueAuthenticatedOwnerAction(f,'/api/auth/mfa/start',{})
+  assert.equal(started.status,200,started.body)
+  const secret=JSON.parse(started.body).secret
+  const code=generateTotpCode(secret,Math.floor(Date.now()/30000))
+  const confirmed=await issueAuthenticatedOwnerAction(f,'/api/auth/mfa/confirm',{code})
+  assert.equal(confirmed.status,200,confirmed.body)
+  assert.equal(previewPlatformInvitation(f.db,token,f.config).error,'INVITE_UNAVAILABLE',
+    'Enabling owner MFA must invalidate bearer links issued before the security change')
 })
