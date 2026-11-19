@@ -14,7 +14,7 @@ import {
 import { adminOverview, createCompany, listCompanies, listCompanyActivity, updateCompanyStatus } from './admin.mjs'
 import { parseCompanyExportFilters, writeCompaniesCsv } from './integrations.mjs'
 import { tenantContext, listAccessibleCompanies, readTenantSettings, updateTenantSettings, adminTenantSummary } from './tenancy.mjs'
-import { teamActor, listTeam, createInvitation, invitationDetails, acceptInvitation, startOwnerEnrollment, invalidateOwnerEnrollment, changeMember, cancelInvitation } from './team.mjs'
+import { teamActor, listTeam, createInvitation, invitationDetails, acceptInvitation, startOwnerEnrollment, invalidateOwnerEnrollment, preflightOwnerEnrollment, changeMember, cancelInvitation } from './team.mjs'
 import { provisionWorkspace, workspaceStatus } from './provisioning.mjs'
 
 const DUMMY_PASSWORD_HASH = 'scrypt$v1$4707d8065d23fc6a27a316931e40e8e8$a9884adecf1024a46e9efeb990fc8b2900eaacd4bf6a26fdae1bc2a609ebb9281a3f8786c9c6450ac943528cf09927d20e4bdb27f09bb4ffc67aaaf9c0ebe87e'
@@ -426,6 +426,10 @@ export function createApiServer({ config, db }) {
         if (!current) {
           try { validatePassword(body.password) }
           catch { throw new ApiError(400,'INVALID_PASSWORD','Defina uma senha entre 12 e 128 caracteres.') }
+          if (config.mode === 'production') {
+            const check = preflightOwnerEnrollment(db,config,body.token,body.code)
+            if (check.error) throw new ApiError(403,'INVALID_OWNER_OTP','Confirme o código de seis dígitos enviado pelo WhatsApp.')
+          }
           const hashResult = await withPasswordSlot(() => hashPassword(body.password))
           if (hashResult.busy) throw new ApiError(429,'TRY_LATER','Muitas solicitações. Tente novamente.')
           passwordHash = hashResult.value
