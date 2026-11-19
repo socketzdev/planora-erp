@@ -12,11 +12,12 @@ import { CompaniesPage } from "./companies-page"
 import type { Section } from "@/components/app-shell"
 const SecurityPage = lazy(() => import("./security-page").then(module => ({ default: module.SecurityPage })))
 const IntegrationsPage = lazy(() => import("./integrations-page").then(module => ({ default: module.IntegrationsPage })))
+const PlatformTeamPage = lazy(() => import("./platform-team-page").then(module => ({ default: module.PlatformTeamPage })))
 const ReportsPage = lazy(() => import("./reports-page").then(module => ({ default: module.ReportsPage })))
 
 function sectionFromLocation(): Section {
   const path = window.location.pathname
-  return path === "/superadmin/companies" ? "companies" : path === "/superadmin/reports" ? "reports" : path === "/superadmin/security" ? "security" : path === "/superadmin/integrations" ? "integrations" : "overview"
+  return path === "/superadmin/companies" ? "companies" : path === "/superadmin/reports" ? "reports" : path === "/superadmin/security" ? "security" : path === "/superadmin/integrations" ? "integrations" : path === "/superadmin/team" ? "team" : "overview"
 }
 type Props = {
   user: AuthUser
@@ -96,6 +97,10 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
           <Suspense fallback={<DashboardSkeleton />}>
             <ReportsPage data={overview} loading={loading} error={error}
               onRefresh={refresh} onCompanies={() => navigate("companies")} />
+          </Suspense>
+        ) : activeSection === "team" ? (
+          <Suspense fallback={<DashboardSkeleton />}>
+            <PlatformTeamPage user={user} onAccessRevoked={onSessionExpired} />
           </Suspense>
         ) : activeSection === "security" ? (
           <Suspense fallback={<DashboardSkeleton />}>
