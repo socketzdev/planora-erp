@@ -1,0 +1,53 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { openDatabase } from '../server/db.mjs'
+import {
+  createPlatformInvitation, startPlatformInviteOtp, acceptPlatformInvitation,
+  previewPlatformInvitation,
+} from '../server/platform-invitations.mjs'
+
+function fixture(t){
+  const db=openDatabase(':memory:')
+  t.after(()=>db.close())
+  const now=Date.now(),ownerId=randomUUID()
+  db.prepare("INSERT INTO users(id,email,password_hash,role,platform_role,created_at,password_changed_at) " +
+    "VALUES(?,?,?,'superadmin','owner',?,?)")
+    .run(ownerId,'owner@audit.example','encoded-password',now,now)
+  const config={mode:'test',encryptionKey:randomBytes(32),whatsapp:{enabled:true}}
+  const email='boundary-case@audit.example',phone='+5516999999999'
+  const {invitation}=createPlatformInvitation(db,ownerId,{email,role:'owner',phone},config)
+  assert.ok(invitation)
+  const issued=startPlatformInviteOtp(db,config,invitation.token)
+  assert.ok(issued.code)
+  const hash=createHash('sha256').update(invitation.token).digest('hex')
+  return {db,email,token:invitation.token,code:issued.code,config,hash}
+}
+
+test('atomicity: a platform invite expiring between SMS proof and consuming token must not create a privileged account', t=>{
+  const f=fixture(t)
+  const now=Date.now()
+  f.db.prepare('UPDATE platform_admin_invitations SET expires_at=? WHERE token_hash=?')
+    .run(now+50,f.hash)
+  const original=Date.now
+  let reads=0
+  // Controlled clock crossing the invitation expiry *during* one transaction.
+  // First read: invite validity; second read: OTP validity; third: user insertion;
+  // fourth: token consumption. Reproduces the clock-boundary race deterministically.
+  Date.now=()=>{
+    reads++
+    return reads>=4 ? now+100 : now
+  }
+  let outcome
+  try{
+    outcome=acceptPlatformInvitation(f.db,f.token,null,'encoded-password',f.config,f.code)
+  }finally{Date.now=original}
+  assert.equal(outcome.error,'INVITE_UNAVAILABLE')
+  assert.ok(reads>=4,'The clock crossed the relevant validity boundary')
+  const users=f.db.prepare('SELECT id,role,platform_role FROM users WHERE email=?').all(f.email)
+  assert.deepEqual(users,[],
+    'A rejected invite may not commit an orphan Superadmin user even when it expired mid-transaction')
+  const row=f.db.prepare('SELECT consumed_at FROM platform_admin_invitations WHERE token_hash=?').get(f.hash)
+  assert.equal(row.consumed_at,null)
+  assert.equal(previewPlatformInvitation(f.db,f.token,f.config).error,'INVITE_UNAVAILABLE')
+})
