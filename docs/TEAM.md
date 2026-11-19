@@ -1,3 +1,9 @@
+## Convites globais de administradores v12
+
+O fluxo `/api/admin/team/invitations` pertence somente à **equipe administrativa global** e é independente dos convites de membros por empresa neste documento. Proprietário da plataforma pode convidar alguém com conta já criada ou cadastrar uma conta nova após validação via WhatsApp Meta; o convite é de 48 horas, uso único e revogável. Veja [PLATFORM_ADMIN_INVITATIONS.md](PLATFORM_ADMIN_INVITATIONS.md). Não confundir os cargos `owner|admin|viewer` da plataforma com os cargos de funcionários de empresas.
+
+---
+
 ## Duas equipes diferentes no Planora (branch v11)
 
 **Equipe administrativa da plataforma** (`users.role='superadmin'` + `users.platform_role=owner|admin|viewer`) controla o Superadmin e é gerenciada em **Organização → Equipe administrativa**, não na gestão de funcionários de empresa. Sua API é `/api/admin/team`, possui auditoria de plataforma, confirmação de senha + MFA e proteção do último owner. Consultar [PLATFORM_ADMIN_TEAM.md](PLATFORM_ADMIN_TEAM.md). O restante deste documento trata de **vínculos por empresa**, com cargos `owner|manager|waiter|cashier|viewer`, e não pode conferir acesso à administração global.
