@@ -1,3 +1,11 @@
+## Correções da auditoria adversarial (19/11/2026, branch de desenvolvimento)
+
+A revisão da PR #131 encontrou **dez cenários adversariais** ligados à vida útil dos convites globais, rotação de credenciais e limites de WhatsApp. A correção invalida de forma transacional todos os convites ainda pendentes do proprietário quando perde o cargo ou acesso, encerra todas as sessões, muda senha, ativa/desativa MFA ou gira códigos de recuperação. Promoção ou revogação direta do destinatário também elimina links pendentes para sua conta, impedindo reativação involuntária. O CLI de recuperação offline invalida links correspondentes. A limpeza dos buckets WhatsApp agora preserva a janela de 60 minutos do fluxo de convite, mesmo que o fluxo de login use janela de 15 minutos. A auditoria mantém identificação do destinatário após expiração dos metadados temporários.
+
+**Comprovação:** testes específicos falharam antes e passaram após as correções; as suítes Node, produção simulada, backup, estresse, build, lint e E2E passaram isoladamente. Cross-browser interrompido pelo encerramento do sandbox; CircleCI remoto não confirmado. Detalhes e limites em [SECURITY_AUDIT_COSMIC_2026-11-19.md](SECURITY_AUDIT_COSMIC_2026-11-19.md). Não afirmar produção homologada.
+
+---
+
 ## Convites administrativos e prova de posse (v12)
 
 A autorização de convite exige proprietário global ativo, senha atual e MFA se ativado, Origin exata e revalidação transacional. Convites são tokens de 256 bits representados em fragmentos de URL e armazenados em SHA-256; expiram em 48h, uso único, com revogação e reemissão atômicas. Convites não podem criar Superadmin apenas pela posse do link. Conta existente aceita depois de login e confirmação de senha/MFA; conta nova requer OTP enviado ao número previamente indicado, via Meta Cloud API, além de senha forte. OTP HMAC não reversível e tentativas/reenvios limitados. **Verificação do WhatsApp confirma controle do telefone, não titularidade de e-mail**. Operador precisa verificar destinatário. A ausência de configuração Meta bloqueia cadastro de novos administradores.
