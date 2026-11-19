@@ -1,6 +1,6 @@
 # Equipe administrativa da plataforma • Fundação v11
 
-Estado: implementado na branch `feat/platform-admin-team-shadcn-20261119` (PR empilhada sobre a #129). **Não está na main**, nem homologado remotamente pelo CircleCI.
+Estado: implementado na **PR #130**, branch `feat/platform-admin-team-shadcn-20261119`, empilhada sobre a **PR #129**. **Não está na main**, nem homologado remotamente pelo CircleCI.
 
 ## Escopo
 
