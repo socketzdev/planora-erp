@@ -452,7 +452,7 @@ export function createApiServer({ config, db }) {
         return
       }
       // Platform administration is independent of each company's tenant team.
-      const platformTeamRoute = /^\\/api\\/admin\\/team(?:\\/([a-f0-9-]{36}))?$/i.exec(path)
+      const platformTeamRoute = /^\/api\/admin\/team(?:\/([a-f0-9-]{36}))?$/i.exec(path)
       if (platformTeamRoute && ['GET','POST','PATCH','DELETE'].includes(req.method)) {
         const user = requireSuperadmin(db,req,config)
         const targetId = platformTeamRoute[1] ?? null
