@@ -4,7 +4,7 @@
 - Superadmin recebe caminho claro para reemitir convite se a primeira resposta foi perdida na rede.
 - Nova pré-validação transacional de código WhatsApp antes de gerar hash de senha; limite de 5 erros com regressões.
 - QA novo: 79 testes Node selecionados + 2 de UI + 9 produção simulada + 7 stress + 4 recovery, todos aprovados em sandbox Node24, hashes de 6 arquivos comparados com GitHub.
-- [Registro de QA](QA_OWNER_ONBOARDING_2026-11-19.md). CircleCI externo, WhatsApp real, build/E2E completos e operação comercial permanecem pendentes.
+- [Registro de QA](QA_OWNER_ONBOARDING_2026-11-19.md). QA integral concluída: **103/103 Node**, **45/45 Chromium E2E**, **4/4 compatibilidade cross-browser**, lint, build, instalação limpa e auditoria npm (0 vulnerabilidades). Ainda pendentes: CircleCI remoto comprovadamente verde na HEAD, WhatsApp real e infraestrutura/validação comercial.
 
 ## Homologação isolada de correções (19/11/2026, schema v9)
 
