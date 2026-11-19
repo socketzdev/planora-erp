@@ -39,15 +39,15 @@ Observações: o par rebaixamento/restauração e revogação/reconcessão foi r
 | Validação | Resultado |
 | --- | --- |
 | Novos testes de falhas `node --test tests/platform-deep-audit.test.mjs` | **10/10 PASS**, após testes RED anteriores |
-| `npm test` | **PASS, exit 0** |
+| `npm test` | **PASS, exit 0**, confirmado também em segunda sessão isolada |
 | `npm run test:production` | **9/9 PASS** |
 | `npm run test:recovery` | **4/4 PASS** |
 | `npm run test:stress` | **7/7 PASS**, runner declara 1.300.000 verificações determinísticas |
 | `npm run build` | **PASS**, TypeScript/Vite |
 | `npm run lint` | **PASS** |
 | `npm audit --audit-level=moderate` | **PASS**, sem vulnerabilidades detectadas |
-| `CI=true npx playwright test --workers=2` | **PASS, exit 0** confirmado no registro de comando do sandbox |
-| `CI=true npm run test:compat` | **Interrompido** (exit 143) pelo encerramento do sandbox; **não tratado como PASS** |
+| `CI=true npx playwright test --workers=2` | **47/47 PASS** (segunda execução completa; exit 0) |
+| `CI=true npm run test:compat` | **4/4 PASS** (nova sessão isolada; Chromium desktop, Firefox, WebKit e Chromium mobile) |
 
 ## Portas de produção ainda fechadas
 
