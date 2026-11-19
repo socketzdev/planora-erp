@@ -21,6 +21,7 @@ export function CreateCompanyDialog({
   const [ownerPhone, setOwnerPhone] = useState("")
   const [inviteLink, setInviteLink] = useState("")
   const [createdName, setCreatedName] = useState("")
+  const [replayNotice, setReplayNotice] = useState(false)
   const [copied, setCopied] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
@@ -34,6 +35,7 @@ export function CreateCompanyDialog({
       setPhone("")
       if (createdName) onCreated(createdName)
       setCreatedName("")
+      setReplayNotice(false)
       setInviteLink("")
       setCopied(false)
       setOwnerEmail("")
@@ -57,6 +59,13 @@ export function CreateCompanyDialog({
       requestKey.current = null
       if (result.ownerInvitation) {
         setInviteLink(window.location.origin + "/#invite=" + result.ownerInvitation.token)
+        setReplayNotice(false)
+        setCreatedName(result.company.name)
+      } else if (result.replayed && owner) {
+        // Never retrieve or reconstruct the one-time bearer token after a replay.
+        // Give the operator a safe recovery path instead of silently closing.
+        setInviteLink("")
+        setReplayNotice(true)
         setCreatedName(result.company.name)
       } else {
         onCreated(result.company.name)
@@ -88,24 +97,32 @@ export function CreateCompanyDialog({
           </DialogDescription>
         </div>
         <Separator className="bg-[#edf1ed]" />
-        {createdName && inviteLink ? (
+        {createdName && (inviteLink || replayNotice) ? (
           <div className="space-y-4 px-7 pb-7 pt-5" role="status">
             <p className="text-[13px] font-semibold text-[#137748]">
-              Empresa criada. Convite do proprietário preparado!
+              {replayNotice ? "Empresa já cadastrada" : "Empresa criada. Convite do proprietário preparado!"}
             </p>
-            <p className="text-[12px] leading-5 text-muted-foreground">
-              Copie e entregue este link diretamente ao responsável. Por segurança ele não será mostrado novamente.
-              Para concluir o cadastro, o proprietário deverá confirmar um código enviado ao seu WhatsApp pela Meta.
-            </p>
-            <Input aria-label="Link de acesso do proprietário" readOnly value={inviteLink}
-              onFocus={event => event.target.select()} className="text-xs" />
-            <Button type="button" variant="outline" className="w-full" onClick={() => {
-              void navigator.clipboard.writeText(inviteLink).then(() => setCopied(true))
-                .catch(() => setError("Não foi possível copiar. Selecione o link acima."))
-            }}>
-              {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-              {copied ? "Link copiado" : "Copiar convite"}
-            </Button>
+            {replayNotice ? (
+              <p className="text-[12px] leading-5 text-muted-foreground">
+                A solicitação anterior já criou esta empresa. O link de convite só aparece na primeira resposta
+                e não pode ser recuperado. Acesse Empresas → Estrutura → Equipe e permissões,
+                revogue o convite pendente e gere outro para o proprietário.
+              </p>
+            ) : <>
+              <p className="text-[12px] leading-5 text-muted-foreground">
+                Copie e entregue este link diretamente ao responsável. Por segurança ele não será mostrado novamente.
+                Para concluir o cadastro, o proprietário deverá confirmar um código enviado ao seu WhatsApp pela Meta.
+              </p>
+              <Input aria-label="Link de acesso do proprietário" readOnly value={inviteLink}
+                onFocus={event => event.target.select()} className="text-xs" />
+              <Button type="button" variant="outline" className="w-full" onClick={() => {
+                void navigator.clipboard.writeText(inviteLink).then(() => setCopied(true))
+                  .catch(() => setError("Não foi possível copiar. Selecione o link acima."))
+              }}>
+                {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+                {copied ? "Link copiado" : "Copiar convite"}
+              </Button>
+            </>}
             {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
             <Button className="w-full bg-[#087d50] text-white hover:bg-[#066a43]"
               onClick={() => changeOpen(false)}>Concluir</Button>
