@@ -179,9 +179,14 @@ test('five invalid owner OTPs exhaust the challenge and never consume the invite
   const token=invite.body.invitation.token
   assert.equal((await post('/api/team/invitations/otp/start',{token})).status,200)
   const wrong=codes[0].code==='000000'?'111111':'000000'
-  for(let attempt=0;attempt<5;attempt++)
+  for(let attempt=0;attempt<5;attempt++) {
     assert.equal((await post('/api/team/invitations/accept',{token,password,code:wrong})).status,403)
+    assert.equal(db.prepare('SELECT owner_otp_attempts FROM company_invitations WHERE email=?')
+      .get('limited@example.test').owner_otp_attempts,attempt+1)
+  }
   assert.equal((await post('/api/team/invitations/accept',{token,password,code:codes[0].code})).status,403)
+  assert.equal(db.prepare('SELECT owner_otp_attempts FROM company_invitations WHERE email=?')
+    .get('limited@example.test').owner_otp_attempts,5)
   assert.equal(db.prepare('SELECT COUNT(*) n FROM users WHERE email=?').get('limited@example.test').n,0)
   assert.equal(db.prepare('SELECT consumed_at FROM company_invitations WHERE email=?')
     .get('limited@example.test').consumed_at,null)
