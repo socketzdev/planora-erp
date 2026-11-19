@@ -181,7 +181,7 @@ export function startOwnerEnrollment(db, config, token) {
 export function preflightOwnerEnrollment(db, config, token, code) {
   if (config.mode !== 'production' || !whatsappEnabled(config) ||
       typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token) ||
-      typeof code !== 'string' || !/^\\d{6}$/.test(code)) {
+      typeof code !== 'string' || !/^\d{6}$/.test(code)) {
     return {error:'INVALID_OWNER_OTP'}
   }
   const hash = createHash('sha256').update(token).digest('hex')
