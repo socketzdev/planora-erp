@@ -22,11 +22,13 @@ export function CompaniesPage({
   onAccessRevoked,
   onUpdated,
   refreshKey,
+  readOnly = false,
 }: {
   onCreate: () => void
   onAccessRevoked: () => void
   onUpdated: () => void
   refreshKey: number
+  readOnly?: boolean
 }) {
   const [query, setQuery] = useState("")
   const [debouncedQuery, setDebouncedQuery] = useState("")
@@ -113,7 +115,7 @@ export function CompaniesPage({
           <h1 className="text-[22px] font-semibold tracking-tight">Empresas</h1>
           <p className="mt-1 text-sm text-muted-foreground">Gerencie cadastros e acompanhe a configuração de cada empresa.</p>
         </div>
-        <Button size="sm" onClick={onCreate}>Criar empresa</Button>
+        {!readOnly && <Button size="sm" onClick={onCreate}>Criar empresa</Button>}
       </div>
       <Card className="min-w-0 gap-0 rounded-xl border-border/80 bg-card py-0 shadow-none">
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 px-5 pb-3 pt-5">
@@ -199,19 +201,19 @@ export function CompaniesPage({
                           </a>
                         </Button>
                       )}
-                      <Button type="button" variant="outline" size="sm" className="h-8 text-[11px]"
+                      {!readOnly && <Button type="button" variant="outline" size="sm" className="h-8 text-[11px]"
                         onClick={() => setEditing(company)} aria-label={"Editar " + company.name}>
                         <Pencil className="size-3.5" /> Editar
-                      </Button>
+                      </Button>}
                       <Button type="button" variant="ghost" size="sm"
                         className="h-8 text-[11px] text-[#156a43] hover:bg-[#eff7f1] hover:text-[#156a43]"
                         onClick={() => setDetailsCompany(company)} aria-label={"Ver estrutura de " + company.name}>
                         Estrutura
                       </Button>
-                      <Button type="button" variant="outline" size="sm" className="h-8 text-[11px]"
+                      {!readOnly && <Button type="button" variant="outline" size="sm" className="h-8 text-[11px]"
                         disabled={saving} onClick={() => setPending(company)}>
                         {company.status === "active" ? "Desativar" : "Ativar"}
-                      </Button>
+                      </Button>}
                     </div>
                   </TableCell>
                 </TableRow>
@@ -250,11 +252,11 @@ export function CompaniesPage({
         </CardContent>
       </Card>
 
-      <EditCompanyDialog company={editing} onClose={() => setEditing(null)}
-        onAccessRevoked={onAccessRevoked} onUpdated={() => { setReload(value => value + 1); onUpdated() }} />
-      <CompanyIsolationDialog company={detailsCompany} onClose={() => setDetailsCompany(null)} onAccessRevoked={onAccessRevoked} onUpdated={() => { setReload(value => value + 1); onUpdated() }} />
+      {!readOnly && <EditCompanyDialog company={editing} onClose={() => setEditing(null)}
+        onAccessRevoked={onAccessRevoked} onUpdated={() => { setReload(value => value + 1); onUpdated() }} />}
+      <CompanyIsolationDialog company={detailsCompany} readOnly={readOnly} onClose={() => setDetailsCompany(null)} onAccessRevoked={onAccessRevoked} onUpdated={() => { setReload(value => value + 1); onUpdated() }} />
 
-      <Dialog open={!!pending} onOpenChange={open => { if (!open && !saving) setPending(null) }}>
+      {!readOnly && <Dialog open={!!pending} onOpenChange={open => { if (!open && !saving) setPending(null) }}>
         <DialogContent className="max-w-md">
           <DialogTitle>{pending?.status === "active" ? "Desativar empresa?" : "Ativar empresa?"}</DialogTitle>
           <DialogDescription>
@@ -268,7 +270,7 @@ export function CompaniesPage({
             </Button>
           </div>
         </DialogContent>
-      </Dialog>
+      </Dialog>}
     </section>
   )
 }
