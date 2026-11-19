@@ -49,11 +49,17 @@ export function listPlatformAdmins(db, params = new URLSearchParams()) {
     LEFT JOIN users t ON t.id=a.entity_id AND a.entity_type='platform_user'
     LEFT JOIN platform_admin_invitations i ON i.token_hash=a.entity_id AND a.entity_type='platform_invitation'
     WHERE a.entity_type IN ('platform_user','platform_invitation')
-    ORDER BY a.created_at DESC,a.id DESC LIMIT 15`).all().map(row => ({
-      id:row.id,event:row.event,createdAt:row.createdAt,
-      actorEmail:row.actorEmail,targetEmail:row.targetEmail ?? 'Conta excluída',
-      details: JSON.parse(row.detailsJson ?? '{}')
-    }))
+    ORDER BY a.created_at DESC,a.id DESC LIMIT 15`).all().map(row => {
+      // Invitation metadata is intentionally purged after 30 days. The immutable
+      // audit event keeps its recipient address, so forensics remain attributable.
+      const details=JSON.parse(row.detailsJson ?? '{}')
+      return {
+        id:row.id,event:row.event,createdAt:row.createdAt,
+        actorEmail:row.actorEmail,
+        targetEmail:row.targetEmail ?? (typeof details.email === 'string' ? details.email : 'Conta excluída'),
+        details,
+      }
+    })
   return {members,total,page,pages,limit,summary:counts,activity}
 }
 
