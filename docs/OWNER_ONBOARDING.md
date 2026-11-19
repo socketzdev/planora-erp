@@ -4,7 +4,7 @@
 
 O Superadmin pode criar empresa e informar o e-mail e número WhatsApp internacional do primeiro proprietário no mesmo formulário. A operação grava empresa, configurações, workspace **vazio** e convite de proprietário de forma atômica no SQLite, com chave de idempotência. Também pode entrar em **Empresas → Estrutura → Equipe e permissões** para enviar ou reemitir um convite de proprietário com telefone.
 
-O convite tem token aleatório de 256 bits, armazenado somente como SHA-256, e expira em 48h. O link é exibido uma única vez, para envio manual por canal confiável. Se um pedido de criação for repetido com a mesma chave, não duplicamos empresa ou convite nem retornamos o token novamente. Se o link se perder, o Superadmin pode revogar e emitir outro convite pela equipe.
+O convite tem token aleatório de 256 bits, armazenado somente como SHA-256, e expira em 48h. O link é exibido uma única vez, para envio manual por canal confiável. Se um pedido de criação for repetido com a mesma chave, a API responde com `replayed: true`, não duplica empresa ou convite e **não** retorna o token novamente. A interface mostra instruções de recuperação nesse caso, em vez de fechar silenciosamente. Se o link se perder, o Superadmin deve abrir **Empresas → Estrutura → Equipe e permissões**, revogar o convite pendente (caso exista) e emitir outro.
 
 ## Jornada em produção
 
@@ -19,7 +19,7 @@ O convite tem token aleatório de 256 bits, armazenado somente como SHA-256, e e
 ## Regras de segurança
 
 - **Fail-closed:** Meta desabilitada, convite sem telefone ou inválido não permitem criar conta em produção. Nunca liberar pelo link sozinho.
-- OTP de 6 dígitos válido por 5 minutos, hash HMAC-SHA256 com chave do backend, até 5 erros, máximo 5 solicitações por convite/hora e intervalo mínimo de 60 segundos.
+- OTP de 6 dígitos válido por 5 minutos, hash HMAC-SHA256 com chave do backend, até 5 erros, máximo 5 solicitações por convite/hora e intervalo mínimo de 60 segundos. Em produção, o código é validado e os erros são contabilizados **antes** do cálculo custoso de hash de senha; a transação final revalida o código e a identidade.
 - Nenhum OTP ou access token retornado ao cliente, logado ou armazenado em claro; telefone é persistido para vínculo da conta e usado para envio.
 - Cadastro e convite no mesmo commit SQLite. O aceite verifica convite ativo, tenant ativo, telefone ainda não vinculado, código válido e autorização. Replay, revogação, expiração e tentativa de vínculo cruzado são bloqueados.
 - HTTP mutável exige `Origin` exata. Serviço opera sob HTTPS com cookies de sessão seguros em produção.
