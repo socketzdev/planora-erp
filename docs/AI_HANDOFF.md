@@ -2,7 +2,7 @@
 
 Branch `fix/planora-deep-audit-20261119`, derivada de `feat/platform-admin-invitations-shadcn-20261119` (**PR #131**, que depende de #130 e #129). Dez testes adversariais **falharam na implementação anterior e passaram após correção**: convites antigos reanimados após rebaixamento/restauração de owner, revogação/reconcessão do owner e promoção/revogação direta do destinatário; links ainda ativos após logout-all, troca de senha, ativação/desativação de MFA e rotação de recuperação; perda do e-mail da auditoria após retenção; apagamento prematuro de quota de envio de OTP por rotina WhatsApp.
 
-Código em `server/platform-invitations.mjs`, `platform-team.mjs`, `app.mjs`, `cli.mjs`, `whatsapp.mjs`. Testes em `tests/platform-deep-audit.test.mjs`; documento [SECURITY_AUDIT_COSMIC_2026-11-19.md](SECURITY_AUDIT_COSMIC_2026-11-19.md). QA: `npm test`, produção 9/9, backup 4/4, stress 7/7, build, lint, npm audit e Playwright E2E principal: **PASS**. Compatibilidade cross-browser interrompida quando o sandbox expirou, não contabilizada como aprovada. **Nenhum merge em main; CI remoto e Meta real pendentes.**
+Código em `server/platform-invitations.mjs`, `platform-team.mjs`, `app.mjs`, `cli.mjs`, `whatsapp.mjs`. Testes em `tests/platform-deep-audit.test.mjs`; documento [SECURITY_AUDIT_COSMIC_2026-11-19.md](SECURITY_AUDIT_COSMIC_2026-11-19.md). QA: `npm test`, produção 9/9, backup 4/4, stress 7/7, build, lint, npm audit e Playwright E2E principal: **PASS**. Compatibilidade cross-browser repetida em novo sandbox: **4/4 PASS**. Testes E2E integrais **47/47 PASS** e `npm test` novamente exit 0. CircleCI para SHA final continua sem confirmação. **Nenhum merge em main; CI remoto e Meta real pendentes.**
 
 ---
 
