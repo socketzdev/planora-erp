@@ -42,6 +42,7 @@ export function TeamManagement({ companyId, scope, actorRole, currentUserId, onA
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
   const [email, setEmail] = useState("")
+  const [ownerPhone, setOwnerPhone] = useState("")
   const [role, setRole] = useState<TeamRole>(actorRole === "superadmin" ? "owner" : actorRole === "manager" ? "waiter" : "manager")
   const [inviteLink, setInviteLink] = useState("")
   const [copied, setCopied] = useState(false)
@@ -81,9 +82,11 @@ export function TeamManagement({ companyId, scope, actorRole, currentUserId, onA
     setInviteLink("")
     setCopied(false)
     try {
-      const result = await teamClient.invite(companyId,scope,email.trim(),role)
+      const result = await teamClient.invite(companyId,scope,email.trim(),role,
+        actorRole === "superadmin" && role === "owner" ? ownerPhone.trim() : undefined)
       setInviteLink(window.location.origin + "/#invite=" + result.invitation.token)
       setEmail("")
+      setOwnerPhone("")
       setRefresh(value => value + 1)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Não foi possível convidar a pessoa.")
@@ -193,7 +196,21 @@ export function TeamManagement({ companyId, scope, actorRole, currentUserId, onA
                   </SelectContent>
                 </Select>
               </div>
-              <Button size="sm" type="submit" disabled={busy || !email.trim()} className="bg-[#177c51] text-white hover:bg-[#12643f]">
+              {actorRole === "superadmin" && role === "owner" && (
+                <div className="space-y-1.5">
+                  <label htmlFor="planora-owner-phone" className="text-[11px] font-semibold">WhatsApp do proprietário</label>
+                  <Input id="planora-owner-phone" type="tel" required disabled={busy}
+                    autoComplete="tel" maxLength={40} placeholder="+5516999999999" value={ownerPhone}
+                    onChange={event => setOwnerPhone(event.target.value)}
+                    pattern="\+[1-9][0-9]{9,14}" title="Use o formato internacional, por exemplo +5516999999999" />
+                  <p className="text-[11px] text-muted-foreground">
+                    O primeiro proprietário confirmará este telefone por um código enviado pela Meta antes de criar a conta em produção.
+                  </p>
+                </div>
+              )}
+              <Button size="sm" type="submit" disabled={busy || !email.trim() ||
+                (actorRole === "superadmin" && role === "owner" && !ownerPhone.trim())}
+                className="bg-[#177c51] text-white hover:bg-[#12643f]">
                 {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Link2 className="size-3.5" />}
                 Criar link de convite
               </Button>

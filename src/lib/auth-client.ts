@@ -21,7 +21,7 @@ export type TeamRole = "owner" | "manager" | "waiter" | "cashier" | "viewer"
 export type TeamMember = { userId: string; email: string; role: TeamRole; active: boolean; createdAt: number }
 export type TeamInvitation = { id: string; email: string; role: Exclude<TeamRole, "viewer">; createdAt: number; expiresAt: number }
 export type TeamList = { members: TeamMember[]; invitations: TeamInvitation[] }
-export type InvitePreview = { email: string; role: TeamRole; companyName: string; expiresAt: number; selfRegistrationAllowed: boolean }
+export type InvitePreview = { email: string; role: TeamRole; companyName: string; expiresAt: number; selfRegistrationAllowed: boolean; requiresWhatsappVerification: boolean }
 export type TeamScope = "admin" | "tenant"
 
 export type TenantSettings = {
@@ -169,8 +169,10 @@ export const authClient = {
 
 export const adminClient = {
   overview: () => request<AdminOverview>('/api/admin/overview'),
-  createCompany: (name: string, phone: string, idempotencyKey: string) =>
-    request<{ company: Company }>('/api/admin/companies', { name, phone, platform: 'food', idempotencyKey }),
+  createCompany: (name: string, phone: string, idempotencyKey: string,
+    owner?: { ownerEmail: string; ownerPhone: string }) =>
+    request<{ company: Company; ownerInvitation?: { token: string; email: string; role: TeamRole; expiresAt: number } }>(
+      '/api/admin/companies', { name, phone, platform: 'food', idempotencyKey, ...(owner ?? {}) }),
   listCompanies: (filters: CompanyFilters = {}) => {
     const params = new URLSearchParams()
     if (filters.search) params.set('search', filters.search)
@@ -231,9 +233,9 @@ function teamBase(companyId: string, scope: TeamScope) {
 export const teamClient = {
   list: (companyId: string, scope: TeamScope) =>
     teamRequest<TeamList>(teamBase(companyId, scope)),
-  invite: (companyId: string, scope: TeamScope, email: string, role: string) =>
+  invite: (companyId: string, scope: TeamScope, email: string, role: string, phone?: string) =>
     teamRequest<{ invitation: { token: string; email: string; role: TeamRole; expiresAt: number } }>(
-      teamBase(companyId,scope), "POST", { email, role }),
+      teamBase(companyId,scope), "POST", { email, role, ...(phone ? { phone } : {}) }),
   changeRole: (companyId: string, scope: TeamScope, userId: string, role: TeamRole) =>
     teamRequest<{ changed: boolean }>(teamBase(companyId,scope) + "/members/" + encodeURIComponent(userId), "PATCH", { role }),
   remove: (companyId: string, scope: TeamScope, userId: string) =>
@@ -242,7 +244,10 @@ export const teamClient = {
     teamRequest<{ revoked: boolean }>(teamBase(companyId,scope) + "/invitations/" + encodeURIComponent(id), "DELETE"),
   preview: (token: string) =>
     teamRequest<{ invitation: InvitePreview }>("/api/team/invitations/preview", "POST", { token }),
-  accept: (token: string, password?: string) =>
+  startOwnerOtp: (token: string) =>
+    teamRequest<{ message: string }>("/api/team/invitations/otp/start", "POST", { token }),
+  accept: (token: string, password?: string, code?: string) =>
     teamRequest<{ membership: { companyId: string; role: TeamRole; email: string; registered: boolean } }>(
-      "/api/team/invitations/accept", "POST", password === undefined ? { token } : { token, password }),
+      "/api/team/invitations/accept", "POST",
+      password === undefined ? { token } : { token, password, ...(code ? {code} : {}) }),
 }
