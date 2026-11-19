@@ -1,3 +1,13 @@
+## Retomada • convites administrativos da plataforma v12 (19/11/2026)
+
+Branch `feat/platform-admin-invitations-shadcn-20261119`, criada **sobre PR #130** (`feat/platform-admin-team-shadcn-20261119`), que por sua vez depende da **PR #129**. Nova migração v12 `platform_admin_invitations`; serviço `server/platform-invitations.mjs`; API `/api/admin/team/invitations` + `/api/platform/invitations/{preview,otp/start,accept}`; novas telas shadcn `platform-invitations-panel.tsx` e `accept-platform-invitation.tsx`; hash `#platform-invite=`; integração da criação/listagem no `platform-team-page.tsx`, client tipado `src/lib/auth-client.ts`. **Não está na main, nem publicada**.
+
+**QA isolada v24.22.3:** `npm test` 118/118, produção simulada 9/9, recovery 4/4, stress 7/7, E2E dirigido 2/2 e suíte E2E integral PASS (exit 0), TypeScript/Vite e lint PASS. `playwright.config.ts` usa DB temporário aleatório por runner. Registro em [QA_PLATFORM_ADMIN_INVITATIONS_2026-11-19.md](QA_PLATFORM_ADMIN_INVITATIONS_2026-11-19.md). Meta Cloud API **real não testada**, necessidade de validar templates e credenciais fora do repo. Fluxo de convite é **manual pelo link copiado**, sem envio automático de e-mail. Aceitação de pessoa nova exige OTP oficial Meta no número informado; contas existentes precisam de login e revalidação; MFA obrigatório ao entrar no Superadmin em produção.
+
+**Ainda não integrar na main:** dependências **#129 → #130 → próxima PR**, gate CircleCI verde no SHA final de cada uma e revisão de segurança/deploy/monitoramento/backup. Food operacional permanece congelado. Consulte [PLATFORM_ADMIN_INVITATIONS.md](PLATFORM_ADMIN_INVITATIONS.md), [PLATFORM_ADMIN_TEAM.md](PLATFORM_ADMIN_TEAM.md), [SECURITY.md](SECURITY.md).
+
+---
+
 ## Continuidade • nova branch de equipe administrativa de Superadmin (19/11/2026)
 
 **PR #130 aberta**, branch `feat/platform-admin-team-shadcn-20261119` **baseada na branch da PR #129** `feat/verified-owner-onboarding-20261119`, ainda não em `main`. Inclui novos `server/platform-team.mjs`, migração aditiva SQLite v11, API `/api/admin/team` com controle de acesso server-side, senha + MFA para mutações, auditoria e invalidação de sessões, integração ao shadcn/UI `/superadmin/team` e menu `Organização → Equipe administrativa`, permissões `owner|admin|viewer`. O papel viewer não vê criar/editar/desativar empresas, e seus writes são bloqueados no servidor.
