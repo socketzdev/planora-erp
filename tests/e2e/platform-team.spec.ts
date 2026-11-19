@@ -9,7 +9,7 @@ test("plataforma: owner concede leitura, viewer não altera empresas e revogaç�
   await expect(page.getByRole("heading", { name: "Equipe administrativa" })).toBeVisible()
   await expect(page.getByText("Proprietários ativos")).toBeVisible()
   if ((await page.getByRole("row", { name: /playwright-team-member@example.test/ }).count()) === 0) {
-    await page.getByRole("button", { name: "Adicionar administrador" }).click()
+    await page.getByRole("button", { name: "Vincular conta existente" }).click()
     const dialog = page.getByRole("dialog", { name: "Adicionar à equipe" })
     await dialog.getByLabel("E-mail da conta existente").fill("playwright-team-member@example.test")
     await dialog.getByRole("combobox", { name: "Cargo inicial" }).click()
@@ -32,7 +32,7 @@ test("plataforma: owner concede leitura, viewer não altera empresas e revogaç�
     await viewer.getByRole("button", { name: "Equipe administrativa" }).click()
     await expect(viewer.getByRole("heading", { name: "Equipe administrativa" })).toBeVisible()
     await expect(viewer.getByText("Seu cargo permite visualizar, mas não alterar acessos.")).toBeVisible()
-    await expect(viewer.getByRole("button", { name: "Adicionar administrador" })).toHaveCount(0)
+    await expect(viewer.getByRole("button", { name: "Vincular conta existente" })).toHaveCount(0)
     await viewer.getByRole("button", { name: "Empresas", exact: true }).first().click()
     await expect(viewer.getByRole("heading", { name: "Empresas", exact: true, level: 1 })).toBeVisible()
     await expect(viewer.getByRole("button", { name: "Criar empresa" })).toHaveCount(0)
