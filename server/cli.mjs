@@ -6,6 +6,7 @@ import { openDatabase } from './db.mjs'
 import { hashPassword, validatePassword } from './password.mjs'
 import { normalizeEmail, audit, revokeAllSessions } from './store.mjs'
 import { inTransaction } from './db.mjs'
+import { invalidateOwnerPlatformInvitations } from './platform-invitations.mjs'
 
 function usage() {
   console.log(`Planora login administration
@@ -99,6 +100,9 @@ async function main() {
           throw new Error('Não é permitido revogar o último proprietário administrativo ativo.')
         db.prepare("UPDATE users SET role=?, platform_role=CASE WHEN ?='superadmin' THEN 'owner' ELSE 'viewer' END WHERE id=?")
           .run(role,role,existing.id)
+        if (command === 'revoke-superadmin' &&
+            invalidateOwnerPlatformInvitations(db,existing.id,null,'operator_revoke') > 0)
+          audit(db,'auth.platform_invites_invalidated_by_operator',existing.id)
         revokeAllSessions(db, existing.id)
         audit(db, command === 'grant-superadmin' ? 'auth.role_granted' : 'auth.role_revoked', existing.id)
       })
