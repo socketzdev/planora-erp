@@ -224,15 +224,15 @@ export function acceptPlatformInvitation(db,token,user,newPasswordHash,config,co
 }
 
 /**
- * Revoke every outstanding invite from an owner whose authority was removed.
- * Must run inside the SAME transaction as the role change; otherwise their
- * previously issued bearer links could resurrect if the owner is reinstated.
+ * Invalidate outstanding bearer links within the caller's write transaction.
+ * The only accepted predicates are trusted, fixed columns (not user-provided).
  */
-export function invalidateOwnerPlatformInvitations(db, inviterId, actorId = null, reason = 'owner_permission_removed') {
+function invalidatePendingInvites(db, column, value, actorId, reason) {
+  const predicate=column==='invited_by'?'invited_by=?':'email=?'
   const pending=db.prepare(
     'SELECT token_hash,email,platform_role FROM platform_admin_invitations ' +
-    'WHERE invited_by=? AND consumed_at IS NULL AND revoked_at IS NULL'
-  ).all(inviterId)
+    'WHERE '+predicate+' AND consumed_at IS NULL AND revoked_at IS NULL'
+  ).all(value)
   const now=Date.now()
   let revoked=0
   const update=db.prepare(
@@ -247,4 +247,15 @@ export function invalidateOwnerPlatformInvitations(db, inviterId, actorId = null
     }
   }
   return revoked
+}
+
+/** Revoke outstanding invitations from an owner whose authority was removed. */
+export function invalidateOwnerPlatformInvitations(db, inviterId, actorId = null, reason = 'owner_permission_removed') {
+  return invalidatePendingInvites(db,'invited_by',inviterId,actorId,reason)
+}
+
+/** Prevent old invitations to a user from resurrecting after direct grants/revokes. */
+export function invalidateRecipientPlatformInvitations(db, email, actorId = null, reason = 'recipient_access_changed') {
+  const normalized=normalizeEmail(email)
+  return normalized ? invalidatePendingInvites(db,'email',normalized,actorId,reason) : 0
 }
