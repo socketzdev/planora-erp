@@ -1,3 +1,10 @@
+## 2026-11-19 • CircleCI definido como único CI automático (PR #127)
+
+- Decisão expressa: **não usar GitHub Actions**; a pipeline de testes do Planora é a configuração versionada `.circleci/config.yml`, job `planora-quality`.
+- Excluído o workflow `.github/workflows/auth-check.yml` **somente na branch da PR**; a `main` permanece inalterada até merge revisado.
+- A configuração CircleCI mantém um job único Docker Medium com Node 24 verificado e suites Node, produção simulada, stress, recovery, build, audit, Chromium e compatibilidade entre navegadores. Adicionada identificação do checkout por SHA nos logs.
+- Testes integrais anteriores (73 Node, 42 Chromium etc.) foram executados em sandbox isolado no commit anterior de código. **O novo SHA do CircleCI ainda precisa de run remoto confirmado**, com link e status; nenhum deploy/merge autorizado.
+
 ## 2026-11-17 • Retenção de convite e QA focal, ainda sem release (PR #127)
 
 - O backend agora elimina registros de convites **30 dias após sua expiração**, durante o prune de autenticação e na criação autorizada de novos convites, preservando as trilhas `tenant_audit`.

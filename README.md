@@ -64,7 +64,7 @@ Para operações de banco e desempenho: `npm run benchmark:admin`. Não execute 
 
 O arquivo [`.circleci/config.yml`](.circleci/config.yml) configura **um único job** com `npm ci`, testes Node, build TypeScript/Vite, `npm audit` e Playwright/Chromium. O job usa a imagem oficial do Playwright **1.65.1** já com browsers instalados e um executor Docker Medium para evitar problemas de memória do navegador.
 
-O CircleCI Free oferece **30.000 créditos/mês** e não exige cartão; quando esgotados, os builds privados param até a renovação. **A integração CircleCI já foi autorizada pelo proprietário e passou no commit `9a49d701cd`; a HEAD mais nova ainda precisa ser confirmada.** O workflow antigo GitHub Actions foi mantido até a alternativa passar.
+O CircleCI Free oferece **30.000 créditos/mês** e não exige cartão; quando esgotados, os builds privados param até a renovação. **A integração CircleCI já foi autorizada pelo proprietário e passou no commit `9a49d701cd`; a HEAD mais nova ainda precisa ser confirmada.** O workflow antigo GitHub Actions foi **retirado nesta branch da PR #127**, por decisão do proprietário em 19/11/2026. O CI oficial passa a ser **somente CircleCI**; a `main` só recebe essa remoção após merge aprovado.
 
 Consulte [docs/CIRCLECI.md](docs/CIRCLECI.md) para conectar o GitHub privado, habilitar o projeto e acompanhar os resultados.
 

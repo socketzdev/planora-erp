@@ -28,7 +28,7 @@ Esses resultados são de um executor isolado, **não** da pipeline remota da nov
 
 ## Gates ainda abertos
 
-1. Confirmar pipeline **CircleCI na HEAD exata** (o GitHub Actions continua sem runner, com `runner_id=0` e `steps=[]` nos runs examinados; isso não prova falha de testes). Não contornar checks.
+1. Confirmar pipeline **CircleCI `planora-ci` / `planora-quality` na HEAD exata**. Por decisão do proprietário, GitHub Actions não é mais provedor nem gate desta PR; o workflow antigo foi removido da branch. Não contornar checks.
 2. Proteger `main` com revisão e checks obrigatórios **depois** que o provedor de CI estiver funcionando.
 3. Fazer revisão externa do diff do PR #127 e executar os checks após o eventual merge.
 4. Implantar HTTPS real, backend persistente, segredos seguros, monitoramento, alertas, backup cifrado offsite e restauração ensaiada; testar carga multiusuário.

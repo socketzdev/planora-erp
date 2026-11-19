@@ -58,10 +58,9 @@ Todas apontam para o **mesmo contrato central** `AGENTS.md`. Não criar regras p
 
 Se uma ferramenta não lê automaticamente o adaptador, abra manualmente `AGENTS.md` e `docs/AI_HANDOFF.md` no contexto antes de pedir alterações.
 
-## Integração contínua alternativa (plano gratuito)
+## Integração contínua oficial: CircleCI Free
 
-- [CIRCLECI.md](CIRCLECI.md): configuração do CircleCI Free, custo em créditos, integração com GitHub privado, ativação pelo proprietário e verificação do primeiro pipeline. O CircleCI chegou a executar um pipeline verde na branch em commit histórico `9a49d701cd`; isso **não confirma verde na HEAD atual nem na `main`**. O workflow GitHub Actions segue sem executar steps.
-- O workflow antigo do GitHub Actions foi mantido intacto enquanto a integração CircleCI não estiver validada.
+- [CIRCLECI.md](CIRCLECI.md): **único CI automático do projeto**, plano gratuito, configuração, integração com GitHub privado, uso de créditos e comprovação do pipeline por SHA. Houve execução CircleCI verde apenas no commit histórico `9a49d701cd`; **isso não confirma a HEAD atual**. O workflow GitHub Actions foi removido **da branch da PR #127**, não da `main` ainda. A migração final exige o check CircleCI verde no commit exato.
 
 ## Homologação estendida e preparação de produção (17/11/2026)
 

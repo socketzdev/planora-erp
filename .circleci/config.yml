@@ -1,3 +1,4 @@
+# Primary and only automated CI for Planora. The GitHub Actions workflow is retired in PR #127.
 # CircleCI Free plan: one job reduces credits and keeps GitHub private.
 # Browser image is pinned to @playwright/test version in package-lock.json (1.65.1).
 # No secrets, deploy, billing, or production DB are used in this CI.
@@ -13,6 +14,13 @@ jobs:
       CI: "true"
     steps:
       - checkout
+
+      - run:
+          name: Record source commit tested by CircleCI
+          command: |
+            set -euo pipefail
+            echo "CircleCI checkout: $(git rev-parse HEAD)"
+            echo "Branch: ${CIRCLE_BRANCH:-unknown}"
 
       # Playwright 1.65.1's Docker image is built with Node.js 26, while
       # Planora deliberately targets Node.js 24 LTS. Keep the browser image

@@ -1,4 +1,4 @@
-# CircleCI gratuito: CI principal alternativo do Planora
+# CircleCI Free: CI oficial e exclusivo do Planora
 
 **Situação em 17/11/2026:** projeto CircleCI efetivamente conectado ao GitHub, acionamento por push funcionando e **pipeline `build-and-test` verde no commit `9a49d701cd` da branch de trabalho**, confirmado por captura fornecida pelo proprietário. A configuração foi posteriormente ampliada com novos cenários; o status remoto da versão ampliada **ainda precisa ser confirmado**. Isso não comprova `main` verde nem produção homologada.
 
@@ -67,9 +67,15 @@ Um único job `planora-quality` no Docker **Medium** usa a imagem pública ofici
 - Se Chromium falhar, conferir memória do executor, relatórios de Playwright, porta 5173/8787, `CI=true` e se o projeto usa a versão da imagem igual à do pacote.
 - Um workflow **GitHub Dependabot** ter passado não significa que o workflow **Quality checks** passou.
 
-## Quando desligar o GitHub Actions antigo
+## CI exclusivo e desativação do workflow anterior (19/11/2026)
 
-**Não desabilitar ainda:** a primeira execução na branch já ficou verde, mas `main` e o gate obrigatório da suíte ampliada não foram homologados no CircleCI. Manter `.github/workflows/auth-check.yml` até que a integração final e as proteções da branch sejam revisadas. Depois, com confirmação do usuário, podemos trocar o gate obrigatório para o CircleCI e reduzir/desabilitar o antigo workflow, sem dar sucesso falso.
+Decisão expressa do proprietário em 19/11/2026: **usar apenas CircleCI**, sem exigir ou rodar GitHub Actions. Na PR #127, o arquivo `.github/workflows/auth-check.yml` foi removido e a configuração oficial continua em `.circleci/config.yml`. Essa remoção passa a valer em `main` somente depois do merge. Até lá, a branch principal pode continuar exibindo o workflow antigo, mas ele **não é gate de aceitação da PR #127**.
+
+A fonte de validação remota é o workflow CircleCI **`planora-ci` / `planora-quality`**, nunca a cor de um workflow do GitHub. O push na branch deve disparar o CircleCI se o gatilho de push/PR da integração existente continuar habilitado. **Não declarar pipeline verde sem URL, SHA e etapas reais observadas.**
+
+A conta CircleCI não está acessível por ferramenta de leitura de pipelines nesta sessão. Se o build não aparecer após o push, abrir [CircleCI Pipelines](https://app.circleci.com/pipelines) e usar o disparo manual no projeto correto, selecionando a branch da PR. Não adicionar API tokens ao repositório, chats ou logs.
+
+**Configuração do gate do merge:** em Settings → Branches/rulesets do GitHub, quando aplicável, exigir o status real publicado pelo CircleCI (`planora-quality` ou o nome literal exibido), e remover qualquer required check antigo do workflow descontinuado. Não inventar nomes de status nem contornar revisões.
 
 ## Critério para declarar CI do Planora migrado
 
@@ -78,5 +84,5 @@ Um único job `planora-quality` no Docker **Medium** usa a imagem pública ofici
 - [x] GitHub conectado ao repositório privado: pipeline acionado por push na branch da PR.
 - [x] Projeto e trigger configurados: execução verde no commit `9a49d701cd`.
 - [x] Primeira execução real CircleCI aprovada na **branch da PR** (`9a49d701cd`, evidência do proprietário).
-- [ ] Confirmar execução **verde da suíte ampliada na HEAD final** e depois na `main` após merge revisado.
-- [ ] Proteções de branch/required checks revisadas sem enfraquecer segurança.
+- [ ] Confirmar execução **verde da suíte ampliada no CircleCI na HEAD final** e depois na `main` após merge revisado.
+- [ ] Proteções de branch/required checks ajustadas para exigir o job real `planora-quality` do CircleCI, sem checks antigos e sem enfraquecer segurança.

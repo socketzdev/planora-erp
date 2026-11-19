@@ -60,9 +60,9 @@
 8. Atualizar documentação canônica, [docs/CHANGELOG.md](docs/CHANGELOG.md) e o handoff de forma coerente com o trabalho.
 9. Abrir PR, fazer review e **não fazer merge de mudança funcional não validada**. Relatar SHA, branch, PR, evidências e limitações ao final.
 
-## Bloqueio conhecido do GitHub Actions
+## CI oficial: CircleCI (decisão de 19/11/2026)
 
-Em 2026-11-16, jobs `Quality checks` na `main` terminaram `failure` com `runner_id=0` e `steps=[]` em ~3 segundos. Em ambiente independente, a branch do PR #122 passou `npm test` (33), `npm run build`, auditoria de produção e Playwright (4). **Isso não torna o CI verde**; conferir runners, permissões e cota na conta. Mais detalhes: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+**Único provedor de CI automatizado:** CircleCI Free, workflow `planora-ci`, job `planora-quality`. Arquivo canônico: `.circleci/config.yml` e instruções em [docs/CIRCLECI.md](docs/CIRCLECI.md). O workflow antigo do GitHub Actions foi removido da **branch da PR #127** por orientação expressa do proprietário e não deve ser reintroduzido. A `main` só receberá a exclusão depois do merge revisado. **Gate remoto = CircleCI verde no SHA exato**, não testes de sandbox nem GitHub Actions. Se o status não estiver acessível, registrar como não confirmado, nunca declarar verde.
 
 ## Convenções para próximos agentes
 
