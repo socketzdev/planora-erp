@@ -199,17 +199,17 @@ export function TeamManagement({ companyId, scope, actorRole, currentUserId, onA
               {actorRole === "superadmin" && role === "owner" && (
                 <div className="space-y-1.5">
                   <label htmlFor="planora-owner-phone" className="text-[11px] font-semibold">WhatsApp do proprietário</label>
-                  <Input id="planora-owner-phone" type="tel" required disabled={busy}
+                  <Input id="planora-owner-phone" type="tel" disabled={busy}
                     autoComplete="tel" maxLength={40} placeholder="+5516999999999" value={ownerPhone}
                     onChange={event => setOwnerPhone(event.target.value)}
                     pattern="\+[1-9][0-9]{9,14}" title="Use o formato internacional, por exemplo +5516999999999" />
                   <p className="text-[11px] text-muted-foreground">
-                    O primeiro proprietário confirmará este telefone por um código enviado pela Meta antes de criar a conta em produção.
+                    Para criar uma conta nova em produção, informe este WhatsApp para verificação pela Meta.
+                    Sem telefone, o convite só pode ser aceito por uma conta já existente.
                   </p>
                 </div>
               )}
-              <Button size="sm" type="submit" disabled={busy || !email.trim() ||
-                (actorRole === "superadmin" && role === "owner" && !ownerPhone.trim())}
+              <Button size="sm" type="submit" disabled={busy || !email.trim()}
                 className="bg-[#177c51] text-white hover:bg-[#12643f]">
                 {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Link2 className="size-3.5" />}
                 Criar link de convite
