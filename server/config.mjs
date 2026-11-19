@@ -39,6 +39,20 @@ export function readConfig(env = process.env) {
   if (mode === 'production' && !trustedProxyIp) {
     throw new Error('Configure AUTH_TRUSTED_PROXY_IP for client-aware rate limits behind the HTTPS proxy')
   }
+  // Cloud API credentials are required together; never fall back to fake verification.
+  const waToken = env.WHATSAPP_ACCESS_TOKEN ?? ''
+  const waPhoneId = env.WHATSAPP_PHONE_NUMBER_ID ?? ''
+  const waTemplate = env.WHATSAPP_AUTH_TEMPLATE ?? ''
+  const waLanguage = env.WHATSAPP_TEMPLATE_LANGUAGE ?? 'pt_BR'
+  const waVersion = env.WHATSAPP_API_VERSION ?? 'v27.0'
+  const waEnabled = Boolean(waToken || waPhoneId || waTemplate)
+  if (waEnabled && (!/^[^\s]{20,4096}$/.test(waToken) ||
+      !/^[0-9]{5,32}$/.test(waPhoneId) ||
+      !/^[a-z0-9_]{3,128}$/.test(waTemplate) ||
+      !/^[a-z]{2}_[A-Z]{2}$/.test(waLanguage) ||
+      !/^v[0-9]{1,2}\.[0-9]$/.test(waVersion))) {
+    throw new Error('Incomplete/invalid WhatsApp Cloud API configuration')
+  }
   return {
     mode,
     origin,
@@ -47,5 +61,7 @@ export function readConfig(env = process.env) {
     databasePath: resolve(env.AUTH_DATABASE_PATH ?? './data/planora-auth.sqlite'),
     encryptionKey: Buffer.from(encryptionKey, 'hex'),
     trustedProxyIp,
+    whatsapp: { enabled: waEnabled, accessToken: waToken, phoneNumberId: waPhoneId,
+      templateName: waTemplate, language: waLanguage, version: waVersion },
   }
 }

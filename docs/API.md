@@ -1,3 +1,7 @@
+## Autenticação WhatsApp OTP (PR #127, schema v7)
+
+GET /api/auth/whatsapp/availability (público); GET /api/auth/whatsapp/status (autenticado); POST /api/auth/whatsapp/login/start {phone} (202 genérico); POST /api/auth/whatsapp/login/verify {phone,code,mfaCode?} (cookie após COMMIT); POST /api/auth/whatsapp/link/start {phone,password,code?} (sessão, senha e MFA quando ativo); POST /api/auth/whatsapp/link/verify {phone,code} (sessão e OTP); POST /api/auth/whatsapp/unlink {password,code?} (sessão, senha e MFA). Todos os POST exigem Origin exata, JSON e códigos de curta duração. Ver [WHATSAPP_AUTH.md](WHATSAPP_AUTH.md). A API Meta ainda depende de credenciais reais.
+
 # API HTTP do Planora: contrato implementado
 
 **Fonte:** `server/app.mjs`, `server/admin.mjs`, `server/provisioning.mjs`, `src/lib/auth-client.ts`. API interna **same-origin** `/api`; **não** é API pública versionada nem plataforma de multi-tenancy.

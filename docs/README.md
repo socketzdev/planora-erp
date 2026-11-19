@@ -1,3 +1,7 @@
+## Nova autenticação WhatsApp OTP, PR #127 (19/11/2026)
+
+Veja [WHATSAPP_AUTH.md](WHATSAPP_AUTH.md) para vínculo verificado, login por número, MFA, schema v7 e configuração oficial Meta. A entrega real não foi testada e a função fica desabilitada sem credenciais. Testes isolados mais recentes: 81 Node, 44 E2E Chromium, 4 browsers, 9 produção simulada, 4 recovery e 7 stress aprovados; CircleCI remoto ainda pendente.
+
 ## QA corretiva mais recente (19/11/2026)
 
 [QA_RELEASE_2026-11-19.md](QA_RELEASE_2026-11-19.md) registra correções transacionais em login/MFA e a bateria isolada de 73 testes Node, 42 E2E, build e verificações de segurança. **A PR #127 continua separada da main e não é uma homologação em produção.**

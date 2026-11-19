@@ -1,0 +1,56 @@
+# Login por WhatsApp no Planora (PR #127, v7)
+
+**Situação:** a implementação está na branch e possui testes locais. Ainda não há credenciais nem número comercial Meta configurados e **a entrega real de códigos não foi homologada**. Sem credenciais oficiais, o login por WhatsApp fica desabilitado.
+
+## Fluxo implementado
+
+1. Entrar na conta existente com e-mail e senha e abrir Segurança > Login por WhatsApp.
+2. Solicitar vínculo de um número internacional (por exemplo +5516999999999), confirmando senha e MFA existente.
+3. Receber um código de 6 dígitos por template AUTHENTICATION da WhatsApp Business Platform e confirmá-lo na página. Só depois o número passa a pertencer à conta.
+4. No próximo acesso, escolher WhatsApp na página de login, receber um novo código e confirmar. Contas com TOTP exigem **ambos** os fatores. Um OTP é válido por 5 minutos e só pode ser usado uma vez.
+5. Para mudar ou desvincular o número, confirmar senha e MFA. As sessões anteriores são revogadas.
+
+**Não** é autoinscrição pública por telefone e não substitui o e-mail/senha para recuperação. Nenhum módulo operacional do Planora Food foi criado.
+
+## Configuração oficial da Meta
+
+Habilitar o produto WhatsApp Business Platform Cloud API, com número empresarial REMETENTE e token autorizado a enviar mensagens. Criar e obter aprovação de um template **AUTHENTICATION** com OTP e botão Copy Code, no idioma escolhido. Um simples link wa.me não comprova posse do telefone.
+
+Variáveis opcionais no ambiente privado do servidor:
+- WHATSAPP_ACCESS_TOKEN: token sigiloso, nunca no Git ou navegador
+- WHATSAPP_PHONE_NUMBER_ID: ID numérico do número remetente empresarial
+- WHATSAPP_AUTH_TEMPLATE: nome do template OTP aprovado
+- WHATSAPP_TEMPLATE_LANGUAGE: padrão pt_BR
+- WHATSAPP_API_VERSION: padrão v27.0
+
+A presença parcial/inválida das credenciais interrompe a inicialização; ausência completa desabilita o serviço. O backend envia POST HTTPS ao endpoint graph.facebook.com/<versão>/<phone-number-id>/messages, tipo template, com OTP como variável de corpo e do botão Copy Code (sub_type url). A aceitação do envio pela Meta **não prova entrega no celular**.
+
+Mensagens AUTHENTICATION podem ser tarifadas pela Meta; confirmar preço, limite e consentimento antes da ativação. Não prometer gratuidade ilimitada.
+
+Fontes:
+- https://developers.facebook.com/documentation/business-messaging/whatsapp/overview
+- https://www.postman.com/meta/whatsapp-business-platform/request/6vkv46u/create-authentication-template-w-otp-copy-code-button
+- https://developers.facebook.com/docs/whatsapp/pricing
+
+## Banco, segurança e endpoints
+
+Migração SQLite v7 aditiva: coluna UNIQUE opcional users.whatsapp_phone; tabela whatsapp_challenges com hash HMAC-SHA256 de código associado a usuário/telefone/finalidade e expiração de 5 minutos; whatsapp_limits registra rate limits por IP e telefone com HMAC. Não salva código em texto puro, corpo HTTP retornado, URL, console ou cookie. O próprio telefone é guardado apenas para vincular conta e entregar os códigos, sujeito a regras LGPD.
+
+A solicitação a número desconhecido retorna mensagem genérica para não enumerar contas. Limites persistentes de solicitações/erros, máximo de 5 erros por desafio, origem exata em mutações, login e consumo do OTP na mesma transação, cookie somente após COMMIT. MFA existente não é ignorado.
+
+Rotas:
+- GET /api/auth/whatsapp/availability
+- GET /api/auth/whatsapp/status (exige sessão)
+- POST /api/auth/whatsapp/link/start (exige sessão, senha e segundo fator quando ativo)
+- POST /api/auth/whatsapp/link/verify (exige sessão e código)
+- POST /api/auth/whatsapp/unlink (exige sessão, senha e segundo fator)
+- POST /api/auth/whatsapp/login/start (solicitação pública e genérica)
+- POST /api/auth/whatsapp/login/verify (OTP, mais MFA quando ativo)
+
+Todos os POST exigem Origin exata e JSON.
+
+## Testes e bloqueios de produção
+
+A suíte testa vínculo, token único, reuso negado, MFA, conta desconhecida/inativa, Origin, senha, limites e desvínculo, sem enviar mensagens externas. CircleCI é o único CI automático aceito; CI remoto precisa passar na SHA exata.
+
+Antes de clientes reais faltam credenciais e template Meta válidos, demonstração no próprio WhatsApp, controle de custo, política de consentimento, prevenção de número reciclado/comprometido, monitoramento e revisão independente, TLS/backup offsite e aprovação de CI. A main não foi modificada nesta etapa.

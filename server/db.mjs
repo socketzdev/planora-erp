@@ -93,6 +93,22 @@ export function openDatabase(filePath) {
     if (!columns.some(column => column.name === 'role')) {
       db.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user' CHECK(role IN ('user', 'superadmin'))")
     }
+    // v7: verified WhatsApp phone plus bounded, single-use OTP challenges.
+    const userFields = new Set(db.prepare('PRAGMA table_info(users)').all().map(row => row.name))
+    if (!userFields.has('whatsapp_phone')) db.exec('ALTER TABLE users ADD COLUMN whatsapp_phone TEXT')
+    db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_whatsapp_phone_unique ON users(whatsapp_phone) WHERE whatsapp_phone IS NOT NULL')
+    db.exec(
+      "CREATE TABLE IF NOT EXISTS whatsapp_challenges (" +
+      "id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, " +
+      "purpose TEXT NOT NULL CHECK (purpose IN ('link','login')), phone TEXT NOT NULL, " +
+      "code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL, " +
+      "attempts INTEGER NOT NULL DEFAULT 0 CHECK(attempts >= 0)); " +
+      "CREATE UNIQUE INDEX IF NOT EXISTS whatsapp_challenge_user_purpose ON whatsapp_challenges(user_id,purpose); " +
+      "CREATE INDEX IF NOT EXISTS whatsapp_challenge_phone ON whatsapp_challenges(purpose,phone); " +
+      "CREATE INDEX IF NOT EXISTS whatsapp_challenge_expiry ON whatsapp_challenges(expires_at); " +
+      "CREATE TABLE IF NOT EXISTS whatsapp_limits (bucket_hash TEXT PRIMARY KEY, count INTEGER NOT NULL, window_start INTEGER NOT NULL); " +
+      "CREATE INDEX IF NOT EXISTS whatsapp_limits_expiry ON whatsapp_limits(window_start);"
+    )
     // Additive migrations for existing databases, not only fresh installations.
     const companyColumns = new Set(db.prepare('PRAGMA table_info(companies)').all().map(row => row.name))
     if (!companyColumns.has('setup_status')) db.exec("ALTER TABLE companies ADD COLUMN setup_status TEXT NOT NULL DEFAULT 'not_configured' CHECK (setup_status IN ('not_configured', 'ready'))")
@@ -214,6 +230,10 @@ export function openDatabase(filePath) {
     if (!recorded.has(6)) {
       db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (6, ?, ?)')
         .run('Idempotent workspace bootstrap with company-scoped empty Food foundations', stamp)
+    }
+    if (!recorded.has(7)) {
+      db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (7, ?, ?)')
+        .run('Verified WhatsApp phone, short-lived OTP and rate-limited login', stamp)
     }
   })
   return db

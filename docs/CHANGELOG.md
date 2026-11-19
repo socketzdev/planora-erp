@@ -1,3 +1,9 @@
+## 2026-11-19 • Login WhatsApp OTP v7 na PR #127
+
+- Criadas rotas de vínculo/verificação/desvínculo e login com OTP oficial WhatsApp Cloud API, código HMAC de uso único, expiração em 5 minutos e rate limits persistentes; MFA permanece obrigatório quando ativo.
+- Migração SQLite v7 aditiva, opção no login, seção Segurança e configurações opcionais do provedor Meta. Não foram usadas credenciais reais; a operação fica desligada sem elas, e mensagens Meta podem ter custos.
+- QA de código em sandbox Node 24.22.3, com arquivos íntegros de base, **81/81 Node**, **44/44 E2E Chromium**, **4/4 compat**, **9/9 produção simulada**, **4/4 recovery**, **7/7 stress**, build PASS e audit produção 0 alertas. **CircleCI remoto, entrega Meta real, revisão e release ainda pendentes**. [Guia](WHATSAPP_AUTH.md).
+
 ## 2026-11-19 • CircleCI definido como único CI automático (PR #127)
 
 - Decisão expressa: **não usar GitHub Actions**; a pipeline de testes do Planora é a configuração versionada `.circleci/config.yml`, job `planora-quality`.

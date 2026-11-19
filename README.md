@@ -1,3 +1,7 @@
+## Login WhatsApp por código (PR #127, v7)
+
+O Planora agora possui código para **vincular o número com senha + MFA e confirmar OTP real enviado pela API oficial Meta**, e permite entrar pelo número verificado. **A integração fica desativada sem credenciais Meta e template AUTHENTICATION aprovado**; envio real, custos, CI remoto e produção ainda não foram homologados. O login por e-mail/senha continua como alternativa. Veja [guia](docs/WHATSAPP_AUTH.md).
+
 # Planora
 
 **ERP SaaS em reconstrução.** Neste momento o repositório entrega uma base de autenticação e um **Superadmin administrativo** com cadastro de empresas, indicadores reais e configurações iniciais. A operação Food **ainda não existe**; o isolamento, as equipes e a preparação técnica de workspace por empresa já existem na branch v4/v5/v6.
@@ -15,7 +19,7 @@
 - Banco SQLite WAL com migrações aditivas, backup online criptografado AES-256-GCM, verificação e restauração para caminho novo.
 - Testes HTTP/SQLite, unitários e Playwright; scripts de benchmark e deploy exemplo com Caddy.
 
-**Não implementado:** ERP Food operacional, ações de mesas, comandas, PDV, estoque, impressão, financeiro/cobrança, WhatsApp login, agente de IA, app móvel. O isolamento v4/v5/v6 é lógico, não segregação física nem API de pedidos. Convites exigem compartilhamento manual, sem verificação de e-mail de novos usuários. `status=active` é somente o status do cadastro.
+**Não implementado:** ERP Food operacional, ações de mesas, comandas, PDV, estoque, impressão, financeiro/cobrança,  agente de IA, app móvel. O isolamento v4/v5/v6 é lógico, não segregação física nem API de pedidos. Convites exigem compartilhamento manual, sem verificação de e-mail de novos usuários. `status=active` é somente o status do cadastro.
 
 ## Tecnologias
 

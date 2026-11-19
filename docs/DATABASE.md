@@ -1,3 +1,7 @@
+## Migração v7, WhatsApp (19/11/2026)
+
+Adicionar coluna opcional UNIQUE users.whatsapp_phone; tabela whatsapp_challenges com código HMAC-SHA256 por usuário, número, finalidade, expiração de cinco minutos e contagem de falhas; tabela whatsapp_limits com limites persistentes de IP e telefone identificados por HMAC. A migração é aditiva e preserva registros existentes. Ver [WHATSAPP_AUTH.md](WHATSAPP_AUTH.md).
+
 # Banco de dados e migrações (contrato atual)
 
 **Implementação fonte:** `server/db.mjs`, `server/admin.mjs`, `server/tenancy.mjs` e `server/provisioning.mjs`. Banco único SQLite via `node:sqlite`/`DatabaseSync`. A migração v4 implementa **isolamento lógico na API** para recursos existentes, sem bases físicas independentes e sem operações Food. Consulte [TENANCY.md](TENANCY.md). Arquivo padrão: `./data/planora-auth.sqlite` (definido por `AUTH_DATABASE_PATH`).

@@ -5,12 +5,14 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { AuthApiError, authClient, type AuthUser } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
+import { WhatsappLogin } from "@/components/whatsapp-login"
 
 export function LoginForm({
   className,
   onAuthenticated,
   ...props
 }: ComponentProps<"div"> & { onAuthenticated: (user: AuthUser) => void }) {
+  const [mode, setMode] = useState<"email" | "whatsapp">("email")
   const [busy, setBusy] = useState(false)
   const [step, setStep] = useState<"password" | "mfa">("password")
   const [error, setError] = useState("")
@@ -49,15 +51,21 @@ export function LoginForm({
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <Card>
         <CardHeader>
-          <CardTitle><h1 className="text-lg">{step === "mfa" ? "Verifique sua identidade" : "Entrar no Planora"}</h1></CardTitle>
+          <CardTitle><h1 className="text-lg">{step === "mfa" ? "Verifique sua identidade" : mode === "whatsapp" ? "Entrar com WhatsApp" : "Entrar no Planora"}</h1></CardTitle>
           <CardDescription>
-            {step === "mfa"
+            {mode === "whatsapp" ? "Receba um código no número previamente vinculado à sua conta." : step === "mfa"
               ? "Digite o código do autenticador ou um código de recuperação."
               : "Digite seu e-mail e senha para acessar sua conta."}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={submit}>
+          {step !== "mfa" && <div role="group" aria-label="Forma de entrar" className="mb-5 grid grid-cols-2 gap-2">
+            <Button type="button" size="sm" variant={mode === "email" ? "default" : "outline"} disabled={busy}
+              onClick={() => { setMode("email"); setError("") }}>E-mail e senha</Button>
+            <Button type="button" size="sm" variant={mode === "whatsapp" ? "default" : "outline"} disabled={busy}
+              onClick={() => { setMode("whatsapp"); setError("") }}>WhatsApp</Button>
+          </div>}
+          {mode === "whatsapp" && step !== "mfa" ? <WhatsappLogin onAuthenticated={onAuthenticated} /> : <form onSubmit={submit}>
             <FieldGroup>
               {step === "password" ? (
                 <>
@@ -101,7 +109,7 @@ export function LoginForm({
                 )}
               </Field>
             </FieldGroup>
-          </form>
+          </form>}
           {error && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
         </CardContent>
       </Card>

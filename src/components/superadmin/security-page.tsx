@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { AuthApiError, authClient } from "@/lib/auth-client"
 import qrcode from "@/lib/qrcode.js"
+import { WhatsappSecurity } from "@/components/superadmin/whatsapp-security"
 
 type MfaStatus = { mfaEnabled: boolean; remainingRecoveryCodes: number }
 type MfaEnrollment = { secret: string; otpauthUrl: string; expiresInSeconds: number }
@@ -215,6 +216,7 @@ export function SecurityPage({ onAccessRevoked, refreshKey }: { onAccessRevoked:
           )}
         </CardContent>
       </Card>
+      <WhatsappSecurity mfaEnabled={Boolean(status?.mfaEnabled)} onAccessRevoked={onAccessRevoked}/>
       <Card className="border-border/80 shadow-none">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base"><LockKeyhole className="size-5" />Alterar senha</CardTitle>

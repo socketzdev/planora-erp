@@ -7,6 +7,9 @@ import {
   resetAccountLimit, resetActionUserLimit, revokeAllSessions, pruneOldData,
 } from './store.mjs'
 import { inTransaction } from './db.mjs'
+import {
+  normalizeWhatsappPhone, whatsappEnabled, startWhatsappOtp, finishWhatsappOtp, unlinkWhatsapp,
+} from './whatsapp.mjs'
 import { adminOverview, createCompany, listCompanies, listCompanyActivity, updateCompanyStatus } from './admin.mjs'
 import { parseCompanyExportFilters, writeCompaniesCsv } from './integrations.mjs'
 import { tenantContext, listAccessibleCompanies, readTenantSettings, updateTenantSettings, adminTenantSummary } from './tenancy.mjs'
@@ -546,6 +549,15 @@ export function createApiServer({ config, db }) {
           respond(res, 200, { user })
           return
         }
+        if (path === '/api/auth/whatsapp/availability') {
+          respond(res, 200, { enabled: whatsappEnabled(config) })
+          return
+        }
+        if (path === '/api/auth/whatsapp/status') {
+          const user = requireUser(db, req, config)
+          respond(res, 200, { enabled: whatsappEnabled(config), phone: user.whatsapp_phone ?? null })
+          return
+        }
         if (path === '/api/auth/mfa/status') {
           const user = requireUser(db, req, config)
           const remainingRecoveryCodes = db.prepare('SELECT COUNT(*) AS total FROM recovery_codes WHERE user_id = ?').get(user.id).total
@@ -562,6 +574,87 @@ export function createApiServer({ config, db }) {
       if (requestCount % 100 === 0) pruneOldData(db)
       switch (path) {
         case '/api/auth/login': await login(db, req, res, config, body); break
+        case '/api/auth/whatsapp/login/start': {
+          if (Object.keys(body).join(',') !== 'phone') badInput()
+          const phone = normalizeWhatsappPhone(body.phone)
+          if (!phone) badInput()
+          const result = await startWhatsappOtp(db, config, req, { phone, purpose: 'login' })
+          if (result.error) throw new ApiError(result.error === 'TRY_LATER' ? 429 : 503,
+            result.error, 'Não foi possível solicitar o código agora.')
+          respond(res, 202, { message: 'Se o número estiver vinculado, um código será enviado.' })
+          break
+        }
+        case '/api/auth/whatsapp/login/verify': {
+          if (!Object.keys(body).every(key => ['phone','code','mfaCode'].includes(key)) ||
+            !Object.hasOwn(body,'phone') || !Object.hasOwn(body,'code')) badInput()
+          const phone = normalizeWhatsappPhone(body.phone)
+          if (!phone || typeof body.code !== 'string' ||
+            (body.mfaCode !== undefined && typeof body.mfaCode !== 'string')) badInput()
+          const result = finishWhatsappOtp(db, config, req,
+            { phone, code: body.code, purpose: 'login', mfaCode: body.mfaCode })
+          if (result.error) {
+            const status = result.error === 'WHATSAPP_UNAVAILABLE' ? 503 :
+              result.error === 'TRY_LATER' ? 429 : 401
+            throw new ApiError(status, result.error,
+              result.error === 'MFA_REQUIRED' ? 'Informe também seu código autenticador.' : 'Código inválido ou expirado.')
+          }
+          setSessionCookie(res, result.token, config)
+          respond(res, 200, { user: result.user })
+          break
+        }
+        case '/api/auth/whatsapp/link/start': {
+          if (!Object.keys(body).every(key => ['phone','password','code'].includes(key)) ||
+            !Object.hasOwn(body,'phone') || !Object.hasOwn(body,'password')) badInput()
+          const phone = normalizeWhatsappPhone(body.phone)
+          if (!phone) badInput()
+          const user = requireUser(db, req, config)
+          await verifyCurrentPassword(db, req, body, user, config)
+          const fresh = requireFreshSensitiveUser(db, req, config, user)
+          requireSensitiveFactor(db, req, fresh, body.code, config)
+          const result = await startWhatsappOtp(db, config, req, { phone,
+            purpose: 'link', userId: user.id,
+            revalidate: () => {
+              try { requireFreshSensitiveUser(db, req, config, user); return true }
+              catch { return false }
+            } })
+          if (result.error) throw new ApiError(
+            result.error === 'UNAUTHENTICATED' ? 401 : result.error === 'TRY_LATER' ? 429 :
+            result.error === 'WHATSAPP_PHONE_IN_USE' ? 409 : 503,
+            result.error, 'Não foi possível vincular esse WhatsApp.')
+          respond(res, 202, { message: 'Código solicitado. Confira seu WhatsApp.' })
+          break
+        }
+        case '/api/auth/whatsapp/link/verify': {
+          if (Object.keys(body).sort().join(',') !== 'code,phone' ||
+            typeof body.code !== 'string') badInput()
+          const phone = normalizeWhatsappPhone(body.phone)
+          if (!phone) badInput()
+          const user = requireUser(db, req, config)
+          const result = finishWhatsappOtp(db, config, req, { phone, code: body.code, purpose: 'link',
+            userId: user.id,
+            revalidate: () => { try { requireUser(db, req, config); return true } catch { return false } } })
+          if (result.error) throw new ApiError(
+            result.error === 'WHATSAPP_UNAVAILABLE' ? 503 : result.error === 'TRY_LATER' ? 429 :
+            result.error === 'WHATSAPP_PHONE_IN_USE' ? 409 : result.error === 'UNAUTHENTICATED' ? 401 : 400,
+            result.error, 'Código inválido, expirado ou indisponível.')
+          setSessionCookie(res, result.token, config)
+          respond(res, 200, { phone, message: 'WhatsApp vinculado com segurança.' })
+          break
+        }
+        case '/api/auth/whatsapp/unlink': {
+          if (!Object.keys(body).every(key => ['password','code'].includes(key)) ||
+            typeof body.password !== 'string') badInput()
+          const user = requireUser(db, req, config)
+          await verifyCurrentPassword(db, req, body, user, config)
+          const fresh = requireFreshSensitiveUser(db, req, config, user)
+          requireSensitiveFactor(db, req, fresh, body.code, config)
+          const result = unlinkWhatsapp(db, user,
+            () => { try { requireFreshSensitiveUser(db, req, config, user); return true } catch { return false } })
+          if (result.error) throw new ApiError(401, result.error, 'Sua sessão expirou.')
+          setSessionCookie(res, result.token, config)
+          respond(res, 200, { phone: null })
+          break
+        }
         case '/api/auth/logout': {
           const token = getSessionCookie(req, config)
           if (token) deleteSession(db, token)

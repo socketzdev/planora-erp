@@ -1,3 +1,7 @@
+## PRIORIDADE: autenticação WhatsApp v7 na PR #127 (19/11/2026)
+
+Nova funcionalidade codificada na branch: server/whatsapp.mjs, endpoints em server/app.mjs, schema 7 em server/db.mjs, interface src/components/whatsapp-login.tsx e src/components/superadmin/whatsapp-security.tsx, tests/whatsapp.test.mjs e E2E. Segurança: vínculo por senha+MFA+OTP de posse do número, login por código mantendo MFA, rate limits e cookie após COMMIT. Sem credenciais Meta oficiais, desativado; não há envio/produção homologados e custos dependem do provedor. QA isolada 81 Node, 44 Chromium, 4 compat, 9 produção, 4 recovery, 7 stress, build/audit produção PASS. CI único **CircleCI**, HEAD remoto ainda não confirmado; main sem merge; Food operacional ainda proibido. [WHATSAPP_AUTH.md](WHATSAPP_AUTH.md) é a referência principal.
+
 ## PRIORIDADE DE CI: SOMENTE CIRCLECI (19/11/2026)
 
 Decisão explícita do proprietário: usar **CircleCI**, não GitHub Actions. PR #127 recebeu atualização da configuração `.circleci/config.yml` (log do SHA), remoção do workflow `.github/workflows/auth-check.yml` **na branch**, e documentação atualizada. O CI canônico é `planora-ci` / `planora-quality`. **Ainda não existe evidência de pipeline CircleCI verde da nova HEAD** nesta sessão, pois a conta e os runs privados CircleCI não são acessíveis por conector. Verificar a execução remota no painel CircleCI, e somente depois de verde/revisado fazer merge. **Não investigar nem reintroduzir GitHub Actions.** `main` fica intacta até o merge; sem Planora Food.

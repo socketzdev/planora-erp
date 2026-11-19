@@ -1,3 +1,7 @@
+## Novo login WhatsApp na branch da PR #127 (v7)
+
+Login pelo número somente após vínculo verificado por OTP oficial Meta, senha e MFA exigidos ao vincular, OTP de cinco minutos e limites de solicitação/tentativas. MFA continua ativo após entrada por WhatsApp; e-mail/senha permanece como recuperação. Sem credenciais Meta, feature desabilitada. Nunca usar wa.me como autenticação nem alegar gratuidade infinita. Leia [docs/WHATSAPP_AUTH.md](docs/WHATSAPP_AUTH.md). CI único CircleCI, exigir HEAD verde antes de merge; sem Planora Food.
+
 # AGENTS.md | Contrato obrigatório para IAs que trabalham no Planora
 
 > LEIA ANTES DE MODIFICAR QUALQUER ARQUIVO. Este é o ponto de entrada para assistentes de código, humanos, agentes de PR e automações. Documentação central: [docs/README.md](docs/README.md). Contexto de retomada: [docs/AI_HANDOFF.md](docs/AI_HANDOFF.md).

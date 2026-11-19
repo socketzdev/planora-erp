@@ -1,3 +1,7 @@
+## Login WhatsApp na PR #127, fundação v7 (19/11/2026)
+
+**Código de login OTP implementado, integração externa pendente.** A conta atual vincula o número por senha/MFA e código Meta, depois pode entrar por OTP sem ignorar o autenticador. O envio só funciona após configurar o provedor Meta com template AUTHENTICATION aprovado, podendo gerar cobrança. Não há autoinscrição pública nem produção homologada. A documentação histórica abaixo é um snapshot anterior e não descreve esse acréscimo. [Detalhes](WHATSAPP_AUTH.md).
+
 # Produto Planora: visão, escopo e fronteiras
 
 **Fonte:** decisões do projeto e implementação atual verificada em 2026-11-16. Esta página distingue **visão de produto** de **funcionalidade realmente disponível**.

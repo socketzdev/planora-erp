@@ -1,3 +1,7 @@
+## Login WhatsApp OTP, PR #127 (19/11/2026)
+
+A posse de link wa.me não autentica. Vincular exige sessão, senha, MFA existente e confirmação do OTP recebido no número; login OTP mantém MFA obrigatório. HMAC de código (não plaintext), TTL 5 minutos, até 5 erros, limites persistentes por IP/telefone e consumo transacional com cookie após COMMIT. Resposta pública genérica protege existência do número. Sem credenciais e template aprovado da Meta, integração fica desabilitada. Pendente: auditoria independente, revisão LGPD, conta Meta real e CI CircleCI da HEAD. [Guia completo](WHATSAPP_AUTH.md).
+
 ## Limpeza de convites e homologação focal (17/11/2026)
 
 `server/store.mjs` agora expõe `pruneExpiredInvitations(db, now)` com janela operacional de **30 dias após a expiração**; `server/team.mjs` também aciona a limpeza na criação de convites. A lista de membros/convites ativos e a trilha `tenant_audit` são preservadas. Testes automatizados confirmaram a purga e a barreira de identidade no modo produção. **21/21 testes selecionados PASS** no sandbox Node 24.22.3, cobrindo `tests/api.test.mjs`, `tests/team.test.mjs`, `tests/provisioning.test.mjs`, `tests/invitation-retention.test.mjs` e `tests/production/invite-identity.test.mjs`. A bateria completa/CI da HEAD ainda não foi repetida; política LGPD completa segue aberta.

@@ -132,6 +132,22 @@ async function request<T>(path: string, body?: Record<string, unknown>, mutation
 }
 
 export const authClient = {
+
+  whatsappAvailability: () => request<{ enabled: boolean }>('/api/auth/whatsapp/availability'),
+  whatsappStatus: () => request<{ enabled: boolean; phone: string | null }>('/api/auth/whatsapp/status'),
+  whatsappLoginStart: (phone: string) =>
+    request<{ message: string }>('/api/auth/whatsapp/login/start', { phone }),
+  whatsappLoginVerify: (phone: string, code: string, mfaCode?: string) =>
+    request<{ user: AuthUser }>('/api/auth/whatsapp/login/verify',
+      { phone, code, ...(mfaCode ? { mfaCode } : {}) }),
+  whatsappLinkStart: (phone: string, password: string, code?: string) =>
+    request<{ message: string }>('/api/auth/whatsapp/link/start',
+      { phone, password, ...(code ? { code } : {}) }),
+  whatsappLinkVerify: (phone: string, code: string) =>
+    request<{ phone: string }>('/api/auth/whatsapp/link/verify', { phone, code }),
+  whatsappUnlink: (password: string, code?: string) =>
+    request<{ phone: null }>('/api/auth/whatsapp/unlink',
+      { password, ...(code ? { code } : {}) }),
   current: () => request<{ user: AuthUser }>('/api/auth/me'),
   login: (email: string, password: string, code?: string) =>
     request<{ user: AuthUser }>('/api/auth/login', { email, password, ...(code ? { code } : {}) }),
