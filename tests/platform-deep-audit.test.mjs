@@ -5,7 +5,7 @@ import { openDatabase } from '../server/db.mjs'
 import { createApiServer } from '../server/app.mjs'
 import { createSession } from '../server/store.mjs'
 import { hashPassword } from '../server/password.mjs'
-import { generateTotpCode } from '../server/mfa.mjs'
+import { generateTotpCode, createTotpSecret, encryptSecret, recoveryCodeHash } from '../server/mfa.mjs'
 import { createPlatformInvitation, previewPlatformInvitation, startPlatformInviteOtp } from '../server/platform-invitations.mjs'
 import { grantPlatformAdmin, revokePlatformAdmin, setPlatformAdminRole, listPlatformAdmins } from '../server/platform-team.mjs'
 import { pruneOldData } from '../server/store.mjs'
@@ -133,4 +133,30 @@ test('incident response: owner MFA activation cancels invites issued under their
   assert.equal(confirmed.status,200,confirmed.body)
   assert.equal(previewPlatformInvitation(f.db,token,f.config).error,'INVITE_UNAVAILABLE',
     'Enabling owner MFA must invalidate bearer links issued before the security change')
+})
+
+function enrollOwnerForRecoveryTest(f){
+  const secret=createTotpSecret()
+  const recoveryCode='ABCDEF-012345-123456-789ABC'
+  f.db.prepare('UPDATE users SET mfa_secret_cipher=? WHERE id=?')
+    .run(encryptSecret(secret,f.config.encryptionKey),f.owner2)
+  f.db.prepare('INSERT INTO recovery_codes(user_id,code_hash) VALUES(?,?)')
+    .run(f.owner2,recoveryCodeHash(recoveryCode,f.config.encryptionKey))
+  return recoveryCode
+}
+
+test('incident response: removing owner MFA cancels their pending admin invitations',async t=>{
+  const f=fixture(t),token=f.issue(),code=enrollOwnerForRecoveryTest(f)
+  const result=await issueAuthenticatedOwnerAction(f,'/api/auth/mfa/disable',{code})
+  assert.equal(result.status,200,result.body)
+  assert.equal(previewPlatformInvitation(f.db,token,f.config).error,'INVITE_UNAVAILABLE',
+    'Outstanding admin bearer links must be invalidated when MFA is removed')
+})
+
+test('incident response: owner recovery-code rotation cancels their pending admin invitations',async t=>{
+  const f=fixture(t),token=f.issue(),code=enrollOwnerForRecoveryTest(f)
+  const result=await issueAuthenticatedOwnerAction(f,'/api/auth/mfa/recovery/rotate',{code})
+  assert.equal(result.status,200,result.body)
+  assert.equal(previewPlatformInvitation(f.db,token,f.config).error,'INVITE_UNAVAILABLE',
+    'Outstanding admin bearer links must be invalidated when recovery credentials rotate')
 })
