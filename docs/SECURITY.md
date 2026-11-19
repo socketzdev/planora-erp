@@ -1,3 +1,11 @@
+## Convites administrativos e prova de posse (v12)
+
+A autorização de convite exige proprietário global ativo, senha atual e MFA se ativado, Origin exata e revalidação transacional. Convites são tokens de 256 bits representados em fragmentos de URL e armazenados em SHA-256; expiram em 48h, uso único, com revogação e reemissão atômicas. Convites não podem criar Superadmin apenas pela posse do link. Conta existente aceita depois de login e confirmação de senha/MFA; conta nova requer OTP enviado ao número previamente indicado, via Meta Cloud API, além de senha forte. OTP HMAC não reversível e tentativas/reenvios limitados. **Verificação do WhatsApp confirma controle do telefone, não titularidade de e-mail**. Operador precisa verificar destinatário. A ausência de configuração Meta bloqueia cadastro de novos administradores.
+
+Em produção, todas as contas Superadmin devem configurar MFA antes de acessar operações administrativas. Convites não contornam esta regra. Nenhum teste em sandbox valida template Meta real nem operação de infraestrutura. Consulte [PLATFORM_ADMIN_INVITATIONS.md](PLATFORM_ADMIN_INVITATIONS.md) e [QA_PLATFORM_ADMIN_INVITATIONS_2026-11-19.md](QA_PLATFORM_ADMIN_INVITATIONS_2026-11-19.md).
+
+---
+
 ## Login WhatsApp OTP, PR #127 (19/11/2026)
 
 A posse de link wa.me não autentica. Vincular exige sessão, senha, MFA existente e confirmação do OTP recebido no número; login OTP mantém MFA obrigatório. HMAC de código (não plaintext), TTL 5 minutos, até 5 erros, limites persistentes por IP/telefone e consumo transacional com cookie após COMMIT. Resposta pública genérica protege existência do número. Sem credenciais e template aprovado da Meta, integração fica desabilitada. Pendente: auditoria independente, revisão LGPD, conta Meta real e CI CircleCI da HEAD. [Guia completo](WHATSAPP_AUTH.md).
