@@ -566,7 +566,7 @@ export function createApiServer({ config, db }) {
         const body = await readJson(req)
         const result = createCompany(db, user, body)
         if (result.error) throw new ApiError(result.error === 'IDEMPOTENCY_CONFLICT' ? 409 : 400, result.error, 'Verifique os dados da empresa.')
-        respond(res, result.replayed ? 200 : 201, { company: result.company, ...(result.ownerInvitation ? {ownerInvitation:result.ownerInvitation} : {}) })
+        respond(res, result.replayed ? 200 : 201, { company: result.company, replayed: Boolean(result.replayed), ...(result.ownerInvitation ? {ownerInvitation:result.ownerInvitation} : {}) })
         return
       }
       const activityPath = /^\/api\/admin\/companies\/([a-f0-9-]{36})\/activity$/i.exec(path)
