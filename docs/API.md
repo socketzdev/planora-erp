@@ -1,6 +1,10 @@
+## Autenticação WhatsApp OTP (PR #127, schema v7)
+
+GET /api/auth/whatsapp/availability (público); GET /api/auth/whatsapp/status (autenticado); POST /api/auth/whatsapp/login/start {phone} (202 genérico); POST /api/auth/whatsapp/login/verify {phone,code,mfaCode?} (cookie após COMMIT); POST /api/auth/whatsapp/link/start {phone,password,code?} (sessão, senha e MFA quando ativo); POST /api/auth/whatsapp/link/verify {phone,code} (sessão e OTP); POST /api/auth/whatsapp/unlink {password,code?} (sessão, senha e MFA). Todos os POST exigem Origin exata, JSON e códigos de curta duração. Ver [WHATSAPP_AUTH.md](WHATSAPP_AUTH.md). A API Meta ainda depende de credenciais reais.
+
 # API HTTP do Planora: contrato implementado
 
-**Fonte:** `server/app.mjs`, `server/admin.mjs`, `src/lib/auth-client.ts`. API interna **same-origin** `/api`; **não** é API pública versionada nem plataforma de multi-tenancy.
+**Fonte:** `server/app.mjs`, `server/admin.mjs`, `server/provisioning.mjs`, `src/lib/auth-client.ts`. API interna **same-origin** `/api`; **não** é API pública versionada nem plataforma de multi-tenancy.
 
 ## Regras transversais
 
@@ -134,14 +138,22 @@ Sem acesso implícito de Superadmin aos dados dos tenants; autenticação real `
 
 | Método | Rota | Proteção / resultado |
 |---|---|---|
-| GET | `/api/tenants` | Sessão obrigatória; `{companies:[{id,name,setupStatus,permission}]}` para empresas ativas explicitamente vinculadas ao usuário |
+| GET | `/api/tenants` | Sessão obrigatória; `{companies:[{id,name,setupStatus,permission,role}]}` para empresas ativas explicitamente vinculadas |
 | GET | `/api/tenants/:companyId/settings` | Membro ativo da empresa ativa; `{settings:{companyId,locale,currency,timezone}}` |
-| PATCH | `/api/tenants/:companyId/settings` | `permission='owner'`, Origin exata, JSON `{timezone:'America/Sao_Paulo'}` validado com Intl; somente `company_id` autorizado; retorna `{settings}` e audita mudanças |
+| PATCH | `/api/tenants/:companyId/settings` | `role='owner'|'manager'`, Origin exata, JSON `{timezone:'America/Sao_Paulo'}`; somente empresa autorizada; retorna `{settings}` e audita mudanças |
 | GET | `/api/admin/companies/:companyId/isolation` | Apenas Superadmin; `{isolation:{companyId,name,status,setupStatus,settings,members:{total,owners,active}}}`; sem dados operacionais Food |
 
-Erro 404 `TENANT_NOT_FOUND` para tenant inexistente, inativo ou sem vínculo, independentemente de ser Superadmin; 403 `TENANT_READ_ONLY` para membro autorizado sem permissão de escrita; 400 `INVALID_TENANT_SETTINGS` para payload inválido; 401 sem sessão. `PATCH` não aceita `companyId` no body e exige Origin correta. `owner/member` são permissões transitórias mínimas: gestão de funcionários/cargos por empresa é o item 2 e não possui UI/API pública nesta etapa.
+Erro 404 `TENANT_NOT_FOUND` para tenant inexistente, inativo ou sem vínculo, independentemente de ser Superadmin; 403 `TENANT_READ_ONLY` para membro autorizado sem permissão de escrita; 400 `INVALID_TENANT_SETTINGS` para payload inválido; 401 sem sessão. `PATCH` não aceita `companyId` no body e exige Origin correta. A v5 acrescenta `role` granular `owner/manager/waiter/cashier/viewer` mantendo `permission` v4 por compatibilidade. Gestão de equipe e convites estão documentadas em [TEAM.md](TEAM.md).
 
 Para detalhes de segurança, migração e regras dos futuros pedidos/mesas, veja [TENANCY.md](TENANCY.md).
+
+## Gestão de equipe e convites (v5)
+
+- `GET/POST /api/admin/companies/:companyId/team` e `GET/POST /api/tenants/:companyId/team`: lista de membros/convites e emissão de link; Superadmin na rota administrativa, owner/manager na rota tenant, empresa ativa.
+- `PATCH /api/.../:companyId/team/members/:userId` com `{role}`; `DELETE /api/.../:companyId/team/members/:userId` para revogar; `DELETE /api/.../:companyId/team/invitations/:tokenHash` para cancelar convite.
+- `POST /api/team/invitations/preview` com JSON `{token}` confirma um token ativo sem colocá-lo na URL; exige `Origin` exata e `Content-Type: application/json`. `POST /api/team/invitations/accept` aceita `{token,password?}`. Novo usuário define senha; conta existente **deve estar autenticada** e ter o e-mail correspondente. Token não aparece em paths de requisições, listas ou logs de acesso HTTP. A rota antiga `GET /api/team/invitations/:token` retorna 404.
+- Troca/revogação de cargos autorizada no servidor, no escopo do tenant, impedindo remoção do último proprietário ativo e autoalteração do vínculo. Alterações/convites auditados.
+- **Link manual, sem verificação automática de e-mail e sem integração paga.** Não expor convites publicamente. Veja matriz RBAC, contrato de erro, segurança e aceitação em [TEAM.md](TEAM.md).
 
 ## Segurança, erros e detalhes de implementação
 
@@ -149,4 +161,36 @@ Para detalhes de segurança, migração e regras dos futuros pedidos/mesas, veja
 - `TRY_LATER` (429) pode ocorrer por limites persistidos de IP/conta ou por saturação das verificações scrypt.
 - Origin divergente gera 403 `ORIGIN_REJECTED`; Content-Type incorreto gera 415 `UNSUPPORTED_MEDIA_TYPE`.
 - Segredo de QR/recuperação não deve entrar em logs, pesquisas, armazenamento persistente no navegador nem telemetria.
-- **Existem** endpoints isolados `/api/tenants` para memberships e configurações (v4). **Não existem** endpoints de pedidos/PDV, cobrança, gestão de colaboradores/convites, Gemini, WhatsApp Business API ou printing. Se forem adicionados, atualizar este contrato e testes HTTP na mesma PR.
+- **Existem** endpoints isolados `/api/tenants` para configurações e `/api/.../team` para convites e membros (v5). **Não existem** endpoints de pedidos/PDV, cobrança, Gemini, WhatsApp Business API ou printing. Se forem adicionados, atualizar este contrato e testes HTTP na mesma PR.
+
+## Provisionamento v6 e leitura de workspace
+
+| Método | Rota | Autorização | Retorno |
+|---|---|---|---|
+| `POST` | `/api/admin/companies/:id/provision` | Superadmin, Origin exata, JSON `{}`, empresa ativa | `201 {workspace,replayed:false}` ou `200 {workspace,replayed:true}`; 404 se ausente, 409 se inativa |
+| `GET` | `/api/admin/companies/:id/isolation` | Superadmin | `isolation.workspace` com estado e contagens técnicas (junto aos metadados existentes) |
+| `GET` | `/api/tenants/:id/workspace` | Membro ativo de empresa ativa | `{workspace}`; 404 sem vínculo/empresa inativa, inclusive Superadmin sem membership explícito |
+
+`workspace` contém `companyId,companyActive,status,schemaVersion,attempts,readyAt,errorCode,counts:{categories,tables}`. `status=ready` exige registro de provisionamento, raiz técnica e `companies.setup_status=ready`. A criação normal via `POST /api/admin/companies` já provisiona um workspace **vazio e transacional**. Não implica API Food operacional. Detalhes: [WORKSPACE_PROVISIONING.md](WORKSPACE_PROVISIONING.md).
+
+## Administração de empresas: edição e histórico
+
+### \`PATCH /api/admin/companies/:id\` (Superadmin)
+
+Requer sessão Superadmin, \`Origin\` same-origin exata e \`Content-Type: application/json\`. Aceita **somente** um ou mais campos opcionais:
+
+| Campo | Regras |
+|---|---|
+| \`name\` | String, remove espaços extremos e compacta espaços internos; tamanho final 3–100 caracteres |
+| \`phone\` | String; vazio remove o telefone; quando presente, 8–25 caracteres com dígitos, espaços, \`+\`, \`-\` e parênteses |
+| \`status\` | \`active\` ou \`inactive\` |
+
+Não permite atualizar IDs, plataforma, dono, \`setup_status\`, informações de provisionamento, data nem vínculos. Campos desconhecidos, corpo vazio e valores inválidos retornam 400. Empresa ausente retorna 404. A resposta é \`200 {company,changed}\`. Mudanças são transacionais; repetição sem alteração real não cria evento de auditoria. Alterações de nome/telefone geram \`admin.company_updated\` contendo apenas nomes dos campos alterados, **sem copiar o valor de telefone no log**. Mudanças de status continuam gerando \`admin.company_status_changed\`.
+
+### \`GET /api/admin/companies/:id/activity?page=1&limit=10\` (Superadmin)
+
+Histórico **da empresa especificada** obtido de \`admin_audit\`, separado de qualquer dado Food privado. \`page\` inteiro positivo até 100000; \`limit\` inteiro 1–50. Retorna \`200 {events,total,page,pages,limit}\`, sendo cada evento \`{id,event,createdAt,actorEmail}\`. **Não** devolve \`details_json\` nem segredos. ID inexistente retorna 404; paginação inválida retorna 400; usuários sem cargo Superadmin não têm acesso (403).
+
+## Proteção de convites no modo de produção (17/11/2026)
+
+`POST /api/team/invitations/preview` retorna agora `invitation.selfRegistrationAllowed: boolean`; o valor é `false` no modo de produção. `POST /api/team/invitations/accept` sem uma sessão válida de conta existente, para um convite válido a e-mail ainda não registrado, retorna 403 `INVITE_IDENTITY_VERIFICATION_REQUIRED`, sem registrar usuário ou consumir o convite. Para aceitação em produção, criar e autenticar a conta por procedimento administrativo de identidade; a API confere a igualdade do e-mail. Dev/test mantém cadastro via link. Consulte [TEAM.md](TEAM.md).

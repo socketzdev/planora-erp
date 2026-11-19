@@ -7,9 +7,15 @@ import {
   resetAccountLimit, resetActionUserLimit, revokeAllSessions, pruneOldData,
 } from './store.mjs'
 import { inTransaction } from './db.mjs'
-import { adminOverview, createCompany, listCompanies, updateCompanyStatus } from './admin.mjs'
+import {
+  normalizeWhatsappPhone, whatsappEnabled, startWhatsappOtp, finishWhatsappOtp, unlinkWhatsapp,
+  dispatchWhatsappOutbox,
+} from './whatsapp.mjs'
+import { adminOverview, createCompany, listCompanies, listCompanyActivity, updateCompanyStatus } from './admin.mjs'
 import { parseCompanyExportFilters, writeCompaniesCsv } from './integrations.mjs'
 import { tenantContext, listAccessibleCompanies, readTenantSettings, updateTenantSettings, adminTenantSummary } from './tenancy.mjs'
+import { teamActor, listTeam, createInvitation, invitationDetails, acceptInvitation, changeMember, cancelInvitation } from './team.mjs'
+import { provisionWorkspace, workspaceStatus } from './provisioning.mjs'
 
 const DUMMY_PASSWORD_HASH = 'scrypt$v1$4707d8065d23fc6a27a316931e40e8e8$a9884adecf1024a46e9efeb990fc8b2900eaacd4bf6a26fdae1bc2a609ebb9281a3f8786c9c6450ac943528cf09927d20e4bdb27f09bb4ffc67aaaf9c0ebe87e'
 const COOKIE_AGE = 7 * 24 * 60 * 60
@@ -82,7 +88,27 @@ function requireUser(db, req, config) {
 function requireSuperadmin(db, req, config) {
   const user = requireUser(db, req, config)
   if (user.role !== 'superadmin') throw new ApiError(403, 'FORBIDDEN', 'Acesso reservado ao Superadmin.')
+  if (config.mode === 'production' && !user.mfa_secret_cipher)
+    throw new ApiError(403, 'MFA_ENROLLMENT_REQUIRED', 'Configure o autenticador antes de acessar o Superadmin.')
   return user
+}
+
+function presentUser(user, config) {
+  const original = publicUser(user)
+  const mfaMandatory = config.mode === 'production' && original.role === 'superadmin'
+  return { ...original, mfaMandatory, mustEnrollMfa: mfaMandatory && !original.mfaEnabled }
+}
+
+// Password verification is asynchronous. Sessions and credentials may be revoked
+// while scrypt runs, so every sensitive action must recheck the persisted state.
+function requireFreshSensitiveUser(db, req, config, snapshot) {
+  const latest = requireUser(db, req, config)
+  if (latest.id !== snapshot.id ||
+    latest.password_hash !== snapshot.password_hash ||
+    latest.mfa_secret_cipher !== snapshot.mfa_secret_cipher) {
+    throw new ApiError(401, 'UNAUTHENTICATED', 'A segurança da conta mudou. Entre novamente.')
+  }
+  return latest
 }
 
 function failCredentials() { throw new ApiError(401, 'INVALID_CREDENTIALS', 'E-mail, senha ou código inválido.') }
@@ -118,10 +144,9 @@ function requireSensitiveFactor(db, req, user, code, config) {
   resetActionUserLimit(db, user, config, 'factor')
 }
 
-function returnNewSession(db, user, res, config) {
-  const token = createSession(db, user.id)
-  setSessionCookie(res, token, config)
-  return { user: publicUser(user) }
+function returnNewSession(db, user) {
+  // Do not expose an uncommitted session token in HTTP headers.
+  return { token: createSession(db, user.id), user: publicUser(user) }
 }
 
 async function login(db, req, res, config, body) {
@@ -138,31 +163,52 @@ async function login(db, req, res, config, body) {
     audit(db, 'auth.login_failed', user?.id ?? null)
     failCredentials()
   }
-  if (user.mfa_secret_cipher && typeof body.code !== 'string') {
+  // Re-read the row after scrypt to refuse stale passwords or MFA changes.
+  const fresh = db.prepare('SELECT * FROM users WHERE id = ? AND active = 1').get(user.id)
+  if (!fresh || fresh.password_hash !== user.password_hash ||
+    fresh.mfa_secret_cipher !== user.mfa_secret_cipher) failCredentials()
+  if (fresh.mfa_secret_cipher && typeof body.code !== 'string') {
     respond(res, 401, { code: 'MFA_REQUIRED', mfaRequired: true, message: 'Digite o código do autenticador.' })
     return
   }
-  if (user.mfa_secret_cipher && !consumeFactor(db, user, body.code, config)) {
+  if (fresh.mfa_secret_cipher && !consumeFactor(db, fresh, body.code, config)) {
     recordFailure(db, buckets)
-    audit(db, 'auth.mfa_failed', user.id)
+    audit(db, 'auth.mfa_failed', fresh.id)
     failCredentials()
   }
-  resetAccountLimit(db, email, config)
-  const response = returnNewSession(db, user, res, config)
-  audit(db, 'auth.login_success', user.id)
-  respond(res, 200, response)
+  // Also guard the session creation with SQLite's write lock. Another process
+  // can change credentials between the first fresh read and this transaction.
+  const response = inTransaction(db, () => {
+    const latest = db.prepare('SELECT * FROM users WHERE id = ? AND active = 1').get(fresh.id)
+    if (!latest || latest.password_hash !== user.password_hash ||
+      latest.mfa_secret_cipher !== user.mfa_secret_cipher) failCredentials()
+    resetAccountLimit(db, email, config)
+    const session = returnNewSession(db, latest)
+    audit(db, 'auth.login_success', latest.id)
+    return session
+  })
+  // Headers are written only after COMMIT succeeds. A failed transaction
+  // must never hand the browser a session token that was rolled back.
+  setSessionCookie(res, response.token, config)
+  respond(res, 200, { user: presentUser(response.user, config) })
 }
 
 async function changePassword(db, req, res, config, body) {
   const user = requireUser(db, req, config)
   await verifyCurrentPassword(db, req, body, user, config)
-  requireSensitiveFactor(db, req, user, body.code, config)
+  const fresh = requireFreshSensitiveUser(db, req, config, user)
+  requireSensitiveFactor(db, req, fresh, body.code, config)
   try { validatePassword(body.newPassword) }
   catch { throw new ApiError(400, 'INVALID_PASSWORD', 'A nova senha precisa ter entre 12 e 128 caracteres.') }
   if (body.password === body.newPassword) throw new ApiError(400, 'PASSWORD_REUSE', 'Escolha uma senha diferente da atual.')
-  const newHash = await hashPassword(body.newPassword)
+  const hashResult = await withPasswordSlot(() => hashPassword(body.newPassword))
+  if (hashResult.busy) throw new ApiError(429, 'TRY_LATER', 'Muitas solicitações. Tente novamente.')
+  const newHash = hashResult.value
   inTransaction(db, () => {
-    db.prepare('UPDATE users SET password_hash = ?, password_changed_at = ? WHERE id = ?').run(newHash, Date.now(), user.id)
+    requireFreshSensitiveUser(db, req, config, user)
+    const updated = db.prepare('UPDATE users SET password_hash = ?, password_changed_at = ? WHERE id = ? AND password_hash = ? AND active = 1')
+      .run(newHash, Date.now(), user.id, user.password_hash)
+    if (updated.changes !== 1) throw new ApiError(401, 'UNAUTHENTICATED', 'A segurança da conta mudou. Entre novamente.')
     revokeAllSessions(db, user.id)
     audit(db, 'auth.password_changed', user.id)
   })
@@ -174,11 +220,16 @@ async function startMfa(db, req, res, config, body) {
   const user = requireUser(db, req, config)
   if (user.mfa_secret_cipher) throw new ApiError(409, 'MFA_ALREADY_ENABLED', 'O autenticador já está ativado.')
   await verifyCurrentPassword(db, req, body, user, config)
+  requireFreshSensitiveUser(db, req, config, user)
   const secret = createTotpSecret()
   const expiresAt = Date.now() + 10 * 60 * 1000
-  db.prepare('UPDATE users SET mfa_pending_cipher = ?, mfa_pending_until = ? WHERE id = ?')
-    .run(encryptSecret(secret, config.encryptionKey), expiresAt, user.id)
-  audit(db, 'auth.mfa_enrollment_started', user.id)
+  inTransaction(db, () => {
+    const latest = requireFreshSensitiveUser(db, req, config, user)
+    if (latest.mfa_secret_cipher) throw new ApiError(409, 'MFA_ALREADY_ENABLED', 'O autenticador já está ativado.')
+    db.prepare('UPDATE users SET mfa_pending_cipher = ?, mfa_pending_until = ? WHERE id = ?')
+      .run(encryptSecret(secret, config.encryptionKey), expiresAt, user.id)
+    audit(db, 'auth.mfa_enrollment_started', user.id)
+  })
   respond(res, 200, { secret, otpauthUrl: totpUrl(user.email, secret), expiresInSeconds: 600 })
 }
 
@@ -206,6 +257,13 @@ function confirmMfa(db, req, res, config, body) {
   resetActionUserLimit(db, user, config, 'enrollment')
   const codes = createRecoveryCodes()
   const session = inTransaction(db, () => {
+    // A second process may have confirmed, cancelled or replaced this pending
+    // enrollment after we validated its TOTP. Never promote a stale secret.
+    const latest = requireFreshSensitiveUser(db, req, config, user)
+    if (latest.mfa_secret_cipher || latest.mfa_pending_cipher !== user.mfa_pending_cipher ||
+        latest.mfa_pending_until !== user.mfa_pending_until || latest.mfa_pending_until < Date.now()) {
+      throw new ApiError(409, 'MFA_ENROLLMENT_CHANGED', 'A configuração mudou. Inicie novamente.')
+    }
     db.prepare(`UPDATE users SET mfa_secret_cipher = mfa_pending_cipher, mfa_pending_cipher = NULL,
       mfa_pending_until = NULL, mfa_last_step = ? WHERE id = ?`).run(step, user.id)
     db.prepare('DELETE FROM recovery_codes WHERE user_id = ?').run(user.id)
@@ -221,10 +279,14 @@ function confirmMfa(db, req, res, config, body) {
 
 async function disableMfa(db, req, res, config, body) {
   const user = requireUser(db, req, config)
+  if (config.mode === 'production' && user.role === 'superadmin')
+    throw new ApiError(403, 'MFA_MANDATORY', 'O Superadmin deve manter o autenticador ativo.')
   if (!user.mfa_secret_cipher) throw new ApiError(400, 'MFA_NOT_ENABLED', 'Autenticador não está ativado.')
   await verifyCurrentPassword(db, req, body, user, config)
-  requireSensitiveFactor(db, req, user, body.code, config)
+  const fresh = requireFreshSensitiveUser(db, req, config, user)
+  requireSensitiveFactor(db, req, fresh, body.code, config)
   const token = inTransaction(db, () => {
+    requireFreshSensitiveUser(db, req, config, user)
     db.prepare(`UPDATE users SET mfa_secret_cipher = NULL, mfa_pending_cipher = NULL,
       mfa_pending_until = NULL, mfa_last_step = -1 WHERE id = ?`).run(user.id)
     db.prepare('DELETE FROM recovery_codes WHERE user_id = ?').run(user.id)
@@ -240,9 +302,11 @@ async function rotateRecoveryCodes(db, req, res, config, body) {
   const user = requireUser(db, req, config)
   if (!user.mfa_secret_cipher) throw new ApiError(400, 'MFA_NOT_ENABLED', 'Autenticador não está ativado.')
   await verifyCurrentPassword(db, req, body, user, config)
-  requireSensitiveFactor(db, req, user, body.code, config)
+  const fresh = requireFreshSensitiveUser(db, req, config, user)
+  requireSensitiveFactor(db, req, fresh, body.code, config)
   const codes = createRecoveryCodes()
   inTransaction(db, () => {
+    requireFreshSensitiveUser(db, req, config, user)
     db.prepare('DELETE FROM recovery_codes WHERE user_id = ?').run(user.id)
     const insert = db.prepare('INSERT INTO recovery_codes(user_id, code_hash) VALUES (?, ?)')
     for (const code of codes) insert.run(user.id, recoveryCodeHash(code, config.encryptionKey))
@@ -254,16 +318,31 @@ async function rotateRecoveryCodes(db, req, res, config, body) {
 async function logoutAll(db, req, res, config, body) {
   const user = requireUser(db, req, config)
   await verifyCurrentPassword(db, req, body, user, config)
-  requireSensitiveFactor(db, req, user, body.code, config)
-  revokeAllSessions(db, user.id)
-  audit(db, 'auth.sessions_revoked', user.id)
+  const fresh = requireFreshSensitiveUser(db, req, config, user)
+  requireSensitiveFactor(db, req, fresh, body.code, config)
+  inTransaction(db, () => {
+    requireFreshSensitiveUser(db, req, config, user)
+    revokeAllSessions(db, user.id)
+    audit(db, 'auth.sessions_revoked', user.id)
+  })
   clearSessionCookie(res, config)
   respond(res, 204)
 }
 
 export function createApiServer({ config, db }) {
   let requestCount = 0
-  return createServer(async (req, res) => {
+  // Outbox is persistent. Periodic dispatch resumes OTP sends after restart
+  // without ever waiting for Meta inside a public login HTTP request.
+  let dispatching = false
+  const outboxTimer = whatsappEnabled(config) ? setInterval(() => {
+    if (dispatching) return
+    dispatching = true
+    void dispatchWhatsappOutbox(db, config)
+      .catch(() => { /* Transient SQLite error: retry on the next poll. */ })
+      .finally(() => { dispatching = false })
+  }, config.mode === 'test' ? 10 : 400) : null
+  outboxTimer?.unref()
+  const server = createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('X-Frame-Options', 'DENY')
@@ -283,6 +362,105 @@ export function createApiServer({ config, db }) {
       if (path === '/api/tenants' && req.method === 'GET') {
         const user = requireUser(db, req, config)
         respond(res, 200, { companies: listAccessibleCompanies(db, user) })
+        return
+      }
+
+      // Keep invitation bearer tokens out of HTTP request targets and reverse-proxy logs.
+      // The browser fragment is never transmitted with the page request; preview uses JSON.
+      if (path === '/api/team/invitations/preview' && req.method === 'POST') {
+        if (req.headers.origin !== config.origin) throw new ApiError(403, 'ORIGIN_REJECTED', 'Origem não permitida.')
+        const body = await readJson(req)
+        if (Object.keys(body).length !== 1 || typeof body.token !== 'string' ||
+          !/^[A-Za-z0-9_-]{43}$/.test(body.token)) badInput()
+        const invitation = invitationDetails(db, body.token)
+        if (!invitation) throw new ApiError(404, 'INVITE_UNAVAILABLE', 'Convite inválido ou expirado.')
+        respond(res, 200, { invitation: { ...invitation, selfRegistrationAllowed: config.mode !== 'production' } })
+        return
+      }
+      if (path === '/api/team/invitations/accept' && req.method === 'POST') {
+        if (req.headers.origin !== config.origin) throw new ApiError(403, 'ORIGIN_REJECTED', 'Origem não permitida.')
+        const body = await readJson(req)
+        if (typeof body.token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(body.token) ||
+          !Object.keys(body).every(key => ['token','password'].includes(key))) badInput()
+        const current = currentUser(db, getSessionCookie(req,config))
+        // Existing accounts must authenticate first. No account takeovers via invite links.
+        const preview = invitationDetails(db,body.token)
+        if (!preview) throw new ApiError(404,'INVITE_UNAVAILABLE','Convite inválido ou expirado.')
+        if (!current && db.prepare('SELECT 1 FROM users WHERE email=?').get(preview.email)) {
+          throw new ApiError(409,'INVITE_LOGIN_REQUIRED','Entre na conta existente antes de aceitar.')
+        }
+        // Invite possession does not prove control of the recipient e-mail.
+        // Until verification exists, production only admits pre-created accounts.
+        if (!current && config.mode === 'production') {
+          throw new ApiError(403, 'INVITE_IDENTITY_VERIFICATION_REQUIRED',
+            'Cadastro por convite indisponível. Solicite ao administrador a criação da sua conta.')
+        }
+        let passwordHash = null
+        if (!current) {
+          try { validatePassword(body.password) }
+          catch { throw new ApiError(400,'INVALID_PASSWORD','Defina uma senha entre 12 e 128 caracteres.') }
+          const hashResult = await withPasswordSlot(() => hashPassword(body.password))
+          if (hashResult.busy) throw new ApiError(429,'TRY_LATER','Muitas solicitações. Tente novamente.')
+          passwordHash = hashResult.value
+        } else if (body.password !== undefined) badInput()
+        const result = acceptInvitation(db,body.token,current,passwordHash)
+        if (result.error) {
+          const status = result.error==='INVITE_EMAIL_MISMATCH' || result.error==='ALREADY_MEMBER' ||
+            result.error==='INVITE_LOGIN_REQUIRED' ? 409 : result.error==='UNAUTHENTICATED' ? 401 :
+            result.error==='INVITE_PASSWORD_REQUIRED' ? 400 : 404
+          throw new ApiError(status,result.error,'Não foi possível aceitar o convite.')
+        }
+        respond(res,201,{ membership:result })
+        return
+      }
+      // The same team service powers Superadmin and company owners/managers.
+      // A platform admin may manage membership, but has no bypass to tenant-private data.
+      const teamRoute = /^\/api\/(admin\/companies|tenants)\/([a-f0-9-]{36})\/team(?:\/(members|invitations)\/([a-f0-9-]{36}|[a-f0-9]{64}))?$/i.exec(path)
+      if (teamRoute && ['GET','POST','PATCH','DELETE'].includes(req.method)) {
+        const adminRoute = teamRoute[1]==='admin/companies'
+        const user = adminRoute ? requireSuperadmin(db,req,config) : requireUser(db,req,config)
+        const actor = teamActor(db,user,teamRoute[2],adminRoute)
+        if (!actor) throw new ApiError(404,'TEAM_NOT_FOUND','Equipe não encontrada.')
+        const action = teamRoute[3] ?? null, targetId = teamRoute[4] ?? null
+        if (req.method === 'GET' && !action) {
+          respond(res,200,listTeam(db,actor.companyId))
+          return
+        }
+        if (req.method!=='GET' && req.headers.origin!==config.origin)
+          throw new ApiError(403,'ORIGIN_REJECTED','Origem não permitida.')
+        let result
+        if (req.method==='POST' && !action) {
+          const body = await readJson(req)
+          result = createInvitation(db,actor,body)
+          if (result.invitation) { respond(res,201,result); return }
+        } else if (req.method==='PATCH' && action==='members' && targetId?.length===36) {
+          const body = await readJson(req)
+          if (!body || Object.keys(body).length!==1 || typeof body.role!=='string') badInput()
+          result = changeMember(db,actor,targetId,body.role)
+        } else if (req.method==='DELETE' && action==='members' && targetId?.length===36) {
+          result = changeMember(db,actor,targetId,null)
+        } else if (req.method==='DELETE' && action==='invitations' && targetId?.length===64) {
+          result = cancelInvitation(db,actor,targetId)
+        } else {
+          throw new ApiError(405,'METHOD_NOT_ALLOWED','Operação indisponível.')
+        }
+        if (result.error) {
+          const code = result.error
+          const status = code==='TEAM_FORBIDDEN' || code==='TEAM_SELF_CHANGE_FORBIDDEN' ? 403 :
+            code==='MEMBER_NOT_FOUND' || code==='INVITE_UNAVAILABLE' ? 404 :
+            code==='ALREADY_MEMBER' || code==='LAST_OWNER' ? 409 :
+            code==='INVITE_LIMIT' ? 429 : 400
+          throw new ApiError(status,code,'Não foi possível atualizar a equipe.')
+        }
+        respond(res,200,result)
+        return
+      }
+      const tenantWorkspacePath = /^\/api\/tenants\/([a-f0-9-]{36})\/workspace$/i.exec(path)
+      if (tenantWorkspacePath && req.method === 'GET') {
+        const user = requireUser(db,req,config)
+        const tenant = tenantContext(db,user,tenantWorkspacePath[1])
+        if (!tenant) throw new ApiError(404,'TENANT_NOT_FOUND','Empresa não encontrada.')
+        respond(res,200,{workspace:workspaceStatus(db,tenant.companyId)})
         return
       }
       const tenantSettingsPath = /^\/api\/tenants\/([a-f0-9-]{36})\/settings$/i.exec(path)
@@ -311,12 +489,27 @@ export function createApiServer({ config, db }) {
         }
         return
       }
+      const provisionPath = /^\/api\/admin\/companies\/([a-f0-9-]{36})\/provision$/i.exec(path)
+      if (provisionPath && req.method === 'POST') {
+        if (req.headers.origin !== config.origin)
+          throw new ApiError(403,'ORIGIN_REJECTED','Origem não permitida.')
+        const user = requireSuperadmin(db,req,config)
+        const body = await readJson(req)
+        if (Object.keys(body).length !== 0) badInput()
+        const result = provisionWorkspace(db,user,provisionPath[1])
+        if (result.error) {
+          const status = result.error === 'COMPANY_NOT_FOUND' ? 404 : 409
+          throw new ApiError(status,result.error,'Não foi possível preparar o ambiente.')
+        }
+        respond(res,result.replayed ? 200 : 201,result)
+        return
+      }
       const adminIsolationPath = /^\/api\/admin\/companies\/([a-f0-9-]{36})\/isolation$/i.exec(path)
       if (adminIsolationPath && req.method === 'GET') {
         requireSuperadmin(db, req, config)
         const details = adminTenantSummary(db, adminIsolationPath[1])
         if (!details) throw new ApiError(404, 'COMPANY_NOT_FOUND', 'Empresa não encontrada.')
-        respond(res, 200, { isolation: details })
+        respond(res, 200, { isolation: { ...details, workspace: workspaceStatus(db,details.companyId) } })
         return
       }
       if (path === '/api/admin/overview' && req.method === 'GET') {
@@ -348,6 +541,17 @@ export function createApiServer({ config, db }) {
         respond(res, result.replayed ? 200 : 201, { company: result.company })
         return
       }
+      const activityPath = /^\/api\/admin\/companies\/([a-f0-9-]{36})\/activity$/i.exec(path)
+      if (activityPath && req.method === 'GET') {
+        requireSuperadmin(db, req, config)
+        const result = listCompanyActivity(db, activityPath[1], requestUrl.searchParams)
+        if (result.error) {
+          const status = result.error === 'COMPANY_NOT_FOUND' ? 404 : 400
+          throw new ApiError(status, result.error, 'Não foi possível consultar o histórico.')
+        }
+        respond(res, 200, result)
+        return
+      }
       const companyStatusPath = /^\/api\/admin\/companies\/([a-f0-9-]{36})$/i.exec(path)
       if (companyStatusPath && req.method === 'PATCH') {
         if (req.headers.origin !== config.origin) throw new ApiError(403, 'ORIGIN_REJECTED', 'Origem não permitida.')
@@ -366,7 +570,16 @@ export function createApiServer({ config, db }) {
         if (path === '/api/auth/me') {
           const user = currentUser(db, getSessionCookie(req, config))
           if (!user) throw new ApiError(401, 'UNAUTHENTICATED', 'Faça login novamente.')
-          respond(res, 200, { user })
+          respond(res, 200, { user: presentUser(user, config) })
+          return
+        }
+        if (path === '/api/auth/whatsapp/availability') {
+          respond(res, 200, { enabled: whatsappEnabled(config) })
+          return
+        }
+        if (path === '/api/auth/whatsapp/status') {
+          const user = requireUser(db, req, config)
+          respond(res, 200, { enabled: whatsappEnabled(config), phone: user.whatsapp_phone ?? null })
           return
         }
         if (path === '/api/auth/mfa/status') {
@@ -385,6 +598,88 @@ export function createApiServer({ config, db }) {
       if (requestCount % 100 === 0) pruneOldData(db)
       switch (path) {
         case '/api/auth/login': await login(db, req, res, config, body); break
+        case '/api/auth/whatsapp/login/start': {
+          if (Object.keys(body).join(',') !== 'phone') badInput()
+          const phone = normalizeWhatsappPhone(body.phone)
+          if (!phone) badInput()
+          const result = await startWhatsappOtp(db, config, req, { phone, purpose: 'login' })
+          if (result.error) throw new ApiError(result.error === 'TRY_LATER' ? 429 : 503,
+            result.error, 'Não foi possível solicitar o código agora.')
+          respond(res, 202, { message: 'Se o número estiver vinculado, um código será enviado.' })
+          break
+        }
+        case '/api/auth/whatsapp/login/verify': {
+          if (!Object.keys(body).every(key => ['phone','code','mfaCode'].includes(key)) ||
+            !Object.hasOwn(body,'phone') || !Object.hasOwn(body,'code')) badInput()
+          const phone = normalizeWhatsappPhone(body.phone)
+          if (!phone || typeof body.code !== 'string' ||
+            (body.mfaCode !== undefined && typeof body.mfaCode !== 'string')) badInput()
+          const result = finishWhatsappOtp(db, config, req,
+            { phone, code: body.code, purpose: 'login', mfaCode: body.mfaCode })
+          if (result.error) {
+            const status = result.error === 'WHATSAPP_UNAVAILABLE' ? 503 :
+              result.error === 'TRY_LATER' ? 429 : result.error === 'MFA_ENROLLMENT_REQUIRED' ? 403 : 401
+            throw new ApiError(status, result.error,
+              result.error === 'MFA_REQUIRED' ? 'Informe também seu código autenticador.' :
+                 result.error === 'MFA_ENROLLMENT_REQUIRED' ? 'Configure o autenticador entrando com sua senha antes de utilizar o WhatsApp.' : 'Código inválido ou expirado.')
+          }
+          setSessionCookie(res, result.token, config)
+          respond(res, 200, { user: presentUser(result.user, config) })
+          break
+        }
+        case '/api/auth/whatsapp/link/start': {
+          if (!Object.keys(body).every(key => ['phone','password','code'].includes(key)) ||
+            !Object.hasOwn(body,'phone') || !Object.hasOwn(body,'password')) badInput()
+          const phone = normalizeWhatsappPhone(body.phone)
+          if (!phone) badInput()
+          const user = requireUser(db, req, config)
+          await verifyCurrentPassword(db, req, body, user, config)
+          const fresh = requireFreshSensitiveUser(db, req, config, user)
+          requireSensitiveFactor(db, req, fresh, body.code, config)
+          const result = await startWhatsappOtp(db, config, req, { phone,
+            purpose: 'link', userId: user.id, sessionToken: getSessionCookie(req, config),
+            revalidate: () => {
+              try { requireFreshSensitiveUser(db, req, config, user); return true }
+              catch { return false }
+            } })
+          if (result.error) throw new ApiError(
+            result.error === 'UNAUTHENTICATED' ? 401 : result.error === 'TRY_LATER' ? 429 :
+            result.error === 'WHATSAPP_PHONE_IN_USE' ? 409 : result.error === 'MFA_ENROLLMENT_REQUIRED' ? 403 : 503,
+            result.error, 'Não foi possível vincular esse WhatsApp.')
+          respond(res, 202, { message: 'Código solicitado. Confira seu WhatsApp.' })
+          break
+        }
+        case '/api/auth/whatsapp/link/verify': {
+          if (Object.keys(body).sort().join(',') !== 'code,phone' ||
+            typeof body.code !== 'string') badInput()
+          const phone = normalizeWhatsappPhone(body.phone)
+          if (!phone) badInput()
+          const user = requireUser(db, req, config)
+          const result = finishWhatsappOtp(db, config, req, { phone, code: body.code, purpose: 'link',
+            userId: user.id, sessionToken: getSessionCookie(req, config),
+            revalidate: () => { try { requireUser(db, req, config); return true } catch { return false } } })
+          if (result.error) throw new ApiError(
+            result.error === 'WHATSAPP_UNAVAILABLE' ? 503 : result.error === 'TRY_LATER' ? 429 :
+            result.error === 'WHATSAPP_PHONE_IN_USE' ? 409 : result.error === 'UNAUTHENTICATED' ? 401 : 400,
+            result.error, 'Código inválido, expirado ou indisponível.')
+          setSessionCookie(res, result.token, config)
+          respond(res, 200, { phone, message: 'WhatsApp vinculado com segurança.' })
+          break
+        }
+        case '/api/auth/whatsapp/unlink': {
+          if (!Object.keys(body).every(key => ['password','code'].includes(key)) ||
+            typeof body.password !== 'string') badInput()
+          const user = requireUser(db, req, config)
+          await verifyCurrentPassword(db, req, body, user, config)
+          const fresh = requireFreshSensitiveUser(db, req, config, user)
+          requireSensitiveFactor(db, req, fresh, body.code, config)
+          const result = unlinkWhatsapp(db, user,
+            () => { try { requireFreshSensitiveUser(db, req, config, user); return true } catch { return false } })
+          if (result.error) throw new ApiError(401, result.error, 'Sua sessão expirou.')
+          setSessionCookie(res, result.token, config)
+          respond(res, 200, { phone: null })
+          break
+        }
         case '/api/auth/logout': {
           const token = getSessionCookie(req, config)
           if (token) deleteSession(db, token)
@@ -407,4 +702,14 @@ export function createApiServer({ config, db }) {
       respond(res, 500, { code: 'INTERNAL_ERROR', message: 'Erro interno. Tente novamente.' })
     }
   })
+  // Fail closed on stalled or oversized HTTP sessions before they occupy resources.
+  // No response body or credential is logged when these limits trigger.
+  server.headersTimeout = 15_000
+  server.requestTimeout = 30_000
+  server.timeout = 30_000
+  server.keepAliveTimeout = 5_000
+  server.maxHeadersCount = 64
+  server.maxRequestsPerSocket = 1_000
+  server.on('close', () => { if (outboxTimer) clearInterval(outboxTimer) })
+  return server
 }

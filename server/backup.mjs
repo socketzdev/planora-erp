@@ -1,7 +1,7 @@
 import { randomBytes, createCipheriv, createDecipheriv } from 'node:crypto'
 import { backup, DatabaseSync } from 'node:sqlite'
 import { createReadStream } from 'node:fs'
-import { open, mkdir, mkdtemp, rename, rm, stat } from 'node:fs/promises'
+import { open, mkdir, mkdtemp, rm, stat } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 
@@ -77,6 +77,23 @@ async function decryptedTemporaryCopy(encryptedPath, key, tempPath) {
   }
 }
 
+// Create the final file once and write through that same exclusive file descriptor.
+// Closing then reopening the path with "w" would reintroduce a TOCTOU/symlink race.
+async function copyToNewFile(sourcePath, destinationPath) {
+  const target = await open(destinationPath, 'wx', 0o600)
+  let complete = false
+  try {
+    for await (const chunk of createReadStream(sourcePath)) {
+      await target.writeFile(chunk)
+    }
+    await target.sync()
+    complete = true
+  } finally {
+    await target.close()
+    if (!complete) await rm(destinationPath, { force: true })
+  }
+}
+
 export async function createEncryptedBackup(sourcePath, destinationPath, key) {
   validKey(key)
   const source = resolve(sourcePath)
@@ -94,21 +111,8 @@ export async function createEncryptedBackup(sourcePath, destinationPath, key) {
     await encryptSnapshot(snapshot, encryptedTemporary, key)
     await decryptedTemporaryCopy(encryptedTemporary, key, join(workDir, 'verification.sqlite'))
     await mkdir(dirname(destination), { recursive: true, mode: 0o700 })
-    // Never silently overwrite a previously stored backup.
-    const output = await open(destination, 'wx', 0o600)
-    await output.close()
-    try {
-      const contents = createReadStream(encryptedTemporary)
-      const target = await open(destination, 'w', 0o600)
-      try {
-        for await (const chunk of contents) await target.writeFile(chunk)
-      } finally {
-        await target.close()
-      }
-    } catch (error) {
-      await rm(destination, { force: true })
-      throw error
-    }
+    // Never overwrite a backup or reopen its destination after exclusivity checks.
+    await copyToNewFile(encryptedTemporary, destination)
     return { path: destination, bytes: (await stat(destination)).size }
   } finally {
     if (db) db.close()
@@ -136,20 +140,7 @@ export async function restoreEncryptedBackup(encryptedPath, destinationPath, key
     await decryptedTemporaryCopy(resolve(encryptedPath), key, output)
     await mkdir(dirname(destination), { recursive: true, mode: 0o700 })
     // Fail closed if the live database or target already exists.
-    const target = await open(destination, 'wx', 0o600)
-    await target.close()
-    try {
-      const source = createReadStream(output)
-      const file = await open(destination, 'w', 0o600)
-      try {
-        for await (const chunk of source) await file.writeFile(chunk)
-      } finally {
-        await file.close()
-      }
-    } catch (error) {
-      await rm(destination, { force: true })
-      throw error
-    }
+    await copyToNewFile(output, destination)
     return { path: destination }
   } finally {
     await rm(workDir, { recursive: true, force: true })

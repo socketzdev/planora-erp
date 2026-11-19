@@ -1,80 +1,182 @@
-# Handoff para a próxima IA
+## Homologação isolada de correções (19/11/2026, schema v9)
 
-**Projeto:** Planora, repositório privado `socketzdev/planora-erp`, branch principal `main`. **Nunca chamar o produto de "Planora 2.0".**
+Commit de código validado: `4ed2a22aa436c87858b3747113ec9682be1f0be1`. A cópia isolada em Vercel Sandbox Node.js v24.22.3 teve **139/139 arquivos de código/configuração/testes selecionados comparados por SHA do GitHub**. Resultados reais: **91/91 testes Node**, **9/9 em produção simulada**, **7/7 stress determinístico**, **4/4 backup/recuperação**, **45/45 E2E Chromium**, **4/4 compatibilidade Chromium/Firefox/WebKit/mobile**, `npm run lint` aprovado, `npm run build` aprovado e `npm audit --audit-level=moderate` aprovado (sem alertas).
 
-**Fotografia da base:** 2026-11-16, commit `fd9dff4bb1492d9bac392a3601bfc78f8cfecc45` (PR #122 integrado). A documentação canônica foi preparada na **PR #123**, separada da PR #122 que alterou o código. Consulte o estado da PR no GitHub antes de afirmar que foi integrada. Verifique o HEAD antes de afirmar que ainda corresponde a este estado.
+Reparos incluídos na PR #127: estado concorrente do provisionamento preservado, fila persistente criptografada e idempotente de OTP WhatsApp, resistência à enumeração por latência do provedor, reenvio com backoff, desvinculação com provedor desativado, MFA do Superadmin obrigatório no contexto de produção, limite de hash custoso, dependências de desenvolvimento corrigidas, ESLint como gate no CircleCI, remoção de dependabot GitHub Actions e desafio de vínculo isolado por sessão com migração v9. A `main` permanece intacta.
 
-## Fundação de isolamento de tenants (v4)
+**Não confundir testes isolados com publicação/homologação real**: o CircleCI remoto do SHA final não foi confirmado; faltam credenciais Meta, envio e recebimento real de templates, infraestrutura HTTPS/offsite, observabilidade e ensaio de incidentes. Nada do Food operacional foi implementado. Produção comercial permanece NO-GO.
 
-**PR #126** (verificar merge): branch `feat/tenant-isolation-v4-20261116` (validação isolada Node24: **43/43 Node, 6/6 Chromium, build/typecheck/audit aprovados**): migration SQLite v4 com `company_memberships` e `tenant_audit`, serviço `server/tenancy.mjs`, `/api/tenants` e settings por empresa, acesso membro/owner explicitamente registrado, Superadmin sem bypass nas APIs tenant, API administrativa de metadados `/api/admin/companies/:id/isolation`, modal shadcn **Estrutura** nas Empresas. Documentação integral em [TENANCY.md](TENANCY.md). **Ainda NÃO existem** gerência de colaboradores, convites, provisionamento ou Food operacional; nenhum usuário recebe membership automaticamente. Conferir PR, merge, status dos testes e SHA antes de declarar a feature publicada.
 
-## CI alternativo adicionado após PR #123
+## Auditoria e correções P1/P2 (19/11/2026)
 
-**Integração preparada na PR #124:** a branch `ci/circleci-free-20261116` adiciona `.circleci/config.yml` e [CIRCLECI.md](CIRCLECI.md) para rodar Node, build, auditoria e Playwright no CircleCI Free sem depender do GitHub-hosted runner. **Conta CircleCI ainda não foi autorizada/conectada nesta sessão; nenhuma execução CircleCI foi observada.** O antigo workflow do GitHub Actions permanece para preservar regras/required checks até a alternativa passar. Confira PR, SHA e situação do CircleCI antes de declarar que a migração foi concluída.
+A PR #127 recebeu proteção contra race de provisionamento, fila WhatsApp criptografada/persistente com requisição HTTP independente da latência Meta, reuso de OTP pendente, backoff e recuperação após restart; desvinculação offline; MFA obrigatório em produção para superadmins com tela de enrollment; limitação de hash de nova senha, CLI shadcn removida do build, lint e auditoria integral do npm no CircleCI. Confirmar SHA e suites no GitHub; não presumir Meta real, CI remoto verde ou produção. Não implementar Food operacional.
 
-## Feature de integrações gratuitas (verificar PR e merge)
+## QA pós-reforço WhatsApp (19/11/2026; código `b03fdedd`)
 
-**PR #125:** branch `feat/integrations-whatsapp-csv-20261116`, integrações locais e sem credenciais externas: ação WhatsApp click-to-chat em empresas com número completo e exportação CSV (endpoint Superadmin, auditado e filtrável) em nova tela `/superadmin/integrations`. Veja [INTEGRATIONS.md](INTEGRATIONS.md), testes `tests/integrations.test.mjs` e `tests/e2e/integrations.spec.ts`. **NÃO há API WhatsApp, OAuth Google/Microsoft, sincronização ou cobrança.** Conferir a PR, o merge e o estado real dos testes antes de afirmar entrega na `main`.
+Em Vercel Sandbox Ubuntu com Node v24.22.3 e **136/136 hashes de código, testes e assets conferidos com a PR**, todos os testes passaram: **83/83 Node**, **9/9 produção simulada**, **4/4 recovery**, **7/7 stress determinístico**, **44/44 Playwright Chromium**, **4/4 compatibilidade entre browsers**, build TypeScript/Vite PASS e `npm audit --omit=dev --audit-level=high` com **0 alertas**. Inclui **10/10 testes específicos de login/vínculo WhatsApp**, sendo dois novos para isolamento da sessão de autorização.
 
-## Leia isto em 60 segundos
+Esses resultados são **do sandbox** e usam um remetente de teste injetado; não atestam mensagem entregue por WhatsApp, integração Meta com credenciais reais, CircleCI remoto verde, deploy nem produção. `main` inalterada, PR #127 aberta.
 
-Planora é um **SaaS ERP em reconstrução**. A implementação **atual** é uma base de autenticação real e **Superadmin de cadastros de empresas**, não o ERP operacional. Frontend: Vite 8 + React 19 + TS + Tailwind 4 + shadcn/ui radix-nova/Efferd 3 + Recharts. Backend: Node.js ESM com `node:http`, `node:crypto`, `node:sqlite` (DatabaseSync) e SQLite/WAL. Não há ORM, JWT, serviço de e-mail, gateway, API WhatsApp nem módulos Food operacionais.
 
-### O que está pronto em código
+## Reforço da vinculação WhatsApp (19/11/2026)
 
-- Login com e-mail/senha, sessão via cookie HttpOnly no mesmo domínio, papéis `user`/`superadmin`, recuperação administrativa por CLI.
-- MFA TOTP opcional: ativar via QR local, validar, códigos de recuperação, rotacionar/desativar, alterar senha.
-- Superadmin: `/superadmin`, `/superadmin/companies`, `/superadmin/security` com histórico do navegador; dashboard com números do SQLite, quatro painéis e atividades auditadas.
-- Empresas: cadastro idempotente, telefone opcional, busca/filtro/paginação, mudança de status e defaults em `company_settings`.
-- Backups SQLite online criptografados AES-256-GCM, verificação e restauração em **novo arquivo**, não sobre banco vivo.
-- Responsive sidebar shadcn, ilustração com X, menu com ações reais; áreas futuras desabilitadas.
+A autenticação WhatsApp já estava implementada na PR #127 quando foi solicitada nesta conversa. Nova proteção: desafio de vínculo passa a ser vinculado criptograficamente à mesma sessão que validou senha e MFA na emissão; outra sessão válida não consegue concluir o vínculo, e logout/login invalida o desafio antigo. Dois testes HTTP novos cobrem a proteção. Não há credenciais Meta nem envio real homologado; CircleCI da HEAD precisa de verificação.
 
-### Atenção: armadilhas semânticas
+## PRIORIDADE: autenticação WhatsApp v7 na PR #127 (19/11/2026)
 
-- `companies.status='active'` = **cadastro habilitado**. NÃO é "restaurante funcionando".
-- `companies.setup_status='not_configured'` permanece assim: NÃO há provisionamento Food. O valor `ready` existe no CHECK para um futuro fluxo, sem endpoint de provisionamento.
-- `companies.platform='food'` e `overview.platforms` são campos técnicos legados/compatibilidade; não mostrar "Planora Food" no Superadmin.
-- "Financeiro" na aparência visual NÃO significa que existam receitas, transações, cobranças ou gateway. Não criar KPIs monetários inventados.
-- Autenticador **opcional**; o código atual usa **e-mail/senha**, não telefone/WhatsApp.
-- Banco usa timestamps Unix **em milissegundos**, embora SQL converta para segundos em `strftime`. Tendências administrativas são UTC; saudação da UI usa `America/Sao_Paulo`.
-- A imagem lateral e os SVGs são locais; QR é renderizado no navegador sem serviço externo.
+Nova funcionalidade codificada na branch: server/whatsapp.mjs, endpoints em server/app.mjs, schema 7 em server/db.mjs, interface src/components/whatsapp-login.tsx e src/components/superadmin/whatsapp-security.tsx, tests/whatsapp.test.mjs e E2E. Segurança: vínculo por senha+MFA+OTP de posse do número, login por código mantendo MFA, rate limits e cookie após COMMIT. Sem credenciais Meta oficiais, desativado; não há envio/produção homologados e custos dependem do provedor. QA isolada 81 Node, 44 Chromium, 4 compat, 9 produção, 4 recovery, 7 stress, build/audit produção PASS. CI único **CircleCI**, HEAD remoto ainda não confirmado; main sem merge; Food operacional ainda proibido. [WHATSAPP_AUTH.md](WHATSAPP_AUTH.md) é a referência principal.
 
-## Última validação conhecida
+## PRIORIDADE DE CI: SOMENTE CIRCLECI (19/11/2026)
 
-Em 2026-11-16, na branch do PR #122: ambiente efêmero Ubuntu/Node **24.22.3**, `npm ci` instalou 521 pacotes; `npm run build` aprovado (2.086 módulos); `npm test` **33/33**; `npm audit --omit=dev --audit-level=high` **zero alertas**; `npm run test:e2e` **4/4** no Chromium. Esses resultados não são uma certificação de produção. A cobertura E2E MFA inclui o início com QR, **não** o ciclo completo de ativação/desativação com recuperação no browser.
+Decisão explícita do proprietário: usar **CircleCI**, não GitHub Actions. PR #127 recebeu atualização da configuração `.circleci/config.yml` (log do SHA), remoção do workflow `.github/workflows/auth-check.yml` **na branch**, e documentação atualizada. O CI canônico é `planora-ci` / `planora-quality`. **Ainda não existe evidência de pipeline CircleCI verde da nova HEAD** nesta sessão, pois a conta e os runs privados CircleCI não são acessíveis por conector. Verificar a execução remota no painel CircleCI, e somente depois de verde/revisado fazer merge. **Não investigar nem reintroduzir GitHub Actions.** `main` fica intacta até o merge; sem Planora Food.
 
-**Bloqueio externo conhecido:** GitHub Actions da `main`, incluindo a execução posterior ao merge #122, reporta `failure` em ambos os jobs **antes de receber runner** (`runner_id=0`, nome vazio, `steps=[]`, ~3 segundos). Não inferir falha de teste a partir desse status. Investigar disponibilidade/permissões de runners, uso/cota e billing da conta. Não forjar status verde nem remover gates. Veja [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+## Correção de retenção de convites + regressão focal, 17/11/2026
 
-## Trabalhos pendentes de maior prioridade
+Após a regressão de identidade, a revisão detectou que `pruneOldData` apagava sessões e eventos de autenticação, mas não convidava à limpeza de `company_invitations` antigas. **Corrigido:** `pruneExpiredInvitations` em `server/store.mjs`, chamado na manutenção de auth e após autorização em `createInvitation` (`server/team.mjs`). Apaga apenas convites expirados há **30 dias ou mais**, sem apagar `tenant_audit`. Adicionados 2 testes em `tests/invitation-retention.test.mjs`; com os testes de auth/equipe/provisionamento/identidade, **21/21 PASS** em sandbox Linux Node 24.22.3. A suíte Node integral e E2E da nova HEAD NÃO foram reexecutadas; sandbox expirou durante ampliação. CI remoto e gates de produção permanecem NO-GO. Documento central [SUPERADMIN_RELEASE_GATE_2026-11-17.md](SUPERADMIN_RELEASE_GATE_2026-11-17.md).
 
-1. Resolver alocação de runners do GitHub Actions e obter pipeline verde no SHA da `main`.
-2. Validar atualização/restauração com cópia de banco persistente real em ambiente de ensaio, sem arriscar dados.
-3. Aumentar testes E2E de MFA (fluxo completo), estados de rede, responsividade e acessibilidade; revisar possíveis falhas de UI reais.
-4. Antes de produção: TLS/CSP/cookie no domínio final, backup offsite com restore drill, observabilidade/alertas, testes concorrentes/adversariais e revisão independente de segurança.
-5. Projetar isolamento multitenant e provisionamento transacional antes de implementar operação Food.
-6. Futuro: Food/mesas, comandas, PDV, impressão térmica, perfis de colaboradores, relatórios e agente IA tipo painel lateral. Isto NÃO está implementado.
+## Atualização de fechamento do Superadmin (17/11/2026, após QA de convites)
 
-## Ritual obrigatório de continuação
+Foi adicionado `tests/production/invite-identity.test.mjs` para comprovar a política fail-closed de onboarding em produção: novo cadastro por convite sem identidade verificada recebe 403 sem criar conta nem consumir token; conta existente autenticada pode aceitar link do mesmo e-mail, e Origin forjada não consome convite. **Teste focal executado 1/1 PASS em Vercel Sandbox Node v24.22.3**, sobre cópia do backend e SQLite sintético. As suites anteriores 67/67 Node + 43/43 E2E etc são do commit funcional `6a0de7cd`, NÃO foram reexecutadas na nova HEAD. Consulte `docs/SUPERADMIN_RELEASE_GATE_2026-11-17.md` para inventário e checks remotos/infra/segurança que continuam pendentes. Não houve merge, deploy, credenciais de cliente nem Planora Food operacional.
 
-1. Ler `AGENTS.md`, [docs/README.md](README.md) e este arquivo; inspecionar `git status`, branch e HEAD.
-2. Localizar a função real via [FILE_MAP.md](FILE_MAP.md); ler o código e testes próximos.
-3. Declarar o que é observado, o que é hipótese e o que será alterado. Nunca afirmar commit/merge/CI sem checar GitHub.
-4. Implementar mudanças isoladas; migrar dados de modo seguro; adicionar testes verificáveis.
-5. Executar `npm ci`, `npm test`, `npm run build`, `npm audit --omit=dev --audit-level=high`, `npm run test:e2e` quando disponíveis.
-6. Registrar SHA, resultados e limitações; atualizar documentos afetados e este handoff antes de terminar.
+# Handoff atual do Planora para qualquer IA
 
-## Não se perder: onde procurar
+## Fechamento de Superadmin: QA e identidade por convite (17/11/2026)
 
-| Preciso de… | Ler/editar |
+A branch da PR #127 passou por uma nova revisão com as skills de React/Vercel, Apple Design e design engineering. Correção `9f8dedf`: bloqueio em produção para cadastros novos apenas pela posse do link de convite, mantendo contas existentes autenticadas; contrato `selfRegistrationAllowed` e orientação visual. Foi verificado em sandbox Node24: 55/55 testes Node presentes na cópia, build TypeScript/Vite PASS (2.096 módulos), 42/42 E2E Chromium, audit de deps produção 0 vulnerabilidades reportadas, produção 8/8, stress 7/7, recovery 4/4. Há também correção do breadcrumb de Relatórios com novo E2E. **Não extrapolar contagens da cópia parcial para o conjunto inteiro do repositório, nem confundir com CI remoto.** GitHub Actions run `44149476494` falhou em dois jobs sem etapas; CircleCI atual ainda não pôde ser verificado. Consulte [RELEASE_GATE_SUPERADMIN_2026-11-17.md](RELEASE_GATE_SUPERADMIN_2026-11-17.md). **NO-GO em produção e nenhuma operação Food implementada.**
+
+**Data:** 2026-11-17. **Repositório privado:** `socketzdev/planora-erp`. **Nome do produto:** Planora, nunca “Planora 2.0”. **Branch de trabalho v5/v6:** `feat/team-and-workspace-foundation-v6-20261117`. A `main` foi confirmada em `fdb5987b3eefe5cf86cca733a6e60fdf4041dcd9` no início desta tarefa, com PR #126 de isolamento v4 integrado. **V5/v6 ainda não integradas** neste snapshot. **PR #127 aberta, ready for review, ainda sem merge:** https://github.com/socketzdev/planora-erp/pull/127. Não afirmar merge sem verificar. Revalidar no GitHub antes de usar qualquer número/estado deste documento.
+
+
+## Estado mais recente da fundação, SEM Planora Food (17/11/2026)
+
+**Commit funcional homologado: `6a0de7cd881b9719c995ceef6baff8b0385b0af3`**. Testes reais em Vercel Sandbox Linux com **149/149 hashes verificados, `npm ci` 521 pacotes, `npm test` 67/67, Playwright Chromium 43/43, compatibilidade 4/4, produção 8/8, stress 7/7 (1,3 milhão de checks determinísticos), recovery 4/4, build TS/Vite PASS e audit prod 0 vulnerabilidades reportadas**. Nova regressão auth race foi primeiro comprovada por três testes vermelhos e depois corrigida; backup não reabre destino exclusivo. A evidência detalhada está em [HOMOLOGATION_AUTH_BACKUP_FINAL_2026-11-17.md](HOMOLOGATION_AUTH_BACKUP_FINAL_2026-11-17.md), **que sobrepõe snapshots mais antigos**.
+
+**Bloqueios:** PR #127 permanece sem merge, GitHub Actions no SHA `6a0de7cd` falhou com dois jobs de **0 steps** (nenhum teste executado), CircleCI verde nesta HEAD e em `main` **não verificado**. Produção **NO-GO** sem domínio TLS, backup offsite exercitado, identidade real de convites, monitoramento e revisão independente. **Não implementar Food operacional** até ordem expressa.
+
+## Hardening adicional de backup (17/11/2026, PR #127, SEM Food)
+
+Após a primeira homologação ampla, corrigiu-se `server/backup.mjs`: criação exclusiva `wx` sem fechar e reabrir o destino, protegendo contra janela TOCTOU/symlink tanto em backup quanto em restore; teste de link simbólico/overwrite em `tests/backup.test.mjs`. **Commit funcional mais recente: `eee3f04c122d22083865e4e42eded824866c058d`.** Em segundo sandbox Node 24.22.3: backup/persistência **4/4 PASS**, recovery **4/4 PASS**, stress **7/7 PASS** (1.300.000 checks). Ver [HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md](HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md). **Não afirmar que `npm test` 63/63, E2E 43/43 e build foram reexecutados após essa correção**; esses números são da base anterior, com QA incremental específico no novo commit. GitHub Actions dessa HEAD não iniciou etapas; CircleCI da HEAD segue não verificado. **Não fazer merge nem iniciar Food** até gates requeridos.
+
+## Homologação final da fundação SEM Food (17/11/2026, PR #127)
+
+**Snapshot de código avaliado: `548c02f65b4e62ea0c400d4af9cca9d1755ed8e7`.** Em sandbox isolado com 134/134 hashes de código/testes/config verificados contra GitHub: `npm test` **63/63**, `CI=true npm run test:e2e` **43/43**, compat Chromium/Firefox/WebKit/mobile **4/4**, produção **8/8**, recovery **4/4**, stress **7/7 (1.300.000 verificações determinísticas)**, build TS/Vite **PASS**, audit de produção **0 vulnerabilidades reportadas**. Detalhes e limites: [HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md](HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md).
+
+Correções incluídas na PR: token de convite fora de URLs HTTP (POST JSON), único landmark `main` no Superadmin, e testes E2E sincronizados após login/seletores de relatórios não ambíguos. **PR #127 ainda aberta; CircleCI para HEAD final não confirmado; GitHub Actions sem steps; `main` e produção não homologadas.** NÃO iniciar operação Planora Food até solicitação expressa. Próximos passos: CircleCI remoto verde no SHA atual, gates/merge, HTTPS/backup offsite/monitoramento/identidade e validação da `main`.
+
+## Correção de segurança adicional: token de convite (17/11/2026, PR #127)
+
+A prévia de convite deixou de usar `GET /api/team/invitations/:token`, que colocava o bearer token em URLs HTTP potencialmente registradas no reverse proxy. Agora `POST /api/team/invitations/preview` recebe `{token}` no body JSON com verificação de `Origin`. O cliente e os testes HTTP foram atualizados; a rota GET antiga não existe mais. O link inicial continua com fragmento `#invite=TOKEN`, mantido no navegador. **Esta correção não verifica a propriedade do e-mail nem torna o fluxo aprovado para produção**. Não afirmar CI verde nesta nova HEAD sem execução remota confirmada.
+
+## ATUALIZAÇÃO DE RELEASE MAIS RECENTE: CI, merge e produção (17/11/2026)
+
+**Esta seção prevalece sobre números históricos abaixo.** O usuário solicitou verificar CI da HEAD, integrar a PR #127 em `main` e preparar/homologar produção. **O CircleCI verde verificado por captura é do commit antigo `9a49d701cd`**. Status privado da HEAD mais recente não é consultável pelo conector atual (`GitHub get_commit_combined_status` retorna 403); um workflow antigo GitHub Actions segue concluindo `failure` sem executar etapas. **Não declarar merge feito nem produção aprovada.** Revalidar HEAD antes de realizar qualquer mutação.
+
+Realizado nesta rodada:
+- Proteção adicional em `server/config.mjs`: `NODE_ENV=production` **recusa `AUTH_HOST` público**, só permite `127.0.0.1` ou `::1`; exigir proxy HTTPS explícito.
+- Novo serviço systemd de menor privilégio `deploy/planora-api.service`, modelo de configuração `deploy/planora.env.production.example` sem secrets e topologia Caddy com API em loopback.
+- Novo smoke HTTP somente leitura `scripts/production-smoke.mjs`, execução com `npm run smoke:production -- https://DOMINIO_REAL` **apenas quando houver ambiente hospedado**; verifica health, auth anônima, SPA, HSTS, CSP e cache. Não executado em domínio real.
+- `npm run test:production`: **8/8 testes PASS**, Linux Ubuntu + Node 24.22.3, cookies Secure/HttpOnly, Origin, proxy, headers, fail-closed, e análises estáticas dos modelos de deploy. O CircleCI passou a executar a suíte por comando separado.
+- Verificação de regressão de configuração em quatro testes de backend existentes: **18/18 PASS** (`admin-hardening`, `api`, `security-remediation`, `tenancy`), sem alterar schema/API Food.
+- Consulta aos projetos Vercel conectados encontrou ambiente de QA e previews antigos; **nenhuma produção da HEAD atual identificada**, portanto bloqueia smoke e testes TLS reais.
+
+Handoff operacional e gates: [PRODUCTION_READINESS_2026-11-17.md](PRODUCTION_READINESS_2026-11-17.md), [DEPLOYMENT.md](DEPLOYMENT.md). A bateria funcional mais extensa, em snapshot anterior, está em [HOMOLOGATION_CIRCLECI_EXTENDED_2026-11-17.md](HOMOLOGATION_CIRCLECI_EXTENDED_2026-11-17.md): **60 Node, 39 Playwright, 4 smoke multicross-browser, 4 recovery, 1.300.000 verificações**. **Não repetir esses números como se tivessem sido reexecutados depois das mudanças de produção sem confirmar nova HEAD no CircleCI.**
+
+Pendências reais: (1) confirmação `Success` no CircleCI do último SHA, (2) revisão e merge controlado PR #127, (3) domínio e host com HTTPS, backup offsite, monitoramento, restore drill representativo, pentest/a11y e revisão LGPD. `main` intocada nesta rodada.
+
+## Superadmin: homologação intensiva concluída localmente em 17/11/2026
+
+A PR #127 contém a fundação v5/v6 + gestão administrativa adicional v7. Editar empresa e histórico: `server/admin.mjs`, `server/app.mjs`, `src/lib/auth-client.ts`, `src/components/superadmin/edit-company-dialog.tsx`, `company-activity-history.tsx`.
+
+**Evidência executada no Ubuntu 26.04.1 + Node 24.22.3, commit funcional `2d5364b7df6a1c73c0380745daa3f6d5c7c462c6`**:
+- `npm ci`: PASS; `npm test`: **58/58 PASS**; `npm run build`: PASS; `npm audit --omit=dev --audit-level=high`: **0 vulnerabilidades reportadas**.
+- `npm run test:stress`: **1.300.000 verificações determinísticas** em 7/7 testes, incluindo rejeição de inputs, mass assignment, UUIDs e 100.000 pares user/tenant; NÃO são 1,3 milhão de sessões E2E.
+- `npm run test:e2e`: **30/30 Playwright Chromium PASS**, backend HTTP real; 16 cenários novos de API, 6 de viewport/resiliência, fluxos antigos de login/MFA/empresa/equipe.
+- `npm run benchmark:admin`: 100.000 empresas sintéticas em SQLite de memória, overview 55,70 ms e listagem 0,24 ms (medidas locais, não SLA).
+
+**Importante:** o antigo sandbox Amazon Linux falhou na entrada de texto; essa limitação foi superada repetindo a suíte no Ubuntu com Chromium funcional. **GitHub Actions ainda falha antes das etapas** no run 44074149155 (dois jobs, `steps=[]`), exigindo investigação do runner/conta. `main` ainda intacta; PR #127 draft; não afirmar produção homologada nem merge.
+
+Documentação completa e comandos: [HOMOLOGATION_SUPERADMIN_2026-11-17.md](HOMOLOGATION_SUPERADMIN_2026-11-17.md) e [SUPERADMIN_COMPLETION.md](SUPERADMIN_COMPLETION.md). **Faltam CI remoto, restore drill de dados reais, infra HTTPS e pentest externo**.
+
+## Complemento de homologação em disco e multiprocessos
+
+No mesmo dia, foi executada a suíte adicional `tests/persistence-hardening.test.mjs` (**2/2 PASS**) com SQLite WAL persistente: quatro processos escreveram 240 empresas, totalizando 241 cadastros, e verificou-se backup criptografado, restauração integral, FK, auditoria, workspace e rejeição de adulteração/chave incorreta. Também foi executada `tests/stress/recovery-concurrency.test.mjs` (**4/4 PASS**) cobrindo convites/equipe restaurados, 100 provisões em múltiplos processos e 8 processos disputando a mesma idempotency key. **São 6/6 testes adicionais comprovados**, sobre dados sintéticos, não dados reais.
+
+As evidências e o escopo exato estão em [HOMOLOGATION_SUPERADMIN_2026-11-17.md](HOMOLOGATION_SUPERADMIN_2026-11-17.md) e [TESTING.md](TESTING.md). O `npm test` global havia passado **58/58** antes do novo arquivo; a suíte nova foi executada separadamente, portanto **não** afirmar nova contagem global verificada. PR #127 segue draft e CI remoto sem steps. Nada disso homologa produção.
+
+## Resumo executivo
+
+A reconstrução atual **não é o antigo ERP completo**: é uma base limpa Node/SQLite + React/Vite/shadcn com login, Superadmin, empresas, indicadores reais, MFA, backups e equipes por tenant. A nova **v6 cria um workspace técnico isolado e vazio na mesma transação do cadastro** e permite retry para cadastros antigos, mas NÃO entrega operação Food.
+
+**Módulos inexistentes:** PDV, comandas/pedidos, catálogo com CRUD, edição de mesas, cozinha, impressora térmica, pagamentos, financeiro real, billing, autenticação WhatsApp, API externa, app Expo e Agent Gemini. Esquemas vazios de `food_categories` e `food_tables` **não equivalem a módulos**.
+
+## Regras de arquitetura e UI aprovadas
+
+- Frontend: React 19, TS, Vite 8, Tailwind 4, shadcn/ui radix-nova, Efferd Dashboard 3 e Recharts. Fundo branco puro, verde como acento e gradientes internos suaves, organização visual Apple-inspired; **não** pintar o fundo verde nem exibir “Planora Food” no Superadmin.
+- Backend: Node 24 recomendado, HTTP/ESM, `node:sqlite` DatabaseSync, SQLite WAL com `BEGIN IMMEDIATE`; nenhum ORM, gateway, JWT, e-mail ou WhatsApp automático.
+- Backend é a única autoridade para role e `company_id`. A role Superadmin não bypassa as APIs privadas `/api/tenants/*`.
+- Sessões em cookie HttpOnly SameSite=Strict, senhas scrypt, TOTP opcional, Origin exata para mutações, auditoria e idempotência de cadastro.
+- Não criar métricas monetárias fictícias nem menus clicáveis para operações ausentes.
+- Não fazer merge de mudança funcional com E2E/CI desconhecidos sem avaliação explícita de risco.
+
+## Linha do tempo verificável
+
+- PR #122: base Superadmin endurecida.
+- PR #123: documentação canônica e `AGENTS.md`.
+- PR #124: CircleCI Free configurado, **mas serviço não foi comprovadamente conectado ou executado**.
+- PR #125: Integrações gratuitas manuais WhatsApp click-to-chat e exportação CSV; sem API externa.
+- PR #126 **integrado na main**: migração v4 e isolamento lógico com `company_memberships` e `tenant_audit`.
+- **v5, branch `feat/tenant-team-roles-invites-v5-20261117` (não integrada):** migração v5 `tenant_role` e convites de token de 256 bits (somente SHA-256 no DB), owner/manager/waiter/cashier/viewer, convites 48h de uso único, novo registro por senha ou login existente, equipe no Superadmin e workspace por membro, revogação e auditoria. Segurança corrigida: revalidar Superadmin ativo no banco em toda mutação de equipe e teste contra ator stale.
+- **v6, branch `feat/team-and-workspace-foundation-v6-20261117` (não integrada):** incorpora v5 e migração v6, cadastro automático atômico de workspace, retry para cadastros legados, estado real consultável por membros autorizados e UI shadcn branca. Consulte [WORKSPACE_PROVISIONING.md](WORKSPACE_PROVISIONING.md).
+
+## Fluxos implementados nas branches v5/v6
+
+1. Superadmin autenticado cria empresa via `POST /api/admin/companies` com idempotencyKey; a transação agora insere empresa/configurações + workspace técnico e atualiza `setup_status='ready'`.
+2. No diretório Empresas → Estrutura, vê dados reais/contagem, membros/convites e o estado `workspace`. Empresas legadas têm botão **Preparar ambiente**, rota `POST /api/admin/companies/:id/provision`.
+3. Superadmin convida proprietário por link com fragmento `#invite=TOKEN`. O primeiro proprietário **não** aparece automaticamente. Link enviado manualmente, e-mail de conta nova **não é verificado independentemente**: não usar sem revisão de identidade em produção.
+4. Proprietário aceita convite, faz login e acessa “Suas empresas”, gerencia cargos e convida equipe conforme matriz RBAC. Garçom/caixa não gerenciam membros.
+5. `GET /api/tenants/:id/workspace` mostra ao membro ativo que a fundação técnica foi preparada, com contagens verdadeiras (inicialmente zero). Não libera atendimento, impressão ou caixa.
+
+**Sentidos indispensáveis:** `company.status='active'` é cadastro habilitado; `company.setup_status='ready'` significa bootstrap técnico de estrutura, **não** restaurante operando; `platform='food'` é campo técnico legado, sem branding no Superadmin. `company_provisioning.status` representa a tentativa/consistência do workspace, sem filas externas.
+
+## Onde alterar
+
+| Necessidade | Arquivos |
 |---|---|
-| Rotas HTTP | `server/app.mjs`, `docs/API.md` |
-| Banco/migrações | `server/db.mjs`, `docs/DATABASE.md` |
-| Regras empresas/métricas | `server/admin.mjs` |
-| Sessões e limites | `server/store.mjs`, `server/password.mjs`, `server/mfa.mjs` |
-| Login e estado inicial | `src/App.tsx`, `src/components/login-form.tsx` |
+| Rotas/API | `server/app.mjs`, `docs/API.md` |
+| SQLite + migrations | `server/db.mjs`, `docs/DATABASE.md` |
+| Criar empresa/admin | `server/admin.mjs` |
+| Provisionamento v6 | `server/provisioning.mjs`, `docs/WORKSPACE_PROVISIONING.md` |
+| Autorizações tenant | `server/tenancy.mjs`, `docs/TENANCY.md` |
+| Equipes v5 | `server/team.mjs`, `docs/TEAM.md` |
 | Cliente HTTP tipado | `src/lib/auth-client.ts` |
-| Layout da aplicação | `src/components/superadmin/dashboard.tsx`, `src/components/app-*.tsx` |
-| Página empresas | `src/components/superadmin/companies-page.tsx` |
-| MFA visual | `src/components/superadmin/security-page.tsx` |
-| KPIs e gráficos | `src/components/dashboard.tsx`, `src/components/*chart.tsx`, `src/components/stats.tsx` |
-| Testes e deploy | `tests/`, `playwright.config.ts`, `.github/workflows/auth-check.yml`, `deploy/` |
+| Login/convite | `src/App.tsx`, `src/components/tenant/accept-invite.tsx` |
+| Funcionários | `src/components/tenant/team-management.tsx`, `tenant-workspace.tsx` |
+| Estrutura no Superadmin | `src/components/superadmin/company-isolation-dialog.tsx` |
+| Testes v5/v6 | `tests/team.test.mjs`, `tests/provisioning.test.mjs`, `tests/e2e/team.spec.ts` |
+| Testes existentes | `tests/*.test.mjs`, `tests/e2e/*.spec.ts` |
+
+## Evidência executada na branch v6, 2026-11-17
+
+Testes em Vercel Sandbox Node 24 com fontes de texto do repositório privado:
+
+| Comando | Resultado |
+|---|---|
+| `node --test` dez famílias de auth/admin/tenancy/team/provisioning/integrations | **46/46 PASS** |
+| `npm ci --no-audit --no-fund` | PASS |
+| `npm run build` (TypeScript + Vite) | PASS, 2.092 módulos |
+| `npm test` | **55/56 PASS**, único teste interrompido por ausência na cópia de `public/illustrations/sidebar-highlight.webp` binário; não foi possível transferir esse arquivo pelo conector GitHub |
+| `npm run test:e2e` | **NÃO executado**; sandbox encerrou durante a preparação do Chromium |
+| `npm audit --omit=dev --audit-level=high` | **NÃO executado** no HEAD v6 |
+| CI remoto em HEAD final | **Não verificado**; problema histórico de runner GitHub continua sem confirmação de solução |
+
+Os testes e build acima valem para o snapshot do sandbox **antes das duas últimas correções de limpeza de estado UI**, que ainda precisam de revalidação no HEAD final. Não dizer “todos os testes passaram”, “UI homologada”, “PR integrada” ou “seguro para produção”. Nenhuma migração v6 ocorreu em banco real de cliente.
+
+## Próximos passos mandatórios
+
+1. Confirmar SHA/branch e revisar a PR v5/v6; executar `npm ci`, `npm test`, `npm run build`, `npm audit --omit=dev --audit-level=high` e `npm run test:e2e` **no HEAD final** com **todos os arquivos binários originais**.
+2. Playwright em Chromium: criar empresa → Estrutura pronta e vazia → convite owner → cadastro → equipe → consulta workspace; falha de rede, 390/768/1440px, Escape/teclado, estados desativados, proteção de permissões, retry de empresa legada.
+3. Backup verificado/restauração em cópia de DB persistente v4/v5 → v6; concorrência entre processos de escrita e observabilidade.
+4. Corrigir CI remoto sem runner, evitar bypass de gates e só então considerar merge à `main`.
+5. Após isso, iniciar **Planora Food operacional**: contrato de categorias/produtos, mesas, comandas, PDV e impressão com isolamento `company_id` e permissões de owner/manager/waiter/cashier em cada endpoint. Nenhum recurso é criado por mera aparência de UI.
+
+**Leitura obrigatória:** [../AGENTS.md](../AGENTS.md), [README.md](README.md), [TEAM.md](TEAM.md), [TENANCY.md](TENANCY.md), [WORKSPACE_PROVISIONING.md](WORKSPACE_PROVISIONING.md), [TESTING.md](TESTING.md) e [SECURITY.md](SECURITY.md).

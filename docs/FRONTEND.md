@@ -18,7 +18,7 @@ React 19 + TS + Vite 8, Tailwind 4 + shadcn/ui `radix-nova`/Radix, Lucide icons,
 
 A navegação não usa React Router: `src/components/superadmin/dashboard.tsx` mantém `activeSection` via `window.location.pathname`, `history.pushState` e `popstate`. Deep links precisam do fallback SPA (`try_files {path} /index.html` no Caddy). Atualizações completas durante navegação **não** são o comportamento desejado; depurar rotas e efeitos se surgir reload automático.
 
-`src/App.tsx` consulta `authClient.current()` antes de renderizar. Mostra erro de API com retry, login para visitante, tela de acesso limitado para `role=user`, e dashboard para Superadmin. Mensagens de 401/403 são tratadas no cliente para encerrar a visualização.
+`src/App.tsx` consulta `authClient.current()` antes de renderizar. Mostra erro de API com retry, login para visitante, tela de acesso limitado para `role=user`, e dashboard para Superadmin; usuários comuns veem `TenantWorkspace` com empresas autorizadas, equipe e estado técnico do workspace. Mensagens de 401/403 são tratadas no cliente para encerrar a visualização.
 
 ## Árvore visual simplificada
 
@@ -58,10 +58,10 @@ Os nomes `ConversationVolume`, `CsatResponses` e `RecentConversations` vieram da
 - `CompaniesPage` chama `adminClient.listCompanies` com `search/status/page/limit` (padrão 20).
 - Buscar nome, filtrar status, paginar, ativar ou desativar o **cadastro administrativo**, com confirmação e feedback.
 - Exibe estado de configuração separado (`Não configurado`/pronto). Não alterar status operacional para "pronto" sem endpoint real.
-- Ação **Estrutura** abre `CompanyIsolationDialog` com Radix/shadcn. Busca por API segura os dados de `company_settings` e contagens reais de `company_memberships`. Mostra estado vazio de membros, loading, erro e retry, **sem** prometer workspace operacional. Respeita layout branco com verde como acento.
+- Ação **Estrutura** abre `CompanyIsolationDialog` com Radix/shadcn. Busca dados reais de configurações/vínculos e integra `TeamManagement`: membros, cargos, convites e revogações. Mostra loading/erro/empty com fundo branco e acentos verdes, **sem** prometer workspace Food. Respeita layout branco com verde como acento.
 - Possui ação WhatsApp para telefones com DDD/internacional completo e download CSV dos cadastros filtrados. São ferramentas locais, sem autenticação externa; consulte [INTEGRATIONS.md](INTEGRATIONS.md).
 - Modal de cadastro aceita nome e telefone opcional, gera UUID com `crypto.randomUUID()` e mantém a mesma chave de idempotência após falha de rede; fecha e reinicializa após sucesso/cancelamento.
-- A criação persiste `company_settings` mas NÃO cria ambientes Food, usuários colaboradores ou mesas.
+- A criação persiste `company_settings` mas **NÃO** cria ambiente Food nem mesas. A equipe é atribuída depois, via convites explícitos aceitos pelo destinatário; não há conta de funcionário implícita.
 
 ## Segurança da conta
 
@@ -69,7 +69,7 @@ Os nomes `ConversationVolume`, `CsatResponses` e `RecentConversations` vieram da
 - Opcionalmente solicita senha para iniciar, desenha QR local a partir de URL `otpauth`, confirma TOTP e mostra códigos de recuperação que não devem ser logados/armazenados.
 - Permite rotacionar códigos, desativar MFA e alterar senha (ações exigem senha e segundo fator quando ativo).
 - A biblioteca QR foi incluída localmente sob MIT; não usar serviço externo de QR para segredos TOTP.
-- UI atual está sob shell Superadmin, embora endpoints de MFA dependam apenas da sessão. Se futuramente criar contas de colaboradores, avaliar uma área de conta separada.
+- A segurança da conta é reutilizada por Superadmin e funcionários via `SecurityPage`, com autenticação/MFA por sessão. `TenantWorkspace` é a área de contas `user`, com seleção de empresa e gestão de equipe owner/manager. `AcceptInvite` aceita convite em `/#invite=TOKEN`. Todas as telas usam shadcn e branco/verde (veja [TEAM.md](TEAM.md)).
 
 ## Sidebar, responsividade e busca
 
@@ -95,3 +95,10 @@ Os nomes `ConversationVolume`, `CsatResponses` e `RecentConversations` vieram da
 4. Contratos novos exigem atualização simultânea de `src/lib/auth-client.ts`, backend, tests e `docs/API.md`.
 5. Não inserir produtos/áreas ainda não funcionais como links ativos; podem ficar desabilitados com "Em breve".
 6. Testar `npm run build`, `npm run test:e2e` e revisão visual real. Teste de strings em fonte não prova UX.
+
+## Experiência de provisionamento v6
+
+- Criar empresa prepara a estrutura isolada e vazia automaticamente, sem etapas artificiais no modal.
+- Empresas → Estrutura consulta `isolation.workspace` real. Se o cadastro legado não tiver workspace, mostra **Preparar ambiente** e retry; se pronto, informa versão e contagens reais, sem habilitar ações de Food.
+- Área **Minha empresa** usa `GET /api/tenants/:id/workspace` para confirmar no servidor o estado do ambiente selecionado. Alternar empresa descarta o estado anterior; acesso inválido não retorna dados de outro tenant.
+- O visual permanece fundo branco puro, bordas sutis, acentos verdes e shadcn. Veja [WORKSPACE_PROVISIONING.md](WORKSPACE_PROVISIONING.md).

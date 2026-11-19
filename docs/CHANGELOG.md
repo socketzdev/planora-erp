@@ -1,6 +1,97 @@
+## Homologação isolada de correções (19/11/2026, schema v9)
+
+Commit de código validado: `4ed2a22aa436c87858b3747113ec9682be1f0be1`. A cópia isolada em Vercel Sandbox Node.js v24.22.3 teve **139/139 arquivos de código/configuração/testes selecionados comparados por SHA do GitHub**. Resultados reais: **91/91 testes Node**, **9/9 em produção simulada**, **7/7 stress determinístico**, **4/4 backup/recuperação**, **45/45 E2E Chromium**, **4/4 compatibilidade Chromium/Firefox/WebKit/mobile**, `npm run lint` aprovado, `npm run build` aprovado e `npm audit --audit-level=moderate` aprovado (sem alertas).
+
+Reparos incluídos na PR #127: estado concorrente do provisionamento preservado, fila persistente criptografada e idempotente de OTP WhatsApp, resistência à enumeração por latência do provedor, reenvio com backoff, desvinculação com provedor desativado, MFA do Superadmin obrigatório no contexto de produção, limite de hash custoso, dependências de desenvolvimento corrigidas, ESLint como gate no CircleCI, remoção de dependabot GitHub Actions e desafio de vínculo isolado por sessão com migração v9. A `main` permanece intacta.
+
+**Não confundir testes isolados com publicação/homologação real**: o CircleCI remoto do SHA final não foi confirmado; faltam credenciais Meta, envio e recebimento real de templates, infraestrutura HTTPS/offsite, observabilidade e ensaio de incidentes. Nada do Food operacional foi implementado. Produção comercial permanece NO-GO.
+
+
+## 2026-11-19 • Correções P1/P2 da auditoria (PR #127)
+
+- Provisionamento concorrente não desfaz mais resultado pronto; regressão de corrida adicionada.
+- WhatsApp: outbox cifrada e persistente com emissão idempotente, sem espera de envio no HTTP, backoff e retomada após reinício; desvincular funciona sem Meta; MFA exigido para Superadmin em produção.
+- Reduzido risco de saturação por hash de nova senha. Dependência CLI shadcn removida do build; CSS local MIT e comando gerador sob demanda, ESLint 10, CircleCI com lint e auditoria completa das dependências.
+- Código sujeito à validação integral desta HEAD; Meta real, CI remoto, revisão e deploy permanecem bloqueados.
+
+## 2026-11-19 • QA de autenticação WhatsApp após proteção de sessão
+
+- Código `b03fdedd` confirmado no sandbox Node 24 com 136/136 arquivos conferidos; 83 Node, 44 E2E Chromium, 4 compat, 9 produção simulada, 7 stress, 4 recovery, build e audit produção PASS.
+- Não houve integração real com Meta, CI remoto CircleCI confirmado ou deploy. PR #127 aberta, `main` intacta.
+
+## 2026-11-19 • Reforço da segurança de vínculo WhatsApp
+
+- O OTP usado para **vincular** WhatsApp à conta é vinculado por HMAC à sessão exata que aprovou senha/MFA, sem persistir token de sessão em texto.
+- Impede confirmar o vínculo com outra sessão válida do mesmo usuário e reutilizar OTP depois de logout/login. Dois testes HTTP de regressão adicionados.
+- Nenhuma mudança de schema nem credenciais reais; CI somente CircleCI e testes locais devem ser reexecutados nesta HEAD.
+
+## 2026-11-19 • Login WhatsApp OTP v7 na PR #127
+
+- Criadas rotas de vínculo/verificação/desvínculo e login com OTP oficial WhatsApp Cloud API, código HMAC de uso único, expiração em 5 minutos e rate limits persistentes; MFA permanece obrigatório quando ativo.
+- Migração SQLite v7 aditiva, opção no login, seção Segurança e configurações opcionais do provedor Meta. Não foram usadas credenciais reais; a operação fica desligada sem elas, e mensagens Meta podem ter custos.
+- QA de código em sandbox Node 24.22.3, com arquivos íntegros de base, **81/81 Node**, **44/44 E2E Chromium**, **4/4 compat**, **9/9 produção simulada**, **4/4 recovery**, **7/7 stress**, build PASS e audit produção 0 alertas. **CircleCI remoto, entrega Meta real, revisão e release ainda pendentes**. [Guia](WHATSAPP_AUTH.md).
+
+## 2026-11-19 • CircleCI definido como único CI automático (PR #127)
+
+- Decisão expressa: **não usar GitHub Actions**; a pipeline de testes do Planora é a configuração versionada `.circleci/config.yml`, job `planora-quality`.
+- Excluído o workflow `.github/workflows/auth-check.yml` **somente na branch da PR**; a `main` permanece inalterada até merge revisado.
+- A configuração CircleCI mantém um job único Docker Medium com Node 24 verificado e suites Node, produção simulada, stress, recovery, build, audit, Chromium e compatibilidade entre navegadores. Adicionada identificação do checkout por SHA nos logs.
+- Testes integrais anteriores (73 Node, 42 Chromium etc.) foram executados em sandbox isolado no commit anterior de código. **O novo SHA do CircleCI ainda precisa de run remoto confirmado**, com link e status; nenhum deploy/merge autorizado.
+
+## 2026-11-17 • Retenção de convite e QA focal, ainda sem release (PR #127)
+
+- O backend agora elimina registros de convites **30 dias após sua expiração**, durante o prune de autenticação e na criação autorizada de novos convites, preservando as trilhas `tenant_audit`.
+- Dois testes novos em `tests/invitation-retention.test.mjs` + regressão de produção `tests/production/invite-identity.test.mjs`.
+- **21/21 PASS em Node 24.22.3** para as 5 famílias focalizadas (api, team, provisioning, invitation-retention, production/invite-identity). **Não** declarar suíte integral da HEAD aprovada, E2E repetido ou CircleCI verde; sandbox encerrou antes da ampliação.
+- Novo runbook: `docs/SUPERADMIN_RELEASE_GATE_2026-11-17.md`. Produção NO-GO e PR aberta.
+
+## 2026-11-17 • QA adicional de identidade e release gate do Superadmin (PR #127)
+
+- Adicionado `tests/production/invite-identity.test.mjs`: **1/1 PASS em Vercel Sandbox com Node v24.22.3**; checa proteção do cadastro por convite, conta existente autenticada, Origin, ausência de consumo do convite negado. Foi um teste focal novo, **não** reexecução integral do projeto.
+- Criado `docs/SUPERADMIN_RELEASE_GATE_2026-11-17.md`: inventário do Superadmin, bloqueios G0/G1/G2 e próximos recursos G3 explicitamente distintos.
+- Ainda **NO-GO**: PR sem merge, CI CircleCI da HEAD não confirmado, Actions sem runner, sem host HTTPS/backup offsite/identidade independente e revisão externa. Nenhum Food operacional adicionado.
+
 # Changelog do Planora
 
+## Fechamento de Superadmin: QA e identidade por convite (17/11/2026)
+
+A branch da PR #127 passou por uma nova revisão com as skills de React/Vercel, Apple Design e design engineering. Correção `9f8dedf`: bloqueio em produção para cadastros novos apenas pela posse do link de convite, mantendo contas existentes autenticadas; contrato `selfRegistrationAllowed` e orientação visual. Foi verificado em sandbox Node24: 55/55 testes Node presentes na cópia, build TypeScript/Vite PASS (2.096 módulos), 42/42 E2E Chromium, audit de deps produção 0 vulnerabilidades reportadas, produção 8/8, stress 7/7, recovery 4/4. Há também correção do breadcrumb de Relatórios com novo E2E. **Não extrapolar contagens da cópia parcial para o conjunto inteiro do repositório, nem confundir com CI remoto.** GitHub Actions run `44149476494` falhou em dois jobs sem etapas; CircleCI atual ainda não pôde ser verificado. Consulte [RELEASE_GATE_SUPERADMIN_2026-11-17.md](RELEASE_GATE_SUPERADMIN_2026-11-17.md). **NO-GO em produção e nenhuma operação Food implementada.**
+
 > Registro de marcos verificáveis. **Não** confundir merges com homologação de produção. A base tem histórico de mudanças antes desta organização; esta página não pretende reconstruir cada commit antigo.
+
+## 2026-11-17 • Race conditions de autenticação + homologação integral (PR #127, branch)
+
+- Cobertos três cenários antes vulneráveis por credenciais obsoletas durante scrypt: senha trocada durante login, MFA ativado durante login e sessão revogada durante alteração de senha; testes vermelhos antes e verdes depois da correção.
+- Login revalida hash e MFA sob transação antes de criar sessão; ações sensíveis revalidam sessão/credenciais, troca de senha usa guarda contra sobrescrita concorrente.
+- Reconstrução exata da cópia executável do commit `6a0de7cd881b9719c995ceef6baff8b0385b0af3` (149/149 hashes) e homologação: **67 Node, 43 Chromium E2E, 4 browsers, 8 produção, 7 stress (1.3 milhão de verificações), 4 recovery, build PASS, audit prod 0 vulnerabilidades reportadas**. Evidência: [HOMOLOGATION_AUTH_BACKUP_FINAL_2026-11-17.md](HOMOLOGATION_AUTH_BACKUP_FINAL_2026-11-17.md).
+- PR #127 não integrada à main; GitHub Actions falha sem steps e CircleCI da HEAD não comprovado. Produção NO-GO; Food operacional fora do escopo.
+
+## 2026-11-17 • Hardening adicional de backup/restore (PR #127, branch)
+
+- Fechado risco de TOCTOU/symlink no destino: escrita do backup/restore pelo mesmo descriptor exclusivo `wx`, sem reabrir com `w`; `fsync` de arquivo e remoção em caso de falha.
+- Adicionada regressão HTTP-independente para impedir sobrescrita e escrita por symlink; segundo sandbox Node 24: **4/4 backup/persistência, 4/4 recovery e 7/7 stress** com 1.300.000 verificações.
+- Commit do código testado: `eee3f04c122d22083865e4e42eded824866c058d`. Os 63 testes Node completos, 43 Playwright e build mencionados abaixo são de snapshot anterior; nova suíte integral/CI remoto não confirmada depois desse ajuste.
+- **Nada de Planora Food operacional, deploy ou merge na main.**
+
+## 2026-11-17 • Homologação e acessibilidade final da fundação (PR #127, branch)
+
+- Corrigido landmark `main` duplicado no shell do Superadmin; mantido layout branco e scroll original. Testes Playwright de relatórios aguardam login completo e tratam múltiplos eventos legítimos do mesmo cadastro.
+- Revisão de regressão do convite por POST JSON com token protegido; fluxo E2E completo verificado.
+- QA isolado na base de código `548c02f65b4e62ea0c400d4af9cca9d1755ed8e7`: 134/134 hashes, 63/63 Node, 43/43 Chromium E2E, 4/4 browsers, 8/8 produção, 4/4 recovery, 7/7 stress (1.300.000 checks), build PASS, audit produção 0 vulnerabilidades reportadas. Consulte [HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md](HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md).
+- **Não foi feito merge nem deploy**; CI remoto da HEAD final e `main` pendentes. **Sem operação Planora Food**.
+
+## 2026-11-17 • Endurecimento de segurança dos convites (PR #127, branch)
+- Corrigido fluxo de prévia de convite: o token bearer deixa de circular na URL HTTP e passa a ser enviado em JSON via `POST /api/team/invitations/preview` (Origin exata, corpo validado). A rota GET anterior retorna 404.
+- Testes HTTP de regressão cobrem prévia, token inválido, Origin forjada e inexistência de endpoint URL com token; documentação API, segurança e equipe atualizada. Testes remotos da nova HEAD ainda aguardam confirmação.
+
+## 2026-11-17 • Equipes v5 + provisionamento técnico v6 (branch, ainda não integrado)
+
+- Equipes/cargos por empresa com convites por link, gestão proprietário/gerente, onboarding e acesso dos funcionários, sem dados privados em bypass Superadmin.
+- Migração SQLite v6: `company_provisioning`, `food_workspaces`, `food_categories`, `food_tables`, inicialmente vazias. Cadastro de empresa agora cria workspace técnico atomica/idempotentemente, com retry administrativo para legadas.
+- API de leitura do estado do workspace isolada por membership e UI de estrutura/retry; `setup_status=ready` não equivale a PDV ou atendimento em operação.
+- Endurecimento do serviço de equipe para reconfirmar papel de Superadmin e teste de regressão contra revogação.
+- Validação local isolada: 46/46 testes backend selecionados, TypeScript/Vite build PASS (2.092 módulos); `npm test` 55/56 na cópia efêmera, com única falha por imagem `.webp` **não copiada**, não por regressão de lógica identificada. E2E/CI remoto no HEAD v6 ainda pendentes.
+- Documentação atualizada em [WORKSPACE_PROVISIONING.md](WORKSPACE_PROVISIONING.md), [TEAM.md](TEAM.md), [TENANCY.md](TENANCY.md), API, database, frontend e handoff. **Não fazer merge/afirmar produção sem validação faltante.**
 
 ## 2026-11-16 • Fundação multiempresa com isolamento lógico (migração v4, PR #126)
 

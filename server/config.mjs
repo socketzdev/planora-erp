@@ -28,18 +28,40 @@ export function readConfig(env = process.env) {
   if (typeof encryptionKey !== 'string' || !/^[a-f0-9]{64}$/i.test(encryptionKey)) {
     throw new Error('MFA_ENCRYPTION_KEY must contain 64 hexadecimal characters. Run: npm run auth:setup')
   }
+  const host = env.AUTH_HOST ?? '127.0.0.1'
+  // Current deployment architecture expects a same-host HTTPS reverse proxy.
+  // Never expose the authentication API directly to the public network.
+  if (mode === 'production' && host !== '127.0.0.1' && host !== '::1') {
+    throw new Error('Production AUTH_HOST must be loopback (127.0.0.1 or ::1)')
+  }
   const trustedProxyIp = env.AUTH_TRUSTED_PROXY_IP ?? ''
   if (trustedProxyIp && !isIP(trustedProxyIp)) throw new Error('AUTH_TRUSTED_PROXY_IP must be an IP address')
   if (mode === 'production' && !trustedProxyIp) {
     throw new Error('Configure AUTH_TRUSTED_PROXY_IP for client-aware rate limits behind the HTTPS proxy')
   }
+  // Cloud API credentials are required together; never fall back to fake verification.
+  const waToken = env.WHATSAPP_ACCESS_TOKEN ?? ''
+  const waPhoneId = env.WHATSAPP_PHONE_NUMBER_ID ?? ''
+  const waTemplate = env.WHATSAPP_AUTH_TEMPLATE ?? ''
+  const waLanguage = env.WHATSAPP_TEMPLATE_LANGUAGE ?? 'pt_BR'
+  const waVersion = env.WHATSAPP_API_VERSION ?? 'v27.0'
+  const waEnabled = Boolean(waToken || waPhoneId || waTemplate)
+  if (waEnabled && (!/^[^\s]{20,4096}$/.test(waToken) ||
+      !/^[0-9]{5,32}$/.test(waPhoneId) ||
+      !/^[a-z0-9_]{3,128}$/.test(waTemplate) ||
+      !/^[a-z]{2}_[A-Z]{2}$/.test(waLanguage) ||
+      !/^v[0-9]{1,2}\.[0-9]$/.test(waVersion))) {
+    throw new Error('Incomplete/invalid WhatsApp Cloud API configuration')
+  }
   return {
     mode,
     origin,
-    host: env.AUTH_HOST ?? '127.0.0.1',
+    host,
     port,
     databasePath: resolve(env.AUTH_DATABASE_PATH ?? './data/planora-auth.sqlite'),
     encryptionKey: Buffer.from(encryptionKey, 'hex'),
     trustedProxyIp,
+    whatsapp: { enabled: waEnabled, accessToken: waToken, phoneNumberId: waPhoneId,
+      templateName: waTemplate, language: waLanguage, version: waVersion },
   }
 }

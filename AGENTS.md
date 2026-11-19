@@ -1,3 +1,7 @@
+## Novo login WhatsApp na branch da PR #127 (v7)
+
+Login pelo número somente após vínculo verificado por OTP oficial Meta, senha e MFA exigidos ao vincular, OTP de cinco minutos e limites de solicitação/tentativas. MFA continua ativo após entrada por WhatsApp; e-mail/senha permanece como recuperação. Sem credenciais Meta, feature desabilitada. Nunca usar wa.me como autenticação nem alegar gratuidade infinita. Leia [docs/WHATSAPP_AUTH.md](docs/WHATSAPP_AUTH.md). CI único CircleCI, exigir HEAD verde antes de merge; sem Planora Food.
+
 # AGENTS.md | Contrato obrigatório para IAs que trabalham no Planora
 
 > LEIA ANTES DE MODIFICAR QUALQUER ARQUIVO. Este é o ponto de entrada para assistentes de código, humanos, agentes de PR e automações. Documentação central: [docs/README.md](docs/README.md). Contexto de retomada: [docs/AI_HANDOFF.md](docs/AI_HANDOFF.md).
@@ -10,13 +14,17 @@
 - Fonte de verdade: **código no HEAD** > testes atuais > [docs/README.md](docs/README.md), documentação canônica > notas históricas > memória ou suposições.
 - Ao encontrar divergência entre código e documento, verifique no código, corrija o documento na mesma PR e registre a decisão.
 
+## Congelamento de escopo nesta fase (decisão do proprietário, 17/11/2026)
+
+**Não desenvolver Planora Food operacional até pedido explícito.** Permitido nesta etapa: autenticação, Superadmin, gestão de empresas/equipes, isolamento e bootstrap técnico de workspace vazio, testes, segurança, documentação, CI e preparação de produção. **Proibido sem nova autorização:** telas/APIs de mesas, pedidos, comandas, catálogo de itens, PDV, cozinha, estoque, impressão e qualquer mock que os apresente como funcionais. Resultados da auditoria final estão em [docs/HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md](docs/HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md). Um pedido posterior expresso pode alterar este escopo.
+
 ## Estado atual e proibições de marketing técnico
 
-**Existe:** Node.js/SQLite, login por e-mail/senha, sessão cookie, MFA TOTP opcional, Superadmin, dashboard real, CRUD administrativo parcial de empresas, migração SQLite v3, backup criptografado, navegação shadcn e testes. Inclui integrações **sem OAuth** no Superadmin: WhatsApp click-to-chat por link e exportação CSV de cadastros para planilhas. Veja [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
+**Existe:** Node.js/SQLite, login por e-mail/senha, sessão cookie, MFA TOTP opcional, Superadmin, dashboard real, CRUD administrativo parcial de empresas, migração SQLite v6, backup criptografado, navegação shadcn e testes. Inclui integrações **sem OAuth** no Superadmin: WhatsApp click-to-chat por link e exportação CSV de cadastros para planilhas. Veja [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 
-**A fundação v4 de isolamento lógico existe:** vínculos explícitos usuário/empresa, autorização no servidor e APIs tenant de configurações; consulte [docs/TENANCY.md](docs/TENANCY.md). **Não existe ainda:** gestão de usuários/cargos por empresa, provisionamento de workspace operacional, mesas/comandas/PDV, impressora térmica, estoque, financeiro real/billing, gateway, WhatsApp OTP/login, agente de IA funcional, app mobile. NÃO apresentar recursos futuros como prontos nem mostrar telas clicáveis falsas.
+**A fundação v4 de isolamento lógico e a gestão de equipes v5 existem:** contexto de tenant no servidor, vínculos e cargos por empresa, convites de uso único, onboarding com senha, área de funcionários e controles de proprietário/gerente. Consulte [docs/TENANCY.md](docs/TENANCY.md) e [docs/TEAM.md](docs/TEAM.md). **A v6 prepara automaticamente o workspace técnico isolado e vazio**, mas **não existe ainda:** operação Food de mesas/comandas/PDV, impressão, estoque, financeiro real/billing, gateway, WhatsApp OTP/login, agente IA funcional, app mobile. Não confundir controle de acesso com módulo Food pronto. NÃO apresentar recursos futuros como prontos nem mostrar telas clicáveis falsas.
 
-**Sentidos exatos:** `company.status=active` é cadastro ativo, não "empresa operando"; `setupStatus=not_configured` significa operação não provisionada. `platform=food` é compatibilidade técnica, ocultar branding Food no Superadmin.
+**Sentidos exatos:** `company.status=active` é cadastro ativo, não "empresa operando"; `setupStatus=ready` significa apenas workspace técnico preparado, **não** restaurante funcionando. `not_configured` indica cadastro legado pendente de bootstrap. `platform=food` é compatibilidade técnica, ocultar branding Food no Superadmin.
 
 ## Stack que deve ser preservada
 
@@ -56,9 +64,9 @@
 8. Atualizar documentação canônica, [docs/CHANGELOG.md](docs/CHANGELOG.md) e o handoff de forma coerente com o trabalho.
 9. Abrir PR, fazer review e **não fazer merge de mudança funcional não validada**. Relatar SHA, branch, PR, evidências e limitações ao final.
 
-## Bloqueio conhecido do GitHub Actions
+## CI oficial: CircleCI (decisão de 19/11/2026)
 
-Em 2026-11-16, jobs `Quality checks` na `main` terminaram `failure` com `runner_id=0` e `steps=[]` em ~3 segundos. Em ambiente independente, a branch do PR #122 passou `npm test` (33), `npm run build`, auditoria de produção e Playwright (4). **Isso não torna o CI verde**; conferir runners, permissões e cota na conta. Mais detalhes: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+**Único provedor de CI automatizado:** CircleCI Free, workflow `planora-ci`, job `planora-quality`. Arquivo canônico: `.circleci/config.yml` e instruções em [docs/CIRCLECI.md](docs/CIRCLECI.md). O workflow antigo do GitHub Actions foi removido da **branch da PR #127** por orientação expressa do proprietário e não deve ser reintroduzido. A `main` só receberá a exclusão depois do merge revisado. **Gate remoto = CircleCI verde no SHA exato**, não testes de sandbox nem GitHub Actions. Se o status não estiver acessível, registrar como não confirmado, nunca declarar verde.
 
 ## Convenções para próximos agentes
 
@@ -66,3 +74,7 @@ Em 2026-11-16, jobs `Quality checks` na `main` terminaram `failure` com `runner_
 - Não manter comentário ou documentação que afirme que um recurso existe quando há apenas uma intenção ou mock.
 - Antes de pedir ajuda ao usuário, conferir o código e histórico: não solicitar novamente informações que constem nos documentos.
 - Use [docs/ROADMAP.md](docs/ROADMAP.md) como lista priorizada, não como autorização para construir tudo de uma vez.
+
+## Fundação v6 (não confundir com Food final)
+
+A nova criação de empresa grava workspace isolado e vazio na mesma transação SQLite; cadastros legados podem ser preparados por rota administrativa idempotente. O status `ready` corresponde somente à infraestrutura técnica; ainda não há tela/serviço de pedidos, mesas funcionais, PDV ou impressão. Consulte [docs/WORKSPACE_PROVISIONING.md](docs/WORKSPACE_PROVISIONING.md). Sem CI remoto e E2E verde no HEAD, não fazer merge de implementação não homologada.

@@ -1,6 +1,6 @@
 import { appendFileSync, existsSync, readFileSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
-import { resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import { loadLocalEnv, readConfig } from './config.mjs'
 import { createEncryptedBackup, verifyEncryptedBackup, restoreEncryptedBackup } from './backup.mjs'
 
@@ -32,7 +32,7 @@ async function main() {
   const key = backupKey()
   if (command === 'create') {
     const stamp = new Date().toISOString().replace(/[.:]/g, '-')
-    const destination = resolve(file || 'backups/planora-' + stamp + '.encrypted')
+    const destination = resolve(file || join(process.env.BACKUP_DIRECTORY || './backups', 'planora-' + stamp + '.encrypted'))
     const result = await createEncryptedBackup(config.databasePath, destination, key)
     console.log('Backup criptografado criado e verificado:', result.path, '(' + result.bytes + ' bytes)')
   } else if (command === 'verify') {

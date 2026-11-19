@@ -1,6 +1,20 @@
+## Login WhatsApp OTP, PR #127 (19/11/2026)
+
+A posse de link wa.me não autentica. Vincular exige sessão, senha, MFA existente e confirmação do OTP recebido no número; login OTP mantém MFA obrigatório. HMAC de código (não plaintext), TTL 5 minutos, até 5 erros, limites persistentes por IP/telefone e consumo transacional com cookie após COMMIT. Resposta pública genérica protege existência do número. Sem credenciais e template aprovado da Meta, integração fica desabilitada. Pendente: auditoria independente, revisão LGPD, conta Meta real e CI CircleCI da HEAD. [Guia completo](WHATSAPP_AUTH.md).
+
+## Limpeza de convites e homologação focal (17/11/2026)
+
+`server/store.mjs` agora expõe `pruneExpiredInvitations(db, now)` com janela operacional de **30 dias após a expiração**; `server/team.mjs` também aciona a limpeza na criação de convites. A lista de membros/convites ativos e a trilha `tenant_audit` são preservadas. Testes automatizados confirmaram a purga e a barreira de identidade no modo produção. **21/21 testes selecionados PASS** no sandbox Node 24.22.3, cobrindo `tests/api.test.mjs`, `tests/team.test.mjs`, `tests/provisioning.test.mjs`, `tests/invitation-retention.test.mjs` e `tests/production/invite-identity.test.mjs`. A bateria completa/CI da HEAD ainda não foi repetida; política LGPD completa segue aberta.
+
 # Modelo de segurança e limites reais
 
 **Não é pentest nem atestado de produção.** Este documento descreve controles presentes no código do snapshot de 2026-11-16 e riscos ainda abertos. Implementação principal em `server/app.mjs`, `store.mjs`, `mfa.mjs`, `password.mjs`, `config.mjs`.
+
+## Revisão de concorrência de credenciais e backup (17/11/2026)
+
+No commit `6a0de7cd881b9719c995ceef6baff8b0385b0af3` foram corrigidos dois riscos anteriormente não cobertos. Durante scrypt assíncrono, login e ações sensíveis agora revalidam sessão, hash de senha, estado MFA e usuário ativo. O login cria sessão sob `BEGIN IMMEDIATE` com revalidação final, enquanto mudança de senha usa guarda transacional e `WHERE password_hash = ?`. `tests/auth-races.test.mjs` reproduziu três violações no código antigo (status 200/200/204 em vez de 401) e passou após a correção. A gravação de backup/restore passou a usar o mesmo descritor exclusivo `wx` sem reabertura e testes de sobrescrita/symlink. Evidência detalhada em [HOMOLOGATION_AUTH_BACKUP_FINAL_2026-11-17.md](HOMOLOGATION_AUTH_BACKUP_FINAL_2026-11-17.md).
+
+Esses controles não são pentest independente, nem comprovam prontidão para clientes reais. Convite por link sem verificação independente do e-mail, CircleCI da HEAD sem evidência verde, TLS real, backup offsite e monitoramento continuam pendentes.
 
 ## Fronteiras de confiança
 
@@ -8,7 +22,7 @@
 2. **Servidor/API** deve validar autenticação e autorização com SQLite em cada operação protegida. Esconder menu no React NÃO é autorização.
 3. **Proxy** só é confiável se identificado por `AUTH_TRUSTED_PROXY_IP` e se sobrescrever `X-Real-IP`. Não confiar em cabeçalho fornecido pelo cliente diretamente.
 4. **Banco SQLite/segredos** são recursos locais privilegiados; restringir acesso do usuário do SO, arquivos, backup e diretórios.
-5. **Fundação de isolamento lógico v4 existe** para configurações de empresas, sem dados Food. Nunca anunciar separação de dados operacionais que ainda não existem nem confundir banco único com isolamento físico.
+5. **Fundação de isolamento lógico v4 + RBAC de equipes v5 existe** para configurações e administração de acesso, sem dados operacionais Food. Nunca anunciar separação de dados operacionais que ainda não existem nem confundir banco único com isolamento físico.
 
 ## Controles implementados
 
@@ -54,10 +68,25 @@
 ## Isolamento tenant de dados existente (v4)
 
 - `company_memberships` exige associação explícita de um usuário a uma empresa, sem atribuição automática (inclusive Superadmin). Consulta `tenantContext` usa banco para confirmar **empresa ativa + usuário ativo + vínculo**.
-- `GET /api/tenants` retorna só empresas vinculadas; GET/PATCH de settings usam `company_id` do contexto autorizado em SQL parametrizado. PATCH exige owner e revalida vínculo dentro da transação antes da escrita, além de Origin exata.
+- `GET /api/tenants` retorna só empresas vinculadas; GET/PATCH de settings usam `company_id` do contexto autorizado em SQL parametrizado. PATCH exige owner ou manager e revalida vínculo dentro da transação antes da escrita, além de Origin exata.
 - Identificadores de tenant inexistentes, revogados ou de outras empresas retornam 404 idêntico. Testes verificam Alice/empresa A e Bob/empresa B, usuário inativo, empresa inativa, role Superadmin sem vínculo e tentativa de body spoofing.
 - Console Superadmin pode examinar apenas metadados de isolamento em API administrativa separada. O modal shadcn não abre o acesso privado de tenants.
-- **Limite:** SQLite único não fornece Row Level Security nativa; integridade da fronteira depende de usar o contexto + WHERE company_id em toda API privada futura. Roles detalhadas, convites, provisionamento e auditoria operacional Food ainda não existem. Veja [TENANCY.md](TENANCY.md).
+- **Limite:** SQLite único não fornece RLS nativa; a fronteira depende de `company_id` e contexto seguro em toda API futura. **Papéis detalhados e convites v5 existem**, mas provisionamento e auditoria operacional Food ainda não. Veja [TENANCY.md](TENANCY.md).
+
+## Segurança da gestão de equipe v5
+
+- Atribuição de proprietário só pela API do Superadmin; owner pode gerir manager/waiter/cashier, manager só waiter/cashier. Toda mudança é validada por `teamActor` em consulta ao banco dentro da transação; sem confiar em opções escondidas na UI.
+- Links de convite usam token 256-bit aleatório guardado apenas como SHA-256, validade 48h, uso único, revogação, substituição e associação exata ao e-mail. Listas não contêm token. A prévia usa `POST /api/team/invitations/preview` com `{token}` em JSON e `Origin` exata; a rota antiga com token no URL foi removida para reduzir vazamento por logs HTTP/proxy. O fragmento `#invite=` é mantido apenas no navegador; o corpo da requisição também não deve ser registrado. Não há mecanismo externo de e-mail nem SMS/WhatsApp API.
+- **Limitação crítica de produção:** para novos usuários, posse do link confirma o destinatário, **não** uma verificação independente do e-mail. Compartilhar apenas por canal confiável; definir verificação real, proteção contra abuso, retenção e política LGPD antes de clientes reais.
+- Senhas de usuários novos são derivadas por scrypt e nunca reveladas ao Superadmin. Usuários existentes devem fazer login para aceitar convites. Revogação de vínculo é efetiva na requisição seguinte, sem depender de expiração de sessão.
+- Proteção do último proprietário **ativo** e bloqueio de autoalteração; auditoria com cargo e ID, sem guardar senha/token em claro. API de tenant segue bloqueada a Superadmin sem membership explícito.
+- Testes de fluxo e regras no [TEAM.md](TEAM.md) e em `tests/team.test.mjs` + `tests/e2e/team.spec.ts`.
+
+## Escrita exclusiva e íntegra de backups (hardening 17/11/2026)
+
+- `server/backup.mjs` escreve dados criptografados e arquivos restaurados usando o **mesmo descritor** aberto com `wx` (0600). Não fecha/reabre com `w`, impedindo troca de symlink durante esse intervalo. Chama `sync()` no arquivo escrito e remove destino parcial em erro de cópia. A validação AES-GCM e `PRAGMA integrity_check`/FK ocorre antes da publicação.
+- `tests/backup.test.mjs` recusa arquivo existente e symlink de destino sem alterar sentinel; testes de WAL/restauração continuam válidos. Segundo sandbox Node 24.22.3: backup/persistência 4/4, recovery 4/4, stress 7/7.
+- **Limite de produção:** ainda é preciso projetar retenção, backup offsite, política de chaves, fsync do diretório e recuperação real após falha de energia; a proteção acima não homologa armazenamento de produção. Veja [HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md](HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md).
 
 ## Riscos a resolver ANTES de produção
 
@@ -78,3 +107,12 @@
 - [ ] Schema legada e backup/rollback considerados.
 - [ ] Documentação do contrato/ameaças atualizada.
 - [ ] Evidência de teste e monitoramento do ambiente real antes de declarar produção.
+
+## Superfícies v5/v6 adicionadas (revisão pendente)
+
+- Serviço de equipe reconfirma no SQLite papel e ativação do Superadmin antes de cada mutação. Revogação invalida novos convites mesmo com objeto de ator antigo.
+- Links de convite são bearer tokens de uso único: distribuição manual e posse do link **não validam e-mail de conta nova**. Exigem avaliação de identidade, abuso, retenção e recovery antes de produção externa.
+- `POST /api/admin/companies/:id/provision`: Origin exata, corpo `{}`, sessão e papel Superadmin atualizados; transação `BEGIN IMMEDIATE` e contador de tentativas; empresas inativas não podem ser preparadas.
+- `GET /api/tenants/:id/workspace`: escopo de empresa derivado de associação persistida; Superadmin global sem bypass. Status técnico não concede privilégios operacionais.
+- Após erro inesperado no banco, a tentativa é revertida e registra `failed` apenas quando ainda é possível escrever com segurança. Revisar logs internos, operações de backup, isolamento e restore antes de ir à produção.
+- A presente branch foi validada em sandbox para backend e build, **mas não** possui pentest, E2E final, auditoria independente ou CI remoto verde; ver [TESTING.md](TESTING.md).

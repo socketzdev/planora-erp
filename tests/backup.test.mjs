@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomBytes, randomUUID } from 'node:crypto'
-import { mkdtemp, readFile, rm, stat } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDatabase } from '../server/db.mjs'
@@ -35,4 +35,26 @@ test('WAL SQLite backup is encrypted, verifies and restores without overwriting'
     restored.close()
   }
   await assert.rejects(restoreEncryptedBackup(backupPath, restoredPath, key))
+})
+
+test('backup and restore never overwrite an existing file or follow a destination symlink', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'planora-exclusive-write-'))
+  t.after(async () => rm(directory, { recursive: true, force: true }))
+  const source = join(directory, 'source.sqlite')
+  const backupPath = join(directory, 'safe.planora')
+  const target = join(directory, 'sentinel.txt')
+  const linkedPath = join(directory, 'linked.planora')
+  const key = randomBytes(32)
+  const db = openDatabase(source)
+  db.close()
+  await createEncryptedBackup(source, backupPath, key)
+  await writeFile(target, 'sentinel-unchanged')
+  await symlink(target, linkedPath)
+  await assert.rejects(createEncryptedBackup(source, linkedPath, key), { code: 'EEXIST' })
+  assert.equal(await readFile(target, 'utf8'), 'sentinel-unchanged')
+  await assert.rejects(restoreEncryptedBackup(backupPath, linkedPath, key), { code: 'EEXIST' })
+  assert.equal(await readFile(target, 'utf8'), 'sentinel-unchanged')
+  await assert.rejects(createEncryptedBackup(source, backupPath, key), { code: 'EEXIST' })
+  await assert.rejects(restoreEncryptedBackup(backupPath, backupPath, key), { code: 'EEXIST' })
+  assert.deepEqual(await verifyEncryptedBackup(backupPath, key), { ok: true })
 })

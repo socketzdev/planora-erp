@@ -12,7 +12,8 @@ export function validCompanyId(id) {
 export function tenantContext(db, user, companyId) {
   if (!validCompanyId(companyId)) return null
   const row = db.prepare(`
-    SELECT c.id AS company_id, c.name, c.setup_status, m.permission
+    SELECT c.id AS company_id, c.name, c.setup_status, m.permission,
+      CASE WHEN m.permission='owner' THEN 'owner' ELSE m.tenant_role END AS role
     FROM company_memberships AS m
     JOIN companies AS c ON c.id = m.company_id
     JOIN users AS u ON u.id = m.user_id
@@ -24,13 +25,15 @@ export function tenantContext(db, user, companyId) {
     companyId: row.company_id,
     name: row.name,
     permission: row.permission,
+    role: row.role,
     setupStatus: row.setup_status,
   } : null
 }
 
 export function listAccessibleCompanies(db, user) {
   return db.prepare(`
-    SELECT c.id, c.name, c.setup_status, m.permission
+    SELECT c.id, c.name, c.setup_status, m.permission,
+      CASE WHEN m.permission='owner' THEN 'owner' ELSE m.tenant_role END AS role
     FROM company_memberships AS m
     JOIN companies AS c ON c.id = m.company_id
     JOIN users AS u ON u.id = m.user_id
@@ -41,6 +44,7 @@ export function listAccessibleCompanies(db, user) {
     name: row.name,
     setupStatus: row.setup_status,
     permission: row.permission,
+    role: row.role,
   }))
 }
 
@@ -58,9 +62,8 @@ export function readTenantSettings(db, tenant) {
 }
 
 export function updateTenantSettings(db, tenant, user, body) {
-  // Only explicitly assigned owners may mutate company preferences until
-  // the complete role/permission system is implemented in the next milestone.
-  if (tenant.permission !== 'owner') return { error: 'TENANT_READ_ONLY' }
+  // Owners and managers may edit non-billing company preferences.
+  if (!['owner','manager'].includes(tenant.role)) return { error: 'TENANT_READ_ONLY' }
   if (!body || typeof body !== 'object' || Array.isArray(body) ||
     Object.keys(body).length !== 1 || typeof body.timezone !== 'string' ||
     body.timezone.length > 64 || !/^[A-Za-z][A-Za-z0-9/_+\-]{0,63}$/.test(body.timezone)) {
@@ -78,7 +81,7 @@ export function updateTenantSettings(db, tenant, user, body) {
       JOIN companies AS c ON c.id = s.company_id
       JOIN users AS u ON u.id = m.user_id
       WHERE s.company_id = ? AND m.user_id = ?
-        AND m.permission = 'owner' AND c.status = 'active' AND u.active = 1
+        AND (m.permission='owner' OR m.tenant_role='manager') AND c.status = 'active' AND u.active = 1
     `).get(tenant.companyId, user.id)
     if (!current) return { error: 'TENANT_NOT_FOUND' }
     if (current.timezone !== body.timezone) {

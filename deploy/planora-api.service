@@ -1,0 +1,48 @@
+[Unit]
+Description=Planora private authentication API
+Documentation=https://github.com/socketzdev/planora-erp/blob/main/docs/DEPLOYMENT.md
+After=network.target
+Wants=network.target
+
+[Service]
+Type=simple
+User=planora
+Group=planora
+WorkingDirectory=/srv/planora
+EnvironmentFile=/etc/planora/planora.env
+Environment=NODE_ENV=production
+# Replace this binary path only if Node.js 24 is installed elsewhere.
+ExecStart=/usr/bin/node /srv/planora/server/index.mjs
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+UMask=0077
+
+# SQLite WAL and migration writes are permitted ONLY under the persistent DB dir.
+# Configure AUTH_DATABASE_PATH=/var/lib/planora/planora.sqlite in EnvironmentFile.
+StateDirectory=planora
+StateDirectoryMode=0700
+ReadWritePaths=/var/lib/planora
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictSUIDSGID=true
+LockPersonality=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictRealtime=true
+SystemCallArchitectures=native
+
+# Auth API binds only to loopback; the HTTPS reverse proxy is its public entry.
+# Set AUTH_HOST=127.0.0.1 and AUTH_TRUSTED_PROXY_IP=127.0.0.1
+# when the proxy is on the same host.
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=planora-api
+
+[Install]
+WantedBy=multi-user.target

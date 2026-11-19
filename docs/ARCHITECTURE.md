@@ -1,6 +1,6 @@
 # Arquitetura atual do Planora
 
-**Snapshot:** `main` em `fd9dff4`, 2026-11-16. Arquitetura **single-server**, sem serviços externos mandatórios em runtime da API.
+**Snapshot:** arquitetura v6 na branch de desenvolvimento `feat/team-and-workspace-foundation-v6-20261117`; `main` permanece na v4 até merge. Arquitetura **single-server**, sem serviços externos mandatórios em runtime da API.
 
 ## Visão geral
 
@@ -22,16 +22,21 @@ Browser  http://localhost:5173  (dev)
          ├─ empresas e analytics: admin.mjs
          ├─ exportação CSV: integrations.mjs (GET só Superadmin)
          ├─ isolamento lógico: tenancy.mjs (contexto/membership/escopo)
+         ├─ gestão de equipe e convites: team.mjs (RBAC v5)
+         ├─ preparação idempotente: provisioning.mjs (workspace técnico v6)
          ├─ /api/tenants/*: associação explícita e settings por empresa
          ├─ /api/admin/companies/:id/isolation: metadados administrativos
          └─ SQLite DatabaseSync / WAL: db.mjs
                 ├─ users / sessions / login_limits / recovery_codes
                 ├─ companies / company_settings / company_memberships
+                ├─ company_invitations (hash e estado de convite v5)
                 ├─ tenant_audit (eventos isolados por company_id)
+                ├─ company_provisioning / food_workspaces (v6)
+                ├─ food_categories / food_tables (v6: estrutura vazia)
                 └─ auth_audit / admin_audit / schema_migrations
 ~~~
 
-Não existe ORM, microserviço, Redis, fila, Postgres, GraphQL, onboarding/convites de colaboradores, provisionamento Food ou gateway. **Há isolamento lógico de acesso a settings tenant** com vínculos explícitos e autenticação no servidor, sem dados operacionais Food. Consulte [TENANCY.md](TENANCY.md).
+Não existe ORM, microserviço, Redis, fila, Postgres, GraphQL, provisionamento Food ou gateway. **Existem** convites por link manual, gestão de colaboradores v5 e páginas por tenant, sem verificação externa de e-mail. **Há isolamento lógico de acesso a settings tenant** com vínculos explícitos e autenticação no servidor, sem dados operacionais Food. Consulte [TENANCY.md](TENANCY.md).
 
 ## Frontend
 
@@ -51,7 +56,8 @@ Não existe ORM, microserviço, Redis, fila, Postgres, GraphQL, onboarding/convi
 - `server/password.mjs`: scrypt; no máximo duas verificações pesadas simultâneas por processo.
 - `server/mfa.mjs`: Base32/TOTP, AES-GCM do segredo e HMAC dos códigos de recuperação.
 - `server/admin.mjs`: consulta agregada do dashboard, listagem SQL, criação idempotente e transição de status com auditoria.
-- `server/tenancy.mjs`: contexto tenant por user/company, listagem restrita, acesso a configurações, mutação protegida por owner e resumo de isolamento para Superadmin.
+- `server/tenancy.mjs`: contexto tenant por user/company, listagem restrita, settings protegidas por owner/manager e resumo administrativo.
+- `server/team.mjs`: convites por token hash, cadastro/aceitação, cargo por empresa, revogação e auditoria. Serviço reutilizado por Admin e owner/manager.
 - `server/db.mjs`: schema, índices, migrações aditivas e `BEGIN IMMEDIATE`/`COMMIT` com rollback.
 - `server/backup.mjs` e `backup-cli.mjs`: snapshot SQLite, criptografia e restauração para novo arquivo.
 
@@ -70,8 +76,12 @@ Não existe ORM, microserviço, Redis, fila, Postgres, GraphQL, onboarding/convi
 
 ## Arquitetura ainda ausente
 
-A fundação v4 já possui contexto tenant confiável, associação membro→empresa, queries de configurações isoladas e testes de acesso cruzado. Ainda serão necessários **papéis granulares, onboarding e revogação via UI, provisionamento transacional Food, FKs compostas nas futuras tabelas de pedidos/mesas, testes de concorrência e escala**. Não apresentar a fundação como ERP operacional pronto. Veja [TENANCY.md](TENANCY.md).
+A fundação v4 já possui contexto tenant confiável, associação membro→empresa, queries de configurações isoladas e testes de acesso cruzado. A v5 acrescentou **cargos granulares, onboarding por convite, gestão e revogação via UI**; ainda serão necessários **APIs de operação Food, FKs compostas nos futuros pedidos/itens, verificação de identidade para produção, testes de concorrência e escala**. Não apresentar a fundação como ERP operacional pronto. Veja [TENANCY.md](TENANCY.md).
 
 ## Não quebrar a arquitetura sem ADR
 
 Qualquer migração para Postgres, API framework, React Router, autenticação por telefone, cloud, mobile, billing ou agente exige um registro em [DECISIONS.md](DECISIONS.md), plano de migração e testes. A preferência por código modular é mandatória, mas evitar refatoração gratuita.
+
+## Limite v6
+
+Novas empresas têm bootstrap técnico automático na transação de cadastro. Empresas legadas são preparadas por endpoint administrativo idempotente. A preparação cria apenas a raiz isolada e esquemas vazios de categorias/mesas, não entrega CRUD operacional. O usuário de restaurante só consulta o estado se tiver membership válido; o Superadmin não entra em dados privados por bypass. Consulte [WORKSPACE_PROVISIONING.md](WORKSPACE_PROVISIONING.md).

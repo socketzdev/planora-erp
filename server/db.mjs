@@ -93,6 +93,42 @@ export function openDatabase(filePath) {
     if (!columns.some(column => column.name === 'role')) {
       db.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user' CHECK(role IN ('user', 'superadmin'))")
     }
+    // v7: verified WhatsApp phone plus bounded, single-use OTP challenges.
+    const userFields = new Set(db.prepare('PRAGMA table_info(users)').all().map(row => row.name))
+    if (!userFields.has('whatsapp_phone')) db.exec('ALTER TABLE users ADD COLUMN whatsapp_phone TEXT')
+    db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_whatsapp_phone_unique ON users(whatsapp_phone) WHERE whatsapp_phone IS NOT NULL')
+    db.exec(
+      "CREATE TABLE IF NOT EXISTS whatsapp_challenges (" +
+      "id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, " +
+      "purpose TEXT NOT NULL CHECK (purpose IN ('link','login')), phone TEXT NOT NULL, " +
+      "code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL, " +
+      "attempts INTEGER NOT NULL DEFAULT 0 CHECK(attempts >= 0)); " +
+      "CREATE UNIQUE INDEX IF NOT EXISTS whatsapp_challenge_user_purpose ON whatsapp_challenges(user_id,purpose); " +
+      "CREATE INDEX IF NOT EXISTS whatsapp_challenge_phone ON whatsapp_challenges(purpose,phone); " +
+      "CREATE INDEX IF NOT EXISTS whatsapp_challenge_expiry ON whatsapp_challenges(expires_at); " +
+      "CREATE TABLE IF NOT EXISTS whatsapp_limits (bucket_hash TEXT PRIMARY KEY, count INTEGER NOT NULL, window_start INTEGER NOT NULL); " +
+      "CREATE INDEX IF NOT EXISTS whatsapp_limits_expiry ON whatsapp_limits(window_start);"
+    )
+    // v9: distinguish which authenticated session approved a phone link.
+    // Never store a raw browser session token or OTP in the database.
+    const challengeColumns = new Set(db.prepare('PRAGMA table_info(whatsapp_challenges)').all().map(row => row.name))
+    if (!challengeColumns.has('link_session_hash'))
+      db.exec('ALTER TABLE whatsapp_challenges ADD COLUMN link_session_hash TEXT')
+    // v8: durable OTP delivery outbox. Codes are AES-GCM encrypted at rest and
+    // discarded after the provider accepts them. Reuse a pending challenge on
+    // repeated requests instead of invalidating a slower, in-flight message.
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS whatsapp_outbox (
+        challenge_id TEXT PRIMARY KEY REFERENCES whatsapp_challenges(id) ON DELETE CASCADE,
+        phone TEXT NOT NULL,
+        ciphertext TEXT,
+        status TEXT NOT NULL CHECK (status IN ('pending','sending','sent')),
+        available_at INTEGER NOT NULL,
+        locked_until INTEGER NOT NULL DEFAULT 0,
+        attempts INTEGER NOT NULL DEFAULT 0
+      );
+      CREATE INDEX IF NOT EXISTS whatsapp_outbox_pending ON whatsapp_outbox(status,available_at);
+    `)
     // Additive migrations for existing databases, not only fresh installations.
     const companyColumns = new Set(db.prepare('PRAGMA table_info(companies)').all().map(row => row.name))
     if (!companyColumns.has('setup_status')) db.exec("ALTER TABLE companies ADD COLUMN setup_status TEXT NOT NULL DEFAULT 'not_configured' CHECK (setup_status IN ('not_configured', 'ready'))")
@@ -123,6 +159,70 @@ export function openDatabase(filePath) {
       CREATE INDEX IF NOT EXISTS tenant_audit_by_company
         ON tenant_audit(company_id, created_at DESC, id DESC);
     `)
+
+    // v5 is additive: keep v4 owner/member permission for compatibility with
+    // existing databases; tenant_role holds the granular, company-scoped role.
+    // Historical `member` rows become read-only viewers (never gain authority).
+    const membershipColumns = new Set(db.prepare('PRAGMA table_info(company_memberships)').all().map(row => row.name))
+    if (!membershipColumns.has('tenant_role')) {
+      db.exec("ALTER TABLE company_memberships ADD COLUMN tenant_role TEXT NOT NULL DEFAULT 'viewer' CHECK (tenant_role IN ('owner','manager','waiter','cashier','viewer'))")
+      db.exec("UPDATE company_memberships SET tenant_role = 'owner' WHERE permission = 'owner'")
+    }
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS company_invitations (
+        token_hash TEXT PRIMARY KEY,
+        company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+        email TEXT NOT NULL COLLATE NOCASE,
+        tenant_role TEXT NOT NULL CHECK (tenant_role IN ('owner','manager','waiter','cashier')),
+        invited_by TEXT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+        created_at INTEGER NOT NULL,
+        expires_at INTEGER NOT NULL,
+        revoked_at INTEGER,
+        consumed_at INTEGER,
+        accepted_by TEXT REFERENCES users(id) ON DELETE SET NULL
+      );
+      CREATE INDEX IF NOT EXISTS company_invitations_by_company
+        ON company_invitations(company_id, created_at DESC);
+      CREATE INDEX IF NOT EXISTS company_invitations_by_email
+        ON company_invitations(company_id, email, consumed_at, revoked_at);
+    `)
+    // v6: per-company workspace bootstrap and empty operational foundations.
+    // Table and category data is never seeded with fictitious customers or inventory.
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS company_provisioning (
+        company_id TEXT PRIMARY KEY REFERENCES companies(id) ON DELETE CASCADE,
+        status TEXT NOT NULL CHECK (status IN ('pending','provisioning','ready','failed')),
+        attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+        updated_at INTEGER NOT NULL,
+        ready_at INTEGER,
+        error_code TEXT
+      );
+      CREATE TABLE IF NOT EXISTS food_workspaces (
+        company_id TEXT PRIMARY KEY REFERENCES companies(id) ON DELETE CASCADE,
+        schema_version INTEGER NOT NULL DEFAULT 1 CHECK (schema_version >= 1),
+        created_at INTEGER NOT NULL,
+        provisioned_by TEXT NOT NULL REFERENCES users(id) ON DELETE RESTRICT
+      );
+      CREATE TABLE IF NOT EXISTS food_categories (
+        company_id TEXT NOT NULL REFERENCES food_workspaces(company_id) ON DELETE CASCADE,
+        id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY (company_id, id)
+      );
+      CREATE INDEX IF NOT EXISTS food_categories_order
+        ON food_categories(company_id, sort_order, id);
+      CREATE TABLE IF NOT EXISTS food_tables (
+        company_id TEXT NOT NULL REFERENCES food_workspaces(company_id) ON DELETE CASCADE,
+        id TEXT NOT NULL,
+        number INTEGER NOT NULL CHECK (number > 0),
+        label TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY (company_id, id),
+        UNIQUE (company_id, number)
+      );
+    `)
     db.exec('CREATE UNIQUE INDEX IF NOT EXISTS companies_request_key ON companies(request_key)')
     db.exec("INSERT OR IGNORE INTO company_settings(company_id, locale, currency, timezone, created_at) SELECT id, 'pt-BR', 'BRL', 'America/Sao_Paulo', created_at FROM companies")
     const recorded = new Set(db.prepare('SELECT version FROM schema_migrations').all().map(row => row.version))
@@ -142,6 +242,26 @@ export function openDatabase(filePath) {
     if (!recorded.has(4)) {
       db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (4, ?, ?)')
         .run('Explicit tenant membership boundaries and tenant-scoped audit', stamp)
+    }
+    if (!recorded.has(5)) {
+      db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (5, ?, ?)')
+        .run('Company-scoped staff roles and one-time, hashed invitation records', stamp)
+    }
+    if (!recorded.has(6)) {
+      db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (6, ?, ?)')
+        .run('Idempotent workspace bootstrap with company-scoped empty Food foundations', stamp)
+    }
+    if (!recorded.has(7)) {
+      db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (7, ?, ?)')
+        .run('Verified WhatsApp phone, short-lived OTP and rate-limited login', stamp)
+    }
+    if (!recorded.has(8)) {
+      db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (8, ?, ?)')
+        .run('Durable encrypted WhatsApp OTP outbox and idempotent send', stamp)
+    }
+    if (!recorded.has(9)) {
+      db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (9, ?, ?)')
+        .run('Session-scoped idempotency for WhatsApp phone linking', stamp)
     }
   })
   return db

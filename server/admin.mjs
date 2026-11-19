@@ -1,5 +1,6 @@
 import { randomUUID, createHash } from 'node:crypto'
 import { inTransaction } from './db.mjs'
+import { provisionWorkspaceTx } from './provisioning.mjs'
 import { audit } from './store.mjs'
 
 function publicCompany(row) {
@@ -167,29 +168,90 @@ export function createCompany(db, user, body) {
     db.prepare(
       'INSERT INTO companies (id, name, slug, phone, platform, status, setup_status, request_key, request_fingerprint, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     ).run(id, name, slug + '-' + id.slice(0, 8), phone || null, 'food', 'active', 'not_configured', key, key ? fingerprint : null, now, user.id)
-    // Persist defaults. A Food workspace is NOT ready until operational modules are implemented.
+    // Persist defaults and bootstrap an isolated, EMPTY workspace atomically.
+    // No menus, customers, orders or operational abilities are fabricated.
     db.prepare('INSERT INTO company_settings(company_id, locale, currency, timezone, created_at) VALUES (?, ?, ?, ?, ?)')
       .run(id, 'pt-BR', 'BRL', 'America/Sao_Paulo', now)
     audit(db, 'admin.company_created', user.id)
     auditCompany(db, 'admin.company_created', user.id, id, { status: 'active', setupStatus: 'not_configured' })
-    return { company: publicCompany({ id, name, phone, platform: 'food', status: 'active', setup_status: 'not_configured', created_at: now }), replayed: false }
+    const setup = provisionWorkspaceTx(db,user.id,id)
+    if (setup.error) throw new Error('Company workspace bootstrap failed')
+    return { company: publicCompany({ id, name, phone, platform: 'food', status: 'active', setup_status: 'ready', created_at: now }), replayed: false }
   })
 }
 
+const COMPANY_ID = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i
+
+// Strict, atomic updates; never allow the client to change tenant IDs, roles,
+// provisioning state or immutable audit metadata through the company editor.
 export function updateCompanyStatus(db, user, id, body) {
-  if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(id)) {
-    return { error: 'COMPANY_NOT_FOUND' }
+  if (!COMPANY_ID.test(id)) return { error: 'COMPANY_NOT_FOUND' }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return { error: 'INVALID_INPUT' }
+  const keys = Object.keys(body)
+  if (!keys.length || keys.some(key => !['name', 'phone', 'status'].includes(key))) return { error: 'INVALID_INPUT' }
+  let name
+  let phone
+  if (Object.hasOwn(body, 'name')) {
+    if (typeof body.name !== 'string') return { error: 'INVALID_COMPANY_NAME' }
+    name = body.name.trim().replace(/\s+/g, ' ')
+    if (name.length < 3 || name.length > 100 || /[\x00-\x1f\x7f]/.test(name)) return { error: 'INVALID_COMPANY_NAME' }
   }
-  if (!body || typeof body !== 'object' || !['active', 'inactive'].includes(body.status)) {
+  if (Object.hasOwn(body, 'phone')) {
+    if (typeof body.phone !== 'string') return { error: 'INVALID_PHONE' }
+    phone = body.phone.trim()
+    if (phone && (phone.length > 25 || !/^[+\d()\s-]{8,25}$/.test(phone))) return { error: 'INVALID_PHONE' }
+  }
+  if (Object.hasOwn(body, 'status') && !['active', 'inactive'].includes(body.status)) {
     return { error: 'INVALID_STATUS' }
   }
   return inTransaction(db, () => {
     const current = db.prepare('SELECT * FROM companies WHERE id = ?').get(id)
     if (!current) return { error: 'COMPANY_NOT_FOUND' }
-    if (current.status !== body.status) {
-      db.prepare('UPDATE companies SET status = ? WHERE id = ?').run(body.status, id)
-      auditCompany(db, 'admin.company_status_changed', user.id, id, { previousStatus: current.status, status: body.status })
+    const nextName = name ?? current.name
+    const nextPhone = phone === undefined ? current.phone : (phone || null)
+    const nextStatus = body.status ?? current.status
+    const changedFields = []
+    if (nextName !== current.name) changedFields.push('name')
+    if (nextPhone !== current.phone) changedFields.push('phone')
+    if (nextStatus !== current.status) changedFields.push('status')
+    if (changedFields.length) {
+      db.prepare('UPDATE companies SET name = ?, phone = ?, status = ? WHERE id = ?')
+        .run(nextName, nextPhone, nextStatus, id)
+      if (changedFields.includes('name') || changedFields.includes('phone')) {
+        // Do not copy contact numbers to append-only audit logs.
+        auditCompany(db, 'admin.company_updated', user.id, id, { fields: changedFields.filter(field => field !== 'status') })
+      }
+      if (changedFields.includes('status')) {
+        auditCompany(db, 'admin.company_status_changed', user.id, id, {
+          previousStatus: current.status, status: nextStatus,
+        })
+      }
     }
-    return { company: publicCompany({ ...current, status: body.status }) }
+    return { company: publicCompany({ ...current, name: nextName, phone: nextPhone, status: nextStatus }), changed: Boolean(changedFields.length) }
   })
+}
+
+// Paginated, server-scoped history. Never accept arbitrary SQL/order/field names.
+export function listCompanyActivity(db, id, params) {
+  if (!COMPANY_ID.test(id) || !db.prepare('SELECT 1 FROM companies WHERE id = ?').get(id)) {
+    return { error: 'COMPANY_NOT_FOUND' }
+  }
+  const rawPage = params.get('page') ?? '1'
+  const rawLimit = params.get('limit') ?? '10'
+  if (!/^[1-9]\d*$/.test(rawPage) || !/^[1-9]\d*$/.test(rawLimit)) return { error: 'INVALID_FILTER' }
+  const page = Number(rawPage), limit = Number(rawLimit)
+  if (!Number.isSafeInteger(page) || page > 100000 || !Number.isSafeInteger(limit) || limit > 50) {
+    return { error: 'INVALID_FILTER' }
+  }
+  const total = db.prepare("SELECT COUNT(*) AS n FROM admin_audit WHERE entity_type='company' AND entity_id=?").get(id).n
+  const pages = Math.max(1, Math.ceil(total / limit))
+  const effectivePage = Math.min(page, pages)
+  const rows = db.prepare(
+    "SELECT a.id,a.event,a.created_at,u.email AS actor_email FROM admin_audit a " +
+    "JOIN users u ON u.id=a.actor_id WHERE a.entity_type='company' AND a.entity_id=? " +
+    "ORDER BY a.created_at DESC,a.id DESC LIMIT ? OFFSET ?"
+  ).all(id, limit, (effectivePage - 1) * limit)
+  return { events: rows.map(row => ({
+    id: row.id, event: row.event, createdAt: row.created_at, actorEmail: row.actor_email,
+  })), total, page: effectivePage, pages, limit }
 }

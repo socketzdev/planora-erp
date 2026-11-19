@@ -88,7 +88,7 @@ export function CreateCompanyDialog({
               className="h-10 rounded-xl border-[#e2eae4] text-sm shadow-none focus-visible:ring-emerald-200/70" />
           </div>
           <p className="text-[11px] leading-[1.6] text-[#95a198]">
-            O cadastro receberá configurações padrão. O ambiente operacional continua pendente até o provisionamento do sistema.
+            O espaço isolado será preparado automaticamente. Produtos, mesas e pedidos começam vazios; o sistema de atendimento será ativado em uma etapa posterior.
           </p>
           {error && <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</p>}
           <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">

@@ -6,7 +6,7 @@ import { NavUser } from "@/components/nav-user"
 import type { ShellProps } from "@/components/app-shell"
 
 export function AppHeader({ user, activeSection, onRefresh, refreshing, onLogout, loggingOut }: ShellProps) {
-  const title = activeSection === "companies" ? "Empresas" : activeSection === "security" ? "Segurança" : activeSection === "integrations" ? "Integrações" : "Visão geral"
+  const title = activeSection === "companies" ? "Empresas" : activeSection === "reports" ? "Relatórios" : activeSection === "security" ? "Segurança" : activeSection === "integrations" ? "Integrações" : "Visão geral"
   return (
     <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border/80 bg-card px-4 md:px-6">
       <div className="flex min-w-0 items-center gap-3">

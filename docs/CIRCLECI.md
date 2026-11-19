@@ -1,6 +1,8 @@
-# CircleCI gratuito: CI principal alternativo do Planora
+# CircleCI Free: CI oficial e exclusivo do Planora
 
-**Situação:** configuração pronta no GitHub em `.circleci/config.yml`. Para começar a executar, o dono do repositório precisa **autorizar o vínculo GitHub ↔ CircleCI na própria conta**. Apenas com o arquivo versionado NÃO há execução ativa e não é possível declarar o pipeline aprovado.
+**Situação em 17/11/2026:** projeto CircleCI efetivamente conectado ao GitHub, acionamento por push funcionando e **pipeline `build-and-test` verde no commit `9a49d701cd` da branch de trabalho**, confirmado por captura fornecida pelo proprietário. A configuração foi posteriormente ampliada com novos cenários; o status remoto da versão ampliada **ainda precisa ser confirmado**. Isso não comprova `main` verde nem produção homologada.
+
+A bateria estendida, testada localmente em Linux isolado com **60 testes Node, 39 Playwright E2E, 4 testes multi-browser, 1.300.000 verificações de estresse e 4 casos de recovery**, está documentada em [HOMOLOGATION_CIRCLECI_EXTENDED_2026-11-17.md](HOMOLOGATION_CIRCLECI_EXTENDED_2026-11-17.md).
 
 ## Por que CircleCI
 
@@ -19,7 +21,7 @@ Referências:
 - https://playwright.dev/docs/ci
 - https://mcr.microsoft.com/en-us/product/playwright/tags
 
-## Ativação, única etapa manual obrigatória
+## Ativação (histórico: conexão já realizada)
 
 1. Acesse https://circleci.com/signup/ e selecione o **plano Free**, sem cadastrar cartão.
 2. Conecte sua conta do **GitHub**; aprove a instalação/integração do CircleCI para **somente** `socketzdev/planora-erp`, se essa opção aparecer.
@@ -40,7 +42,10 @@ Um único job `planora-quality` no Docker **Medium** usa a imagem pública ofici
 4. `npm run build`: TypeScript + bundle Vite.
 5. `npm audit --omit=dev --audit-level=high`: auditoria de dependências de produção.
 6. `npm run test:e2e`: testes Playwright/Chromium, que sobem **servidores e banco temporários**, sem banco ou segredo de produção.
-7. Armazena `playwright-report/` e `test-results/` como artefatos se presentes, para diagnóstico.
+7. `npm run test:stress`: 1.300.000 verificações determinísticas de segurança e isolamento, não 1,3 milhão de E2E.
+8. `npm run test:recovery`: backup, escrita SQLite multiprocesso e idempotência.
+9. `npm run test:compat`: smoke test em Chromium desktop, Firefox desktop, WebKit desktop e Chromium mobile.
+10. Salva resultados JUnit em `test-results/` e os artefatos `playwright-report/` / `test-results/` para diagnóstico.
 
 **Não foram adicionadas chaves de deploy, integrações externas, acesso a banco real ou permissões de escrita em produção.** Nenhum job publica site, cria empresa real ou altera a API remota.
 
@@ -62,15 +67,37 @@ Um único job `planora-quality` no Docker **Medium** usa a imagem pública ofici
 - Se Chromium falhar, conferir memória do executor, relatórios de Playwright, porta 5173/8787, `CI=true` e se o projeto usa a versão da imagem igual à do pacote.
 - Um workflow **GitHub Dependabot** ter passado não significa que o workflow **Quality checks** passou.
 
-## Quando desligar o GitHub Actions antigo
+## CI exclusivo e desativação do workflow anterior (19/11/2026)
 
-**Não desabilitar ainda:** manter `.github/workflows/auth-check.yml` intacto até a primeira execução real verde do CircleCI, e revisar quaisquer proteções de branch/status checks. Depois, com confirmação do usuário, podemos trocar o gate obrigatório para o CircleCI e reduzir/desabilitar o antigo workflow, sem dar sucesso falso.
+Decisão expressa do proprietário em 19/11/2026: **usar apenas CircleCI**, sem exigir ou rodar GitHub Actions. Na PR #127, o arquivo `.github/workflows/auth-check.yml` foi removido e a configuração oficial continua em `.circleci/config.yml`. Essa remoção passa a valer em `main` somente depois do merge. Até lá, a branch principal pode continuar exibindo o workflow antigo, mas ele **não é gate de aceitação da PR #127**.
+
+A fonte de validação remota é o workflow CircleCI **`planora-ci` / `planora-quality`**, nunca a cor de um workflow do GitHub. O push na branch deve disparar o CircleCI se o gatilho de push/PR da integração existente continuar habilitado. **Não declarar pipeline verde sem URL, SHA e etapas reais observadas.**
+
+A conta CircleCI não está acessível por ferramenta de leitura de pipelines nesta sessão. Se o build não aparecer após o push, abrir [CircleCI Pipelines](https://app.circleci.com/pipelines) e usar o disparo manual no projeto correto, selecionando a branch da PR. Não adicionar API tokens ao repositório, chats ou logs.
+
+**Configuração do gate do merge:** em Settings → Branches/rulesets do GitHub, quando aplicável, exigir o status real publicado pelo CircleCI (`planora-quality` ou o nome literal exibido), e remover qualquer required check antigo do workflow descontinuado. Não inventar nomes de status nem contornar revisões.
 
 ## Critério para declarar CI do Planora migrado
 
 - [x] Configuração CircleCI versionada no repo.
-- [ ] Conta CircleCI Free criada pelo proprietário (autorização externa).
-- [ ] Integração GitHub autorizada para o repo privado.
-- [ ] Projeto e trigger CircleCI configurados.
-- [ ] Pipeline CircleCI com steps de Node, build, audit e Playwright **executado e verde** na `main`.
-- [ ] Proteções de branch/required checks revisadas sem enfraquecer segurança.
+- [x] Conta CircleCI criada e projeto acessível pelo proprietário (confirmado por captura).
+- [x] GitHub conectado ao repositório privado: pipeline acionado por push na branch da PR.
+- [x] Projeto e trigger configurados: execução verde no commit `9a49d701cd`.
+- [x] Primeira execução real CircleCI aprovada na **branch da PR** (`9a49d701cd`, evidência do proprietário).
+- [ ] Confirmar execução **verde da suíte ampliada no CircleCI na HEAD final** e depois na `main` após merge revisado.
+- [ ] Proteções de branch/required checks ajustadas para exigir o job real `planora-quality` do CircleCI, sem checks antigos e sem enfraquecer segurança.
+
+## Gate verificável por SHA exato (19/11/2026)
+
+O novo comando npm run ci:verify-remote -- COMMIT_SHA_COMPLETO faz somente
+leituras na API v2: lista pipelines do projeto na branch configurada, procura
+o SHA solicitado, verifica que o workflow planora-ci e o job planora-quality
+terminaram com status success. Falha com exit code não zero se não houver
+evidência ou se algum passo não estiver aprovado. Nunca dispara novo pipeline.
+
+No ambiente privado do operador, definir CIRCLECI_TOKEN (token pessoal
+de leitura, não no Git), CIRCLECI_PROJECT_SLUG (slug exato mostrado no
+CircleCI, pode variar entre GitHub OAuth e GitHub App) e CIRCLECI_BRANCH.
+Executar com o SHA completo do HEAD da PR. Nunca colar chaves em chats,
+repositórios ou logs. O script usa somente testes simulados nesta sessão:
+não foi fornecida autenticação CircleCI para comprovar o run externo.

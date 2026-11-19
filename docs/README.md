@@ -1,6 +1,22 @@
+## Nova autenticação WhatsApp OTP, PR #127 (19/11/2026)
+
+Veja [WHATSAPP_AUTH.md](WHATSAPP_AUTH.md) para vínculo verificado, login por número, MFA, schema v7 e configuração oficial Meta. A entrega real não foi testada e a função fica desabilitada sem credenciais. Testes isolados mais recentes: 81 Node, 44 E2E Chromium, 4 browsers, 9 produção simulada, 4 recovery e 7 stress aprovados; CircleCI remoto ainda pendente.
+
+## QA corretiva mais recente (19/11/2026)
+
+[QA_RELEASE_2026-11-19.md](QA_RELEASE_2026-11-19.md) registra correções transacionais em login/MFA e a bateria isolada de 73 testes Node, 42 E2E, build e verificações de segurança. **A PR #127 continua separada da main e não é uma homologação em produção.**
+
+## Retenção de convites e QA adicional (17/11/2026)
+
+Os convites expirados há pelo menos 30 dias agora são removidos automaticamente na manutenção e nas novas criações autorizadas, mantendo auditoria separada. Foram criadas regressões de limpeza e da barreira de identidade em produção: **21/21 testes selecionados PASS** em Node 24.22.3. **Não equivale** à execução completa de testes/E2E da nova HEAD ou CI remoto verde. Leia [SUPERADMIN_RELEASE_GATE_2026-11-17.md](SUPERADMIN_RELEASE_GATE_2026-11-17.md).
+
+## Situação atual do Superadmin e release gate (17/11/2026)
+
+A fundação administrativa está implementada e testada em sandbox, mas a PR #127 **não está integrada à main** e **não está liberada para produção**. O novo teste de identidade de convite em produção (`tests/production/invite-identity.test.mjs`) passou **1/1** em Node 24.22.3, separado da bateria anterior. Para lista centralizada de funções reais, pendências de CI, infraestrutura, identidade, privacidade e limites do escopo, leia [SUPERADMIN_RELEASE_GATE_2026-11-17.md](SUPERADMIN_RELEASE_GATE_2026-11-17.md). Não inferir que planos, billing, login WhatsApp, agente IA ou Food foram implementados.
+
 # Base de conhecimento do Planora
 
-> **Índice canônico para humanos e agentes de IA.** Atualizado em 2026-11-16, a partir da `main` no commit `fd9dff4bb1492d9bac392a3601bfc78f8cfecc45`. Antes de trabalhar, confirme o HEAD atual: o código é a fonte da verdade quando este índice ficar desatualizado.
+> **Índice canônico para humanos e agentes de IA.** Atualização de desenvolvimento em 2026-11-17 na branch `feat/team-and-workspace-foundation-v6-20261117`. A `main` ainda não inclui necessariamente v5/v6. Antes de trabalhar, confirme o HEAD atual: o código é a fonte da verdade quando este índice ficar desatualizado.
 
 ## Ordem obrigatória de leitura
 
@@ -15,13 +31,21 @@
 9. [DEPLOYMENT.md](DEPLOYMENT.md), [RUNBOOK.md](RUNBOOK.md) e [TROUBLESHOOTING.md](TROUBLESHOOTING.md): operação, backup e incidentes.
 10. [DECISIONS.md](DECISIONS.md), [ROADMAP.md](ROADMAP.md) e [CHANGELOG.md](CHANGELOG.md): escolhas, tarefas não realizadas e marcos.
 
+## Equipes e permissões por empresa (v5)
+
+- [TEAM.md](TEAM.md): cargos owner/manager/waiter/cashier, convites por link manual de 48h e uso único, cadastro de conta, gestão por empresa, limites de segurança, APIs, testes e próximos passos.
+
 ## Arquitetura multiempresa v4
 
-- [TENANCY.md](TENANCY.md): auditoria antes da implementação, vínculos explícitos, autorização servidor, migração SQLite v4, APIs isoladas, testes de acesso horizontal e padrões obrigatórios para futuros módulos Food. **Não confundir com usuários/cargos por empresa nem provisionamento automático**, que ainda não estão prontos.
+- [TENANCY.md](TENANCY.md): auditoria antes da implementação, vínculos explícitos, autorização servidor, migração SQLite v4, APIs isoladas, testes de acesso horizontal e padrões obrigatórios para futuros módulos Food. **O gerenciamento de equipes está implementado na v5 e o bootstrap técnico vazio na v6; pedidos/PDV ainda não existem**. Consulte [TEAM.md](TEAM.md).
 
 ## Integrações disponíveis no Superadmin
 
 - [INTEGRATIONS.md](INTEGRATIONS.md): WhatsApp click-to-chat, exportação CSV para planilhas, segurança, privacidade, limites e próximos conectores. Não confundir com WhatsApp Business API, OTP ou sincronização externa.
+
+## Skills de engenharia recomendadas
+
+- [ENGINEERING_SKILLS.md](ENGINEERING_SKILLS.md): pesquisa de skills Apple/design, React/Vite, acessibilidade, Playwright e OWASP; uso seguro, limites e comandos opcionais. Nenhuma instalação automática é necessária.
 
 ## Entrada automática por ferramenta de IA
 
@@ -38,10 +62,20 @@ Todas apontam para o **mesmo contrato central** `AGENTS.md`. Não criar regras p
 
 Se uma ferramenta não lê automaticamente o adaptador, abra manualmente `AGENTS.md` e `docs/AI_HANDOFF.md` no contexto antes de pedir alterações.
 
-## Integração contínua alternativa (plano gratuito)
+## Integração contínua oficial: CircleCI Free
 
-- [CIRCLECI.md](CIRCLECI.md): configuração do CircleCI Free, custo em créditos, integração com GitHub privado, ativação pelo proprietário e verificação do primeiro pipeline. O arquivo `.circleci/config.yml` foi adicionado, mas o CI **não é considerado ativo ou verde** antes da autorização do CircleCI e da execução real.
-- O workflow antigo do GitHub Actions foi mantido intacto enquanto a integração CircleCI não estiver validada.
+- [CIRCLECI.md](CIRCLECI.md): **único CI automático do projeto**, plano gratuito, configuração, integração com GitHub privado, uso de créditos e comprovação do pipeline por SHA. Houve execução CircleCI verde apenas no commit histórico `9a49d701cd`; **isso não confirma a HEAD atual**. O workflow GitHub Actions foi removido **da branch da PR #127**, não da `main` ainda. A migração final exige o check CircleCI verde no commit exato.
+
+## Homologação estendida e preparação de produção (17/11/2026)
+
+- **[HOMOLOGATION_AUTH_BACKUP_FINAL_2026-11-17.md](HOMOLOGATION_AUTH_BACKUP_FINAL_2026-11-17.md)**: **homologação mais recente** da PR #127, com correção de races de scrypt/sessões, proteção de backup por descritor exclusivo, 149 hashes e validação integral 67 Node + 43 Chromium + 4 browsers + produção/stress/recovery. **Substitui números de snapshots anteriores.**
+
+- **[HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md](HOMOLOGATION_NOFOOD_FINAL_2026-11-17.md): evidência mais recente da PR #127 (SHA de código, 134 hashes, 63 Node + 43 Chromium + 4 compat + production/recovery/stress, build e audit); escopo sem Food, correções e gates restantes. Sobrepõe contagens de snapshots antigos abaixo.**
+
+- [HOMOLOGATION_CIRCLECI_EXTENDED_2026-11-17.md](HOMOLOGATION_CIRCLECI_EXTENDED_2026-11-17.md): bateria ampliada de 60 testes Node, 43 Playwright, 1,3 milhão de verificações e 4 testes de recovery, aprovados em ambiente isolado. **Não equivale a deploy real.**
+- [PRODUCTION_READINESS_2026-11-17.md](PRODUCTION_READINESS_2026-11-17.md): controles reais implementados no código, unit systemd, verificador HTTPS somente leitura, **8/8 testes novos PASS**, preparação de infraestrutura, gates de liberação e riscos ainda abertos.
+- [DEPLOYMENT.md](DEPLOYMENT.md): instalação HTTPS/Caddy e backend em loopback; exemplos não instalados.
+- O CircleCI ficou verde em commit anterior **`9a49d701cd`**, confirmado por captura do proprietário; **novo head ainda sem status remoto observável**. A PR #127 segue sem merge na main. Nenhuma plataforma conectada revelou deploy da versão atual em ambiente de produção.
 
 ## Regras de confiabilidade
 
@@ -62,3 +96,7 @@ Se uma ferramenta não lê automaticamente o adaptador, abra manualmente `AGENTS
 ## Como manter a documentação viva
 
 Toda PR que alterar API, fluxo, schema, componentes públicos ou escopo deve atualizar o documento correspondente **na mesma PR**, mais [CHANGELOG.md](CHANGELOG.md) se representar um marco. Informe SHA, comandos realmente executados e pendências sem inventar resultados. Antes de encerrar uma tarefa, atualize [AI_HANDOFF.md](AI_HANDOFF.md) com o estado verificável para o próximo agente.
+
+## Fundação de workspace técnico v6
+
+- [WORKSPACE_PROVISIONING.md](WORKSPACE_PROVISIONING.md): schema, criação transacional, retries, autorização tenant, semântica de `ready`, endpoints, testes e limites do trabalho. Nenhum menu/mesa/pedido é inventado e o Food operacional permanece em desenvolvimento.

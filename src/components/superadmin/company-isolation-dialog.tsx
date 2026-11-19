@@ -5,18 +5,23 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 import { adminClient, AuthApiError, type Company, type CompanyIsolation } from "@/lib/auth-client"
+import { TeamManagement } from "@/components/tenant/team-management"
+import { CompanyActivityHistory } from "./company-activity-history"
 
 type Props = {
   company: Company | null
   onClose: () => void
   onAccessRevoked: () => void
+  onUpdated?: () => void
 }
 
-export function CompanyIsolationDialog({ company, onClose, onAccessRevoked }: Props) {
+export function CompanyIsolationDialog({ company, onClose, onAccessRevoked, onUpdated }: Props) {
   const [details, setDetails] = useState<CompanyIsolation | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [revision, setRevision] = useState(0)
+  const [preparing, setPreparing] = useState(false)
+  const [provisionError, setProvisionError] = useState("")
 
   useEffect(() => {
     if (!company) return
@@ -40,9 +45,30 @@ export function CompanyIsolationDialog({ company, onClose, onAccessRevoked }: Pr
     return () => { alive = false }
   }, [company, onAccessRevoked, revision])
 
+  async function prepareWorkspace() {
+    if (!company || preparing) return
+    setPreparing(true)
+    setProvisionError("")
+    try {
+      const result = await adminClient.provisionCompany(company.id)
+      setDetails(current => current && current.companyId === company.id
+        ? { ...current, setupStatus: "ready", workspace: result.workspace } : current)
+      setRevision(value => value + 1)
+      onUpdated?.()
+    } catch (reason) {
+      if (reason instanceof AuthApiError && ["UNAUTHENTICATED", "FORBIDDEN"].includes(reason.code)) {
+        onAccessRevoked()
+      } else {
+        setProvisionError(reason instanceof Error ? reason.message : "Não foi possível preparar o ambiente.")
+      }
+    } finally {
+      setPreparing(false)
+    }
+  }
+
   return (
     <Dialog open={company !== null} onOpenChange={open => { if (!open) onClose() }}>
-      <DialogContent className="max-h-[min(90vh,760px)] max-w-[540px] overflow-y-auto rounded-[22px] border-border/80 bg-white p-5 shadow-xl sm:p-7">
+      <DialogContent className="max-h-[min(90vh,760px)] max-w-[660px] overflow-y-auto rounded-[22px] border-border/80 bg-white p-5 shadow-xl sm:p-7">
         <div className="space-y-1.5 pr-8">
           <div className="mb-3 flex size-11 items-center justify-center rounded-xl border border-[#d7ebdd] bg-[#edf8f0] text-[#127a49]">
             <ShieldCheck className="size-5" aria-hidden="true" />
@@ -100,17 +126,44 @@ export function CompanyIsolationDialog({ company, onClose, onAccessRevoked }: Pr
               </div>
             </div>
 
-            <div className="flex items-start gap-3 rounded-xl border border-border/80 bg-[#fafcfb] p-4">
-              <LockKeyhole className="mt-0.5 size-4 shrink-0 text-[#168251]" />
-              <div className="space-y-1">
-                <p className="text-[12px] font-semibold">Ambiente operacional ainda não provisionado</p>
-                <p className="text-[11px] leading-relaxed text-muted-foreground">
-                  {details.setupStatus === "ready"
-                    ? "Cadastro marcado como pronto, mas o ambiente operacional e os recursos Food ainda não existem nesta base."
-                    : "As regras de isolamento já existem. A criação do workspace, os cargos e o acesso de funcionários serão habilitados nas próximas etapas."}
-                </p>
+            {details.status === "active" ? (
+              <div className="rounded-xl border border-border/80 bg-white p-4 sm:p-5">
+                <TeamManagement companyId={details.companyId} scope="admin" actorRole="superadmin"
+                  onAccessRevoked={onAccessRevoked} onChanged={() => setRevision(value => value + 1)} />
+              </div>
+            ) : <p className="rounded-xl border border-border/80 p-4 text-[12px] text-muted-foreground">
+              Ative o cadastro da empresa antes de gerenciar convites e vínculos.
+            </p>}
+            <div className="rounded-xl border border-[#dcebe0] bg-[#fbfefc] p-4" data-workspace-provisioning>
+              <div className="flex items-start gap-3">
+                <LockKeyhole className="mt-0.5 size-4 shrink-0 text-[#168251]" />
+                <div className="min-w-0 flex-1 space-y-1">
+                  <p className="text-[12px] font-semibold">
+                    {details.workspace.status === "ready" ? "Estrutura operacional preparada"
+                      : details.workspace.status === "failed" ? "Preparação requer atenção"
+                        : "Estrutura operacional pendente"}
+                  </p>
+                  <p className="text-[11px] leading-relaxed text-muted-foreground">
+                    {details.workspace.status === "ready"
+                      ? "Workspace isolado criado com sucesso. Categorias, mesas, comandas e PDV ainda precisam ser configurados e desenvolvidos. Nenhuma venda foi criada."
+                      : "Prepare o espaço isolado para esta empresa. Isso não cria mesas nem produtos fictícios e não ativa um PDV incompleto."}
+                  </p>
+                  {details.workspace.status === "ready" && (
+                    <p className="pt-1 text-[11px] text-muted-foreground">
+                      Versão {details.workspace.schemaVersion} · {details.workspace.counts.categories} categorias · {details.workspace.counts.tables} mesas cadastradas
+                    </p>
+                  )}
+                  {details.workspace.status !== "ready" && details.status === "active" && (
+                    <Button type="button" size="sm" disabled={preparing} className="mt-2 bg-[#177c51] text-white hover:bg-[#12643f]"
+                      onClick={() => void prepareWorkspace()}>
+                      <Database className="size-3.5" /> {preparing ? "Preparando..." : details.workspace.status === "failed" ? "Tentar novamente" : "Preparar ambiente"}
+                    </Button>
+                  )}
+                  {provisionError && <p role="alert" className="mt-2 text-[11px] text-destructive">{provisionError}</p>}
+                </div>
               </div>
             </div>
+            <CompanyActivityHistory key={details.companyId + ":" + revision} companyId={details.companyId} onAccessRevoked={onAccessRevoked} />
           </div>
         )}
         <div className="flex justify-end">

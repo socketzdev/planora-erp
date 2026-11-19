@@ -28,9 +28,9 @@
 
 **Estado: implementado com limites.** `node:sqlite`/DatabaseSync e WAL; sem serviço DB externo. Backup online criptografado, verificação e restauração em caminho novo. Multitenancy, replicação, alta disponibilidade, offsite e rotinas operacionais ficam pendentes. Se escala exigir Postgres, elaborar ADR e plano de migração, não trocar por impulso.
 
-## D007 • Cadastro administrativo ≠ provisionamento de tenant
+## D007 • Cadastro administrativo ≠ Food operacional (revisada na v6)
 
-**Estado: implementado como separação explícita.** `status=active` significa cadastro habilitado; `setup_status=not_configured` significa não provisionado. Cadastro guarda locale/moeda/fuso e gera evento; não cria workspace Food. Não ativar `ready` até existir provisionamento transacional validado.
+**Estado: aceito.** `status=active` significa somente cadastro habilitado. Desde a v6, o cadastro novo prepara automaticamente uma fundação de workspace isolada, vazia e atômica; portanto `setup_status='ready'` passa a sinalizar **bootstrap técnico**, nunca PDV/restaurante em operação. As empresas antigas sem bootstrap continuam `not_configured` até preparação explícita. Consultar [WORKSPACE_PROVISIONING.md](WORKSPACE_PROVISIONING.md).
 
 ## D008 • Idempotência e eventos administrativos
 
@@ -51,6 +51,12 @@
 ## D012 • Fluxo de desenvolvimento documentado
 
 **Estado: aceito.** Branch e PR para mudanças, testes verificáveis, atualização de docs e handoff. CI não é "verde" se jobs falham sem runner. Em 2026-11-16, a suite passou isoladamente, mas runner do GitHub Actions permaneceu indisponível. Não ocultar esse risco.
+
+## D013 • Bootstrap técnico v6 síncrono e idempotente (2026-11-17)
+
+**Estado: implementado na branch v6, aguardando PR/revisão.** Decidido manter SQLite/WAL e a mesma transação de criação da empresa para preparar `company_provisioning` e `food_workspaces`, sem acionar worker ou serviço externo. Os esquemas de categorias/mesas começam vazios. Empresas legadas usam `POST /api/admin/companies/:id/provision` com retry e estado verificável.
+
+**Consequências:** preparação simples, atômica e adequada ao MVP local; SQLite exige backup/restore e testes de concorrência antes de produção. O estado ready não concede API Food, permissão nova nem associação implícita de usuários. A v6 **não substitui** o trabalho de implementar pedidos, PDV, impressoras e regras por cargo. Validação backend 46/46 e build PASS em sandbox; E2E/CI no HEAD e teste de migração em base persistente real pendentes.
 
 ## Template para nova decisão
 

@@ -16,12 +16,13 @@ const apiEnv = {
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  testIgnore: "**/browser-compat.spec.ts",
   timeout: 45_000,
   expect: { timeout: 10_000 },
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+  reporter: process.env.CI ? [["list"], ["html", { open: "never" }], ["junit", { outputFile: "test-results/playwright-junit.xml" }]] : "list",
   use: {
     ...devices["Desktop Chrome"],
     baseURL: origin,
