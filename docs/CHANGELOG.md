@@ -1,3 +1,11 @@
+## 2026-11-19 • Auditoria adversarial do Superadmin/convites (branch de segurança)
+
+- Identificadas e corrigidas **10 reproduções de falhas** em convites administrativos, atribuição de papéis, recuperação de conta, MFA, retenção de auditoria e janela de limites WhatsApp.
+- Anulação atômica de convites pendentes por emissor (rebaixamento, revogação, senha, MFA, logout-all e CLI), bem como por destinatário (promoção/revogação direta).
+- Auditores mantêm e-mail destinatário mesmo após expiração da tabela de convites; os limites de OTP compartilhados respeitam a janela de 60 minutos.
+- QA em sandbox: 10/10 novos testes PASS após reproduzir falhas anteriores, `npm test`, 9/9 produção simulada, 4/4 recuperação, 7/7 estresse, build, lint, audit e E2E PASS. Compatibilidade cross-browser interrompida pelo timeout do sandbox; CircleCI ainda pendente e sem merge.
+- Detalhes: [SECURITY_AUDIT_COSMIC_2026-11-19.md](SECURITY_AUDIT_COSMIC_2026-11-19.md).
+
 ## 2026-11-19 • Convites completos da equipe administrativa (branch empilhada sobre PR #130)
 
 - Gestão shadcn de convites globais: criação, link copiado uma vez, status, pesquisa, paginação, reemissão, revogação e auditoria; UI de aceitação independente.
