@@ -1,3 +1,8 @@
+## 2026-11-19 • QA de autenticação WhatsApp após proteção de sessão
+
+- Código `b03fdedd` confirmado no sandbox Node 24 com 136/136 arquivos conferidos; 83 Node, 44 E2E Chromium, 4 compat, 9 produção simulada, 7 stress, 4 recovery, build e audit produção PASS.
+- Não houve integração real com Meta, CI remoto CircleCI confirmado ou deploy. PR #127 aberta, `main` intacta.
+
 ## 2026-11-19 • Reforço da segurança de vínculo WhatsApp
 
 - O OTP usado para **vincular** WhatsApp à conta é vinculado por HMAC à sessão exata que aprovou senha/MFA, sem persistir token de sessão em texto.

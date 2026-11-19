@@ -1,3 +1,10 @@
+## QA pós-reforço WhatsApp (19/11/2026; código `b03fdedd`)
+
+Em Vercel Sandbox Ubuntu com Node v24.22.3 e **136/136 hashes de código, testes e assets conferidos com a PR**, todos os testes passaram: **83/83 Node**, **9/9 produção simulada**, **4/4 recovery**, **7/7 stress determinístico**, **44/44 Playwright Chromium**, **4/4 compatibilidade entre browsers**, build TypeScript/Vite PASS e `npm audit --omit=dev --audit-level=high` com **0 alertas**. Inclui **10/10 testes específicos de login/vínculo WhatsApp**, sendo dois novos para isolamento da sessão de autorização.
+
+Esses resultados são **do sandbox** e usam um remetente de teste injetado; não atestam mensagem entregue por WhatsApp, integração Meta com credenciais reais, CircleCI remoto verde, deploy nem produção. `main` inalterada, PR #127 aberta.
+
+
 ## Reforço da vinculação WhatsApp (19/11/2026)
 
 A autenticação WhatsApp já estava implementada na PR #127 quando foi solicitada nesta conversa. Nova proteção: desafio de vínculo passa a ser vinculado criptograficamente à mesma sessão que validou senha e MFA na emissão; outra sessão válida não consegue concluir o vínculo, e logout/login invalida o desafio antigo. Dois testes HTTP novos cobrem a proteção. Não há credenciais Meta nem envio real homologado; CircleCI da HEAD precisa de verificação.
