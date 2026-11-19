@@ -1,0 +1,330 @@
+import { useEffect, useState, type FormEvent } from "react"
+import { Check, Clock3, Copy, Link2, Loader2, RefreshCw, Search, Send, ShieldCheck, UserPlus, X } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import {
+  AuthApiError, platformInvitationClient,
+  type AuthUser, type PlatformAdminRole, type PlatformInvitation,
+  type PlatformInvitationList, type PlatformInvitationStatus,
+} from "@/lib/auth-client"
+
+const labels: Record<PlatformAdminRole,string> = {owner:"Proprietário",admin:"Administrador",viewer:"Leitura"}
+const statuses: Record<PlatformInvitationStatus,string> = {pending:"Pendente",accepted:"Aceito",expired:"Expirado",revoked:"Revogado"}
+const date = new Intl.DateTimeFormat("pt-BR",{dateStyle:"short",timeStyle:"short"})
+
+export function PlatformInvitationsPanel({user,open,onOpenChange,onAccessRevoked,onChanged}:{
+  user:AuthUser
+  open:boolean
+  onOpenChange:(value:boolean)=>void
+  onAccessRevoked:()=>void
+  onChanged:()=>void
+}) {
+  const [data,setData]=useState<PlatformInvitationList|null>(null)
+  const [loading,setLoading]=useState(true)
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState("")
+  const [notice,setNotice]=useState("")
+  const [revision,setRevision]=useState(0)
+  const [page,setPage]=useState(1)
+  const [status,setStatus]=useState<PlatformInvitationStatus|'all'>("all")
+  const [search,setSearch]=useState("")
+  const [debounced,setDebounced]=useState("")
+  const [email,setEmail]=useState("")
+  const [phone,setPhone]=useState("")
+  const [role,setRole]=useState<PlatformAdminRole>("admin")
+  const [password,setPassword]=useState("")
+  const [code,setCode]=useState("")
+  const [link,setLink]=useState("")
+  const [copied,setCopied]=useState(false)
+  const [target,setTarget]=useState<PlatformInvitation|null>(null)
+
+  useEffect(()=>{
+    const id=window.setTimeout(()=>{setDebounced(search.trim());setPage(1)},300)
+    return ()=>window.clearTimeout(id)
+  },[search])
+  useEffect(()=>{
+    let live=true
+    setLoading(true)
+    setData(null)
+    platformInvitationClient.list(page,status,debounced)
+      .then(result=>{if(live){setData(result);setError("")}})
+      .catch(reason=>{
+        if(!live)return
+        if(reason instanceof AuthApiError && reason.code==="UNAUTHENTICATED")onAccessRevoked()
+        setError(reason instanceof Error?reason.message:"Não foi possível carregar convites.")
+      })
+      .finally(()=>{if(live)setLoading(false)})
+    return ()=>{live=false}
+  },[page,status,debounced,revision,onAccessRevoked])
+
+  function clearSensitive(){
+    setPassword("")
+    setCode("")
+  }
+  function closeCreate(){
+    if(busy)return
+    onOpenChange(false)
+    setEmail("")
+    setPhone("")
+    setRole("admin")
+    setLink("")
+    setCopied(false)
+    clearSensitive()
+  }
+  function closeRevoke(){
+    if(busy)return
+    setTarget(null)
+    clearSensitive()
+  }
+  function reissue(item:PlatformInvitation){
+    setEmail(item.email)
+    setRole(item.role)
+    setPhone("")
+    setLink("")
+    setCopied(false)
+    setError("")
+    onOpenChange(true)
+  }
+  async function create(event:FormEvent<HTMLFormElement>){
+    event.preventDefault()
+    if(busy || link)return
+    setBusy(true)
+    setError("")
+    try{
+      const result=await platformInvitationClient.create(email.trim(),role,phone.trim(),password,code.trim()||undefined)
+      // Browser fragment keeps the bearer token out of access logs.
+      setLink(window.location.origin+"/#platform-invite="+result.invitation.token)
+      setCopied(false)
+      clearSensitive()
+      setNotice("Convite criado. O link só aparece agora. Compartilhe diretamente com a pessoa certa.")
+      setRevision(n=>n+1)
+      onChanged()
+    }catch(reason){
+      setError(reason instanceof Error?reason.message:"Não foi possível criar o convite.")
+    }finally{setBusy(false)}
+  }
+  async function copyLink(){
+    try {
+      await navigator.clipboard.writeText(link)
+      setCopied(true)
+    } catch {
+      setError("Cópia automática indisponível. Selecione o link no campo e copie manualmente.")
+    }
+  }
+  async function revoke(event:FormEvent<HTMLFormElement>){
+    event.preventDefault()
+    if(!target||busy)return
+    setBusy(true)
+    setError("")
+    try{
+      await platformInvitationClient.revoke(target.id,password,code.trim()||undefined)
+      setNotice("Convite revogado. Seu link não poderá mais ser utilizado.")
+      setTarget(null)
+      clearSensitive()
+      setRevision(n=>n+1)
+      onChanged()
+    }catch(reason){
+      setError(reason instanceof Error?reason.message:"Não foi possível revogar o convite.")
+    }finally{setBusy(false)}
+  }
+
+  return <section id="platform-invitations" aria-label="Convites administrativos" className="space-y-4" data-planora-platform-invitations>
+    <Card className="gap-0 rounded-2xl border-[#e7ece9] bg-white py-0 shadow-none">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 px-5 py-4">
+        <div>
+          <h2 className="flex items-center gap-2 text-[13px] font-semibold">
+            <Send className="size-4 text-[#147b4d]"/> Convites administrativos
+            {data && <Badge variant="outline">{data.pending} pendentes</Badge>}
+          </h2>
+          <p className="mt-1 max-w-xl text-[11px] leading-relaxed text-muted-foreground">
+            Links únicos de 48 horas. Cada pessoa ativa seu próprio acesso, sem compartilhar senhas.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" disabled={loading||busy} onClick={()=>setRevision(n=>n+1)}>
+            <RefreshCw className="size-3.5"/> Atualizar
+          </Button>
+          <Button size="sm" className="bg-[#167a4e] text-white hover:bg-[#115f3d]" onClick={()=>onOpenChange(true)}>
+            <UserPlus className="size-3.5"/> Novo convite
+          </Button>
+        </div>
+      </div>
+      {notice && <p className="mx-5 mt-4 flex items-start gap-2 rounded-lg border border-[#d4eadd] bg-[#f7fcf8] p-3 text-[11px] text-[#166b47]" role="status"><Check className="size-4 shrink-0"/>{notice}</p>}
+      {error && !open && !target && <p role="alert" className="mx-5 mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-[11px] text-red-700">{error}</p>}
+      <CardContent className="space-y-4 px-5 py-4">
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"/>
+            <Input value={search} onChange={e=>setSearch(e.target.value)} aria-label="Buscar convite"
+              placeholder="Buscar destinatário..." className="h-9 pl-9 text-[12px]" maxLength={80}/>
+          </div>
+          <Select value={status} onValueChange={value=>{setStatus(value as PlatformInvitationStatus|'all');setPage(1)}}>
+            <SelectTrigger aria-label="Filtrar convites" className="h-9 w-full text-[12px] sm:w-44"><SelectValue/></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos os convites</SelectItem>
+              <SelectItem value="pending">Pendentes</SelectItem>
+              <SelectItem value="accepted">Aceitos</SelectItem>
+              <SelectItem value="expired">Expirados</SelectItem>
+              <SelectItem value="revoked">Revogados</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        {loading && <div role="status" aria-label="Carregando convites" className="space-y-2">
+          <Skeleton className="h-10 w-full"/><Skeleton className="h-10 w-full"/>
+        </div>}
+        {data && !loading && (data.invitations.length===0 ?
+          <div className="py-10 text-center">
+            <Link2 className="mx-auto size-7 text-muted-foreground/50"/>
+            <p className="mt-2 text-[12px] font-medium">Nenhum convite encontrado</p>
+            <p className="mt-1 text-[11px] text-muted-foreground">Crie um convite ou altere os filtros.</p>
+          </div> :
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader><TableRow className="bg-[#fafcfb]">
+                <TableHead className="text-[11px]">Destinatário</TableHead>
+                <TableHead className="text-[11px]">Cargo</TableHead>
+                <TableHead className="text-[11px]">Situação</TableHead>
+                <TableHead className="text-[11px]">Validade</TableHead>
+                <TableHead className="text-right text-[11px]">Ações</TableHead>
+              </TableRow></TableHeader>
+              <TableBody>
+                {data.invitations.map(item=><TableRow key={item.id}>
+                  <TableCell>
+                    <p className="max-w-[240px] truncate text-[12px] font-medium">{item.email}</p>
+                    {item.phone && <p className="mt-1 text-[10px] text-muted-foreground">WhatsApp {item.phone}</p>}
+                  </TableCell>
+                  <TableCell className="text-[11px]">{labels[item.role]}</TableCell>
+                  <TableCell>
+                    <Badge variant={item.status==="pending"?"outline":"muted"} className="text-[10px]">{statuses[item.status]}</Badge>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-[11px] text-muted-foreground">{date.format(new Date(item.expiresAt))}</TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex justify-end gap-1.5">
+                      {item.status!=="accepted" && <Button variant="ghost" size="sm" className="text-[11px]" onClick={()=>reissue(item)}>
+                        Reemitir
+                      </Button>}
+                      {item.status==="pending" && <Button variant="outline" size="sm" disabled={busy}
+                        aria-label={"Revogar convite de "+item.email} onClick={()=>{setError("");setTarget(item)}}>
+                        Revogar
+                      </Button>}
+                    </div>
+                  </TableCell>
+                </TableRow>)}
+              </TableBody>
+            </Table>
+          </div>)}
+        {data && <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
+          <span className="text-[11px] text-muted-foreground">{data.total} convite(s) · página {data.page} de {data.pages}</span>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" disabled={data.page<=1} onClick={()=>setPage(p=>p-1)}>Anterior</Button>
+            <Button variant="outline" size="sm" disabled={data.page>=data.pages} onClick={()=>setPage(p=>p+1)}>Próxima</Button>
+          </div>
+        </div>}
+      </CardContent>
+    </Card>
+
+    <Dialog open={open} onOpenChange={value=>{if(!value)closeCreate()}}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
+        <div className="space-y-2">
+          <span className="flex size-10 items-center justify-center rounded-xl bg-[#eff9f1] text-[#16804f]"><Send className="size-5"/></span>
+          <DialogTitle>{link?"Convite pronto para compartilhar":"Convidar administrador"}</DialogTitle>
+          <DialogDescription>
+            {link?"Envie o link apenas à pessoa indicada. Ele expira em 48 horas e não será mostrado novamente.":
+            "Defina o cargo e, para uma conta nova, o WhatsApp que confirmará a identidade. Nenhum acesso é concedido até a aceitação."}
+          </DialogDescription>
+        </div>
+        {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-[11px] text-red-700">{error}</p>}
+        {link ? <div className="space-y-3">
+          <div className="flex items-center gap-2 rounded-xl border border-[#d4eadd] bg-[#f6fbf8] p-3 text-[#147849]">
+            <ShieldCheck className="size-4 shrink-0"/>
+            <p className="text-[12px] font-medium">Token gerado uma única vez. Não será recuperável depois.</p>
+          </div>
+          <Input aria-label="Link do convite administrativo" value={link} readOnly
+            onFocus={e=>e.target.select()} className="text-[11px]"/>
+          <Button type="button" size="sm" className="w-full bg-[#167a4e] text-white hover:bg-[#115f3d]"
+            onClick={()=>void copyLink()}>{copied?<Check className="size-4"/>:<Copy className="size-4"/>}{copied?"Link copiado":"Copiar link"}</Button>
+          <Button type="button" size="sm" variant="outline" className="w-full" onClick={closeCreate}>Concluir</Button>
+        </div> : <form className="space-y-3" onSubmit={e=>void create(e)}>
+          <div className="space-y-1.5">
+            <label htmlFor="platform-invite-email" className="text-[11px] font-semibold">E-mail da pessoa</label>
+            <Input id="platform-invite-email" type="email" required maxLength={254} disabled={busy}
+              placeholder="pessoa@exemplo.com" value={email} onChange={e=>setEmail(e.target.value)}/>
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-[11px] font-semibold">Permissão</label>
+            <Select value={role} onValueChange={v=>setRole(v as PlatformAdminRole)} disabled={busy}>
+              <SelectTrigger aria-label="Cargo do novo convite"><SelectValue/></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="owner">Proprietário</SelectItem>
+                <SelectItem value="admin">Administrador</SelectItem>
+                <SelectItem value="viewer">Leitura</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="platform-invite-phone" className="text-[11px] font-semibold">WhatsApp para verificação</label>
+            <Input id="platform-invite-phone" type="tel" autoComplete="off" disabled={busy}
+              placeholder="+5516999999999" maxLength={40} value={phone} onChange={e=>setPhone(e.target.value)}
+              pattern="\+[1-9][0-9]{9,14}" title="Use o formato internacional, por exemplo +5516999999999"/>
+            <p className="text-[10px] leading-relaxed text-muted-foreground">
+              Obrigatório para cadastrar uma pessoa sem conta. Contas existentes entram com a própria senha.
+              A entrega do código depende da integração oficial Meta WhatsApp.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 rounded-lg border border-[#e1eee5] bg-[#f7fcf8] p-3 text-[11px] text-[#3a7454]">
+            <Clock3 className="size-4 shrink-0"/> Prazo de 48 horas · uso único · MFA obrigatório na produção.
+          </div>
+          <div className="space-y-2 border-t pt-3">
+            <label htmlFor="platform-invite-owner-password" className="text-[11px] font-semibold">Confirme sua senha de proprietário</label>
+            <Input id="platform-invite-owner-password" type="password" required autoComplete="current-password"
+              disabled={busy} maxLength={1024} value={password} onChange={e=>setPassword(e.target.value)}/>
+            {user.mfaEnabled && <>
+              <label htmlFor="platform-invite-owner-mfa" className="block text-[11px] font-semibold">Código do autenticador</label>
+              <Input id="platform-invite-owner-mfa" required disabled={busy} autoComplete="one-time-code"
+                maxLength={32} value={code} onChange={e=>setCode(e.target.value)} placeholder="MFA ou recuperação"/>
+            </>}
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="outline" onClick={closeCreate} disabled={busy}>Cancelar</Button>
+            <Button type="submit" disabled={busy||!email.trim()||!password||(user.mfaEnabled&&!code.trim())}
+              className="bg-[#167a4e] text-white hover:bg-[#115f3d]">
+              {busy?<Loader2 className="size-4 animate-spin"/>:<Link2 className="size-4"/>} Criar convite
+            </Button>
+          </div>
+        </form>}
+      </DialogContent>
+    </Dialog>
+
+    <Dialog open={target!==null} onOpenChange={value=>{if(!value)closeRevoke()}}>
+      <DialogContent>
+        <div className="space-y-2">
+          <DialogTitle>Revogar convite?</DialogTitle>
+          <DialogDescription>O link de {target?.email} deixará de funcionar imediatamente. A conta da pessoa não será excluída.</DialogDescription>
+        </div>
+        {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-[11px] text-red-700">{error}</p>}
+        <form onSubmit={e=>void revoke(e)} className="space-y-3">
+          <label htmlFor="platform-invite-revoke-password" className="text-[11px] font-semibold">Confirme sua senha</label>
+          <Input id="platform-invite-revoke-password" type="password" autoComplete="current-password"
+            value={password} required disabled={busy} onChange={e=>setPassword(e.target.value)}/>
+          {user.mfaEnabled && <>
+            <label htmlFor="platform-invite-revoke-mfa" className="text-[11px] font-semibold">Autenticador</label>
+            <Input id="platform-invite-revoke-mfa" required autoComplete="one-time-code" disabled={busy}
+              value={code} onChange={e=>setCode(e.target.value)}/>
+          </>}
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" disabled={busy} onClick={closeRevoke}>Cancelar</Button>
+            <Button type="submit" disabled={busy||!password||(user.mfaEnabled&&!code.trim())}>
+              {busy?<Loader2 className="size-3.5 animate-spin"/>:<X className="size-3.5"/>} Revogar convite
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  </section>
+}
