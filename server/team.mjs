@@ -1,11 +1,14 @@
-import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { createHash, createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
 import { inTransaction } from './db.mjs'
 import { normalizeEmail, pruneExpiredInvitations } from './store.mjs'
 import { tenantContext, validCompanyId } from './tenancy.mjs'
+import { normalizeWhatsappPhone, whatsappEnabled } from './whatsapp.mjs'
 
 export const TEAM_ROLES = Object.freeze(['owner','manager','waiter','cashier','viewer'])
 const INVITE_ROLES = new Set(['owner','manager','waiter','cashier'])
 const INVITE_TTL_MS = 48 * 60 * 60 * 1000
+const OTP_TTL_MS = 5 * 60 * 1000
+const OTP_WINDOW_MS = 60 * 60 * 1000
 
 function effectiveRole(row) {
   return row.permission === 'owner' ? 'owner' : row.tenant_role
@@ -75,10 +78,14 @@ export function listTeam(db, companyId) {
 
 export function createInvitation(db, actor, body) {
   if (!body || typeof body !== 'object' || Array.isArray(body) ||
-      Object.keys(body).sort().join(',') !== 'email,role') return { error:'INVALID_TEAM_INVITATION' }
+      Object.keys(body).some(key => !['email','role','phone'].includes(key)) ||
+      !Object.hasOwn(body,'email') || !Object.hasOwn(body,'role')) return { error:'INVALID_TEAM_INVITATION' }
   const email = normalizeEmail(body.email)
   const role = body.role
   if (!email || !canAssign(actor.role, role)) return { error:'INVALID_TEAM_INVITATION' }
+  const phone = body.phone === undefined ? null : normalizeWhatsappPhone(body.phone)
+  if (body.phone !== undefined && (!phone || role !== 'owner' || actor.role !== 'superadmin'))
+    return { error:'INVALID_TEAM_INVITATION' }
   const now = Date.now()
   const token = randomBytes(32).toString('base64url')
   const hash = createHash('sha256').update(token).digest('hex')
@@ -99,26 +106,82 @@ export function createInvitation(db, actor, body) {
       WHERE company_id=? AND email=? AND consumed_at IS NULL AND revoked_at IS NULL`)
       .run(now,actor.companyId,email)
     db.prepare(`INSERT INTO company_invitations
-      (token_hash,company_id,email,tenant_role,invited_by,created_at,expires_at)
-      VALUES(?,?,?,?,?,?,?)`).run(hash,actor.companyId,email,role,actor.userId,now,now+INVITE_TTL_MS)
+      (token_hash,company_id,email,tenant_role,invited_by,created_at,expires_at,owner_phone)
+      VALUES(?,?,?,?,?,?,?,?)`).run(hash,actor.companyId,email,role,actor.userId,now,now+INVITE_TTL_MS,phone)
     teamAudit(db,actor.userId,actor.companyId,'team.invited',{email,role})
     return { invitation: { token, email, role, expiresAt: now+INVITE_TTL_MS } }
   })
+}
+
+// Only call inside the createCompany BEGIN IMMEDIATE transaction.
+export function createFirstOwnerInvitationTx(db, adminId, companyId, email, phone) {
+  const token = randomBytes(32).toString('base64url')
+  const hash = createHash('sha256').update(token).digest('hex')
+  const now = Date.now()
+  db.prepare(`INSERT INTO company_invitations
+    (token_hash,company_id,email,tenant_role,invited_by,created_at,expires_at,owner_phone)
+    VALUES(?,?,?,'owner',?,?,?,?)`)
+    .run(hash,companyId,email,adminId,now,now+INVITE_TTL_MS,phone)
+  teamAudit(db,adminId,companyId,'team.invited',{email,role:'owner'})
+  return {token,email,role:'owner',expiresAt:now+INVITE_TTL_MS}
 }
 
 export function invitationDetails(db, token) {
   if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null
   const hash = createHash('sha256').update(token).digest('hex')
   const row = db.prepare(`
-    SELECT i.email,i.tenant_role,i.expires_at,c.name
+    SELECT i.email,i.tenant_role,i.expires_at,i.owner_phone,c.name
     FROM company_invitations i JOIN companies c ON c.id=i.company_id
     WHERE i.token_hash=? AND i.consumed_at IS NULL AND i.revoked_at IS NULL
       AND i.expires_at > ? AND c.status='active'
   `).get(hash,Date.now())
-  return row ? { email:row.email, role:row.tenant_role, companyName:row.name, expiresAt:row.expires_at } : null
+  return row ? { email:row.email, role:row.tenant_role, companyName:row.name, expiresAt:row.expires_at,
+    requiresWhatsappVerification:Boolean(row.owner_phone) } : null
 }
 
-export function acceptInvitation(db, token, user, newPasswordHash) {
+function ownerOtpHash(config, inviteHash, code) {
+  return createHmac('sha256', config.encryptionKey)
+    .update('owner-enrollment:v1:'+inviteHash+':'+code).digest('hex')
+}
+
+export function startOwnerEnrollment(db, config, token) {
+  if (!whatsappEnabled(config)) return { error:'WHATSAPP_UNAVAILABLE' }
+  if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) return { error:'INVITE_UNAVAILABLE' }
+  const hash = createHash('sha256').update(token).digest('hex')
+  return inTransaction(db, () => {
+    const now = Date.now()
+    const invite = db.prepare(`SELECT i.*,c.status FROM company_invitations i
+      JOIN companies c ON c.id=i.company_id
+      WHERE i.token_hash=? AND i.tenant_role='owner' AND i.owner_phone IS NOT NULL
+        AND i.consumed_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>?
+        AND c.status='active'`).get(hash,now)
+    if (!invite) return {error:'INVITE_UNAVAILABLE'}
+    if (db.prepare('SELECT 1 FROM users WHERE email=?').get(invite.email))
+      return {error:'INVITE_LOGIN_REQUIRED'}
+    // Fixed quota and cooldown prevent anonymous message flooding.
+    const currentWindow = invite.owner_otp_window_start && now-invite.owner_otp_window_start<OTP_WINDOW_MS
+    const sentCount = currentWindow ? invite.owner_otp_sends : 0
+    if (sentCount >= 5 || (invite.owner_otp_sent_at && now-invite.owner_otp_sent_at<60000))
+      return {error:'TRY_LATER'}
+    const code = String(randomInt(0,1000000)).padStart(6,'0')
+    const otpHash = ownerOtpHash(config,hash,code)
+    db.prepare(`UPDATE company_invitations
+      SET owner_otp_hash=?,owner_otp_expires_at=?,owner_otp_attempts=0,
+      owner_otp_sent_at=?,owner_otp_window_start=?,owner_otp_sends=?
+      WHERE token_hash=?`)
+      .run(otpHash,now+OTP_TTL_MS,now,currentWindow?invite.owner_otp_window_start:now,sentCount+1,hash)
+    return {phone:invite.owner_phone,code,hash:otpHash}
+  })
+}
+
+export function invalidateOwnerEnrollment(db, token, otpHash) {
+  if (typeof token!=='string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) return
+  const hash = createHash('sha256').update(token).digest('hex')
+  db.prepare('UPDATE company_invitations SET owner_otp_hash=NULL,owner_otp_expires_at=NULL WHERE token_hash=? AND owner_otp_hash=?')
+    .run(hash,otpHash)
+}
+
+export function acceptInvitation(db, token, user, newPasswordHash, options = {}) {
   if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) return { error: 'INVITE_UNAVAILABLE' }
   const hash = createHash('sha256').update(token).digest('hex')
   return inTransaction(db, () => {
@@ -136,10 +199,26 @@ export function acceptInvitation(db, token, user, newPasswordHash) {
     if (!account) {
       if (db.prepare('SELECT 1 FROM users WHERE email=?').get(invite.email)) return { error:'INVITE_LOGIN_REQUIRED' }
       if (!newPasswordHash) return { error:'INVITE_PASSWORD_REQUIRED' }
+      if (options.config?.mode === 'production') {
+        if (invite.tenant_role !== 'owner' || !invite.owner_phone || !whatsappEnabled(options.config))
+          return {error:'INVITE_IDENTITY_VERIFICATION_REQUIRED'}
+        const code = options.code
+        if (!invite.owner_otp_hash || !invite.owner_otp_expires_at || invite.owner_otp_expires_at<=now ||
+          invite.owner_otp_attempts>=5 || typeof code!=='string' || !/^\d{6}$/.test(code))
+          return {error:'INVALID_OWNER_OTP'}
+        const provided = ownerOtpHash(options.config,hash,code)
+        if (!timingSafeEqual(Buffer.from(provided,'hex'),Buffer.from(invite.owner_otp_hash,'hex'))) {
+          db.prepare('UPDATE company_invitations SET owner_otp_attempts=owner_otp_attempts+1 WHERE token_hash=?').run(hash)
+          return {error:'INVALID_OWNER_OTP'}
+        }
+        if (db.prepare('SELECT 1 FROM users WHERE whatsapp_phone=?').get(invite.owner_phone))
+          return {error:'WHATSAPP_PHONE_IN_USE'}
+      }
       const id = randomUUID()
       db.prepare(`
-        INSERT INTO users(id,email,password_hash,role,created_at,password_changed_at)
-        VALUES(?,?,?,'user',?,?)`).run(id,invite.email,newPasswordHash,now,now)
+        INSERT INTO users(id,email,password_hash,role,created_at,password_changed_at,whatsapp_phone)
+        VALUES(?,?,?,'user',?,?,?)`).run(id,invite.email,newPasswordHash,now,now,
+          options.config?.mode==='production' ? invite.owner_phone : null)
       account = { id, email:invite.email, active:1 }
     }
     if (memberRow(db,invite.company_id,account.id)) return { error:'ALREADY_MEMBER' }

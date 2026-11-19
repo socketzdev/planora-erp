@@ -68,7 +68,7 @@ function purge(db, now) {
   db.prepare('DELETE FROM whatsapp_limits WHERE window_start < ?').run(now - WINDOW)
 }
 
-async function sendViaMeta(config, phone, code) {
+export async function sendViaMeta(config, phone, code) {
   if (config.mode === 'test' && typeof config.whatsapp?.sender === 'function') {
     await config.whatsapp.sender(phone, code)
     return
