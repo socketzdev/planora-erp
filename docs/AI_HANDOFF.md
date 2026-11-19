@@ -1,3 +1,12 @@
+## Homologação isolada de correções (19/11/2026, schema v9)
+
+Commit de código validado: `4ed2a22aa436c87858b3747113ec9682be1f0be1`. A cópia isolada em Vercel Sandbox Node.js v24.22.3 teve **139/139 arquivos de código/configuração/testes selecionados comparados por SHA do GitHub**. Resultados reais: **91/91 testes Node**, **9/9 em produção simulada**, **7/7 stress determinístico**, **4/4 backup/recuperação**, **45/45 E2E Chromium**, **4/4 compatibilidade Chromium/Firefox/WebKit/mobile**, `npm run lint` aprovado, `npm run build` aprovado e `npm audit --audit-level=moderate` aprovado (sem alertas).
+
+Reparos incluídos na PR #127: estado concorrente do provisionamento preservado, fila persistente criptografada e idempotente de OTP WhatsApp, resistência à enumeração por latência do provedor, reenvio com backoff, desvinculação com provedor desativado, MFA do Superadmin obrigatório no contexto de produção, limite de hash custoso, dependências de desenvolvimento corrigidas, ESLint como gate no CircleCI, remoção de dependabot GitHub Actions e desafio de vínculo isolado por sessão com migração v9. A `main` permanece intacta.
+
+**Não confundir testes isolados com publicação/homologação real**: o CircleCI remoto do SHA final não foi confirmado; faltam credenciais Meta, envio e recebimento real de templates, infraestrutura HTTPS/offsite, observabilidade e ensaio de incidentes. Nada do Food operacional foi implementado. Produção comercial permanece NO-GO.
+
+
 ## Auditoria e correções P1/P2 (19/11/2026)
 
 A PR #127 recebeu proteção contra race de provisionamento, fila WhatsApp criptografada/persistente com requisição HTTP independente da latência Meta, reuso de OTP pendente, backoff e recuperação após restart; desvinculação offline; MFA obrigatório em produção para superadmins com tela de enrollment; limitação de hash de nova senha, CLI shadcn removida do build, lint e auditoria integral do npm no CircleCI. Confirmar SHA e suites no GitHub; não presumir Meta real, CI remoto verde ou produção. Não implementar Food operacional.
