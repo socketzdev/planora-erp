@@ -1,3 +1,11 @@
+## 2026-11-19 • Convites completos da equipe administrativa (branch empilhada sobre PR #130)
+
+- Gestão shadcn de convites globais: criação, link copiado uma vez, status, pesquisa, paginação, reemissão, revogação e auditoria; UI de aceitação independente.
+- Migração SQLite v12 para `platform_admin_invitations`, tokens somente hash SHA-256, OTP HMAC 5min, cooldown/tentativas/limites, validade 48h e transações.
+- Conta existente confirma e-mail da própria sessão, senha e MFA; conta nova requer verificação do número pelo provedor Meta configurado antes de criar conta. MFA obrigatório para acesso Superadmin em produção.
+- Testes isolados: **118/118 Node**, **9/9 produção simulada**, **4/4 recovery**, **7/7 stress**, **2/2 E2E direcionados**, suíte E2E integral PASS, build e lint PASS. Meta real e CircleCI remoto ainda pendentes; sem merge.
+- [Guia técnico](PLATFORM_ADMIN_INVITATIONS.md), [QA executado](QA_PLATFORM_ADMIN_INVITATIONS_2026-11-19.md). Não implementa Planora Food.
+
 ## 2026-11-19 • Equipe administrativa da plataforma, shadcn e RBAC v11 (branch de desenvolvimento)
 
 - Gestão real de administradores do **Planora**, separada dos vínculos das empresas: cargos proprietário, administrador e leitura; listagem, busca, paginação, indicadores, histórico.
