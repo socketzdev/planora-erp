@@ -297,7 +297,7 @@ test('a queued WhatsApp OTP survives database reopening and can be delivered by 
   try {
     db=openDatabase(join(dir,'auth.sqlite'))
     const id=randomUUID(),now=Date.now(),phone='+5516999999999'
-    db.prepare('INSERT INTO users(id,email,password_hash,role,created_at,password_changed_at,whatsapp_phone) VALUES(?,?,?,"user",?,?,?)')
+    db.prepare("INSERT INTO users(id,email,password_hash,role,created_at,password_changed_at,whatsapp_phone) VALUES(?,?,?,'user',?,?,?)")
       .run(id,'outbox@example.test','unused',now,now,phone)
     const delivered=[]
     const config={mode:'test',origin:'http://localhost:5173',encryptionKey:randomBytes(32),trustedProxyIp:'',
