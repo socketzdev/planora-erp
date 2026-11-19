@@ -30,14 +30,14 @@ export function CreateCompanyDialog({
     if (saving) return
     onOpenChange(next)
     if (!next) {
+      setName("")
+      setPhone("")
       if (createdName) onCreated(createdName)
       setCreatedName("")
       setInviteLink("")
       setCopied(false)
       setOwnerEmail("")
       setOwnerPhone("")
-      setName("")
-      setPhone("")
       setError("")
       requestKey.current = null
     }

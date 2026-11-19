@@ -76,6 +76,9 @@ export function AcceptInvite({ token, user, onAuthenticated, onComplete, onLogou
       setOtp("")
       setOtpSent(true)
     } catch (reason) {
+      if (reason instanceof AuthApiError && reason.code === "INVITE_LOGIN_REQUIRED") {
+        setExistingLogin(true)
+      }
       setError(reason instanceof Error ? reason.message : "Não foi possível enviar o código.")
     } finally { setBusy(false) }
   }
@@ -139,7 +142,13 @@ export function AcceptInvite({ token, user, onAuthenticated, onComplete, onLogou
                 </div>
               ) : (
                 <form className="space-y-3" onSubmit={register}>
-                  <p className="text-[13px] font-semibold">Criar sua conta</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-[13px] font-semibold">Criar sua conta</p>
+                    <Button type="button" variant="link" size="sm" className="px-0 text-[#177c51]"
+                      onClick={() => { setError(""); setExistingLogin(true) }}>
+                      Já tenho conta
+                    </Button>
+                  </div>
                   <Input aria-label="E-mail do convite" value={details.email} readOnly className="bg-[#f8faf8]" />
                   <div className="relative"><KeyRound aria-hidden className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
                     <Input aria-label="Nova senha" type="password" autoComplete="new-password" minLength={12} maxLength={128}
@@ -155,10 +164,13 @@ export function AcceptInvite({ token, user, onAuthenticated, onComplete, onLogou
                         Enviaremos um código de seis dígitos para o WhatsApp informado pelo Superadmin.
                         O código expira em cinco minutos.
                       </p>
-                      <Button type="button" variant="outline" size="sm" disabled={busy || otpSent}
+                      <Button type="button" variant="outline" size="sm" disabled={busy}
                         onClick={() => void requestOwnerCode()}>
-                        {otpSent ? "Código enviado" : "Enviar código pelo WhatsApp"}
+                        {otpSent ? "Solicitar outro código" : "Enviar código pelo WhatsApp"}
                       </Button>
+                      {otpSent && <p className="text-[11px] text-muted-foreground">
+                        Se não chegou, você pode pedir outro após 60 segundos. O código anterior deixa de valer quando um novo for enviado.
+                      </p>}
                       {otpSent && <Input aria-label="Código do WhatsApp" inputMode="numeric"
                         autoComplete="one-time-code" maxLength={6} required pattern="[0-9]{6}"
                         placeholder="Código de seis dígitos" value={otp}
