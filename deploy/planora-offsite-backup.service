@@ -1,0 +1,26 @@
+[Unit]
+Description=Planora encrypted remote backup with downloaded-byte verification
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=planora
+Group=planora
+WorkingDirectory=/srv/planora
+EnvironmentFile=/etc/planora/planora.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node /srv/planora/scripts/backup-offsite.mjs
+StateDirectory=planora
+StateDirectoryMode=0700
+ReadWritePaths=/var/lib/planora /tmp
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=planora-offsite-backup

@@ -30,7 +30,8 @@
     "test:compat": "playwright test --config playwright.compat.config.ts",
     "test:production": "node --test tests/production/*.test.mjs",
     "smoke:production": "node scripts/production-smoke.mjs",
-    "lint": "eslint src"
+    "lint": "eslint src",
+    "backup:offsite": "node scripts/backup-offsite.mjs"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",

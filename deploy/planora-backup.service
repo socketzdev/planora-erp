@@ -1,5 +1,5 @@
 [Unit]
-Description=Planora encrypted SQLite backup
+Description=Planora encrypted local SQLite backup
 After=network-online.target
 
 [Service]
@@ -8,9 +8,18 @@ User=planora
 Group=planora
 WorkingDirectory=/srv/planora
 EnvironmentFile=/etc/planora/planora.env
+Environment=NODE_ENV=production
 ExecStart=/usr/bin/node /srv/planora/server/backup-cli.mjs create
+StateDirectory=planora
+StateDirectoryMode=0700
+ReadWritePaths=/var/lib/planora /tmp
 UMask=0077
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/srv/planora/backups /tmp
+PrivateTmp=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=planora-local-backup
