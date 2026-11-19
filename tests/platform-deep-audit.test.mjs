@@ -2,6 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto'
 import { openDatabase } from '../server/db.mjs'
+import { createApiServer } from '../server/app.mjs'
+import { createSession } from '../server/store.mjs'
+import { hashPassword } from '../server/password.mjs'
 import { createPlatformInvitation, previewPlatformInvitation, startPlatformInviteOtp } from '../server/platform-invitations.mjs'
 import { grantPlatformAdmin, revokePlatformAdmin, setPlatformAdminRole, listPlatformAdmins } from '../server/platform-team.mjs'
 import { pruneOldData } from '../server/store.mjs'
@@ -72,4 +75,49 @@ test('security: 60-minute invite-phone quota is not erased by 15-minute WhatsApp
   assert.deepEqual(await startWhatsappOtp(f.db,f.config,req,{phone:'+5516888888888',purpose:'login'}),{ok:true})
   const attempt=startPlatformInviteOtp(f.db,f.config,token)
   assert.equal(attempt.error,'TRY_LATER','Cross-service cleanup must preserve active 1-hour OTP quotas')
+})
+
+
+test('security: a pending owner invite cannot survive direct promotion then access revocation',t=>{
+  const f=fixture(t),token=f.issue(f.owner1,{email:'recipient@planora.test',role:'owner'})
+  assert.equal(grantPlatformAdmin(f.db,f.owner1,'recipient@planora.test','viewer').changed,true)
+  assert.equal(previewPlatformInvitation(f.db,token,f.config).error,'INVITE_UNAVAILABLE')
+  assert.equal(revokePlatformAdmin(f.db,f.owner1,f.recipient).changed,true)
+  assert.equal(previewPlatformInvitation(f.db,token,f.config).error,'INVITE_UNAVAILABLE',
+    'Owner invite must not be resurrected when the recipient becomes a regular user again')
+})
+
+async function issueAuthenticatedOwnerAction(f,path,body) {
+  const currentPassword='audit-incident-response-password-123!'
+  f.db.prepare('UPDATE users SET password_hash=? WHERE id=?')
+    .run(await hashPassword(currentPassword),f.owner2)
+  const config={...f.config,origin:'http://localhost:5173',trustedProxyIp:''}
+  const server=createApiServer({config,db:f.db})
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+  try{
+    const session=createSession(f.db,f.owner2)
+    const response=await fetch('http://127.0.0.1:'+server.address().port+path,{
+      method:'POST',
+      headers:{Origin:config.origin,'Content-Type':'application/json',Cookie:'planora_session='+session},
+      body:JSON.stringify({password:currentPassword,...body}),
+    })
+    return {status:response.status,body:await response.text()}
+  }finally{await new Promise(resolve=>server.close(resolve))}
+}
+
+test('incident response: signing out all owner sessions permanently cancels outstanding invitations',async t=>{
+  const f=fixture(t),token=f.issue()
+  const result=await issueAuthenticatedOwnerAction(f,'/api/auth/logout-all',{})
+  assert.equal(result.status,204,result.body)
+  assert.equal(previewPlatformInvitation(f.db,token,f.config).error,'INVITE_UNAVAILABLE',
+    'Logout-all should stop unredeemed admin invitations as part of incident response')
+})
+
+test('incident response: resetting an owner password cancels outstanding invites',async t=>{
+  const f=fixture(t),token=f.issue()
+  const result=await issueAuthenticatedOwnerAction(f,'/api/auth/change-password',
+    {newPassword:'a-brand-new-incident-password-123!'})
+  assert.equal(result.status,204,result.body)
+  assert.equal(previewPlatformInvitation(f.db,token,f.config).error,'INVITE_UNAVAILABLE',
+    'A password rotation must not leave maliciously issued owner invites redeemable')
 })
