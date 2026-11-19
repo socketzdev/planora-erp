@@ -222,3 +222,29 @@ export function acceptPlatformInvitation(db,token,user,newPasswordHash,config,co
     return {userId:account.id,email:account.email,role:item.platform_role,registered:!user}
   })
 }
+
+/**
+ * Revoke every outstanding invite from an owner whose authority was removed.
+ * Must run inside the SAME transaction as the role change; otherwise their
+ * previously issued bearer links could resurrect if the owner is reinstated.
+ */
+export function invalidateOwnerPlatformInvitations(db, inviterId, actorId = null, reason = 'owner_permission_removed') {
+  const pending=db.prepare(
+    'SELECT token_hash,email,platform_role FROM platform_admin_invitations ' +
+    'WHERE invited_by=? AND consumed_at IS NULL AND revoked_at IS NULL'
+  ).all(inviterId)
+  const now=Date.now()
+  let revoked=0
+  const update=db.prepare(
+    'UPDATE platform_admin_invitations SET revoked_at=?,otp_hash=NULL,otp_expires_at=NULL ' +
+    'WHERE token_hash=? AND consumed_at IS NULL AND revoked_at IS NULL'
+  )
+  for(const item of pending){
+    if(update.run(now,item.token_hash).changes===1){
+      revoked++
+      if(actorId)record(db,actorId,item.token_hash,'platform.invitation_revoked',
+        {email:item.email,role:item.platform_role,reason})
+    }
+  }
+  return revoked
+}
