@@ -37,7 +37,7 @@ Teste migração primeiro em cópia de base e com backup validado. O código nã
 
 - Os testes Node `tests/platform-team.test.mjs` exercitam isolamento da equipe, listagem, Origin, senha, validação de corpo, RBAC de leitura, sessão revogada, autoalteração, auditoria, último proprietário e migração.
 - A regressão de `schema_migrations` foi atualizada para incluir v11 nos testes de hardening, recovery e backup.
-- **QA local em sandbox Node 24.22.3:** `npm test` 110/110; `npm run build` (TypeScript + Vite) e `npm run lint` aprovados. Este resultado não equivale ao pipeline remoto. [Atualizar com outros testes somente quando executados.]
+- **QA isolada em sandbox Node 24.22.3:** `npm test` **110/110**, produção simulada **9/9**, recovery **4/4**, stress **7/7**, Playwright E2E **46/46**, compatibilidade de navegadores **4/4**, `npm run build` e `npm run lint` PASS, `npm audit --audit-level=moderate` **0 vulnerabilidades detectadas**. Registro detalhado [QA_PLATFORM_ADMIN_TEAM_2026-11-19.md](QA_PLATFORM_ADMIN_TEAM_2026-11-19.md). Este resultado não equivale ao pipeline remoto.
 - **Pendente antes de merge/produção:** CircleCI verde no SHA final; verificação de identidade e provisionamento administrativo seguro; TLS/host real, Meta WhatsApp, backups fora do host, monitoração, revisão de segurança. Não declarar o Superadmin 100% pronto comercialmente.
 
 Referências: [TEAM.md](TEAM.md), [API.md](API.md), [SECURITY.md](SECURITY.md), [CIRCLECI.md](CIRCLECI.md).
