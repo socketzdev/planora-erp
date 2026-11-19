@@ -1,3 +1,7 @@
+## QA corretiva mais recente (19/11/2026)
+
+[QA_RELEASE_2026-11-19.md](QA_RELEASE_2026-11-19.md) registra correções transacionais em login/MFA e a bateria isolada de 73 testes Node, 42 E2E, build e verificações de segurança. **A PR #127 continua separada da main e não é uma homologação em produção.**
+
 ## Retenção de convites e QA adicional (17/11/2026)
 
 Os convites expirados há pelo menos 30 dias agora são removidos automaticamente na manutenção e nas novas criações autorizadas, mantendo auditoria separada. Foram criadas regressões de limpeza e da barreira de identidade em produção: **21/21 testes selecionados PASS** em Node 24.22.3. **Não equivale** à execução completa de testes/E2E da nova HEAD ou CI remoto verde. Leia [SUPERADMIN_RELEASE_GATE_2026-11-17.md](SUPERADMIN_RELEASE_GATE_2026-11-17.md).

@@ -132,10 +132,9 @@ function requireSensitiveFactor(db, req, user, code, config) {
   resetActionUserLimit(db, user, config, 'factor')
 }
 
-function returnNewSession(db, user, res, config) {
-  const token = createSession(db, user.id)
-  setSessionCookie(res, token, config)
-  return { user: publicUser(user) }
+function returnNewSession(db, user) {
+  // Do not expose an uncommitted session token in HTTP headers.
+  return { token: createSession(db, user.id), user: publicUser(user) }
 }
 
 async function login(db, req, res, config, body) {
@@ -172,11 +171,14 @@ async function login(db, req, res, config, body) {
     if (!latest || latest.password_hash !== user.password_hash ||
       latest.mfa_secret_cipher !== user.mfa_secret_cipher) failCredentials()
     resetAccountLimit(db, email, config)
-    const session = returnNewSession(db, latest, res, config)
+    const session = returnNewSession(db, latest)
     audit(db, 'auth.login_success', latest.id)
     return session
   })
-  respond(res, 200, response)
+  // Headers are written only after COMMIT succeeds. A failed transaction
+  // must never hand the browser a session token that was rolled back.
+  setSessionCookie(res, response.token, config)
+  respond(res, 200, { user: response.user })
 }
 
 async function changePassword(db, req, res, config, body) {
@@ -207,9 +209,13 @@ async function startMfa(db, req, res, config, body) {
   requireFreshSensitiveUser(db, req, config, user)
   const secret = createTotpSecret()
   const expiresAt = Date.now() + 10 * 60 * 1000
-  db.prepare('UPDATE users SET mfa_pending_cipher = ?, mfa_pending_until = ? WHERE id = ?')
-    .run(encryptSecret(secret, config.encryptionKey), expiresAt, user.id)
-  audit(db, 'auth.mfa_enrollment_started', user.id)
+  inTransaction(db, () => {
+    const latest = requireFreshSensitiveUser(db, req, config, user)
+    if (latest.mfa_secret_cipher) throw new ApiError(409, 'MFA_ALREADY_ENABLED', 'O autenticador já está ativado.')
+    db.prepare('UPDATE users SET mfa_pending_cipher = ?, mfa_pending_until = ? WHERE id = ?')
+      .run(encryptSecret(secret, config.encryptionKey), expiresAt, user.id)
+    audit(db, 'auth.mfa_enrollment_started', user.id)
+  })
   respond(res, 200, { secret, otpauthUrl: totpUrl(user.email, secret), expiresInSeconds: 600 })
 }
 
@@ -237,6 +243,13 @@ function confirmMfa(db, req, res, config, body) {
   resetActionUserLimit(db, user, config, 'enrollment')
   const codes = createRecoveryCodes()
   const session = inTransaction(db, () => {
+    // A second process may have confirmed, cancelled or replaced this pending
+    // enrollment after we validated its TOTP. Never promote a stale secret.
+    const latest = requireFreshSensitiveUser(db, req, config, user)
+    if (latest.mfa_secret_cipher || latest.mfa_pending_cipher !== user.mfa_pending_cipher ||
+        latest.mfa_pending_until !== user.mfa_pending_until || latest.mfa_pending_until < Date.now()) {
+      throw new ApiError(409, 'MFA_ENROLLMENT_CHANGED', 'A configuração mudou. Inicie novamente.')
+    }
     db.prepare(`UPDATE users SET mfa_secret_cipher = mfa_pending_cipher, mfa_pending_cipher = NULL,
       mfa_pending_until = NULL, mfa_last_step = ? WHERE id = ?`).run(step, user.id)
     db.prepare('DELETE FROM recovery_codes WHERE user_id = ?').run(user.id)
@@ -257,6 +270,7 @@ async function disableMfa(db, req, res, config, body) {
   const fresh = requireFreshSensitiveUser(db, req, config, user)
   requireSensitiveFactor(db, req, fresh, body.code, config)
   const token = inTransaction(db, () => {
+    requireFreshSensitiveUser(db, req, config, user)
     db.prepare(`UPDATE users SET mfa_secret_cipher = NULL, mfa_pending_cipher = NULL,
       mfa_pending_until = NULL, mfa_last_step = -1 WHERE id = ?`).run(user.id)
     db.prepare('DELETE FROM recovery_codes WHERE user_id = ?').run(user.id)
@@ -276,6 +290,7 @@ async function rotateRecoveryCodes(db, req, res, config, body) {
   requireSensitiveFactor(db, req, fresh, body.code, config)
   const codes = createRecoveryCodes()
   inTransaction(db, () => {
+    requireFreshSensitiveUser(db, req, config, user)
     db.prepare('DELETE FROM recovery_codes WHERE user_id = ?').run(user.id)
     const insert = db.prepare('INSERT INTO recovery_codes(user_id, code_hash) VALUES (?, ?)')
     for (const code of codes) insert.run(user.id, recoveryCodeHash(code, config.encryptionKey))
@@ -289,8 +304,11 @@ async function logoutAll(db, req, res, config, body) {
   await verifyCurrentPassword(db, req, body, user, config)
   const fresh = requireFreshSensitiveUser(db, req, config, user)
   requireSensitiveFactor(db, req, fresh, body.code, config)
-  revokeAllSessions(db, user.id)
-  audit(db, 'auth.sessions_revoked', user.id)
+  inTransaction(db, () => {
+    requireFreshSensitiveUser(db, req, config, user)
+    revokeAllSessions(db, user.id)
+    audit(db, 'auth.sessions_revoked', user.id)
+  })
   clearSessionCookie(res, config)
   respond(res, 204)
 }

@@ -4,7 +4,7 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { createApiServer } from '../server/app.mjs'
 import { openDatabase } from '../server/db.mjs'
 import { hashPassword } from '../server/password.mjs'
-import { createTotpSecret, encryptSecret } from '../server/mfa.mjs'
+import { createTotpSecret, encryptSecret, generateTotpCode } from '../server/mfa.mjs'
 
 async function fixture(t) {
   const config = { mode: 'test', origin: 'http://localhost:5173', encryptionKey: randomBytes(32), trustedProxyIp: '' }
@@ -92,4 +92,50 @@ test('revoked session cannot finish an in-flight password change or overwrite ne
   assert.equal(response.status,401)
   assert.equal(f.db.prepare('SELECT password_hash FROM users WHERE id=?').get(f.id).password_hash,latestHash)
   assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM sessions').get().n,0)
+})
+
+
+test('failed login COMMIT must not expose a rolled-back session cookie', async t => {
+  const f = await fixture(t)
+  const originalExec = f.db.exec.bind(f.db)
+  let denyNextCommit = true
+  f.db.exec = sql => {
+    if (sql === 'COMMIT' && denyNextCommit) {
+      denyNextCommit = false
+      throw new Error('simulated SQLite commit failure')
+    }
+    return originalExec(sql)
+  }
+  const response = await f.request('/api/auth/login', { email: f.email, password: f.password })
+  assert.equal(response.status, 500)
+  assert.equal(response.cookie, undefined)
+  assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM sessions').get().n, 0)
+})
+
+
+test('stale MFA enrollment cannot overwrite a newer factor state', async t => {
+  const f = await fixture(t)
+  const login = await f.request('/api/auth/login', { email: f.email, password: f.password })
+  assert.equal(login.status, 200)
+  const started = await f.request('/api/auth/mfa/start', { password: f.password }, login.cookie)
+  assert.equal(started.status, 200)
+  const code = generateTotpCode(started.body.secret, Math.floor(Date.now() / 30000))
+  const originalExec = f.db.exec.bind(f.db)
+  let interrupted = false
+  f.db.exec = sql => {
+    if (sql === 'BEGIN IMMEDIATE' && !interrupted) {
+      interrupted = true
+      // Simulates another process cancelling the pending secret while our
+      // valid TOTP confirmation was waiting for the SQLite write lock.
+      f.db.prepare('UPDATE users SET mfa_pending_cipher=NULL,mfa_pending_until=NULL WHERE id=?').run(f.id)
+    }
+    return originalExec(sql)
+  }
+  const confirmed = await f.request('/api/auth/mfa/confirm', { code }, login.cookie)
+  assert.equal(confirmed.status, 409)
+  assert.equal(confirmed.body?.code, 'MFA_ENROLLMENT_CHANGED')
+  const user = f.db.prepare('SELECT mfa_secret_cipher,mfa_pending_cipher FROM users WHERE id=?').get(f.id)
+  assert.equal(user.mfa_secret_cipher, null)
+  assert.equal(user.mfa_pending_cipher, null)
+  assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM recovery_codes WHERE user_id=?').get(f.id).n, 0)
 })
