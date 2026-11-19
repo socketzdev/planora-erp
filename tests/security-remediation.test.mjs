@@ -68,6 +68,6 @@ test('schema includes auditable migration versions', t => {
   const db = openDatabase(':memory:')
   t.after(() => db.close())
   const versions = db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map(row => row.version)
-  assert.deepEqual(versions, [1, 2, 3, 4, 5, 6, 7, 8])
+  assert.deepEqual(versions, [1, 2, 3, 4, 5, 6, 7, 8, 9])
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'admin_audit'").get().n, 1)
 })

@@ -123,16 +123,21 @@ export async function startWhatsappOtp(db, config, req, { phone, purpose, userId
       return { error: 'MFA_ENROLLMENT_REQUIRED' }
     // Repeat requests for the same number reuse the outstanding OTP rather than
     // invalidating it while the provider delivers an earlier message.
-    const existing = db.prepare('SELECT phone,expires_at,attempts FROM whatsapp_challenges WHERE user_id=? AND purpose=?')
+    const sessionHash = purpose === 'link' ? keyed(config, 'link:session', sessionToken) : null
+    const existing = db.prepare('SELECT phone,expires_at,attempts,link_session_hash FROM whatsapp_challenges WHERE user_id=? AND purpose=?')
       .get(user.id,purpose)
-    if (existing && existing.phone === phone && existing.expires_at > now && existing.attempts < MAX_ATTEMPTS)
+    // A second browser session cannot reuse a link code whose HMAC includes the
+    // first browser session. Issue a fresh code specifically for the new session.
+    if (existing && existing.phone === phone && existing.expires_at > now &&
+      existing.attempts < MAX_ATTEMPTS &&
+      (purpose !== 'link' || existing.link_session_hash === sessionHash))
       return { ok: true }
     const id = randomUUID()
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0')
     const hash = codeHash(config, id, purpose, phone, code, sessionToken)
     db.prepare('DELETE FROM whatsapp_challenges WHERE user_id=? AND purpose=?').run(user.id, purpose)
-    db.prepare('INSERT INTO whatsapp_challenges(id,user_id,purpose,phone,code_hash,expires_at,attempts) VALUES(?,?,?,?,?,?,0)')
-      .run(id, user.id, purpose, phone, hash, now + TTL)
+    db.prepare('INSERT INTO whatsapp_challenges(id,user_id,purpose,phone,code_hash,expires_at,attempts,link_session_hash) VALUES(?,?,?,?,?,?,0,?)')
+      .run(id, user.id, purpose, phone, hash, now + TTL, sessionHash)
     db.prepare("INSERT INTO whatsapp_outbox(challenge_id,phone,ciphertext,status,available_at) VALUES(?,?,?,'pending',?)")
       .run(id, phone, sealOtp(config, code), now)
     return { ok: true }

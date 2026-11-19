@@ -1,3 +1,8 @@
+## Correção v9: isolamento entre sessões de vínculo (19/11/2026)
+
+A idempotência de OTP para **vincular** números agora é limitada à mesma sessão que confirmou senha e MFA. Duas sessões legítimas distintas não compartilham um código que só a primeira poderia validar. Armazenamos apenas o HMAC da sessão, nunca o token bruto, na coluna aditiva `whatsapp_challenges.link_session_hash`. Solicitações repetidas na mesma sessão continuam idempotentes; quando uma nova sessão inicia um vínculo, o desafio antigo é revogado e um novo código é criado. Duas regressões HTTP cobrem o comportamento.
+
+
 ## Correções de segurança, confiabilidade e privacidade (19/11/2026, schema v8)
 
 - Envios de OTP são feitos por worker após a resposta HTTP, com **fila SQLite persistente**. O HTTP público não espera a latência da Meta; números desconhecidos não disparam envio e recebem a mesma resposta pública.

@@ -109,6 +109,11 @@ export function openDatabase(filePath) {
       "CREATE TABLE IF NOT EXISTS whatsapp_limits (bucket_hash TEXT PRIMARY KEY, count INTEGER NOT NULL, window_start INTEGER NOT NULL); " +
       "CREATE INDEX IF NOT EXISTS whatsapp_limits_expiry ON whatsapp_limits(window_start);"
     )
+    // v9: distinguish which authenticated session approved a phone link.
+    // Never store a raw browser session token or OTP in the database.
+    const challengeColumns = new Set(db.prepare('PRAGMA table_info(whatsapp_challenges)').all().map(row => row.name))
+    if (!challengeColumns.has('link_session_hash'))
+      db.exec('ALTER TABLE whatsapp_challenges ADD COLUMN link_session_hash TEXT')
     // v8: durable OTP delivery outbox. Codes are AES-GCM encrypted at rest and
     // discarded after the provider accepts them. Reuse a pending challenge on
     // repeated requests instead of invalidating a slower, in-flight message.
@@ -253,6 +258,10 @@ export function openDatabase(filePath) {
     if (!recorded.has(8)) {
       db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (8, ?, ?)')
         .run('Durable encrypted WhatsApp OTP outbox and idempotent send', stamp)
+    }
+    if (!recorded.has(9)) {
+      db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (9, ?, ?)')
+        .run('Session-scoped idempotency for WhatsApp phone linking', stamp)
     }
   })
   return db

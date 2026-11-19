@@ -312,3 +312,43 @@ test('a queued WhatsApp OTP survives database reopening and can be delivered by 
     assert.equal(db.prepare('SELECT ciphertext FROM whatsapp_outbox').get().ciphertext,null)
   } finally { db?.close();rmSync(dir,{recursive:true,force:true}) }
 })
+
+test('independent sessions receive their own phone-link authorization challenge', async t => {
+  const f = await fixture(t)
+  const phone = '+5516999999999'
+  const first = await f.login()
+  const second = await f.login()
+  assert.equal(first.status, 200)
+  assert.equal(second.status, 200)
+  assert.notEqual(first.cookie, second.cookie)
+
+  assert.equal((await f.post('whatsapp/link/start', {phone,password:f.password}, first.cookie)).status, 202)
+  await f.waitForDelivery(1)
+  const firstCode = f.delivered[0].code
+  const firstChallenge = f.db.prepare("SELECT id,link_session_hash FROM whatsapp_challenges WHERE purpose='link'").get()
+  assert.match(firstChallenge.link_session_hash, /^[a-f0-9]{64}$/)
+
+  // A second legitimate login that performs its own password check must not
+  // receive the first session's unusable OTP. It gets an independent challenge.
+  assert.equal((await f.post('whatsapp/link/start', {phone,password:f.password}, second.cookie)).status, 202)
+  await f.waitForDelivery(2)
+  const secondCode = f.delivered[1].code
+  const secondChallenge = f.db.prepare("SELECT id,link_session_hash FROM whatsapp_challenges WHERE purpose='link'").get()
+  assert.notEqual(firstChallenge.id, secondChallenge.id)
+  assert.notEqual(firstChallenge.link_session_hash, secondChallenge.link_session_hash)
+  assert.equal((await f.post('whatsapp/link/verify',{phone,code:firstCode},first.cookie)).status,400)
+  const linked = await f.post('whatsapp/link/verify',{phone,code:secondCode},second.cookie)
+  assert.equal(linked.status,200)
+  assert.equal(linked.body.phone,phone)
+})
+
+test('same-session repeat phone-link requests reuse one outstanding OTP', async t => {
+  const f=await fixture(t)
+  const phone='+5516999999999'
+  const signin=await f.login()
+  assert.equal((await f.post('whatsapp/link/start',{phone,password:f.password},signin.cookie)).status,202)
+  assert.equal((await f.post('whatsapp/link/start',{phone,password:f.password},signin.cookie)).status,202)
+  await f.waitForDelivery(1)
+  assert.equal(f.delivered.length,1)
+  assert.equal((await f.post('whatsapp/link/verify',{phone,code:f.delivered[0].code},signin.cookie)).status,200)
+})
