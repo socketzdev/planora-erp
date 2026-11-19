@@ -96,10 +96,11 @@ function requireSuperadmin(db, req, config, capability = 'read') {
   return user
 }
 
-function presentUser(user, config) {
+function presentUser(db, user, config) {
   const original = publicUser(user)
+  const platformRole = original.role === 'superadmin' ? db.prepare('SELECT platform_role FROM users WHERE id=? AND active=1 AND role=\'superadmin\'').get(original.id)?.platform_role : null
   const mfaMandatory = config.mode === 'production' && original.role === 'superadmin'
-  return { ...original, platformRole: original.role === 'superadmin' ? user.platform_role : null,
+  return { ...original, platformRole,
     mfaMandatory, mustEnrollMfa: mfaMandatory && !original.mfaEnabled }
 }
 
@@ -195,7 +196,7 @@ async function login(db, req, res, config, body) {
   // Headers are written only after COMMIT succeeds. A failed transaction
   // must never hand the browser a session token that was rolled back.
   setSessionCookie(res, response.token, config)
-  respond(res, 200, { user: presentUser(response.user, config) })
+  respond(res, 200, { user: presentUser(db, response.user, config) })
 }
 
 async function changePassword(db, req, res, config, body) {
@@ -652,7 +653,7 @@ export function createApiServer({ config, db }) {
         if (path === '/api/auth/me') {
           const user = currentUser(db, getSessionCookie(req, config))
           if (!user) throw new ApiError(401, 'UNAUTHENTICATED', 'Faça login novamente.')
-          respond(res, 200, { user: presentUser(user, config) })
+          respond(res, 200, { user: presentUser(db, user, config) })
           return
         }
         if (path === '/api/auth/whatsapp/availability') {
@@ -706,7 +707,7 @@ export function createApiServer({ config, db }) {
                  result.error === 'MFA_ENROLLMENT_REQUIRED' ? 'Configure o autenticador entrando com sua senha antes de utilizar o WhatsApp.' : 'Código inválido ou expirado.')
           }
           setSessionCookie(res, result.token, config)
-          respond(res, 200, { user: presentUser(result.user, config) })
+          respond(res, 200, { user: presentUser(db, result.user, config) })
           break
         }
         case '/api/auth/whatsapp/link/start': {
