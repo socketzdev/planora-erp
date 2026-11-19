@@ -78,12 +78,16 @@ jobs:
           command: npm run test:recovery
 
       - run:
+          name: ESLint and React Hooks quality gate
+          command: npm run lint
+
+      - run:
           name: TypeScript and Vite production build
           command: npm run build
 
       - run:
-          name: Audit production dependencies
-          command: npm audit --omit=dev --audit-level=high
+          name: Audit full dependency tree including developer tooling
+          command: npm audit --audit-level=moderate
 
       # The Microsoft image already contains Chromium + system dependencies.
       # Playwright config starts its own Vite/API servers with a temporary SQLite DB.

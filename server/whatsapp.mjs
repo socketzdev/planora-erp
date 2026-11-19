@@ -231,15 +231,30 @@ export async function dispatchWhatsappOutbox(db, config) {
     try {
       // The user may have revoked a number after the claim. Do not dispatch
       // challenges already removed by a concurrent account operation.
-      if (!db.prepare('SELECT 1 FROM whatsapp_challenges WHERE id=?').get(item.challenge_id)) continue
+      if (!db.prepare(`SELECT 1 FROM whatsapp_challenges c JOIN users u ON u.id=c.user_id
+        WHERE c.id=? AND u.active=1 AND (c.purpose='link' OR u.whatsapp_phone=c.phone)`)
+        .get(item.challenge_id)) continue
       await sendViaMeta(config, item.phone, unsealOtp(config, item.ciphertext))
       db.prepare("UPDATE whatsapp_outbox SET status='sent',ciphertext=NULL,locked_until=0 WHERE challenge_id=?")
         .run(item.challenge_id)
       done++
     } catch {
-      // Never leak phone numbers, codes or provider tokens through logs/errors.
-      // A rejected OTP cannot be used to authenticate and may be requested again.
-      db.prepare('DELETE FROM whatsapp_challenges WHERE id=?').run(item.challenge_id)
+      // A temporary provider outage does not invalidate a valid OTP. Retry the
+      // SAME encrypted code with bounded backoff, up to three attempts or expiry.
+      // No phone, code or provider token is written to logs.
+      inTransaction(db, () => {
+        const pending = db.prepare(`SELECT o.attempts,c.expires_at FROM whatsapp_outbox o
+          JOIN whatsapp_challenges c ON c.id=o.challenge_id WHERE o.challenge_id=?`).get(item.challenge_id)
+        if (!pending) return
+        const now = Date.now()
+        const backoff = (config.mode === 'test' ? 30 : 1000) * 2 ** Math.min(pending.attempts - 1, 2)
+        if (pending.attempts >= 3 || now + backoff >= pending.expires_at) {
+          db.prepare('DELETE FROM whatsapp_challenges WHERE id=?').run(item.challenge_id)
+        } else {
+          db.prepare("UPDATE whatsapp_outbox SET status='pending',available_at=?,locked_until=0 WHERE challenge_id=?")
+            .run(now + backoff, item.challenge_id)
+        }
+      })
       done++
     }
   }

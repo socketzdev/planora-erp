@@ -1,3 +1,10 @@
+## 2026-11-19 • Correções P1/P2 da auditoria (PR #127)
+
+- Provisionamento concorrente não desfaz mais resultado pronto; regressão de corrida adicionada.
+- WhatsApp: outbox cifrada e persistente com emissão idempotente, sem espera de envio no HTTP, backoff e retomada após reinício; desvincular funciona sem Meta; MFA exigido para Superadmin em produção.
+- Reduzido risco de saturação por hash de nova senha. Dependência CLI shadcn removida do build; CSS local MIT e comando gerador sob demanda, ESLint 10, CircleCI com lint e auditoria completa das dependências.
+- Código sujeito à validação integral desta HEAD; Meta real, CI remoto, revisão e deploy permanecem bloqueados.
+
 ## 2026-11-19 • QA de autenticação WhatsApp após proteção de sessão
 
 - Código `b03fdedd` confirmado no sandbox Node 24 com 136/136 arquivos conferidos; 83 Node, 44 E2E Chromium, 4 compat, 9 produção simulada, 7 stress, 4 recovery, build e audit produção PASS.

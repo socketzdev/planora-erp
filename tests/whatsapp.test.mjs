@@ -268,3 +268,47 @@ test('queued codes are encrypted at rest and removed from the queue after delive
   await waitUntil(() => f.db.prepare('SELECT status FROM whatsapp_outbox').get()?.status === 'sent')
   assert.equal(f.db.prepare('SELECT ciphertext FROM whatsapp_outbox').get().ciphertext,null)
 })
+
+test('provider transient failures retry the SAME OTP without replacing the challenge', async t => {
+  const f=await fixture(t)
+  const phone='+5516999999999'
+  f.db.prepare('UPDATE users SET whatsapp_phone=? WHERE id=?').run(phone,f.id)
+  let tries=0
+  f.config.whatsapp.sender=async (recipient,code) => {
+    tries++
+    if (tries === 1) throw new Error('temporary Meta outage')
+    f.delivered.push({phone:recipient,code})
+  }
+  assert.equal((await f.post('whatsapp/login/start',{phone})).status,202)
+  const id=f.db.prepare("SELECT id FROM whatsapp_challenges WHERE purpose='login'").get().id
+  await f.waitForDelivery(1)
+  assert.equal(tries,2)
+  assert.equal(f.db.prepare("SELECT id FROM whatsapp_challenges WHERE purpose='login'").get().id,id)
+  assert.equal((await f.post('whatsapp/login/verify',{phone,code:f.delivered[0].code})).status,200)
+})
+
+test('a queued WhatsApp OTP survives database reopening and can be delivered by another process', async t => {
+  const {mkdtempSync,rmSync} = await import('node:fs')
+  const {tmpdir} = await import('node:os')
+  const {join} = await import('node:path')
+  const {startWhatsappOtp,dispatchWhatsappOutbox} = await import('../server/whatsapp.mjs')
+  const dir=mkdtempSync(join(tmpdir(),'planora-outbox-'))
+  let db
+  try {
+    db=openDatabase(join(dir,'auth.sqlite'))
+    const id=randomUUID(),now=Date.now(),phone='+5516999999999'
+    db.prepare('INSERT INTO users(id,email,password_hash,role,created_at,password_changed_at,whatsapp_phone) VALUES(?,?,?,"user",?,?,?)')
+      .run(id,'outbox@example.test','unused',now,now,phone)
+    const delivered=[]
+    const config={mode:'test',origin:'http://localhost:5173',encryptionKey:randomBytes(32),trustedProxyIp:'',
+      whatsapp:{enabled:true,sender:async (dest,code)=>delivered.push({dest,code})}}
+    const fakeReq={socket:{remoteAddress:'127.0.0.1'},headers:{}}
+    const sent=await startWhatsappOtp(db,config,fakeReq,{phone,purpose:'login'})
+    assert.equal(sent.ok,true)
+    assert.equal(db.prepare('SELECT status FROM whatsapp_outbox').get().status,'pending')
+    db.close(); db=openDatabase(join(dir,'auth.sqlite'))
+    assert.equal(await dispatchWhatsappOutbox(db,config),1)
+    assert.equal(delivered.length,1)
+    assert.equal(db.prepare('SELECT ciphertext FROM whatsapp_outbox').get().ciphertext,null)
+  } finally { db?.close();rmSync(dir,{recursive:true,force:true}) }
+})

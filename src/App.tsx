@@ -3,9 +3,9 @@ import { AlertCircle, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { LoginForm } from "@/components/login-form"
-import { SecurityPage } from "@/components/superadmin/security-page"
 import { AuthApiError, authClient, type AuthUser } from "@/lib/auth-client"
 
+const SecurityPage = lazy(() => import("@/components/superadmin/security-page").then(m => ({ default: m.SecurityPage })))
 const AcceptInvite = lazy(() => import("@/components/tenant/accept-invite").then(module => ({ default: module.AcceptInvite })))
 const TenantWorkspace = lazy(() => import("@/components/tenant/tenant-workspace").then(module => ({ default: module.TenantWorkspace })))
 
@@ -124,8 +124,10 @@ export default function App() {
         </div>
         <Button variant="outline" onClick={() => void logout()} disabled={busy}>Sair</Button>
       </div>
-      <SecurityPage onAccessRevoked={sessionExpired} refreshKey={checkRevision} mfaMandatory
-        onMfaEnabled={() => setCheckRevision(value => value + 1)} />
+      <Suspense fallback={<p role="status">Carregando configuração de segurança...</p>}>
+        <SecurityPage onAccessRevoked={sessionExpired} refreshKey={checkRevision} mfaMandatory
+          onMfaEnabled={() => setCheckRevision(value => value + 1)} />
+      </Suspense>
     </main>
   }
 

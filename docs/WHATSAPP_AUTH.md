@@ -1,3 +1,12 @@
+## Correções de segurança, confiabilidade e privacidade (19/11/2026, schema v8)
+
+- Envios de OTP são feitos por worker após a resposta HTTP, com **fila SQLite persistente**. O HTTP público não espera a latência da Meta; números desconhecidos não disparam envio e recebem a mesma resposta pública.
+- Códigos da fila ficam temporariamente **criptografados por AES-256-GCM**, com chave derivada do segredo local. Após aceitação pela Meta, a fila descarta o texto cifrado e conserva somente o hash de verificação do desafio.
+- Solicitações repetidas para a mesma conta/telefone/finalidade durante os cinco minutos **reutilizam o desafio** e não reordenam códigos. Falhas transitórias de envio são retomadas até três vezes com backoff; leases permitem recuperação após reinício. A aceitação da API **não comprova entrega**.
+- Em produção, **Superadmin exige MFA TOTP** para operações privilegiadas. A conta sem MFA só consegue realizar o cadastro do autenticador e operações comuns, não acessar o painel administrativo nem usar OTP WhatsApp como atalho.
+- Desvinculação de telefone funciona mesmo sem configuração Meta; precisa da senha e MFA quando ativo.
+- O servidor deve ficar ligado para despachar a fila, e a equipe precisa monitorar falhas de envio. Sem credenciais Meta reais, o recurso fica desligado. CircleCI remoto e homologação externa permanecem pendentes.
+
 # Login por WhatsApp no Planora (PR #127, v7)
 
 **Situação:** a implementação está na branch e possui testes locais. Ainda não há credenciais nem número comercial Meta configurados e **a entrega real de códigos não foi homologada**. Sem credenciais oficiais, o login por WhatsApp fica desabilitado.

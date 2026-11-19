@@ -1,3 +1,7 @@
+## Auditoria e correções P1/P2 (19/11/2026)
+
+A PR #127 recebeu proteção contra race de provisionamento, fila WhatsApp criptografada/persistente com requisição HTTP independente da latência Meta, reuso de OTP pendente, backoff e recuperação após restart; desvinculação offline; MFA obrigatório em produção para superadmins com tela de enrollment; limitação de hash de nova senha, CLI shadcn removida do build, lint e auditoria integral do npm no CircleCI. Confirmar SHA e suites no GitHub; não presumir Meta real, CI remoto verde ou produção. Não implementar Food operacional.
+
 ## QA pós-reforço WhatsApp (19/11/2026; código `b03fdedd`)
 
 Em Vercel Sandbox Ubuntu com Node v24.22.3 e **136/136 hashes de código, testes e assets conferidos com a PR**, todos os testes passaram: **83/83 Node**, **9/9 produção simulada**, **4/4 recovery**, **7/7 stress determinístico**, **44/44 Playwright Chromium**, **4/4 compatibilidade entre browsers**, build TypeScript/Vite PASS e `npm audit --omit=dev --audit-level=high` com **0 alertas**. Inclui **10/10 testes específicos de login/vínculo WhatsApp**, sendo dois novos para isolamento da sessão de autorização.
