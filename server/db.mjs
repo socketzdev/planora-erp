@@ -191,6 +191,20 @@ export function openDatabase(filePath) {
       CREATE INDEX IF NOT EXISTS company_invitations_by_email
         ON company_invitations(company_id, email, consumed_at, revoked_at);
     `)
+    // v12: platform-admin invitations are separate from tenant invitations.
+    // Only SHA-256 invite token hashes, OTP HMACs and invitation metadata persist.
+    db.exec(
+      "CREATE TABLE IF NOT EXISTS platform_admin_invitations (" +
+      "token_hash TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE, " +
+      "platform_role TEXT NOT NULL CHECK(platform_role IN ('owner','admin','viewer')), " +
+      "phone TEXT, invited_by TEXT NOT NULL REFERENCES users(id) ON DELETE RESTRICT, " +
+      "created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, " +
+      "revoked_at INTEGER, consumed_at INTEGER, accepted_by TEXT REFERENCES users(id) ON DELETE SET NULL, " +
+      "otp_hash TEXT, otp_expires_at INTEGER, otp_attempts INTEGER NOT NULL DEFAULT 0, " +
+      "otp_sent_at INTEGER, otp_window_start INTEGER, otp_sends INTEGER NOT NULL DEFAULT 0); " +
+      "CREATE INDEX IF NOT EXISTS platform_invites_by_email ON platform_admin_invitations(email,created_at DESC); " +
+      "CREATE INDEX IF NOT EXISTS platform_invites_by_created ON platform_admin_invitations(created_at DESC);"
+    )
     // v10: first-owner verified phone enrollment.
     const inviteColumns = new Set(db.prepare('PRAGMA table_info(company_invitations)').all().map(row => row.name))
     for (const [name, sql] of [
@@ -287,6 +301,10 @@ export function openDatabase(filePath) {
     if (!recorded.has(11)) {
       db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (11, ?, ?)')
         .run('Platform administrator team roles, owner-only management and audit', stamp)
+    }
+    if (!recorded.has(12)) {
+      db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (12, ?, ?)')
+        .run('Short-lived administrator invitations and verified WhatsApp enrollment', stamp)
     }
   })
   return db
