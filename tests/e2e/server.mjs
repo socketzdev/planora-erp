@@ -14,6 +14,9 @@ const password = 'playwright-admin-password-123!'
 const hash = await hashPassword(password)
 db.prepare("INSERT INTO users(id,email,password_hash,created_at,password_changed_at,role) VALUES(?,?,?,?,?,'superadmin')")
   .run(id, email, hash, now, now)
+const teamMemberId = randomUUID()
+db.prepare("INSERT INTO users(id,email,password_hash,created_at,password_changed_at,role) VALUES(?,?,?,?,?,'user')")
+  .run(teamMemberId, 'playwright-team-member@example.test', hash, now, now)
 const server = createApiServer({ db, config })
 server.listen(config.port, config.host)
 
