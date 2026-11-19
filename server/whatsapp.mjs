@@ -1,10 +1,11 @@
-import { createHmac, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
+import { createHmac, createCipheriv, createDecipheriv, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
 import { inTransaction } from './db.mjs'
 import { createSession, audit, requestIp, revokeAllSessions, publicUser, consumeFactor } from './store.mjs'
 
 const WINDOW = 15 * 60 * 1000
 const TTL = 5 * 60 * 1000
 const MAX_ATTEMPTS = 5
+const OUTBOX_LOCK_MS = 20_000
 
 export function normalizeWhatsappPhone(value) {
   if (typeof value !== 'string' || value.length > 40) return null
@@ -25,6 +26,23 @@ function codeHash(config, id, purpose, phone, code, sessionToken = null) {
   // that passed password + MFA. Merely possessing an OTP and another web session
   // must not be enough to attach a new login factor to the account.
   return keyed(config, 'otp', [id, purpose, phone, code, purpose === 'link' ? sessionToken : ''].join(':'))
+}
+
+function sealOtp(config, code) {
+  const key = keyed(config, 'outbox:key', 'v1')
+  const nonce = randomBytes(12)
+  const cipher = createCipheriv('aes-256-gcm', Buffer.from(key, 'hex'), nonce)
+  const encrypted = Buffer.concat([cipher.update(code, 'utf8'), cipher.final()])
+  return [nonce.toString('hex'), cipher.getAuthTag().toString('hex'), encrypted.toString('hex')].join(':')
+}
+
+function unsealOtp(config, value) {
+  if (typeof value !== 'string') throw new Error('Missing encrypted OTP')
+  const [iv, tag, payload] = value.split(':')
+  const decipher = createDecipheriv('aes-256-gcm',
+    Buffer.from(keyed(config, 'outbox:key', 'v1'), 'hex'), Buffer.from(iv, 'hex'))
+  decipher.setAuthTag(Buffer.from(tag, 'hex'))
+  return Buffer.concat([decipher.update(Buffer.from(payload, 'hex')), decipher.final()]).toString('utf8')
 }
 
 function allowAttempt(db, config, kind, phone, ip, now, limits) {
@@ -100,23 +118,26 @@ export async function startWhatsappOtp(db, config, req, { phone, purpose, userId
       if (other) return { error: 'WHATSAPP_PHONE_IN_USE' }
     }
     if (!user) return { ok: true }
+    // Repeat requests for the same number reuse the outstanding OTP rather than
+    // invalidating it while the provider delivers an earlier message.
+    const existing = db.prepare('SELECT phone,expires_at,attempts FROM whatsapp_challenges WHERE user_id=? AND purpose=?')
+      .get(user.id,purpose)
+    if (existing && existing.phone === phone && existing.expires_at > now && existing.attempts < MAX_ATTEMPTS)
+      return { ok: true }
     const id = randomUUID()
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0')
     const hash = codeHash(config, id, purpose, phone, code, sessionToken)
     db.prepare('DELETE FROM whatsapp_challenges WHERE user_id=? AND purpose=?').run(user.id, purpose)
     db.prepare('INSERT INTO whatsapp_challenges(id,user_id,purpose,phone,code_hash,expires_at,attempts) VALUES(?,?,?,?,?,?,0)')
       .run(id, user.id, purpose, phone, hash, now + TTL)
-    return { ok: true, id, code }
+    db.prepare("INSERT INTO whatsapp_outbox(challenge_id,phone,ciphertext,status,available_at) VALUES(?,?,?,'pending',?)")
+      .run(id, phone, sealOtp(config, code), now)
+    return { ok: true }
   })
-  if (issue.error || !issue.id) return issue
-  try {
-    await sendViaMeta(config, phone, issue.code)
-  } catch {
-    // Never expose provider errors or account existence on the public login endpoint.
-    db.prepare('DELETE FROM whatsapp_challenges WHERE id=?').run(issue.id)
-    return purpose === 'link' ? { error: 'WHATSAPP_SEND_FAILED' } : { ok: true }
-  }
-  return { ok: true }
+  // Never await the external provider on a public authentication endpoint.
+  // Both enrolled and unknown numbers receive the same response shape without
+  // inheriting the provider's latency or disclosing its errors.
+  return issue
 }
 
 function verifyCode(db, config, phone, purpose, userId, code, now, sessionToken) {
@@ -173,6 +194,51 @@ export function finishWhatsappOtp(db, config, req, { phone, code, purpose, userI
     }
     return { token: createSession(db, user.id), user: publicUser(user) }
   })
+}
+
+/**
+ * Durable, encrypted OTP delivery queue. The authenticated HTTP endpoint never
+ * waits on Meta. BEGIN IMMEDIATE serializes claims across Node processes; an
+ * interrupted claim is retried after its lease expires. Retry uses the same
+ * code, avoiding competing OTPs after a process crash.
+ */
+export async function dispatchWhatsappOutbox(db, config) {
+  if (!whatsappEnabled(config)) return 0
+  let done = 0
+  for (let i = 0; i < 10; i++) {
+    const item = inTransaction(db, () => {
+      const now = Date.now()
+      // Remove expired challenges to avoid sending stale credentials after downtime.
+      purge(db, now)
+      const row = db.prepare(`
+        SELECT o.challenge_id,o.phone,o.ciphertext FROM whatsapp_outbox o
+        JOIN whatsapp_challenges c ON c.id=o.challenge_id
+        WHERE (o.status='pending' OR (o.status='sending' AND o.locked_until <= ?))
+          AND o.available_at <= ? AND c.expires_at > ?
+        ORDER BY o.available_at,o.challenge_id LIMIT 1
+      `).get(now, now, now)
+      if (!row) return null
+      db.prepare("UPDATE whatsapp_outbox SET status='sending',locked_until=?,attempts=attempts+1 WHERE challenge_id=?")
+        .run(now + OUTBOX_LOCK_MS, row.challenge_id)
+      return row
+    })
+    if (!item) break
+    try {
+      // The user may have revoked a number after the claim. Do not dispatch
+      // challenges already removed by a concurrent account operation.
+      if (!db.prepare('SELECT 1 FROM whatsapp_challenges WHERE id=?').get(item.challenge_id)) continue
+      await sendViaMeta(config, item.phone, unsealOtp(config, item.ciphertext))
+      db.prepare("UPDATE whatsapp_outbox SET status='sent',ciphertext=NULL,locked_until=0 WHERE challenge_id=?")
+        .run(item.challenge_id)
+      done++
+    } catch {
+      // Never leak phone numbers, codes or provider tokens through logs/errors.
+      // A rejected OTP cannot be used to authenticate and may be requested again.
+      db.prepare('DELETE FROM whatsapp_challenges WHERE id=?').run(item.challenge_id)
+      done++
+    }
+  }
+  return done
 }
 
 export function unlinkWhatsapp(db, user, revalidate) {

@@ -9,6 +9,7 @@ import {
 import { inTransaction } from './db.mjs'
 import {
   normalizeWhatsappPhone, whatsappEnabled, startWhatsappOtp, finishWhatsappOtp, unlinkWhatsapp,
+  dispatchWhatsappOutbox,
 } from './whatsapp.mjs'
 import { adminOverview, createCompany, listCompanies, listCompanyActivity, updateCompanyStatus } from './admin.mjs'
 import { parseCompanyExportFilters, writeCompaniesCsv } from './integrations.mjs'
@@ -320,6 +321,17 @@ async function logoutAll(db, req, res, config, body) {
 
 export function createApiServer({ config, db }) {
   let requestCount = 0
+  // Outbox is persistent. Periodic dispatch resumes OTP sends after restart
+  // without ever waiting for Meta inside a public login HTTP request.
+  let dispatching = false
+  const outboxTimer = whatsappEnabled(config) ? setInterval(() => {
+    if (dispatching) return
+    dispatching = true
+    void dispatchWhatsappOutbox(db, config)
+      .catch(() => { /* Transient SQLite error: retry on the next poll. */ })
+      .finally(() => { dispatching = false })
+  }, config.mode === 'test' ? 10 : 400) : null
+  outboxTimer?.unref()
   const server = createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('X-Content-Type-Options', 'nosniff')
@@ -687,5 +699,6 @@ export function createApiServer({ config, db }) {
   server.keepAliveTimeout = 5_000
   server.maxHeadersCount = 64
   server.maxRequestsPerSocket = 1_000
+  server.on('close', () => { if (outboxTimer) clearInterval(outboxTimer) })
   return server
 }

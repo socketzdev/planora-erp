@@ -7,6 +7,14 @@ import { readConfig } from '../server/config.mjs'
 import { hashPassword } from '../server/password.mjs'
 import { createTotpSecret, encryptSecret, generateTotpCode } from '../server/mfa.mjs'
 
+async function waitUntil(predicate, timeoutMs = 3000) {
+  const deadline = Date.now() + timeoutMs
+  while (!predicate()) {
+    if (Date.now() >= deadline) throw new Error('Timed out waiting for queued WhatsApp delivery')
+    await new Promise(resolve => setTimeout(resolve, 10))
+  }
+}
+
 async function fixture(t, enabled = true) {
   const delivered = []
   const config = { mode: 'test', origin: 'http://localhost:5173',
@@ -39,7 +47,7 @@ async function fixture(t, enabled = true) {
     return { status: res.status, body: await res.json() }
   }
   const login = async () => post('login', { email, password })
-  return { config,db,id,password,email,delivered,login,post,get }
+  return { config,db,id,password,email,delivered,login,post,get,waitForDelivery: n => waitUntil(() => delivered.length >= n) }
 }
 
 test('WhatsApp integration stays disabled without Meta credentials; no false verification', async t => {
@@ -58,7 +66,9 @@ test('OTP is cryptographic, bounded, one-use: link and passwordless login both w
   assert.equal(signin.status,200)
   const start = await f.post('whatsapp/link/start',{phone,password:f.password},signin.cookie)
   assert.equal(start.status,202)
+  await f.waitForDelivery(1)
   assert.equal(f.delivered.length,1)
+  await f.waitForDelivery(1)
   const otp = f.delivered[0].code
   assert.match(otp,/^[0-9]{6}$/)
   assert.equal(f.db.prepare('SELECT code_hash FROM whatsapp_challenges').get().code_hash.includes(otp),false)
@@ -75,6 +85,7 @@ test('OTP is cryptographic, bounded, one-use: link and passwordless login both w
   const anon = await f.post('whatsapp/login/start',{phone:'+5516888888888'})
   assert.equal(anon.status,202)
   assert.equal(anon.body.message,(await f.post('whatsapp/login/start',{phone})).body.message)
+  await f.waitForDelivery(2)
   assert.equal(f.delivered.length,2)
   const loginOtp = f.delivered[1].code
   assert.equal((await f.post('whatsapp/login/verify',{phone,code:'000000'})).status,401)
@@ -93,6 +104,7 @@ test('WhatsApp login respects TOTP on MFA accounts and rejects stolen/replayed O
   const secret=createTotpSecret()
   f.db.prepare('UPDATE users SET mfa_secret_cipher=? WHERE id=?').run(encryptSecret(secret,f.config.encryptionKey),f.id)
   assert.equal((await f.post('whatsapp/login/start',{phone})).status,202)
+  await f.waitForDelivery(1)
   const otp=f.delivered[0].code
   const needMfa=await f.post('whatsapp/login/verify',{phone,code:otp})
   assert.equal(needMfa.status,401)
@@ -146,9 +158,10 @@ test('unlink revokes old WhatsApp challenges and login capability without revoki
   const phone='+5516999999999'
   const signin=await f.login()
   assert.equal((await f.post('whatsapp/link/start',{phone,password:f.password},signin.cookie)).status,202)
-  const linked=await f.post('whatsapp/link/verify',{phone,code:f.delivered[0].code},signin.cookie)
+  const linked=await f.post('whatsapp/link/verify',{phone,code:(await f.waitForDelivery(1),f.delivered[0].code)},signin.cookie)
   assert.equal(linked.status,200)
   await f.post('whatsapp/login/start',{phone})
+  await f.waitForDelivery(2)
   assert.equal(f.delivered.length,2)
   const removed=await f.post('whatsapp/unlink',{password:f.password},linked.cookie)
   assert.equal(removed.status,200)
@@ -182,6 +195,7 @@ test('WhatsApp link OTP is bound to the password-confirming session, not just th
   assert.equal(second.status, 200)
   assert.notEqual(first.cookie, second.cookie)
   assert.equal((await f.post('whatsapp/link/start', {phone,password:f.password}, first.cookie)).status, 202)
+  await f.waitForDelivery(1)
   const otp = f.delivered[0].code
   // A different, valid session on the SAME account did not pass the
   // password/MFA confirmation which authorized this specific phone link.
@@ -199,10 +213,58 @@ test('Phone link OTP cannot survive logout and a fresh login', async t => {
   const phone = '+5516999999999'
   const first = await f.login()
   assert.equal((await f.post('whatsapp/link/start', {phone,password:f.password}, first.cookie)).status, 202)
+  await f.waitForDelivery(1)
   const code = f.delivered[0].code
   assert.equal((await f.post('logout', {}, first.cookie)).status, 204)
   const second = await f.login()
   const attempted = await f.post('whatsapp/link/verify', {phone,code}, second.cookie)
   assert.equal(attempted.status, 400)
   assert.equal(f.db.prepare('SELECT whatsapp_phone FROM users WHERE id=?').get(f.id).whatsapp_phone, null)
+})
+
+test('OTP requests return independent of provider latency and do not expose enrolled number', async t => {
+  const f = await fixture(t)
+  const enrolled = '+5516999999999', unknown = '+5516888888888'
+  f.db.prepare('UPDATE users SET whatsapp_phone=? WHERE id=?').run(enrolled, f.id)
+  f.config.whatsapp.sender = async (phone, code) => {
+    await new Promise(resolve => setTimeout(resolve, 250))
+    f.delivered.push({phone,code})
+  }
+  const begun = performance.now()
+  const known = await f.post('whatsapp/login/start',{phone:enrolled})
+  const elapsed = performance.now() - begun
+  const other = await f.post('whatsapp/login/start',{phone:unknown})
+  assert.equal(known.status, 202)
+  assert.equal(other.status, 202)
+  assert.equal(known.body.message, other.body.message)
+  assert.ok(elapsed < 200, 'HTTP login must not wait for slow provider: ' + elapsed)
+  await f.waitForDelivery(1)
+})
+
+test('simultaneous OTP requests do not invalidate an earlier provider delivery', async t => {
+  const f = await fixture(t)
+  const phone='+5516999999999'
+  f.db.prepare('UPDATE users SET whatsapp_phone=? WHERE id=?').run(phone,f.id)
+  const [one,two] = await Promise.all([
+    f.post('whatsapp/login/start',{phone}), f.post('whatsapp/login/start',{phone}),
+  ])
+  assert.equal(one.status,202)
+  assert.equal(two.status,202)
+  await f.waitForDelivery(1)
+  assert.equal(f.delivered.length,1,'Repeated requests share the same outstanding challenge')
+  const verified=await f.post('whatsapp/login/verify',{phone,code:f.delivered[0].code})
+  assert.equal(verified.status,200)
+})
+
+test('queued codes are encrypted at rest and removed from the queue after delivery', async t => {
+  const f=await fixture(t)
+  const phone='+5516999999999'
+  const signin=await f.login()
+  assert.equal((await f.post('whatsapp/link/start',{phone,password:f.password},signin.cookie)).status,202)
+  const queued = f.db.prepare('SELECT ciphertext,status FROM whatsapp_outbox').get()
+  assert.ok(queued)
+  assert.ok(!queued.ciphertext?.includes('000000'))
+  await f.waitForDelivery(1)
+  await waitUntil(() => f.db.prepare('SELECT status FROM whatsapp_outbox').get()?.status === 'sent')
+  assert.equal(f.db.prepare('SELECT ciphertext FROM whatsapp_outbox').get().ciphertext,null)
 })

@@ -109,6 +109,21 @@ export function openDatabase(filePath) {
       "CREATE TABLE IF NOT EXISTS whatsapp_limits (bucket_hash TEXT PRIMARY KEY, count INTEGER NOT NULL, window_start INTEGER NOT NULL); " +
       "CREATE INDEX IF NOT EXISTS whatsapp_limits_expiry ON whatsapp_limits(window_start);"
     )
+    // v8: durable OTP delivery outbox. Codes are AES-GCM encrypted at rest and
+    // discarded after the provider accepts them. Reuse a pending challenge on
+    // repeated requests instead of invalidating a slower, in-flight message.
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS whatsapp_outbox (
+        challenge_id TEXT PRIMARY KEY REFERENCES whatsapp_challenges(id) ON DELETE CASCADE,
+        phone TEXT NOT NULL,
+        ciphertext TEXT,
+        status TEXT NOT NULL CHECK (status IN ('pending','sending','sent')),
+        available_at INTEGER NOT NULL,
+        locked_until INTEGER NOT NULL DEFAULT 0,
+        attempts INTEGER NOT NULL DEFAULT 0
+      );
+      CREATE INDEX IF NOT EXISTS whatsapp_outbox_pending ON whatsapp_outbox(status,available_at);
+    `)
     // Additive migrations for existing databases, not only fresh installations.
     const companyColumns = new Set(db.prepare('PRAGMA table_info(companies)').all().map(row => row.name))
     if (!companyColumns.has('setup_status')) db.exec("ALTER TABLE companies ADD COLUMN setup_status TEXT NOT NULL DEFAULT 'not_configured' CHECK (setup_status IN ('not_configured', 'ready'))")
@@ -234,6 +249,10 @@ export function openDatabase(filePath) {
     if (!recorded.has(7)) {
       db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (7, ?, ?)')
         .run('Verified WhatsApp phone, short-lived OTP and rate-limited login', stamp)
+    }
+    if (!recorded.has(8)) {
+      db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (8, ?, ?)')
+        .run('Durable encrypted WhatsApp OTP outbox and idempotent send', stamp)
     }
   })
   return db
