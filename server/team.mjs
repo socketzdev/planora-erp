@@ -158,6 +158,8 @@ export function startOwnerEnrollment(db, config, token) {
     if (!invite) return {error:'INVITE_UNAVAILABLE'}
     if (db.prepare('SELECT 1 FROM users WHERE email=?').get(invite.email))
       return {error:'INVITE_LOGIN_REQUIRED'}
+    if (db.prepare('SELECT 1 FROM users WHERE whatsapp_phone=?').get(invite.owner_phone))
+      return {error:'WHATSAPP_PHONE_IN_USE'}
     // Fixed quota and cooldown prevent anonymous message flooding.
     const currentWindow = invite.owner_otp_window_start && now-invite.owner_otp_window_start<OTP_WINDOW_MS
     const sentCount = currentWindow ? invite.owner_otp_sends : 0

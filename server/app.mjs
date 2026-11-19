@@ -389,7 +389,7 @@ export function createApiServer({ config, db }) {
         const issue = startOwnerEnrollment(db,config,body.token)
         if (issue.error) {
           const status = issue.error==='WHATSAPP_UNAVAILABLE' ? 503 : issue.error==='TRY_LATER' ? 429 :
-            issue.error==='INVITE_LOGIN_REQUIRED' ? 409 : 404
+            ['INVITE_LOGIN_REQUIRED','WHATSAPP_PHONE_IN_USE'].includes(issue.error) ? 409 : 404
           throw new ApiError(status,issue.error,'Não foi possível enviar o código agora.')
         }
         try { await sendViaMeta(config,issue.phone,issue.code) }
