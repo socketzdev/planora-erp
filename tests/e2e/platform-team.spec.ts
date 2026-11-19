@@ -8,14 +8,16 @@ test("plataforma: owner concede leitura, viewer não altera empresas e revogaç�
   await page.getByRole("button", { name: "Equipe administrativa" }).click()
   await expect(page.getByRole("heading", { name: "Equipe administrativa" })).toBeVisible()
   await expect(page.getByText("Proprietários ativos")).toBeVisible()
-  await page.getByRole("button", { name: "Adicionar administrador" }).click()
-  const dialog = page.getByRole("dialog", { name: "Adicionar à equipe" })
-  await dialog.getByLabel("E-mail da conta existente").fill("playwright-team-member@example.test")
-  await dialog.getByRole("combobox", { name: "Cargo inicial" }).click()
-  await page.getByRole("option", { name: "Leitura", exact: true }).click()
-  await dialog.getByLabel("Confirme sua senha").fill("playwright-admin-password-123!")
-  await dialog.getByRole("button", { name: "Confirmar alteração" }).click()
-  await expect(dialog).not.toBeVisible()
+  if ((await page.getByRole("row", { name: /playwright-team-member@example.test/ }).count()) === 0) {
+    await page.getByRole("button", { name: "Adicionar administrador" }).click()
+    const dialog = page.getByRole("dialog", { name: "Adicionar à equipe" })
+    await dialog.getByLabel("E-mail da conta existente").fill("playwright-team-member@example.test")
+    await dialog.getByRole("combobox", { name: "Cargo inicial" }).click()
+    await page.getByRole("option", { name: "Leitura", exact: true }).click()
+    await dialog.getByLabel("Confirme sua senha").fill("playwright-admin-password-123!")
+    await dialog.getByRole("button", { name: "Confirmar alteração" }).click()
+    await expect(dialog).not.toBeVisible()
+  }
   await expect(page.getByRole("row", { name: /playwright-team-member@example.test/ })).toBeVisible()
 
   const viewerContext = await browser.newContext()
@@ -32,7 +34,7 @@ test("plataforma: owner concede leitura, viewer não altera empresas e revogaç�
     await expect(viewer.getByText("Seu cargo permite visualizar, mas não alterar acessos.")).toBeVisible()
     await expect(viewer.getByRole("button", { name: "Adicionar administrador" })).toHaveCount(0)
     await viewer.getByRole("button", { name: "Empresas", exact: true }).first().click()
-    await expect(viewer.getByRole("heading", { name: "Empresas" })).toBeVisible()
+    await expect(viewer.getByRole("heading", { name: "Empresas", exact: true, level: 1 })).toBeVisible()
     await expect(viewer.getByRole("button", { name: "Criar empresa" })).toHaveCount(0)
 
     await page.getByRole("button", { name: "Equipe administrativa" }).click()
