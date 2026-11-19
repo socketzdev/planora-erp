@@ -20,8 +20,11 @@ function keyed(config, domain, value) {
   return createHmac('sha256', config.encryptionKey).update('whatsapp:' + domain + ':' + value).digest('hex')
 }
 
-function codeHash(config, id, purpose, phone, code) {
-  return keyed(config, 'otp', [id, purpose, phone, code].join(':'))
+function codeHash(config, id, purpose, phone, code, sessionToken = null) {
+  // A phone-binding challenge is authorized for the *same authenticated session*
+  // that passed password + MFA. Merely possessing an OTP and another web session
+  // must not be enough to attach a new login factor to the account.
+  return keyed(config, 'otp', [id, purpose, phone, code, purpose === 'link' ? sessionToken : ''].join(':'))
 }
 
 function allowAttempt(db, config, kind, phone, ip, now, limits) {
@@ -79,7 +82,9 @@ async function sendViaMeta(config, phone, code) {
 }
 
 // Caller revalidates the authenticated session inside the transaction when linking.
-export async function startWhatsappOtp(db, config, req, { phone, purpose, userId = null, revalidate = null }) {
+export async function startWhatsappOtp(db, config, req, { phone, purpose, userId = null, sessionToken = null, revalidate = null }) {
+  if (purpose === 'link' && (typeof sessionToken !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(sessionToken)))
+    return { error: 'UNAUTHENTICATED' }
   if (!whatsappEnabled(config)) return { error: 'WHATSAPP_UNAVAILABLE' }
   const now = Date.now()
   const ip = requestIp(req, config)
@@ -97,7 +102,7 @@ export async function startWhatsappOtp(db, config, req, { phone, purpose, userId
     if (!user) return { ok: true }
     const id = randomUUID()
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0')
-    const hash = codeHash(config, id, purpose, phone, code)
+    const hash = codeHash(config, id, purpose, phone, code, sessionToken)
     db.prepare('DELETE FROM whatsapp_challenges WHERE user_id=? AND purpose=?').run(user.id, purpose)
     db.prepare('INSERT INTO whatsapp_challenges(id,user_id,purpose,phone,code_hash,expires_at,attempts) VALUES(?,?,?,?,?,?,0)')
       .run(id, user.id, purpose, phone, hash, now + TTL)
@@ -114,7 +119,7 @@ export async function startWhatsappOtp(db, config, req, { phone, purpose, userId
   return { ok: true }
 }
 
-function verifyCode(db, config, phone, purpose, userId, code, now) {
+function verifyCode(db, config, phone, purpose, userId, code, now, sessionToken) {
   const row = purpose === 'login'
     ? db.prepare("SELECT c.*,u.active,u.whatsapp_phone FROM whatsapp_challenges c JOIN users u ON u.id=c.user_id WHERE c.phone=? AND c.purpose='login'").get(phone)
     : db.prepare("SELECT * FROM whatsapp_challenges WHERE user_id=? AND purpose='link'").get(userId)
@@ -123,7 +128,7 @@ function verifyCode(db, config, phone, purpose, userId, code, now) {
     return null
   }
   const expected = Buffer.from(row.code_hash, 'hex')
-  const supplied = Buffer.from(codeHash(config, row.id, purpose, phone, code), 'hex')
+  const supplied = Buffer.from(codeHash(config, row.id, purpose, phone, code, sessionToken), 'hex')
   if (!timingSafeEqual(expected, supplied)) {
     db.prepare('UPDATE whatsapp_challenges SET attempts=attempts+1 WHERE id=?').run(row.id)
     return null
@@ -132,7 +137,9 @@ function verifyCode(db, config, phone, purpose, userId, code, now) {
 }
 
 // Authentication is committed atomically with single-use OTP consumption.
-export function finishWhatsappOtp(db, config, req, { phone, code, purpose, userId = null, mfaCode, revalidate = null }) {
+export function finishWhatsappOtp(db, config, req, { phone, code, purpose, userId = null, sessionToken = null, mfaCode, revalidate = null }) {
+  if (purpose === 'link' && (typeof sessionToken !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(sessionToken)))
+    return { error: 'UNAUTHENTICATED' }
   if (!whatsappEnabled(config)) return { error: 'WHATSAPP_UNAVAILABLE' }
   if (!/^[0-9]{6}$/.test(code)) return { error: 'INVALID_CREDENTIALS' }
   const now = Date.now()
@@ -142,7 +149,7 @@ export function finishWhatsappOtp(db, config, req, { phone, code, purpose, userI
       return { error: 'TRY_LATER' }
     }
     if (purpose === 'link' && (!revalidate || !revalidate())) return { error: 'UNAUTHENTICATED' }
-    const challenge = verifyCode(db, config, phone, purpose, userId, code, now)
+    const challenge = verifyCode(db, config, phone, purpose, userId, code, now, sessionToken)
     if (!challenge) return { error: 'INVALID_CREDENTIALS' }
     const user = db.prepare('SELECT * FROM users WHERE id=? AND active=1').get(challenge.user_id)
     if (!user) return { error: 'INVALID_CREDENTIALS' }

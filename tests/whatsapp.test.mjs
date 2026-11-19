@@ -172,3 +172,37 @@ test('production-style env rejects partial credentials and enables only complete
   assert.equal(config.whatsapp.version,'v27.0')
 })
 
+
+test('WhatsApp link OTP is bound to the password-confirming session, not just the account', async t => {
+  const f = await fixture(t)
+  const phone = '+5516999999999'
+  const first = await f.login()
+  const second = await f.login()
+  assert.equal(first.status, 200)
+  assert.equal(second.status, 200)
+  assert.notEqual(first.cookie, second.cookie)
+  assert.equal((await f.post('whatsapp/link/start', {phone,password:f.password}, first.cookie)).status, 202)
+  const otp = f.delivered[0].code
+  // A different, valid session on the SAME account did not pass the
+  // password/MFA confirmation which authorized this specific phone link.
+  const wrongSession = await f.post('whatsapp/link/verify', {phone,code:otp}, second.cookie)
+  assert.equal(wrongSession.status, 400)
+  assert.equal(f.db.prepare('SELECT whatsapp_phone FROM users WHERE id=?').get(f.id).whatsapp_phone, null)
+  // The original authenticated and recently verified session can still finish.
+  const original = await f.post('whatsapp/link/verify', {phone,code:otp}, first.cookie)
+  assert.equal(original.status, 200)
+  assert.equal(original.body.phone, phone)
+})
+
+test('Phone link OTP cannot survive logout and a fresh login', async t => {
+  const f = await fixture(t)
+  const phone = '+5516999999999'
+  const first = await f.login()
+  assert.equal((await f.post('whatsapp/link/start', {phone,password:f.password}, first.cookie)).status, 202)
+  const code = f.delivered[0].code
+  assert.equal((await f.post('logout', {}, first.cookie)).status, 204)
+  const second = await f.login()
+  const attempted = await f.post('whatsapp/link/verify', {phone,code}, second.cookie)
+  assert.equal(attempted.status, 400)
+  assert.equal(f.db.prepare('SELECT whatsapp_phone FROM users WHERE id=?').get(f.id).whatsapp_phone, null)
+})

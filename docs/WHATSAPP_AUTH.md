@@ -54,3 +54,7 @@ Todos os POST exigem Origin exata e JSON.
 A suíte testa vínculo, token único, reuso negado, MFA, conta desconhecida/inativa, Origin, senha, limites e desvínculo, sem enviar mensagens externas. CircleCI é o único CI automático aceito; CI remoto precisa passar na SHA exata.
 
 Antes de clientes reais faltam credenciais e template Meta válidos, demonstração no próprio WhatsApp, controle de custo, política de consentimento, prevenção de número reciclado/comprometido, monitoramento e revisão independente, TLS/backup offsite e aprovação de CI. A main não foi modificada nesta etapa.
+
+## Isolamento de sessão na vinculação
+
+O OTP de **vinculação** fica associado criptograficamente ao token de sessão que comprovou senha e MFA ao solicitar o código. Ele não pode ser confirmado de outra sessão, nem após logout seguido de novo login. O token não é armazenado em texto no banco e é usado apenas como entrada de HMAC. O OTP de **login**, que é anônimo, continua independente de sessão. Dois testes HTTP adicionais cobrem essa fronteira.

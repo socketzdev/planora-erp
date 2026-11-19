@@ -1,3 +1,9 @@
+## 2026-11-19 • Reforço da segurança de vínculo WhatsApp
+
+- O OTP usado para **vincular** WhatsApp à conta é vinculado por HMAC à sessão exata que aprovou senha/MFA, sem persistir token de sessão em texto.
+- Impede confirmar o vínculo com outra sessão válida do mesmo usuário e reutilizar OTP depois de logout/login. Dois testes HTTP de regressão adicionados.
+- Nenhuma mudança de schema nem credenciais reais; CI somente CircleCI e testes locais devem ser reexecutados nesta HEAD.
+
 ## 2026-11-19 • Login WhatsApp OTP v7 na PR #127
 
 - Criadas rotas de vínculo/verificação/desvínculo e login com OTP oficial WhatsApp Cloud API, código HMAC de uso único, expiração em 5 minutos e rate limits persistentes; MFA permanece obrigatório quando ativo.

@@ -612,7 +612,7 @@ export function createApiServer({ config, db }) {
           const fresh = requireFreshSensitiveUser(db, req, config, user)
           requireSensitiveFactor(db, req, fresh, body.code, config)
           const result = await startWhatsappOtp(db, config, req, { phone,
-            purpose: 'link', userId: user.id,
+            purpose: 'link', userId: user.id, sessionToken: getSessionCookie(req, config),
             revalidate: () => {
               try { requireFreshSensitiveUser(db, req, config, user); return true }
               catch { return false }
@@ -631,7 +631,7 @@ export function createApiServer({ config, db }) {
           if (!phone) badInput()
           const user = requireUser(db, req, config)
           const result = finishWhatsappOtp(db, config, req, { phone, code: body.code, purpose: 'link',
-            userId: user.id,
+            userId: user.id, sessionToken: getSessionCookie(req, config),
             revalidate: () => { try { requireUser(db, req, config); return true } catch { return false } } })
           if (result.error) throw new ApiError(
             result.error === 'WHATSAPP_UNAVAILABLE' ? 503 : result.error === 'TRY_LATER' ? 429 :

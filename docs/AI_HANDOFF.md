@@ -1,3 +1,7 @@
+## Reforço da vinculação WhatsApp (19/11/2026)
+
+A autenticação WhatsApp já estava implementada na PR #127 quando foi solicitada nesta conversa. Nova proteção: desafio de vínculo passa a ser vinculado criptograficamente à mesma sessão que validou senha e MFA na emissão; outra sessão válida não consegue concluir o vínculo, e logout/login invalida o desafio antigo. Dois testes HTTP novos cobrem a proteção. Não há credenciais Meta nem envio real homologado; CircleCI da HEAD precisa de verificação.
+
 ## PRIORIDADE: autenticação WhatsApp v7 na PR #127 (19/11/2026)
 
 Nova funcionalidade codificada na branch: server/whatsapp.mjs, endpoints em server/app.mjs, schema 7 em server/db.mjs, interface src/components/whatsapp-login.tsx e src/components/superadmin/whatsapp-security.tsx, tests/whatsapp.test.mjs e E2E. Segurança: vínculo por senha+MFA+OTP de posse do número, login por código mantendo MFA, rate limits e cookie após COMMIT. Sem credenciais Meta oficiais, desativado; não há envio/produção homologados e custos dependem do provedor. QA isolada 81 Node, 44 Chromium, 4 compat, 9 produção, 4 recovery, 7 stress, build/audit produção PASS. CI único **CircleCI**, HEAD remoto ainda não confirmado; main sem merge; Food operacional ainda proibido. [WHATSAPP_AUTH.md](WHATSAPP_AUTH.md) é a referência principal.
