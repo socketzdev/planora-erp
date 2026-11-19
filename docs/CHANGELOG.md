@@ -1,3 +1,11 @@
+## 2026-11-19 • PR #129: recuperação de convite e defesa contra OTP inválido
+
+- API de criação de empresa sinaliza replay sem recuperar ou revelar o convite de uso único.
+- Superadmin recebe caminho claro para reemitir convite se a primeira resposta foi perdida na rede.
+- Nova pré-validação transacional de código WhatsApp antes de gerar hash de senha; limite de 5 erros com regressões.
+- QA novo: 79 testes Node selecionados + 2 de UI + 9 produção simulada + 7 stress + 4 recovery, todos aprovados em sandbox Node24, hashes de 6 arquivos comparados com GitHub.
+- [Registro de QA](QA_OWNER_ONBOARDING_2026-11-19.md). CircleCI externo, WhatsApp real, build/E2E completos e operação comercial permanecem pendentes.
+
 ## Homologação isolada de correções (19/11/2026, schema v9)
 
 Commit de código validado: `4ed2a22aa436c87858b3747113ec9682be1f0be1`. A cópia isolada em Vercel Sandbox Node.js v24.22.3 teve **139/139 arquivos de código/configuração/testes selecionados comparados por SHA do GitHub**. Resultados reais: **91/91 testes Node**, **9/9 em produção simulada**, **7/7 stress determinístico**, **4/4 backup/recuperação**, **45/45 E2E Chromium**, **4/4 compatibilidade Chromium/Firefox/WebKit/mobile**, `npm run lint` aprovado, `npm run build` aprovado e `npm audit --audit-level=moderate` aprovado (sem alertas).
