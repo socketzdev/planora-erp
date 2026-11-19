@@ -7,6 +7,7 @@ import { AuthApiError, authClient, type AuthUser } from "@/lib/auth-client"
 
 const SecurityPage = lazy(() => import("@/components/superadmin/security-page").then(m => ({ default: m.SecurityPage })))
 const AcceptInvite = lazy(() => import("@/components/tenant/accept-invite").then(module => ({ default: module.AcceptInvite })))
+const AcceptPlatformInvitation = lazy(() => import("@/components/superadmin/accept-platform-invitation").then(module => ({ default: module.AcceptPlatformInvitation })))
 const TenantWorkspace = lazy(() => import("@/components/tenant/tenant-workspace").then(module => ({ default: module.TenantWorkspace })))
 
 const SuperadminDashboard = lazy(() =>
@@ -16,6 +17,7 @@ const SuperadminDashboard = lazy(() =>
 export default function App() {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [invitationToken, setInvitationToken] = useState(() => /^#invite=([A-Za-z0-9_-]{43})$/.exec(window.location.hash)?.[1] ?? null)
+  const [platformInvitationToken, setPlatformInvitationToken] = useState(() => /^#platform-invite=([A-Za-z0-9_-]{43})$/.exec(window.location.hash)?.[1] ?? null)
   const [checking, setChecking] = useState(true)
   const [startupError, setStartupError] = useState("")
   const [checkRevision, setCheckRevision] = useState(0)
@@ -63,7 +65,10 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    const onHashChange = () => setInvitationToken(/^#invite=([A-Za-z0-9_-]{43})$/.exec(window.location.hash)?.[1] ?? null)
+    const onHashChange = () => {
+      setInvitationToken(/^#invite=([A-Za-z0-9_-]{43})$/.exec(window.location.hash)?.[1] ?? null)
+      setPlatformInvitationToken(/^#platform-invite=([A-Za-z0-9_-]{43})$/.exec(window.location.hash)?.[1] ?? null)
+    }
     window.addEventListener("hashchange", onHashChange)
     return () => window.removeEventListener("hashchange", onHashChange)
   }, [])
@@ -71,11 +76,12 @@ export default function App() {
   const finishInvite = useCallback(() => {
     window.history.replaceState(null, "", window.location.pathname + window.location.search)
     setInvitationToken(null)
+    setPlatformInvitationToken(null)
   }, [])
 
   useEffect(() => {
-    document.title = invitationToken ? "Convite | Planora" : user?.role === "superadmin" ? "Superadmin | Planora" : user ? "Minhas empresas | Planora" : "Entrar | Planora"
-  }, [user, invitationToken])
+    document.title = invitationToken || platformInvitationToken ? "Convite | Planora" : user?.role === "superadmin" ? "Superadmin | Planora" : user ? "Minhas empresas | Planora" : "Entrar | Planora"
+  }, [user, invitationToken, platformInvitationToken])
 
   if (checking) {
     return <div className="flex min-h-svh items-center justify-center text-sm text-muted-foreground" role="status">Verificando sessão...</div>
@@ -99,6 +105,13 @@ export default function App() {
         </Card>
       </main>
     )
+  }
+
+  if (platformInvitationToken) {
+    return <Suspense fallback={<p role="status" className="p-8 text-sm text-muted-foreground">Carregando convite administrativo...</p>}>
+      <AcceptPlatformInvitation token={platformInvitationToken} user={user} onAuthenticated={setUser}
+        onComplete={finishInvite} onLogout={logout} />
+    </Suspense>
   }
 
   if (invitationToken) {
