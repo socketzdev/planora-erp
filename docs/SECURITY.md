@@ -2,7 +2,7 @@
 
 A revisão da PR #131 encontrou **dez cenários adversariais** ligados à vida útil dos convites globais, rotação de credenciais e limites de WhatsApp. A correção invalida de forma transacional todos os convites ainda pendentes do proprietário quando perde o cargo ou acesso, encerra todas as sessões, muda senha, ativa/desativa MFA ou gira códigos de recuperação. Promoção ou revogação direta do destinatário também elimina links pendentes para sua conta, impedindo reativação involuntária. O CLI de recuperação offline invalida links correspondentes. A limpeza dos buckets WhatsApp agora preserva a janela de 60 minutos do fluxo de convite, mesmo que o fluxo de login use janela de 15 minutos. A auditoria mantém identificação do destinatário após expiração dos metadados temporários.
 
-**Comprovação:** testes específicos falharam antes e passaram após as correções; as suítes Node, produção simulada, backup, estresse, build, lint e E2E passaram isoladamente. Cross-browser interrompido pelo encerramento do sandbox; CircleCI remoto não confirmado. Detalhes e limites em [SECURITY_AUDIT_COSMIC_2026-11-19.md](SECURITY_AUDIT_COSMIC_2026-11-19.md). Não afirmar produção homologada.
+**Comprovação:** testes específicos falharam antes e passaram após as correções; as suítes Node, produção simulada, backup, estresse, build, lint e E2E passaram isoladamente. Cross-browser repetido em outro sandbox e **4/4 aprovado** (Chromium desktop, Firefox, WebKit, mobile); CircleCI remoto no SHA exato não confirmado. Detalhes e limites em [SECURITY_AUDIT_COSMIC_2026-11-19.md](SECURITY_AUDIT_COSMIC_2026-11-19.md). Não afirmar produção homologada.
 
 ---
 
