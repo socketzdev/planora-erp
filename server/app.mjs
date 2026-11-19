@@ -88,7 +88,15 @@ function requireUser(db, req, config) {
 function requireSuperadmin(db, req, config) {
   const user = requireUser(db, req, config)
   if (user.role !== 'superadmin') throw new ApiError(403, 'FORBIDDEN', 'Acesso reservado ao Superadmin.')
+  if (config.mode === 'production' && !user.mfa_secret_cipher)
+    throw new ApiError(403, 'MFA_ENROLLMENT_REQUIRED', 'Configure o autenticador antes de acessar o Superadmin.')
   return user
+}
+
+function presentUser(user, config) {
+  const original = publicUser(user)
+  const mfaMandatory = config.mode === 'production' && original.role === 'superadmin'
+  return { ...original, mfaMandatory, mustEnrollMfa: mfaMandatory && !original.mfaEnabled }
 }
 
 // Password verification is asynchronous. Sessions and credentials may be revoked
@@ -182,7 +190,7 @@ async function login(db, req, res, config, body) {
   // Headers are written only after COMMIT succeeds. A failed transaction
   // must never hand the browser a session token that was rolled back.
   setSessionCookie(res, response.token, config)
-  respond(res, 200, { user: response.user })
+  respond(res, 200, { user: presentUser(response.user, config) })
 }
 
 async function changePassword(db, req, res, config, body) {
@@ -271,6 +279,8 @@ function confirmMfa(db, req, res, config, body) {
 
 async function disableMfa(db, req, res, config, body) {
   const user = requireUser(db, req, config)
+  if (config.mode === 'production' && user.role === 'superadmin')
+    throw new ApiError(403, 'MFA_MANDATORY', 'O Superadmin deve manter o autenticador ativo.')
   if (!user.mfa_secret_cipher) throw new ApiError(400, 'MFA_NOT_ENABLED', 'Autenticador não está ativado.')
   await verifyCurrentPassword(db, req, body, user, config)
   const fresh = requireFreshSensitiveUser(db, req, config, user)
@@ -560,7 +570,7 @@ export function createApiServer({ config, db }) {
         if (path === '/api/auth/me') {
           const user = currentUser(db, getSessionCookie(req, config))
           if (!user) throw new ApiError(401, 'UNAUTHENTICATED', 'Faça login novamente.')
-          respond(res, 200, { user })
+          respond(res, 200, { user: presentUser(user, config) })
           return
         }
         if (path === '/api/auth/whatsapp/availability') {
@@ -608,12 +618,13 @@ export function createApiServer({ config, db }) {
             { phone, code: body.code, purpose: 'login', mfaCode: body.mfaCode })
           if (result.error) {
             const status = result.error === 'WHATSAPP_UNAVAILABLE' ? 503 :
-              result.error === 'TRY_LATER' ? 429 : 401
+              result.error === 'TRY_LATER' ? 429 : result.error === 'MFA_ENROLLMENT_REQUIRED' ? 403 : 401
             throw new ApiError(status, result.error,
-              result.error === 'MFA_REQUIRED' ? 'Informe também seu código autenticador.' : 'Código inválido ou expirado.')
+              result.error === 'MFA_REQUIRED' ? 'Informe também seu código autenticador.' :
+                 result.error === 'MFA_ENROLLMENT_REQUIRED' ? 'Configure o autenticador entrando com sua senha antes de utilizar o WhatsApp.' : 'Código inválido ou expirado.')
           }
           setSessionCookie(res, result.token, config)
-          respond(res, 200, { user: result.user })
+          respond(res, 200, { user: presentUser(result.user, config) })
           break
         }
         case '/api/auth/whatsapp/link/start': {
@@ -633,7 +644,7 @@ export function createApiServer({ config, db }) {
             } })
           if (result.error) throw new ApiError(
             result.error === 'UNAUTHENTICATED' ? 401 : result.error === 'TRY_LATER' ? 429 :
-            result.error === 'WHATSAPP_PHONE_IN_USE' ? 409 : 503,
+            result.error === 'WHATSAPP_PHONE_IN_USE' ? 409 : result.error === 'MFA_ENROLLMENT_REQUIRED' ? 403 : 503,
             result.error, 'Não foi possível vincular esse WhatsApp.')
           respond(res, 202, { message: 'Código solicitado. Confira seu WhatsApp.' })
           break

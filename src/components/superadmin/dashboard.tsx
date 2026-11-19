@@ -99,7 +99,7 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
           </Suspense>
         ) : activeSection === "security" ? (
           <Suspense fallback={<DashboardSkeleton />}>
-            <SecurityPage onAccessRevoked={onSessionExpired} refreshKey={revision} />
+            <SecurityPage onAccessRevoked={onSessionExpired} refreshKey={revision} mfaMandatory={user.mfaMandatory} />
           </Suspense>
         ) : activeSection === "integrations" ? (
           <Suspense fallback={<DashboardSkeleton />}>

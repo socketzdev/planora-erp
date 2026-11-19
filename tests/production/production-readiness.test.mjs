@@ -6,6 +6,7 @@ import { requestIp } from "../../server/store.mjs"
 import { createApiServer } from "../../server/app.mjs"
 import { openDatabase } from "../../server/db.mjs"
 import { hashPassword } from "../../server/password.mjs"
+import { generateTotpCode } from "../../server/mfa.mjs"
 import { smokeProduction, validateProductionOrigin } from "../../scripts/production-smoke.mjs"
 
 function productionConfig(extra = {}) {
@@ -120,9 +121,32 @@ test("production API returns HSTS, non-cacheable responses and Secure __Host coo
   assert.match(cookie, /; Secure/)
   assert.ok(!cookie.includes("Domain="))
   const parsed = cookie.split(";")[0]
-  const overview = await fetch(base + "/api/admin/overview", { headers: { Cookie: parsed } })
+  const blocked = await fetch(base + "/api/admin/overview", { headers: { Cookie: parsed } })
+  assert.equal(blocked.status, 403)
+  assert.equal((await blocked.json()).code, "MFA_ENROLLMENT_REQUIRED")
+  const preEnrollment = await fetch(base + '/api/auth/me', {headers:{Cookie:parsed}})
+  assert.equal((await preEnrollment.json()).user.mustEnrollMfa, true)
+  const begin = await fetch(base + '/api/auth/mfa/start', {
+    method:'POST', headers:{Origin:config.origin, 'Content-Type':'application/json',Cookie:parsed},
+    body:JSON.stringify({password}),
+  })
+  assert.equal(begin.status,200)
+  const {secret} = await begin.json()
+  const confirm = await fetch(base + '/api/auth/mfa/confirm', {
+    method:'POST', headers:{Origin:config.origin, 'Content-Type':'application/json',Cookie:parsed},
+    body:JSON.stringify({code:generateTotpCode(secret,Math.floor(Date.now()/30000))}),
+  })
+  assert.equal(confirm.status,200)
+  const newCookie=confirm.headers.get('set-cookie').split(';')[0]
+  const overview = await fetch(base + "/api/admin/overview", { headers: { Cookie: newCookie } })
   assert.equal(overview.status, 200)
   assert.equal(overview.headers.get("cache-control"), "no-store")
+  const noDisable=await fetch(base+'/api/auth/mfa/disable',{
+    method:'POST',headers:{Origin:config.origin,'Content-Type':'application/json',Cookie:newCookie},
+    body:JSON.stringify({password,code:generateTotpCode(secret,Math.floor(Date.now()/30000))}),
+  })
+  assert.equal(noDisable.status,403)
+  assert.equal((await noDisable.json()).code,'MFA_MANDATORY')
 })
 
 test("read-only smoke validates response shape without mutating any company", async () => {

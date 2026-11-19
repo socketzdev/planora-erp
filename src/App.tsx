@@ -3,6 +3,7 @@ import { AlertCircle, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { LoginForm } from "@/components/login-form"
+import { SecurityPage } from "@/components/superadmin/security-page"
 import { AuthApiError, authClient, type AuthUser } from "@/lib/auth-client"
 
 const AcceptInvite = lazy(() => import("@/components/tenant/accept-invite").then(module => ({ default: module.AcceptInvite })))
@@ -112,6 +113,20 @@ export default function App() {
         <div className="w-full max-w-sm"><LoginForm onAuthenticated={setUser} /></div>
       </main>
     )
+  }
+
+  if (user.role === "superadmin" && user.mustEnrollMfa) {
+    return <main className="min-h-svh bg-white px-4 py-8 sm:px-6" aria-label="Configuração obrigatória de segurança">
+      <div className="mx-auto mb-6 flex max-w-4xl items-start justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-semibold">Proteja sua conta de Superadmin</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Em produção, o autenticador é obrigatório antes de acessar empresas e relatórios.</p>
+        </div>
+        <Button variant="outline" onClick={() => void logout()} disabled={busy}>Sair</Button>
+      </div>
+      <SecurityPage onAccessRevoked={sessionExpired} refreshKey={checkRevision} mfaMandatory
+        onMfaEnabled={() => setCheckRevision(value => value + 1)} />
+    </main>
   }
 
   if (user.role !== "superadmin") {

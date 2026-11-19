@@ -3,6 +3,8 @@ export type AuthUser = {
   email: string
   role: 'user' | 'superadmin'
   mfaEnabled: boolean
+  mfaMandatory?: boolean
+  mustEnrollMfa?: boolean
 }
 
 export type Company = {

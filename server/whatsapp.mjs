@@ -118,6 +118,9 @@ export async function startWhatsappOtp(db, config, req, { phone, purpose, userId
       if (other) return { error: 'WHATSAPP_PHONE_IN_USE' }
     }
     if (!user) return { ok: true }
+    if (purpose === 'link' && config.mode === 'production' &&
+      db.prepare("SELECT 1 FROM users WHERE id=? AND role='superadmin' AND mfa_secret_cipher IS NULL").get(user.id))
+      return { error: 'MFA_ENROLLMENT_REQUIRED' }
     // Repeat requests for the same number reuse the outstanding OTP rather than
     // invalidating it while the provider delivers an earlier message.
     const existing = db.prepare('SELECT phone,expires_at,attempts FROM whatsapp_challenges WHERE user_id=? AND purpose=?')
@@ -174,6 +177,8 @@ export function finishWhatsappOtp(db, config, req, { phone, code, purpose, userI
     if (!challenge) return { error: 'INVALID_CREDENTIALS' }
     const user = db.prepare('SELECT * FROM users WHERE id=? AND active=1').get(challenge.user_id)
     if (!user) return { error: 'INVALID_CREDENTIALS' }
+    if (purpose === 'login' && config.mode === 'production' && user.role === 'superadmin' && !user.mfa_secret_cipher)
+      return { error: 'MFA_ENROLLMENT_REQUIRED' }
     if (purpose === 'login' && user.mfa_secret_cipher) {
       if (typeof mfaCode !== 'string' || !mfaCode.length) return { error: 'MFA_REQUIRED' }
       if (!consumeFactor(db, user, mfaCode, config)) {

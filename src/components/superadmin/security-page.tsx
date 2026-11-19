@@ -38,7 +38,9 @@ function message(error: unknown) {
   return error instanceof Error ? error.message : "Não foi possível completar a operação."
 }
 
-export function SecurityPage({ onAccessRevoked, refreshKey }: { onAccessRevoked: () => void; refreshKey: number }) {
+export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false, onMfaEnabled }: {
+  onAccessRevoked: () => void; refreshKey: number; mfaMandatory?: boolean; onMfaEnabled?: () => void
+}) {
   const [status, setStatus] = useState<MfaStatus | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -96,6 +98,7 @@ export function SecurityPage({ onAccessRevoked, refreshKey }: { onAccessRevoked:
       setStatus({ mfaEnabled: true, remainingRecoveryCodes: result.recoveryCodes.length })
       setEnrollment(null); setEnrollCode("")
       setNotice("Autenticador ativado. Guarde seus códigos de recuperação agora.")
+      onMfaEnabled?.()
     } catch (reason) { failed(reason) }
     finally { setBusy(false) }
   }
@@ -159,7 +162,7 @@ export function SecurityPage({ onAccessRevoked, refreshKey }: { onAccessRevoked:
       <Card className="border-border/80 shadow-none">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base"><ShieldCheck className="size-5 text-emerald-700" />Autenticação em duas etapas</CardTitle>
-          <CardDescription>Opcional. Depois de ativada, a conta exigirá o código além da senha.</CardDescription>
+          <CardDescription>{mfaMandatory ? "Obrigatório para Superadmin em produção. Configure e guarde os códigos de recuperação." : "Opcional. Depois de ativada, a conta exigirá o código além da senha."}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           {loading ? <p role="status" className="text-sm text-muted-foreground">Verificando autenticador...</p> : status?.mfaEnabled ? (
@@ -182,9 +185,9 @@ export function SecurityPage({ onAccessRevoked, refreshKey }: { onAccessRevoked:
                 <Button type="button" variant="outline" disabled={busy || !actionPassword || !actionCode} onClick={() => void manage("rotate")}>
                   <RefreshCw className="size-4" />Gerar novos códigos
                 </Button>
-                <Button type="button" variant="outline" disabled={busy || !actionPassword || !actionCode} onClick={() => void manage("disable")}>
+                {!mfaMandatory && <Button type="button" variant="outline" disabled={busy || !actionPassword || !actionCode} onClick={() => void manage("disable")}>
                   <ShieldOff className="size-4" />Desativar autenticador
-                </Button>
+                </Button>}
               </div>
             </>
           ) : enrollment ? (
