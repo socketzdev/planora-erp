@@ -148,4 +148,7 @@ export function pruneOldData(db, now = Date.now()) {
   db.prepare('DELETE FROM login_limits WHERE window_start < ? AND blocked_until < ?').run(now - LIMIT_WINDOW_MS, now)
   db.prepare('DELETE FROM auth_audit WHERE created_at < ?').run(now - 90 * 24 * 60 * 60 * 1000)
   pruneExpiredInvitations(db, now)
+  // Keep platform invitation metadata for at most 30 days after expiry.
+  db.prepare('DELETE FROM platform_admin_invitations WHERE expires_at <= ?')
+    .run(now - 30 * 24 * 60 * 60 * 1000)
 }
