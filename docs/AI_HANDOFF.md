@@ -1,8 +1,8 @@
 ## Continuidade PR #129: onboarding do primeiro proprietário (19/11/2026)
 
-**Estado:** `main` contém PR #127 (`8d06c712...`), mas a PR #129 continua aberta e não foi integrada. Novas correções na PR #129: interface segura para replay idempotente sem convite e pré-validação de OTP antes de hashing de senha. Validação executada em Node.js 24.22.3: 79/79 backend selecionado, 2/2 interface estática, 9/9 produção simulada, 7/7 stress e 4/4 recovery; seis blobs da mudança iguais aos verificados no sandbox. Veja [QA_OWNER_ONBOARDING_2026-11-19.md](QA_OWNER_ONBOARDING_2026-11-19.md).
+**Estado:** `main` contém PR #127 (`8d06c712...`), mas a PR #129 continua aberta e não foi integrada. Novas correções na PR #129: interface segura para replay idempotente sem convite e pré-validação de OTP antes de hashing de senha. Validação executada em Node.js 24.22.3: **103/103 `npm test` integral**, **45/45 Playwright Chromium**, **4/4 cross-browser**, 79/79 backend selecionado, 2/2 interface estática, 9/9 produção simulada, 7/7 stress, 4/4 recovery, `npm ci`, `npm run lint`, `npm run build` e `npm audit --audit-level=moderate` (0 vulnerabilidades), com seis blobs essenciais idênticos aos verificados no sandbox. Veja [QA_OWNER_ONBOARDING_2026-11-19.md](QA_OWNER_ONBOARDING_2026-11-19.md).
 
-**NÃO afirmar release pronto:** CircleCI remoto verde, Playwright completo, build/lint/audit no novo HEAD, Meta real e infraestrutura externa ainda não comprovados. CI único CircleCI. Sem Planora Food operacional.
+**NÃO afirmar release pronto:** o CI remoto CircleCI verde no SHA final, o envio real via Meta e a infraestrutura externa continuam não comprovados. QA local integral **não** é homologação de produção. CI único CircleCI. Sem Planora Food operacional.
 
 ## Homologação isolada de correções (19/11/2026, schema v9)
 
