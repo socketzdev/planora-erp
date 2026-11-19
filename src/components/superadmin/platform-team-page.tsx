@@ -78,6 +78,7 @@ export function PlatformTeamPage({ user, onAccessRevoked }: {
     setEmail("")
     setPassword("")
     setCode("")
+    setError("")
   }
 
   async function confirm(event: FormEvent<HTMLFormElement>) {
@@ -298,6 +299,7 @@ export function PlatformTeamPage({ user, onAccessRevoked }: {
               </>}
               <p className="text-[11px] text-muted-foreground">Por segurança, esta alteração exige autenticação recente e será registrada no histórico.</p>
             </div>
+            {error && <p role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-[11px] text-destructive">{error}</p>}
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" disabled={saving} onClick={closeDialog}>Cancelar</Button>
               <Button type="submit" disabled={saving || !password || (pending.kind==="grant" && !email.trim()) || (user.mfaEnabled && !code.trim())}
