@@ -128,3 +128,38 @@ test('v5 to v6 reopening is additive and does not silently provision historical 
     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM schema_migrations WHERE version=6').get().n,1)
   } finally { db?.close();rmSync(dir,{recursive:true,force:true}) }
 })
+
+test('late failure cannot revert a successful concurrent workspace provisioning', async t => {
+  const f = await fixture(t)
+  const id = randomUUID(), now = Date.now()
+  f.db.prepare('INSERT INTO companies(id,name,slug,created_at,created_by) VALUES(?,?,?,?,?)')
+    .run(id, 'Concorrência', 'race-' + id.slice(0,8), now, f.ids.admin)
+  const originalPrepare = f.db.prepare.bind(f.db)
+  const originalExec = f.db.exec.bind(f.db)
+  let injected = false, winner
+  f.db.prepare = sql => {
+    if (!injected && String(sql).includes('INSERT OR IGNORE INTO food_workspaces')) {
+      injected = true
+      throw new Error('simulated transient failure')
+    }
+    return originalPrepare(sql)
+  }
+  f.db.exec = sql => {
+    const result = originalExec(sql)
+    if (sql === 'ROLLBACK' && injected && !winner) {
+      // The other actor wins before the original failure handler executes.
+      winner = provisionWorkspace(f.db, {id:f.ids.admin}, id)
+    }
+    return result
+  }
+  try {
+    assert.throws(() => provisionWorkspace(f.db, {id:f.ids.admin}, id), /simulated transient failure/)
+    assert.equal(winner.workspace.status, 'ready')
+    assert.equal(workspaceStatus(f.db,id).status, 'ready')
+    assert.equal(f.db.prepare('SELECT setup_status FROM companies WHERE id=?').get(id).setup_status, 'ready')
+    assert.equal(f.db.prepare('SELECT status FROM company_provisioning WHERE company_id=?').get(id).status, 'ready')
+  } finally {
+    f.db.prepare = originalPrepare
+    f.db.exec = originalExec
+  }
+})

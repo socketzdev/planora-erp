@@ -71,8 +71,13 @@ export function provisionWorkspace(db, actor, companyId) {
     // no partial tables or false 'ready' flag may be committed.
     try {
       inTransaction(db, () => {
-        const company = db.prepare("SELECT id FROM companies WHERE id=? AND status='active'").get(companyId)
+        const company = db.prepare("SELECT id,setup_status FROM companies WHERE id=? AND status='active'").get(companyId)
         if (!company) return
+        // A competing transaction may have successfully provisioned the company
+        // after this attempt rolled back. Never overwrite an already-ready state.
+        const latest = db.prepare('SELECT status FROM company_provisioning WHERE company_id=?').get(companyId)
+        const workspace = db.prepare('SELECT 1 FROM food_workspaces WHERE company_id=?').get(companyId)
+        if (latest?.status === 'ready' && workspace && company.setup_status === 'ready') return
         const now = Date.now()
         db.prepare(`INSERT INTO company_provisioning(company_id,status,attempts,updated_at,error_code)
           VALUES(?,'failed',1,?,'PROVISION_FAILED')

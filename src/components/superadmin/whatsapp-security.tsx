@@ -91,7 +91,7 @@ export function WhatsappSecurity({
         <ShieldCheck className="size-4 text-emerald-600" /> Número vinculado:
         <strong>{linked}</strong>
       </p>}
-      {!pending && (!linked || enabled) && <form onSubmit={start} className="space-y-3">
+      {!pending && (enabled || linked) && <form onSubmit={start} className="space-y-3">
         <label className="block space-y-1 text-sm font-medium">
           {linked ? "Novo número (para substituir)" : "Seu número com DDD"}
           <Input type="tel" autoComplete="tel" placeholder="+55 16 99999-9999"
@@ -102,19 +102,19 @@ export function WhatsappSecurity({
           Senha atual
           <Input type="password" autoComplete="current-password"
             value={password} onChange={event => setPassword(event.target.value)}
-            disabled={busy || !enabled} required />
+            disabled={busy} required />
         </label>
         {mfaEnabled && <label className="block space-y-1 text-sm font-medium">
           Código do autenticador ou recuperação
           <Input autoComplete="one-time-code" maxLength={32}
             value={mfaCode} onChange={event => setMfaCode(event.target.value)}
-            disabled={!enabled || busy} required />
+            disabled={busy} required />
         </label>}
         <Button size="sm" type="submit" disabled={busy || !enabled || !password}>
           {linked ? "Trocar número" : "Vincular meu WhatsApp"}
         </Button>
         {linked && <Button size="sm" type="button" variant="outline"
-          disabled={busy || !enabled || !password || (mfaEnabled && !mfaCode)}
+          disabled={busy || !password || (mfaEnabled && !mfaCode)}
           onClick={() => void unlink()}>Desvincular WhatsApp</Button>}
       </form>}
       {pending && <form onSubmit={verify} className="space-y-3">

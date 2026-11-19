@@ -192,7 +192,9 @@ async function changePassword(db, req, res, config, body) {
   try { validatePassword(body.newPassword) }
   catch { throw new ApiError(400, 'INVALID_PASSWORD', 'A nova senha precisa ter entre 12 e 128 caracteres.') }
   if (body.password === body.newPassword) throw new ApiError(400, 'PASSWORD_REUSE', 'Escolha uma senha diferente da atual.')
-  const newHash = await hashPassword(body.newPassword)
+  const hashResult = await withPasswordSlot(() => hashPassword(body.newPassword))
+  if (hashResult.busy) throw new ApiError(429, 'TRY_LATER', 'Muitas solicitações. Tente novamente.')
+  const newHash = hashResult.value
   inTransaction(db, () => {
     requireFreshSensitiveUser(db, req, config, user)
     const updated = db.prepare('UPDATE users SET password_hash = ?, password_changed_at = ? WHERE id = ? AND password_hash = ? AND active = 1')
