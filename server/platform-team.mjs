@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { inTransaction } from './db.mjs'
 import { normalizeEmail, revokeAllSessions } from './store.mjs'
+import { invalidateOwnerPlatformInvitations } from './platform-invitations.mjs'
 
 export const PLATFORM_ROLES = Object.freeze(['owner', 'admin', 'viewer'])
 const VALID_ROLES = new Set(PLATFORM_ROLES)
@@ -83,6 +84,8 @@ export function setPlatformAdminRole(db, actorId, targetId, role) {
     if (target.platform_role==='owner' && target.active===1 && ownerCount(db)<=1)
       return {error:'LAST_PLATFORM_OWNER'}
     db.prepare('UPDATE users SET platform_role=? WHERE id=?').run(role,target.id)
+    if (target.platform_role === 'owner' && role !== 'owner')
+      invalidateOwnerPlatformInvitations(db,target.id,actorId,'owner_demoted')
     revokeAllSessions(db,target.id)
     event(db,actorId,target.id,'platform.admin_role_changed',{previousRole:target.platform_role,role})
     return {changed:true}
@@ -98,6 +101,7 @@ export function revokePlatformAdmin(db, actorId, targetId) {
     if (target.platform_role==='owner' && target.active===1 && ownerCount(db)<=1)
       return {error:'LAST_PLATFORM_OWNER'}
     db.prepare("UPDATE users SET role='user', platform_role='viewer' WHERE id=?").run(target.id)
+    invalidateOwnerPlatformInvitations(db,target.id,actorId,'platform_access_revoked')
     revokeAllSessions(db,target.id)
     event(db,actorId,target.id,'platform.admin_revoked',{previousRole:target.platform_role})
     return {changed:true}
