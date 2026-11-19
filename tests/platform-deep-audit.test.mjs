@@ -1,0 +1,79 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createHmac, randomBytes, randomUUID } from 'node:crypto'
+import { openDatabase } from '../server/db.mjs'
+import { createPlatformInvitation, previewPlatformInvitation, startPlatformInviteOtp } from '../server/platform-invitations.mjs'
+import { grantPlatformAdmin, revokePlatformAdmin, setPlatformAdminRole, listPlatformAdmins } from '../server/platform-team.mjs'
+import { pruneOldData } from '../server/store.mjs'
+import { startWhatsappOtp } from '../server/whatsapp.mjs'
+
+function fixture(t) {
+  const db=openDatabase(':memory:')
+  t.after(()=>db.close())
+  const now=Date.now(),owner1=randomUUID(),owner2=randomUUID(),recipient=randomUUID()
+  const insert=db.prepare(
+    'INSERT INTO users(id,email,password_hash,role,platform_role,created_at,password_changed_at,active) VALUES(?,?,?,?,?,?,?,1)'
+  )
+  insert.run(owner1,'owner1@planora.test','hash','superadmin','owner',now,now)
+  insert.run(owner2,'owner2@planora.test','hash','superadmin','owner',now,now)
+  insert.run(recipient,'recipient@planora.test','hash','user','viewer',now,now)
+  const config={mode:'test',encryptionKey:randomBytes(32),whatsapp:{enabled:true}}
+  const issue=(by=owner2,body={email:'recipient@planora.test',role:'admin'})=>{
+    const result=createPlatformInvitation(db,by,body,config)
+    assert.ok(result.invitation,JSON.stringify(result))
+    return result.invitation.token
+  }
+  return {db,owner1,owner2,recipient,config,issue}
+}
+
+test('security: demoting and restoring an owner never revives invitations from before demotion',t=>{
+  const f=fixture(t),token=f.issue()
+  assert.ok(previewPlatformInvitation(f.db,token,f.config).invitation)
+  assert.equal(setPlatformAdminRole(f.db,f.owner1,f.owner2,'admin').changed,true)
+  assert.equal(previewPlatformInvitation(f.db,token,f.config).error,'INVITE_UNAVAILABLE')
+  assert.equal(setPlatformAdminRole(f.db,f.owner1,f.owner2,'owner').changed,true)
+  assert.equal(previewPlatformInvitation(f.db,token,f.config).error,'INVITE_UNAVAILABLE',
+    'A previously invalidated invite must stay invalid after owner status is restored')
+})
+
+test('security: revoking and later regranting a platform owner never resurrects their old invites',t=>{
+  const f=fixture(t),token=f.issue()
+  assert.equal(revokePlatformAdmin(f.db,f.owner1,f.owner2).changed,true)
+  assert.equal(previewPlatformInvitation(f.db,token,f.config).error,'INVITE_UNAVAILABLE')
+  assert.equal(grantPlatformAdmin(f.db,f.owner1,'owner2@planora.test','owner').changed,true)
+  assert.equal(previewPlatformInvitation(f.db,token,f.config).error,'INVITE_UNAVAILABLE',
+    'Revoked owner tokens must remain permanently invalidated even after role regrant')
+})
+
+test('audit: target identity survives 30-day invitation metadata retention cleanup',t=>{
+  const f=fixture(t),token=f.issue()
+  f.db.prepare('UPDATE platform_admin_invitations SET expires_at=? WHERE token_hash=?')
+    .run(Date.now()-31*24*60*60*1000,
+      (awaitTokenHash(token)))
+  pruneOldData(f.db)
+  const activity=listPlatformAdmins(f.db).activity
+  const event=activity.find(item=>item.event==='platform.invitation_created')
+  assert.ok(event)
+  assert.equal(event.targetEmail,'recipient@planora.test',
+    'Auditors must retain event attribution even after transient invitation metadata is purged')
+})
+
+function awaitTokenHash(token) {
+  return (awaitHash)(token)
+}
+import { createHash as awaitHash } from 'node:crypto'
+
+test('security: 60-minute invite-phone quota is not erased by 15-minute WhatsApp maintenance',async t=>{
+  const f=fixture(t),phone='+5516999999999'
+  const token=f.issue(f.owner1,{email:'fresh@planora.test',role:'admin',phone})
+  const key=createHmac('sha256',f.config.encryptionKey)
+    .update('platform-invite-phone:'+phone).digest('hex')
+  // A quota window started 16 minutes ago, with seven sends already recorded.
+  // Invoking the other WhatsApp workflow must not drop the ongoing 1-hour bucket.
+  f.db.prepare('INSERT INTO whatsapp_limits(bucket_hash,count,window_start) VALUES(?,?,?)')
+    .run(key,7,Date.now()-16*60*1000)
+  const req={socket:{remoteAddress:'127.0.0.1'},headers:{}}
+  assert.deepEqual(await startWhatsappOtp(f.db,f.config,req,{phone:'+5516888888888',purpose:'login'}),{ok:true})
+  const attempt=startPlatformInviteOtp(f.db,f.config,token)
+  assert.equal(attempt.error,'TRY_LATER','Cross-service cleanup must preserve active 1-hour OTP quotas')
+})
