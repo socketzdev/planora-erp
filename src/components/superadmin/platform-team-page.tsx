@@ -72,7 +72,9 @@ export function PlatformTeamPage({ user, onAccessRevoked }: {
     return () => { live = false }
   }, [page, filter, revision, onAccessRevoked])
 
-  const canManage = data?.canManage === true
+  // Keep the invite dialog mounted while the parent list refreshes.
+  // Authorization still happens for every mutation on the server.
+  const canManage = user.platformRole === "owner" && data?.canManage !== false
 
   function closeDialog() {
     if (saving) return
