@@ -5,6 +5,7 @@ import { createApiServer } from '../../server/app.mjs'
 import { openDatabase } from '../../server/db.mjs'
 import { createCompany } from '../../server/admin.mjs'
 import { hashPassword } from '../../server/password.mjs'
+import { createTotpSecret, encryptSecret, generateTotpCode } from '../../server/mfa.mjs'
 
 // Run HTTP with production semantics without deploying a server or sending real credentials.
 // Never re-enable invitation-only signup in production: possession of a link is not identity verification.
@@ -27,6 +28,11 @@ test('production invite signup fails closed while authenticated pre-created acco
     encryptionKey: randomBytes(32),
     trustedProxyIp: '',
   }
+  // Production Superadmins must have their authenticator configured before
+  // they can manage tenant invitations. Exercise the actual MFA login path.
+  const adminSecret = createTotpSecret()
+  db.prepare('UPDATE users SET mfa_secret_cipher=? WHERE id=?')
+    .run(encryptSecret(adminSecret, config.encryptionKey), adminId)
   const server = createApiServer({ db, config })
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
   t.after(async () => {
@@ -49,7 +55,8 @@ test('production invite signup fails closed while authenticated pre-created acco
       cookie: response.headers.get('set-cookie')?.split(';')[0],
     }
   }
-  const admin = await post('/api/auth/login', { email: 'admin@example.test', password })
+  const admin = await post('/api/auth/login', { email: 'admin@example.test', password,
+    code: generateTotpCode(adminSecret, Math.floor(Date.now() / 30_000)) })
   assert.equal(admin.status, 200)
   const member = await post('/api/auth/login', { email: 'member@example.test', password })
   assert.equal(member.status, 200)
