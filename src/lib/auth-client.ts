@@ -171,7 +171,7 @@ export const adminClient = {
   overview: () => request<AdminOverview>('/api/admin/overview'),
   createCompany: (name: string, phone: string, idempotencyKey: string,
     owner?: { ownerEmail: string; ownerPhone: string }) =>
-    request<{ company: Company; ownerInvitation?: { token: string; email: string; role: TeamRole; expiresAt: number } }>(
+    request<{ company: Company; replayed: boolean; ownerInvitation?: { token: string; email: string; role: TeamRole; expiresAt: number } }>(
       '/api/admin/companies', { name, phone, platform: 'food', idempotencyKey, ...(owner ?? {}) }),
   listCompanies: (filters: CompanyFilters = {}) => {
     const params = new URLSearchParams()
