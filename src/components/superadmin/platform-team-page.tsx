@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
+import { PlatformInvitationsPanel } from "./platform-invitations-panel"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import {
   AuthApiError, platformTeamClient,
@@ -45,6 +46,7 @@ export function PlatformTeamPage({ user, onAccessRevoked }: {
   const [search, setSearch] = useState("")
   const [filter, setFilter] = useState("")
   const [pending, setPending] = useState<Pending | null>(null)
+  const [inviteOpen,setInviteOpen] = useState(false)
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [code, setCode] = useState("")
@@ -126,10 +128,15 @@ export function PlatformTeamPage({ user, onAccessRevoked }: {
           <Button variant="outline" size="sm" disabled={loading || saving} onClick={() => setRevision(value => value + 1)}>
             <RefreshCw className="size-3.5" /> Atualizar
           </Button>
-          {canManage && <Button size="sm" className="bg-[#167a4e] text-white hover:bg-[#115f3d]"
-            onClick={() => setPending({kind:"grant",role:"admin"})}>
-            <UserPlus className="size-4" /> Adicionar administrador
-          </Button>}
+          {canManage && <>
+            <Button size="sm" variant="outline" onClick={() => setPending({kind:"grant",role:"admin"})}>
+              Vincular conta existente
+            </Button>
+            <Button size="sm" className="bg-[#167a4e] text-white hover:bg-[#115f3d]"
+              onClick={() => setInviteOpen(true)}>
+              <UserPlus className="size-4" /> Convidar administrador
+            </Button>
+          </>}
         </div>
       </div>
 
@@ -224,6 +231,9 @@ export function PlatformTeamPage({ user, onAccessRevoked }: {
         </>}
       </Card>
 
+      {canManage && <PlatformInvitationsPanel user={user} open={inviteOpen} onOpenChange={setInviteOpen}
+        onAccessRevoked={onAccessRevoked} onChanged={() => setRevision(n => n + 1)} />}
+
       {data && <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
         <Card className="rounded-2xl border-[#e7ece9] bg-white py-0 shadow-none">
           <CardContent className="space-y-3 p-5">
@@ -233,8 +243,8 @@ export function PlatformTeamPage({ user, onAccessRevoked }: {
               <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">{ROLE_DESCRIPTIONS[role]}</p>
             </div>)}
             <p className="rounded-lg bg-[#f8faf8] p-3 text-[11px] leading-relaxed text-muted-foreground">
-              Para conceder acesso, a pessoa precisa ter uma conta ativa já criada no Planora.
-              Confirme sua identidade antes de promovê-la. A senha dela nunca é exibida.
+              Convide novos administradores com verificação de WhatsApp, ou vincule uma conta já existente.
+              O convite é temporário, de uso único e não concede acesso até ser aceito. A senha do destinatário nunca é compartilhada.
             </p>
           </CardContent>
         </Card>
@@ -246,7 +256,10 @@ export function PlatformTeamPage({ user, onAccessRevoked }: {
                 <p className="break-words text-[11px] font-medium">{item.targetEmail}</p>
                 <p className="mt-0.5 text-[11px] text-muted-foreground">
                   {item.event==="platform.admin_granted" ? "Adicionado" :
-                   item.event==="platform.admin_revoked" ? "Acesso revogado" : "Cargo alterado"}
+                   item.event==="platform.admin_revoked" ? "Acesso revogado" :
+                   item.event==="platform.invitation_created" ? "Convite criado" :
+                   item.event==="platform.invitation_revoked" ? "Convite revogado" :
+                   item.event==="platform.invitation_accepted" ? "Convite aceito" : "Cargo alterado"}
                   {item.details.role ? " · "+ROLE_LABELS[item.details.role] : ""}
                 </p>
                 <p className="mt-0.5 text-[10px] text-muted-foreground">
