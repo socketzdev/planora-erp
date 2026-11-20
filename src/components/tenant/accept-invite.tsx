@@ -22,6 +22,8 @@ export function AcceptInvite({ token, user, onAuthenticated, onComplete, onLogou
   const [existingLogin, setExistingLogin] = useState(false)
   const [password, setPassword] = useState("")
   const [confirm, setConfirm] = useState("")
+  const [otp, setOtp] = useState("")
+  const [otpSent, setOtpSent] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
 
@@ -31,6 +33,8 @@ export function AcceptInvite({ token, user, onAuthenticated, onComplete, onLogou
     setDetails(null)
     setPassword("")
     setConfirm("")
+    setOtp("")
+    setOtpSent(false)
     setError("")
     teamClient.preview(token)
       .then(result => { if (active) setDetails(result.invitation) })
@@ -46,7 +50,12 @@ export function AcceptInvite({ token, user, onAuthenticated, onComplete, onLogou
     setBusy(true)
     setError("")
     try {
-      await teamClient.accept(token,password)
+      if (details.requiresWhatsappVerification && (!otpSent || !/^\d{6}$/.test(otp))) {
+        setError("Confirme o código de seis dígitos enviado pelo WhatsApp.")
+        setBusy(false)
+        return
+      }
+      await teamClient.accept(token,password,details.requiresWhatsappVerification ? otp : undefined)
       const result = await authClient.login(details.email,password)
       setPassword("")
       setConfirm("")
@@ -55,6 +64,22 @@ export function AcceptInvite({ token, user, onAuthenticated, onComplete, onLogou
     } catch (reason) {
       if (reason instanceof AuthApiError && reason.code === "INVITE_LOGIN_REQUIRED") setExistingLogin(true)
       setError(reason instanceof Error ? reason.message : "Não foi possível aceitar o convite.")
+    } finally { setBusy(false) }
+  }
+
+  async function requestOwnerCode() {
+    if (busy) return
+    setBusy(true)
+    setError("")
+    try {
+      await teamClient.startOwnerOtp(token)
+      setOtp("")
+      setOtpSent(true)
+    } catch (reason) {
+      if (reason instanceof AuthApiError && reason.code === "INVITE_LOGIN_REQUIRED") {
+        setExistingLogin(true)
+      }
+      setError(reason instanceof Error ? reason.message : "Não foi possível enviar o código.")
     } finally { setBusy(false) }
   }
 
@@ -117,7 +142,13 @@ export function AcceptInvite({ token, user, onAuthenticated, onComplete, onLogou
                 </div>
               ) : (
                 <form className="space-y-3" onSubmit={register}>
-                  <p className="text-[13px] font-semibold">Criar sua conta</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-[13px] font-semibold">Criar sua conta</p>
+                    <Button type="button" variant="link" size="sm" className="px-0 text-[#177c51]"
+                      onClick={() => { setError(""); setExistingLogin(true) }}>
+                      Já tenho conta
+                    </Button>
+                  </div>
                   <Input aria-label="E-mail do convite" value={details.email} readOnly className="bg-[#f8faf8]" />
                   <div className="relative"><KeyRound aria-hidden className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
                     <Input aria-label="Nova senha" type="password" autoComplete="new-password" minLength={12} maxLength={128}
@@ -126,7 +157,29 @@ export function AcceptInvite({ token, user, onAuthenticated, onComplete, onLogou
                   </div>
                   <Input aria-label="Confirmar senha" type="password" autoComplete="new-password" placeholder="Confirme a senha"
                     value={confirm} onChange={event => setConfirm(event.target.value)} disabled={busy} required />
-                  <Button className="w-full bg-[#177c51] hover:bg-[#12643f]" disabled={busy || !password || !confirm} type="submit">
+                  {details.requiresWhatsappVerification && (
+                    <div className="space-y-2 rounded-xl border border-[#dcebe0] bg-[#fbfdfb] p-3">
+                      <p className="text-[12px] font-semibold">Verificação do responsável</p>
+                      <p className="text-[11px] text-muted-foreground">
+                        Enviaremos um código de seis dígitos para o WhatsApp informado pelo Superadmin.
+                        O código expira em cinco minutos.
+                      </p>
+                      <Button type="button" variant="outline" size="sm" disabled={busy}
+                        onClick={() => void requestOwnerCode()}>
+                        {otpSent ? "Solicitar outro código" : "Enviar código pelo WhatsApp"}
+                      </Button>
+                      {otpSent && <p className="text-[11px] text-muted-foreground">
+                        Se não chegou, você pode pedir outro após 60 segundos. O código anterior deixa de valer quando um novo for enviado.
+                      </p>}
+                      {otpSent && <Input aria-label="Código do WhatsApp" inputMode="numeric"
+                        autoComplete="one-time-code" maxLength={6} required pattern="[0-9]{6}"
+                        placeholder="Código de seis dígitos" value={otp}
+                        onChange={event => setOtp(event.target.value.replace(/\D/g,""))} disabled={busy} />}
+                    </div>
+                  )}
+                  <Button className="w-full bg-[#177c51] hover:bg-[#12643f]"
+                    disabled={busy || !password || !confirm ||
+                      (details.requiresWhatsappVerification && (!otpSent || otp.length !== 6))} type="submit">
                     {busy ? <Loader2 className="size-4 animate-spin" /> : <UserPlus className="size-4" />}
                     Criar conta e aceitar convite
                   </Button>

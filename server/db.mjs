@@ -186,6 +186,18 @@ export function openDatabase(filePath) {
       CREATE INDEX IF NOT EXISTS company_invitations_by_email
         ON company_invitations(company_id, email, consumed_at, revoked_at);
     `)
+    // v10: first-owner verified phone enrollment.
+    const inviteColumns = new Set(db.prepare('PRAGMA table_info(company_invitations)').all().map(row => row.name))
+    for (const [name, sql] of [
+      ['owner_phone', 'ALTER TABLE company_invitations ADD COLUMN owner_phone TEXT'],
+      ['owner_otp_hash', 'ALTER TABLE company_invitations ADD COLUMN owner_otp_hash TEXT'],
+      ['owner_otp_expires_at', 'ALTER TABLE company_invitations ADD COLUMN owner_otp_expires_at INTEGER'],
+      ['owner_otp_attempts', 'ALTER TABLE company_invitations ADD COLUMN owner_otp_attempts INTEGER NOT NULL DEFAULT 0'],
+      ['owner_otp_sent_at', 'ALTER TABLE company_invitations ADD COLUMN owner_otp_sent_at INTEGER'],
+      ['owner_otp_window_start', 'ALTER TABLE company_invitations ADD COLUMN owner_otp_window_start INTEGER'],
+      ['owner_otp_sends', 'ALTER TABLE company_invitations ADD COLUMN owner_otp_sends INTEGER NOT NULL DEFAULT 0'],
+    ]) if (!inviteColumns.has(name)) db.exec(sql)
+
     // v6: per-company workspace bootstrap and empty operational foundations.
     // Table and category data is never seeded with fictitious customers or inventory.
     db.exec(`
@@ -262,6 +274,10 @@ export function openDatabase(filePath) {
     if (!recorded.has(9)) {
       db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (9, ?, ?)')
         .run('Session-scoped idempotency for WhatsApp phone linking', stamp)
+    }
+    if (!recorded.has(10)) {
+      db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (10, ?, ?)')
+        .run('Verified first-owner WhatsApp enrollment', stamp)
     }
   })
   return db

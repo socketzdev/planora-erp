@@ -1,7 +1,9 @@
 import { randomUUID, createHash } from 'node:crypto'
 import { inTransaction } from './db.mjs'
 import { provisionWorkspaceTx } from './provisioning.mjs'
-import { audit } from './store.mjs'
+import { audit, normalizeEmail } from './store.mjs'
+import { normalizeWhatsappPhone } from './whatsapp.mjs'
+import { createFirstOwnerInvitationTx } from './team.mjs'
 
 function publicCompany(row) {
   return {
@@ -145,12 +147,16 @@ export function createCompany(db, user, body) {
   if (name.length < 3 || name.length > 100 || /[\x00-\x1f\x7f]/.test(name)) return { error: 'INVALID_COMPANY_NAME' }
   if (phone && (phone.length > 25 || !/^[+\d()\s-]{8,25}$/.test(phone))) return { error: 'INVALID_PHONE' }
   if (body.platform !== undefined && body.platform !== 'food') return { error: 'INVALID_PLATFORM' }
+  const ownerRequested = body.ownerEmail !== undefined || body.ownerPhone !== undefined
+  const ownerEmail = ownerRequested ? normalizeEmail(body.ownerEmail) : null
+  const ownerPhone = ownerRequested ? normalizeWhatsappPhone(body.ownerPhone) : null
+  if (ownerRequested && (!ownerEmail || !ownerPhone)) return {error:'INVALID_COMPANY_OWNER'}
   // The key is optional only for backwards-compatible clients; the new UI always supplies one.
   const key = body.idempotencyKey ?? null
   if (key !== null && (typeof key !== 'string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(key))) {
     return { error: 'INVALID_IDEMPOTENCY_KEY' }
   }
-  const fingerprint = createHash('sha256').update(JSON.stringify([name, phone, 'food'])).digest('hex')
+  const fingerprint = createHash('sha256').update(JSON.stringify([name, phone, 'food', ...(ownerRequested ? [ownerEmail,ownerPhone] : [])])).digest('hex')
   return inTransaction(db, () => {
     if (key) {
       const existing = db.prepare('SELECT * FROM companies WHERE request_key = ?').get(key)
@@ -176,7 +182,9 @@ export function createCompany(db, user, body) {
     auditCompany(db, 'admin.company_created', user.id, id, { status: 'active', setupStatus: 'not_configured' })
     const setup = provisionWorkspaceTx(db,user.id,id)
     if (setup.error) throw new Error('Company workspace bootstrap failed')
-    return { company: publicCompany({ id, name, phone, platform: 'food', status: 'active', setup_status: 'ready', created_at: now }), replayed: false }
+    const ownerInvitation = ownerRequested ? createFirstOwnerInvitationTx(db,user.id,id,ownerEmail,ownerPhone) : null
+    return { company: publicCompany({ id, name, phone, platform: 'food', status: 'active', setup_status: 'ready', created_at: now }),
+      replayed: false, ...(ownerInvitation ? {ownerInvitation} : {}) }
   })
 }
 

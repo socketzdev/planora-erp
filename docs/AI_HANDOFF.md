@@ -1,3 +1,9 @@
+## Continuidade PR #129: onboarding do primeiro proprietário (19/11/2026)
+
+**Estado:** `main` contém PR #127 (`8d06c712...`), mas a PR #129 continua aberta e não foi integrada. Novas correções na PR #129: interface segura para replay idempotente sem convite e pré-validação de OTP antes de hashing de senha. Validação executada em Node.js 24.22.3: **103/103 `npm test` integral**, **45/45 Playwright Chromium**, **4/4 cross-browser**, 79/79 backend selecionado, 2/2 interface estática, 9/9 produção simulada, 7/7 stress, 4/4 recovery, `npm ci`, `npm run lint`, `npm run build` e `npm audit --audit-level=moderate` (0 vulnerabilidades), com seis blobs essenciais idênticos aos verificados no sandbox. Veja [QA_OWNER_ONBOARDING_2026-11-19.md](QA_OWNER_ONBOARDING_2026-11-19.md).
+
+**NÃO afirmar release pronto:** o CI remoto CircleCI verde no SHA final, o envio real via Meta e a infraestrutura externa continuam não comprovados. QA local integral **não** é homologação de produção. CI único CircleCI. Sem Planora Food operacional.
+
 ## Homologação isolada de correções (19/11/2026, schema v9)
 
 Commit de código validado: `4ed2a22aa436c87858b3747113ec9682be1f0be1`. A cópia isolada em Vercel Sandbox Node.js v24.22.3 teve **139/139 arquivos de código/configuração/testes selecionados comparados por SHA do GitHub**. Resultados reais: **91/91 testes Node**, **9/9 em produção simulada**, **7/7 stress determinístico**, **4/4 backup/recuperação**, **45/45 E2E Chromium**, **4/4 compatibilidade Chromium/Firefox/WebKit/mobile**, `npm run lint` aprovado, `npm run build` aprovado e `npm audit --audit-level=moderate` aprovado (sem alertas).
