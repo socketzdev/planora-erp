@@ -16,10 +16,10 @@ function tokenHash(token) {
 function otpHash(config, hash, code) {
   return createHmac('sha256', config.encryptionKey).update('platform-invite:v1:'+hash+':'+code).digest('hex')
 }
-function ownerAuthorized(db, actorId) {
+function ownerAuthorized(db, actorId, config = null) {
   return Boolean(db.prepare(
-    "SELECT 1 FROM users WHERE id=? AND role='superadmin' AND platform_role='owner' AND active=1"
-  ).get(actorId))
+    "SELECT 1 FROM users WHERE id=? AND role='superadmin' AND platform_role='owner' AND active=1 AND (?=0 OR mfa_secret_cipher IS NOT NULL)"
+  ).get(actorId,config?.mode === 'production' ? 1 : 0))
 }
 function record(db, actorId, id, event, details) {
   db.prepare("INSERT INTO admin_audit(id,actor_id,entity_type,entity_id,event,details_json,created_at) " +
@@ -55,8 +55,8 @@ function state(row, now) {
   return 'pending'
 }
 
-export function listPlatformInvitations(db, actorId, params = new URLSearchParams()) {
-  if(!ownerAuthorized(db,actorId)) return {error:'PLATFORM_TEAM_FORBIDDEN'}
+export function listPlatformInvitations(db, actorId, params = new URLSearchParams(), config = null) {
+  if(!ownerAuthorized(db,actorId,config)) return {error:'PLATFORM_TEAM_FORBIDDEN'}
   const rawPage=params.get('page') ?? '1'
   const filter=params.get('status') ?? 'all'
   const search=(params.get('search') ?? '').trim().toLowerCase()
@@ -85,7 +85,7 @@ export function createPlatformInvitation(db, actorId, body, config) {
   const phone=body?.phone ? normalizeWhatsappPhone(body.phone) : null
   if(!email || !VALID_ROLES.has(role) || (body.phone && !phone)) return {error:'INVALID_INPUT'}
   return inTransaction(db,()=>{
-    if(!ownerAuthorized(db,actorId)) return {error:'PLATFORM_TEAM_FORBIDDEN'}
+    if(!ownerAuthorized(db,actorId,config)) return {error:'PLATFORM_TEAM_FORBIDDEN'}
     const account=existingAccount(db,email)
     if(account?.role==='superadmin') return {error:'ALREADY_ADMIN'}
     if(account && account.active!==1) return {error:'ACCOUNT_INACTIVE'}
@@ -110,10 +110,10 @@ export function createPlatformInvitation(db, actorId, body, config) {
   })
 }
 
-export function revokePlatformInvitation(db, actorId, hash) {
+export function revokePlatformInvitation(db, actorId, hash, config = null) {
   if(typeof hash!=='string' || !/^[a-f0-9]{64}$/i.test(hash)) return {error:'INVITE_UNAVAILABLE'}
   return inTransaction(db,()=>{
-    if(!ownerAuthorized(db,actorId)) return {error:'PLATFORM_TEAM_FORBIDDEN'}
+    if(!ownerAuthorized(db,actorId,config)) return {error:'PLATFORM_TEAM_FORBIDDEN'}
     const item=db.prepare('SELECT * FROM platform_admin_invitations WHERE token_hash=?').get(hash)
     if(!item || item.revoked_at!==null || item.consumed_at!==null || item.expires_at<=Date.now())
       return {error:'INVITE_UNAVAILABLE'}
