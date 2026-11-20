@@ -4,6 +4,8 @@ Novo endpoint autenticado `GET /api/auth/security/overview`, com consulta soment
 
 Os fluxos de WhatsApp continuam exigindo Meta real e número validado por OTP. O painel não implementa reconhecimento real de dispositivo ou IP porque não há captura desses metadados. Esta mudança, por si só, não comprova homologação Meta, TLS real, auditoria de terceiros nem CircleCI verde no SHA final. Testes e escopo em [SECURITY_CENTER_2026-11-19.md](SECURITY_CENTER_2026-11-19.md).
 
+**Teste de consistência adicional RED/GREEN:** lista de sessões `LIMIT 20` prioriza a sessão atual, ainda que 25 sessões mais novas tenham sido criadas; sem essa ordenação, a interface omitia o navegador atual. Revisão final desta branch: 135 Node, 52 E2E, 4 browsers, 9 produção simulada, 4 recovery, 7 stress, build/lint/audit, e instalação `npm ci` PASS. CI remoto desconhecido.
+
 ---
 
 ## Auditoria adversarial adicional • 19/11/2026 (branch de revisão)
