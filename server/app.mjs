@@ -553,7 +553,7 @@ export function createApiServer({ config, db }) {
         if(user.platform_role!=='owner')throw new ApiError(403,'PLATFORM_TEAM_FORBIDDEN','Somente o proprietário gerencia convites administrativos.')
         const id=platformInvitationRoute[1] ?? null
         if(req.method==='GET' && !id){
-          const result=listPlatformInvitations(db,user.id,requestUrl.searchParams)
+          const result=listPlatformInvitations(db,user.id,requestUrl.searchParams,config)
           if(result.error)throw new ApiError(400,result.error,'Filtros de convites inválidos.')
           respond(res,200,result)
           return
@@ -573,7 +573,7 @@ export function createApiServer({ config, db }) {
         requireFreshSensitiveUser(db,req,config,user)
         const result=req.method==='POST'
           ? createPlatformInvitation(db,user.id,body,config)
-          : revokePlatformInvitation(db,user.id,id)
+          : revokePlatformInvitation(db,user.id,id,config)
         if(result.error){
           const status=result.error==='PLATFORM_TEAM_FORBIDDEN' ? 403 :
             result.error==='INVITE_UNAVAILABLE' ? 404 :
@@ -618,9 +618,9 @@ export function createApiServer({ config, db }) {
         const fresh = requireFreshSensitiveUser(db,req,config,user)
         requireSensitiveFactor(db,req,fresh,body.code,config)
         requireFreshSensitiveUser(db,req,config,user)
-        const result = req.method==='POST' ? grantPlatformAdmin(db,user.id,body.email,body.role)
-          : req.method==='PATCH' ? setPlatformAdminRole(db,user.id,targetId,body.role)
-          : revokePlatformAdmin(db,user.id,targetId)
+        const result = req.method==='POST' ? grantPlatformAdmin(db,user.id,body.email,body.role,config)
+          : req.method==='PATCH' ? setPlatformAdminRole(db,user.id,targetId,body.role,config)
+          : revokePlatformAdmin(db,user.id,targetId,config)
         if (result.error) {
           const code = result.error
           const status = code==='PLATFORM_TEAM_FORBIDDEN'||code==='SELF_CHANGE_FORBIDDEN' ? 403 :
