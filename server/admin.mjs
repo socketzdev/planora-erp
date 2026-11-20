@@ -184,6 +184,7 @@ export function createCompany(db, user, body, config = null) {
   if (key !== null && (typeof key !== 'string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(key))) {
     return { error: 'INVALID_IDEMPOTENCY_KEY' }
   }
+  if (planCode && !key) return {error:'INVALID_IDEMPOTENCY_KEY'}
   const fingerprint = createHash('sha256').update(JSON.stringify([name, phone, 'food', ...(ownerRequested ? [ownerEmail,ownerPhone] : []), ...(planCode ? [planCode,'trial-14d'] : [])])).digest('hex')
   return inTransaction(db, () => {
     if (user?.sessionToken !== undefined && !sessionIsActive(db, user.sessionToken, user.id)) return { error: 'UNAUTHENTICATED' }
