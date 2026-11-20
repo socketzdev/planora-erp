@@ -2,6 +2,7 @@ import { createHash, createHmac, randomBytes, randomInt, randomUUID, timingSafeE
 import { inTransaction } from './db.mjs'
 import { normalizeEmail, revokeAllSessions, nextAdminAuditStamp, sessionIsActive } from './store.mjs'
 import { normalizeWhatsappPhone, whatsappEnabled } from './whatsapp.mjs'
+import { notifyPlatformAudit } from './notifications.mjs'
 
 const INVITE_MS = 48 * 60 * 60 * 1000
 const OTP_MS = 5 * 60 * 1000
@@ -22,9 +23,11 @@ function ownerAuthorized(db, actorId, config = null) {
   ).get(actorId,config?.mode === 'production' ? 1 : 0))
 }
 function record(db, actorId, id, event, details) {
+  const auditId = randomUUID(), stamp = nextAdminAuditStamp(db)
   db.prepare("INSERT INTO admin_audit(id,actor_id,entity_type,entity_id,event,details_json,created_at) " +
     "VALUES(?,?,'platform_invitation',?,?,?,?)")
-    .run(randomUUID(),actorId,id,event,JSON.stringify(details),nextAdminAuditStamp(db))
+    .run(auditId,actorId,id,event,JSON.stringify(details),stamp)
+  notifyPlatformAudit(db, auditId, event, stamp)
 }
 function validInvite(db, token, now = Date.now()) {
   if (typeof token !== 'string' || !TOKEN_RE.test(token)) return null
