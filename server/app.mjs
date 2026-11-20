@@ -818,8 +818,11 @@ export function createApiServer({ config, db }) {
           const sessions=db.prepare(
             'SELECT token_hash,created_at,last_seen_at,expires_at FROM sessions '+
             'WHERE user_id=? AND idle_until>? AND expires_at>? '+
-            'ORDER BY last_seen_at DESC,created_at DESC,token_hash DESC LIMIT 20'
-          ).all(user.id,now,now).map(row=>({
+          // Always keep the present browser in the top 20, even if numerous
+          // other sessions were more recently active.
+            'ORDER BY CASE WHEN token_hash=? THEN 0 ELSE 1 END, ' +
+            'last_seen_at DESC,created_at DESC,token_hash DESC LIMIT 20'
+          ).all(user.id,now,now,currentHash).map(row=>({
             current:row.token_hash===currentHash,createdAt:row.created_at,
             lastSeenAt:row.last_seen_at,expiresAt:row.expires_at,
           }))
