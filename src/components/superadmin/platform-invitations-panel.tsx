@@ -157,7 +157,7 @@ export function PlatformInvitationsPanel({user,open,onOpenChange,onAccessRevoked
       {notice && <p className="mx-5 mt-4 flex items-start gap-2 rounded-lg border border-[#d4eadd] bg-[#f7fcf8] p-3 text-[11px] text-[#166b47]" role="status"><Check className="size-4 shrink-0"/>{notice}</p>}
       {error && !open && !target && <p role="alert" className="mx-5 mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-[11px] text-red-700">{error}</p>}
       <CardContent className="p-0">
-        {(data === null || data.total > 0 || search.trim() || status !== "all") && <div className="flex flex-col gap-2 border-b border-border/70 px-4 py-3 sm:flex-row sm:px-5">
+        {((data?.total ?? 0) > 0 || search.trim() || status !== "all") && <div className="flex flex-col gap-2 border-b border-border/70 px-4 py-3 sm:flex-row sm:px-5">
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"/>
             <Input value={search} onChange={e=>setSearch(e.target.value)} aria-label="Buscar convite"
