@@ -1,3 +1,13 @@
+## 20/11/2026 · Criação de empresa em cinco etapas com ilustrações próprias (PR em revisão)
+
+- O Dialog de criação (agora até **1180 × 840px**) foi dividido em uma coluna ilustrada à esquerda e wizard de cinco etapas à direita, com progresso, Voltar/Continuar, validação e resumo final.
+- Quatro SVGs exclusivos (Food, Serviços, Comércio, Imóveis) são recursos locais de `public/illustrations`. Opções futuras continuam **desabilitadas** para cadastro e oferecem somente prévia visual; Food permanece o único tipo real.
+- Em mobile, a ilustração grande dá lugar à miniatura e o rodapé fica responsivo, sem cortar ações.
+- Não foram alterados o backend, a segurança de convites, os planos, a transação de provisionamento nem os modais reais de Criando/Concluído.
+- Atualizados os testes E2E de cadastro Superadmin e criado `tests/company-wizard-layout.test.mjs`, com verificações de imagens, etapas e acessibilidade. **Build, Playwright e CircleCI aguardam execução/validação**.
+
+---
+
 ## 20/11/2026 · Novo modal amplo de criação de empresa (PR em revisão)
 
 - Substituído modal de 475px por formulário amplo (1120px, até 840px/94dvh), responsivo e majoritariamente shadcn/Radix: RadioGroup de produto, Field/Input, Select de catálogo, cards e resumo.
