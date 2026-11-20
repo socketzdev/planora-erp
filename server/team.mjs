@@ -217,10 +217,13 @@ export function invalidateOwnerEnrollment(db, token, otpHash) {
     .run(hash,otpHash)
 }
 
+class InviteConsumptionConflict extends Error {}
+
 export function acceptInvitation(db, token, user, newPasswordHash, options = {}) {
   if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) return { error: 'INVITE_UNAVAILABLE' }
   const hash = createHash('sha256').update(token).digest('hex')
-  return inTransaction(db, () => {
+  try {
+    return inTransaction(db, () => {
     if (user?.sessionToken !== undefined && !sessionIsActive(db,user.sessionToken,user.id)) return {error:'UNAUTHENTICATED'}
     const now = Date.now()
     const invite = db.prepare(`
@@ -279,7 +282,7 @@ export function acceptInvitation(db, token, user, newPasswordHash, options = {})
       UPDATE company_invitations SET consumed_at=?,accepted_by=?
       WHERE token_hash=? AND consumed_at IS NULL AND revoked_at IS NULL AND expires_at > ?
     `).run(now,account.id,hash,now)
-    if (updated.changes !== 1) return { error:'INVITE_UNAVAILABLE' }
+    if (updated.changes !== 1) throw new InviteConsumptionConflict()
     db.prepare(`INSERT INTO company_memberships
       (company_id,user_id,permission,tenant_role,created_at)
       VALUES(?,?,?,?,?)`).run(invite.company_id,account.id,
@@ -288,7 +291,11 @@ export function acceptInvitation(db, token, user, newPasswordHash, options = {})
       {userId:account.id,role:invite.tenant_role})
     return { companyId:invite.company_id, role:invite.tenant_role,
       email:account.email, registered:!user }
-  })
+    })
+  } catch (error) {
+    if (error instanceof InviteConsumptionConflict) return { error:'INVITE_UNAVAILABLE' }
+    throw error
+  }
 }
 
 export function changeMember(db, actor, userId, role) {
