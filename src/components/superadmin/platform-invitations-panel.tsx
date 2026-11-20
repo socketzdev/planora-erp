@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -70,6 +71,7 @@ export function PlatformInvitationsPanel({user,open,onOpenChange,onAccessRevoked
   function closeCreate(){
     if(busy)return
     onOpenChange(false)
+    setError("")
     setEmail("")
     setPhone("")
     setRole("admin")
@@ -80,6 +82,7 @@ export function PlatformInvitationsPanel({user,open,onOpenChange,onAccessRevoked
   function closeRevoke(){
     if(busy)return
     setTarget(null)
+    setError("")
     clearSensitive()
   }
   function reissue(item:PlatformInvitation){
@@ -135,10 +138,10 @@ export function PlatformInvitationsPanel({user,open,onOpenChange,onAccessRevoked
   }
 
   return <section id="platform-invitations" aria-label="Convites administrativos" className="space-y-4" data-planora-platform-invitations>
-    <Card className="gap-0 rounded-2xl border-[#e7ece9] bg-white py-0 shadow-none">
+    <Card className="gap-0 rounded-xl border-border/80 bg-white py-0 shadow-none">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 px-5 py-4">
         <div>
-          <h2 className="flex items-center gap-2 text-[13px] font-semibold">
+          <h2 className="flex items-center gap-2 text-[14px] font-semibold">
             <Send className="size-4 text-[#147b4d]"/> Convites administrativos
             {data && <Badge variant="outline">{data.pending} pendentes</Badge>}
           </h2>
@@ -186,7 +189,7 @@ export function PlatformInvitationsPanel({user,open,onOpenChange,onAccessRevoked
           </div> :
           <div className="overflow-x-auto">
             <Table>
-              <TableHeader><TableRow className="bg-[#fafcfb]">
+              <TableHeader><TableRow className="bg-muted/30 hover:bg-muted/30">
                 <TableHead className="text-[11px]">Destinatário</TableHead>
                 <TableHead className="text-[11px]">Cargo</TableHead>
                 <TableHead className="text-[11px]">Situação</TableHead>
@@ -230,11 +233,13 @@ export function PlatformInvitationsPanel({user,open,onOpenChange,onAccessRevoked
     </Card>
 
     <Dialog open={open} onOpenChange={value=>{if(!value)closeCreate()}}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-h-[min(92dvh,800px)] w-[calc(100%-2rem)] max-w-[480px] gap-4 overflow-y-auto overscroll-contain rounded-2xl bg-white p-6 shadow-xl sm:p-7"
+        onEscapeKeyDown={event=>{if(busy)event.preventDefault()}}
+        onPointerDownOutside={event=>{if(busy)event.preventDefault()}}>
         <div className="space-y-2">
           <span className="flex size-10 items-center justify-center rounded-xl bg-[#eff9f1] text-[#16804f]"><Send className="size-5"/></span>
-          <DialogTitle>{link?"Convite pronto para compartilhar":"Convidar administrador"}</DialogTitle>
-          <DialogDescription>
+          <DialogTitle className="text-[17px] font-semibold tracking-tight">{link?"Convite pronto para compartilhar":"Convidar administrador"}</DialogTitle>
+          <DialogDescription className="text-[12px] leading-relaxed">
             {link?"Envie o link apenas à pessoa indicada. Ele expira em 48 horas e não será mostrado novamente.":
             "Defina o cargo e, para uma conta nova, o WhatsApp que confirmará a identidade. Nenhum acesso é concedido até a aceitação."}
           </DialogDescription>
@@ -250,50 +255,48 @@ export function PlatformInvitationsPanel({user,open,onOpenChange,onAccessRevoked
           <Button type="button" size="sm" className="w-full bg-[#167a4e] text-white hover:bg-[#115f3d]"
             onClick={()=>void copyLink()}>{copied?<Check className="size-4"/>:<Copy className="size-4"/>}{copied?"Link copiado":"Copiar link"}</Button>
           <Button type="button" size="sm" variant="outline" className="w-full" onClick={closeCreate}>Concluir</Button>
-        </div> : <form className="space-y-3" onSubmit={e=>void create(e)}>
-          <div className="space-y-1.5">
-            <label htmlFor="platform-invite-email" className="text-[11px] font-semibold">E-mail da pessoa</label>
+        </div> : <form className="space-y-4" onSubmit={e=>void create(e)}>
+          <Field className="gap-2">
+            <FieldLabel htmlFor="platform-invite-email">E-mail da pessoa</FieldLabel>
             <Input id="platform-invite-email" type="email" required maxLength={254} disabled={busy}
-              placeholder="pessoa@exemplo.com" value={email} onChange={e=>setEmail(e.target.value)}/>
-          </div>
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-semibold">Permissão</label>
+              placeholder="pessoa@exemplo.com" value={email} onChange={e=>setEmail(e.target.value)} />
+          </Field>
+          <Field className="gap-2">
+            <FieldLabel htmlFor="platform-invite-role">Permissão</FieldLabel>
             <Select value={role} onValueChange={v=>setRole(v as PlatformAdminRole)} disabled={busy}>
-              <SelectTrigger aria-label="Cargo do novo convite"><SelectValue/></SelectTrigger>
+              <SelectTrigger id="platform-invite-role" aria-label="Cargo do novo convite" className="w-full"><SelectValue/></SelectTrigger>
               <SelectContent>
                 <SelectItem value="owner">Proprietário</SelectItem>
                 <SelectItem value="admin">Administrador</SelectItem>
                 <SelectItem value="viewer">Leitura</SelectItem>
               </SelectContent>
             </Select>
-          </div>
-          <div className="space-y-1.5">
-            <label htmlFor="platform-invite-phone" className="text-[11px] font-semibold">WhatsApp para verificação</label>
+          </Field>
+          <Field className="gap-2">
+            <FieldLabel htmlFor="platform-invite-phone">WhatsApp para verificação</FieldLabel>
             <Input id="platform-invite-phone" type="tel" autoComplete="off" disabled={busy}
               placeholder="+5516999999999" maxLength={40} value={phone} onChange={e=>setPhone(e.target.value)}
               pattern="\+[1-9][0-9]{9,14}" title="Use o formato internacional, por exemplo +5516999999999"/>
-            <p className="text-[10px] leading-relaxed text-muted-foreground">
-              Obrigatório para cadastrar uma pessoa sem conta. Contas existentes entram com a própria senha.
-              A entrega do código depende da integração oficial Meta WhatsApp.
-            </p>
-          </div>
-          <div className="flex items-center gap-2 rounded-lg border border-[#e1eee5] bg-[#f7fcf8] p-3 text-[11px] text-[#3a7454]">
+            <FieldDescription className="text-[11px] leading-relaxed">
+              Para contas novas, o código depende da integração oficial Meta. Contas existentes acessam com a própria senha.
+            </FieldDescription>
+          </Field>
+          <div className="flex items-center gap-2 rounded-lg border border-border/70 bg-muted/30 p-3 text-[11px] text-muted-foreground">
             <Clock3 className="size-4 shrink-0"/> Prazo de 48 horas · uso único · MFA obrigatório na produção.
           </div>
-          <div className="space-y-2 border-t pt-3">
-            <label htmlFor="platform-invite-owner-password" className="text-[11px] font-semibold">Confirme sua senha de proprietário</label>
+          <div className="space-y-4 border-t border-border/70 pt-4">
+            <FieldLabel htmlFor="platform-invite-owner-password">Confirme sua senha de proprietário</FieldLabel>
             <Input id="platform-invite-owner-password" type="password" required autoComplete="current-password"
               disabled={busy} maxLength={1024} value={password} onChange={e=>setPassword(e.target.value)}/>
             {user.mfaEnabled && <>
-              <label htmlFor="platform-invite-owner-mfa" className="block text-[11px] font-semibold">Código do autenticador</label>
+              <FieldLabel htmlFor="platform-invite-owner-mfa">Código do autenticador</FieldLabel>
               <Input id="platform-invite-owner-mfa" required disabled={busy} autoComplete="one-time-code"
                 maxLength={32} value={code} onChange={e=>setCode(e.target.value)} placeholder="MFA ou recuperação"/>
             </>}
           </div>
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex flex-col-reverse gap-2 border-t border-border/70 pt-4 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" onClick={closeCreate} disabled={busy}>Cancelar</Button>
-            <Button type="submit" disabled={busy||!email.trim()||!password||(user.mfaEnabled&&!code.trim())}
-              className="bg-[#167a4e] text-white hover:bg-[#115f3d]">
+            <Button type="submit" disabled={busy||!email.trim()||!password||(user.mfaEnabled&&!code.trim())}>
               {busy?<Loader2 className="size-4 animate-spin"/>:<Link2 className="size-4"/>} Criar convite
             </Button>
           </div>
@@ -302,24 +305,26 @@ export function PlatformInvitationsPanel({user,open,onOpenChange,onAccessRevoked
     </Dialog>
 
     <Dialog open={target!==null} onOpenChange={value=>{if(!value)closeRevoke()}}>
-      <DialogContent>
+      <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-[480px] gap-4 overflow-y-auto overscroll-contain rounded-2xl bg-white p-6 shadow-xl sm:p-7"
+        onEscapeKeyDown={event=>{if(busy)event.preventDefault()}}
+        onPointerDownOutside={event=>{if(busy)event.preventDefault()}}>
         <div className="space-y-2">
-          <DialogTitle>Revogar convite?</DialogTitle>
-          <DialogDescription>O link de {target?.email} deixará de funcionar imediatamente. A conta da pessoa não será excluída.</DialogDescription>
+          <DialogTitle className="text-[17px] font-semibold tracking-tight">Revogar convite?</DialogTitle>
+          <DialogDescription className="text-[12px] leading-relaxed">O link de {target?.email} deixará de funcionar imediatamente. A conta da pessoa não será excluída.</DialogDescription>
         </div>
         {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-[11px] text-red-700">{error}</p>}
         <form onSubmit={e=>void revoke(e)} className="space-y-3">
-          <label htmlFor="platform-invite-revoke-password" className="text-[11px] font-semibold">Confirme sua senha</label>
+          <FieldLabel htmlFor="platform-invite-revoke-password">Confirme sua senha</FieldLabel>
           <Input id="platform-invite-revoke-password" type="password" autoComplete="current-password"
             value={password} required disabled={busy} onChange={e=>setPassword(e.target.value)}/>
           {user.mfaEnabled && <>
-            <label htmlFor="platform-invite-revoke-mfa" className="text-[11px] font-semibold">Autenticador</label>
+            <FieldLabel htmlFor="platform-invite-revoke-mfa">Autenticador</FieldLabel>
             <Input id="platform-invite-revoke-mfa" required autoComplete="one-time-code" disabled={busy}
               value={code} onChange={e=>setCode(e.target.value)}/>
           </>}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" disabled={busy} onClick={closeRevoke}>Cancelar</Button>
-            <Button type="submit" disabled={busy||!password||(user.mfaEnabled&&!code.trim())}>
+            <Button type="submit" variant="destructive" disabled={busy||!password||(user.mfaEnabled&&!code.trim())}>
               {busy?<Loader2 className="size-3.5 animate-spin"/>:<X className="size-3.5"/>} Revogar convite
             </Button>
           </div>
