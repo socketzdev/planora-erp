@@ -13,6 +13,8 @@ import {
 } from './whatsapp.mjs'
 import { adminOverview, createCompany, listCompanies, listCompanyActivity, updateCompanyStatus } from './admin.mjs'
 import { billingOverview, changeSubscription, expireSubscriptions } from './subscriptions.mjs'
+import { queueRecoveryNotices, grantRecoveryGrace } from './billing-recovery.mjs'
+import { saveBillingPlan, archiveBillingPlan } from './billing-plans.mjs'
 import { parseCompanyExportFilters, writeCompaniesCsv } from './integrations.mjs'
 import { tenantContext, listAccessibleCompanies, readTenantSettings, updateTenantSettings, adminTenantSummary } from './tenancy.mjs'
 import { teamActor, listTeam, createInvitation, invitationDetails, acceptInvitation, startOwnerEnrollment, invalidateOwnerEnrollment, preflightOwnerEnrollment, changeMember, cancelInvitation } from './team.mjs'
@@ -369,7 +371,7 @@ export function createApiServer({ config, db }) {
   // Licenses expire even without payment-provider webhooks. Access checks are
   // time-derived too, so a paused worker never extends an expired license.
   const billingTimer = setInterval(() => {
-    try { expireSubscriptions(db) }
+    try { expireSubscriptions(db); queueRecoveryNotices(db) }
     catch { /* Retry on next tick; never grant access on worker failure. */ }
   }, 60_000)
   billingTimer.unref()
@@ -756,6 +758,54 @@ export function createApiServer({ config, db }) {
           search: requestUrl.searchParams.get('search') ?? '',
         })
         if (result.error) throw new ApiError(400, result.error, 'Filtros inválidos.')
+        respond(res, 200, result)
+        return
+      }
+      const planPath = new RegExp('^/api/admin/billing/plans/([a-z][a-z0-9-]{2,23})(?:/(archive))?$').exec(path)
+      if ((path === '/api/admin/billing/plans' && req.method === 'POST') ||
+        (planPath && ((req.method === 'PATCH' && !planPath[2]) ||
+          (req.method === 'POST' && planPath[2] === 'archive')))) {
+        if (req.headers.origin !== config.origin)
+          throw new ApiError(403, 'ORIGIN_REJECTED', 'Origem não permitida.')
+        const user = requireSuperadmin(db, req, config, 'write')
+        const body = await readJson(req)
+        let result
+        if (planPath?.[2] === 'archive') {
+          result = Object.keys(body).length === 1 ?
+            archiveBillingPlan(db,user,planPath[1],body.expectedVersion,config) :
+            {error:'INVALID_PLAN'}
+        } else {
+          if (planPath && body.code !== undefined && body.code !== planPath[1])
+            throw new ApiError(400,'INVALID_PLAN','Código do plano não corresponde à URL.')
+          if ((planPath && body.expectedVersion === undefined) ||
+            (!planPath && body.expectedVersion !== undefined)) {
+            throw new ApiError(400,'INVALID_PLAN','Informe a versão correta do plano.')
+          }
+          result = saveBillingPlan(db,user,planPath ? {...body,code:planPath[1]} : body,config)
+        }
+        if (result.error) {
+          const status = result.error === 'UNAUTHENTICATED' ? 401 :
+            ['FORBIDDEN','MFA_ENROLLMENT_REQUIRED'].includes(result.error) ? 403 :
+            result.error === 'PLAN_NOT_FOUND' ? 404 :
+            ['PLAN_EXISTS','PLAN_ARCHIVED','PLAN_VERSION_CONFLICT','LAST_PLAN'].includes(result.error) ? 409 : 400
+          throw new ApiError(status,result.error,'Não foi possível alterar o catálogo.')
+        }
+        respond(res,planPath?200:201,result)
+        return
+      }
+      if (path === '/api/admin/billing/recovery/grace' && req.method === 'POST') {
+        if (req.headers.origin !== config.origin)
+          throw new ApiError(403, 'ORIGIN_REJECTED', 'Origem não permitida.')
+        const user = requireSuperadmin(db, req, config, 'write')
+        const body = await readJson(req)
+        const result = grantRecoveryGrace(db, user, body, config)
+        if (result.error) {
+          const status = result.error === 'UNAUTHENTICATED' ? 401 :
+            ['FORBIDDEN','MFA_ENROLLMENT_REQUIRED'].includes(result.error) ? 403 :
+            result.error === 'SUBSCRIPTION_NOT_FOUND' ? 404 :
+            ['IDEMPOTENCY_CONFLICT','GATEWAY_MANAGED','GRACE_ALREADY_GRANTED','SUBSCRIPTION_CANCELED','RECOVERY_WINDOW_CLOSED'].includes(result.error) ? 409 : 400
+          throw new ApiError(status, result.error, 'Não foi possível prorrogar a licença.')
+        }
         respond(res, 200, result)
         return
       }

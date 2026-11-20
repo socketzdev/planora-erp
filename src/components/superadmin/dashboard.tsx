@@ -17,8 +17,8 @@ const ReportsPage = lazy(() => import("./reports-page").then(module => ({ defaul
 const BillingPage = lazy(() => import("./billing-page").then(module => ({ default: module.BillingPage })))
 
 function sectionFromLocation(): Section {
-  const path = window.location.pathname
-  return path === "/superadmin/companies" ? "companies" : path === "/superadmin/reports" ? "reports" : path === "/superadmin/security" ? "security" : path === "/superadmin/integrations" ? "integrations" : path === "/superadmin/team" ? "team" : path === "/superadmin/billing" ? "billing" : "overview"
+  const path = window.location.pathname.replace(/\/+$/, "") || "/"
+  return path === "/superadmin/companies" ? "companies" : path === "/superadmin/reports" ? "reports" : path === "/superadmin/security" ? "security" : path === "/superadmin/integrations" ? "integrations" : path === "/superadmin/team" ? "team" : (path === "/superadmin/financeiro" || path === "/superadmin/billing") ? "billing" : "overview"
 }
 type Props = {
   user: AuthUser
@@ -65,7 +65,7 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
   },[])
 
   const navigate=useCallback((section:Section)=>{
-    const destination = section === "overview" ? "/superadmin" : "/superadmin/" + section
+    const destination = section === "overview" ? "/superadmin" : section === "billing" ? "/superadmin/financeiro" : "/superadmin/" + section
     if (window.location.pathname !== destination) window.history.pushState(null, "", destination)
     setActiveSection(section)
     document.getElementById("planora-main-scroll")?.scrollTo({top:0,behavior:"smooth"})
@@ -105,7 +105,7 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
           </Suspense>
         ) : activeSection === "billing" ? (
           <Suspense fallback={<DashboardSkeleton />}>
-            <BillingPage readOnly={user.platformRole !== "owner"} onAccessRevoked={onSessionExpired} />
+            <BillingPage readOnly={user.platformRole !== "owner"} onAccessRevoked={onSessionExpired} refreshKey={revision} />
           </Suspense>
         ) : activeSection === "security" ? (
           <Suspense fallback={<DashboardSkeleton />}>

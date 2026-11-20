@@ -1,6 +1,7 @@
 import { closeSync, constants, fchmodSync, mkdirSync, openSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { PLAN_CATALOG } from './plan-catalog.mjs'
 
 export function openDatabase(filePath) {
   if (filePath !== ':memory:') {
@@ -324,6 +325,20 @@ export function openDatabase(filePath) {
       CREATE INDEX IF NOT EXISTS billing_invoices_company
         ON billing_invoices(company_id,issued_at DESC);
     `)
+    // v14: durable, idempotent recovery notices. These are queued, NOT sent.
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS billing_recovery_notices (
+        id TEXT PRIMARY KEY,
+        company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL CHECK(kind IN ('expiry_soon','grace_period','access_suspended')),
+        period_end INTEGER NOT NULL,
+        created_at INTEGER NOT NULL,
+        status TEXT NOT NULL DEFAULT 'queued' CHECK(status IN ('queued','delivered','dismissed')),
+        UNIQUE(company_id,kind,period_end)
+      );
+      CREATE INDEX IF NOT EXISTS billing_notices_by_status
+        ON billing_recovery_notices(status,created_at);
+    `)
     db.exec('CREATE UNIQUE INDEX IF NOT EXISTS companies_request_key ON companies(request_key)')
     db.exec("INSERT OR IGNORE INTO company_settings(company_id, locale, currency, timezone, created_at) SELECT id, 'pt-BR', 'BRL', 'America/Sao_Paulo', created_at FROM companies")
     const recorded = new Set(db.prepare('SELECT version FROM schema_migrations').all().map(row => row.version))
@@ -379,6 +394,76 @@ export function openDatabase(filePath) {
     if (!recorded.has(13)) {
       db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (13, ?, ?)')
         .run('Commercial subscription licenses, secure administrative actions and payment ledger', stamp)
+    }
+    if (!recorded.has(14)) {
+      db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (14, ?, ?)')
+        .run('Recovery notice queue and bounded manual grace periods', stamp)
+    }
+
+    if (!recorded.has(15)) {
+      // v15: immutable version snapshots protect historical contracts from edits.
+      // SQLite cannot drop a CHECK constraint, so rebuild only this unused-by-FK
+      // child table in the SAME transaction, preserving every existing row.
+      db.exec(`
+        CREATE TABLE billing_plans (
+          code TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          current_version INTEGER NOT NULL DEFAULT 1 CHECK(current_version > 0),
+          archived_at INTEGER,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        );
+        CREATE TABLE billing_plan_versions (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          code TEXT NOT NULL REFERENCES billing_plans(code) ON DELETE RESTRICT,
+          version INTEGER NOT NULL CHECK(version > 0),
+          monthly_cents INTEGER NOT NULL CHECK(monthly_cents >= 100),
+          annual_cents INTEGER NOT NULL CHECK(annual_cents >= 100),
+          max_users INTEGER NOT NULL CHECK(max_users >= 1),
+          max_terminals INTEGER NOT NULL CHECK(max_terminals >= 1),
+          locations INTEGER NOT NULL CHECK(locations >= 1),
+          features_json TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          UNIQUE(code,version)
+        );
+      `)
+      const seedPlan = db.prepare(
+        'INSERT INTO billing_plans(code,name,current_version,created_at,updated_at) VALUES(?,?,1,?,?)'
+      )
+      const seedVersion = db.prepare(
+        'INSERT INTO billing_plan_versions(code,version,monthly_cents,annual_cents,max_users,max_terminals,locations,features_json,created_at) ' +
+        'VALUES(?,1,?,?,?,?,?,?,?)'
+      )
+      for (const plan of PLAN_CATALOG) {
+        seedPlan.run(plan.code,plan.name,stamp,stamp)
+        seedVersion.run(plan.code,plan.monthlyCents,plan.annualCents,
+          plan.maxUsers,plan.maxTerminals,plan.locations,JSON.stringify(plan.features),stamp)
+      }
+      db.exec(`
+        ALTER TABLE billing_subscriptions RENAME TO billing_subscriptions_v13_backup;
+        CREATE TABLE billing_subscriptions (
+          company_id TEXT PRIMARY KEY REFERENCES companies(id) ON DELETE CASCADE,
+          plan_code TEXT NOT NULL REFERENCES billing_plans(code) ON DELETE RESTRICT,
+          plan_version_id INTEGER NOT NULL REFERENCES billing_plan_versions(id) ON DELETE RESTRICT,
+          status TEXT NOT NULL CHECK(status IN ('trialing','active','past_due','suspended','canceled')),
+          source TEXT NOT NULL CHECK(source IN ('trial','courtesy','gateway')),
+          period_end INTEGER NOT NULL,
+          grace_until INTEGER,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL,
+          updated_by TEXT REFERENCES users(id) ON DELETE SET NULL
+        );
+        INSERT INTO billing_subscriptions
+          (company_id,plan_code,plan_version_id,status,source,period_end,grace_until,created_at,updated_at,updated_by)
+        SELECT old.company_id,old.plan_code,
+          (SELECT id FROM billing_plan_versions WHERE code=old.plan_code AND version=1),
+          old.status,old.source,old.period_end,old.grace_until,old.created_at,old.updated_at,old.updated_by
+        FROM billing_subscriptions_v13_backup old;
+        DROP TABLE billing_subscriptions_v13_backup;
+        CREATE INDEX billing_subscriptions_expiry ON billing_subscriptions(status,period_end);
+      `)
+      db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES(15,?,?)')
+        .run('Versioned plan catalog and grandfathered contract snapshot migration',stamp)
     }
   })
   return db

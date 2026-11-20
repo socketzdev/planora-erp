@@ -1,3 +1,21 @@
+## 2026-11-20 • Financeiro unificado (PR #138 em revisão)
+
+- Navegação e cabeçalho padronizados como **Financeiro**. Rota canônica `/superadmin/financeiro`, mantendo compatibilidade com `/superadmin/billing`.
+- Catálogo simplificado em linhas, editor de planos no diálogo existente, licenças e recuperação no mesmo painel. Novo contador de recuperações é calculado no servidor sobre todas as empresas, não apenas a página atual.
+- Regras de cobrança, permissões, auditoria e histórico de contratos permanecem no backend. Sem integração de pagamentos ou mensagens enviadas. Mudanças na branch da PR #138, ainda **não mescladas** à `main`; build, lint, E2E e CI do HEAD atualizado pendentes de verificação.
+
+---
+
+## 2026-11-20 • Recuperação mínima + editor de planos versionados (branch em revisão)
+
+- v14: fila persistente e deduplicada de avisos de vencimento/suspensão (sem integração de envio), prorrogação excepcional de 7 dias, idempotência, auditoria e revalidação owner/sessão/MFA na transação. Expiração respeita `grace_until` sem apagar dados de restaurantes.
+- v15: catálogo editável com histórico imutável, migração transacional da tabela de assinaturas e versionamento de preço/limite/benefícios por contrato. Pode criar, editar e arquivar planos; arquivar não interrompe contratos e novos clientes não contratam versões arquivadas.
+- UI shadcn compacta, branco e acento verde: diálogo Gerenciar planos, seletor de concessão e ação contextual Prorrogar 7 dias. Backend mantém a lógica financeira sem página extra.
+- **30/30** testes específicos (inclui regressão v13→v15) de serviço e HTTP em sandbox Node24. E2E total, CircleCI da HEAD, restore criptografado e cobrança por gateway **ainda não validados**. Build e lint do frontend PASS no sandbox Node24. Suíte completa \`npm test\` falhou inicialmente por expectativa antiga de migrações 1–12 em \`admin-hardening.test.mjs\`; teste atualizado para 1–15, mas a suíte total não foi repetida após a correção. **Sem merge**.
+- Documento: [BILLING_RECOVERY_AND_PLANS_2026-11-20.md](BILLING_RECOVERY_AND_PLANS_2026-11-20.md).
+
+---
+
 ## 2026-11-20 • Catálogo comercial e central de assinaturas (branch em revisão)
 
 - Pesquisa de preços públicos Consumer, Goomer, Saipos, Anota AI e Foody Delivery, com propostas Core R$ 79,90, Pro R$ 149,90 e Prime R$ 249,90 mensais. Cenários de margem **estimados**, não lucro comprovado; documentação `BILLING_PLANS_2026-11-20.md`.
