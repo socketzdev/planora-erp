@@ -24,7 +24,7 @@ Schema v15 adiciona:
   - `PATCH /api/admin/billing/plans/:code` edita com `expectedVersion` para evitar sobrescrever edição concorrente.
   - `POST /api/admin/billing/plans/:code/archive` arquiva com `{expectedVersion}`.
   - `POST /api/admin/billing/subscriptions` preserva `plan_version_id` no contrato; alteração explícita de plano/cortesia atribui a versão então vigente.
-- UI no padrão shadcn/ui branco, verde sutil: botão **Gerenciar planos** abre diálogo compacto de criar/editar/arquivar com confirmação; ações da lista de empresas usam seletor no lugar de três botões, e **Prorrogar 7 dias** só aparece quando está próximo ao vencimento. Não adicionar aba grande de inadimplência.
+- UI centralizada em **Superadmin → Financeiro** (`/superadmin/financeiro`), mantendo `/superadmin/billing` como rota legada. Cabeçalho e menu usam Financeiro; quatro indicadores mostram empresas, licenças com acesso, licenças em recuperação (contagem global, fora da paginação) e suspensas. Planos são listados de forma compacta, com **Gerenciar planos** em diálogo de criar/editar/arquivar. A listagem de empresas permite teste, cortesia, cancelamento e **Prorrogar 7 dias** quando elegível. Não adicionar uma aba grande de inadimplência.
 - **Atenção:** cotas do Food são catálogo comercial, **não** funcionalidade operacional ainda implantada ou protegida; no desenvolvimento Food, exigir consultas `accessForCompany` com validação de limite dentro das operações de negócio.
 
 ## Regras importantes e pendências
