@@ -209,7 +209,16 @@ export function createCompany(db, user, body, config = null) {
         if (existing.request_fingerprint !== fingerprint || existing.created_by !== user.id) {
           return { error: 'IDEMPOTENCY_CONFLICT' }
         }
-        return { company: publicCompany(existing), replayed: true }
+        // A retry after a lost HTTP response must show the existing trial
+        // accurately, never issue another subscription or re-expose invite tokens.
+        const currentTrial = db.prepare(
+          "SELECT plan_code,status,source,period_end FROM billing_subscriptions WHERE company_id=?"
+        ).get(existing.id)
+        const initialTrial = currentTrial?.status === 'trialing' && currentTrial?.source === 'trial'
+          ? { planCode:currentTrial.plan_code,endsAt:currentTrial.period_end,status:'trialing' }
+          : null
+        return { company: publicCompany(existing), replayed: true,
+          ...(initialTrial ? {initialTrial} : {}) }
       }
     }
     // Validate the live catalog before inserting a single company-related row.
