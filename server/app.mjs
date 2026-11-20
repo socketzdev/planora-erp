@@ -89,7 +89,8 @@ function requireUser(db, req, config) {
   if (!current) throw new ApiError(401, 'UNAUTHENTICATED', 'Faça login novamente.')
   const user = db.prepare('SELECT * FROM users WHERE id = ? AND active = 1').get(current.id)
   if (!user) throw new ApiError(401, 'UNAUTHENTICATED', 'Faça login novamente.')
-  return user
+  // Internal-only credential, never serialized in API responses.
+  return { ...user, sessionToken: getSessionCookie(req, config) }
 }
 
 function requireSuperadmin(db, req, config, capability = 'read') {
@@ -428,6 +429,7 @@ export function createApiServer({ config, db }) {
         if (typeof body.token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(body.token) ||
           !Object.keys(body).every(key => ['token','password','code'].includes(key))) badInput()
         const current = currentUser(db, getSessionCookie(req,config))
+        if (current) current.sessionToken = getSessionCookie(req,config)
         // Existing accounts must authenticate first. No account takeovers via invite links.
         const preview = invitationDetails(db,body.token)
         if (!preview) throw new ApiError(404,'INVITE_UNAVAILABLE','Convite inválido ou expirado.')
@@ -553,7 +555,7 @@ export function createApiServer({ config, db }) {
         if(user.platform_role!=='owner')throw new ApiError(403,'PLATFORM_TEAM_FORBIDDEN','Somente o proprietário gerencia convites administrativos.')
         const id=platformInvitationRoute[1] ?? null
         if(req.method==='GET' && !id){
-          const result=listPlatformInvitations(db,user.id,requestUrl.searchParams)
+          const result=listPlatformInvitations(db,user.id,requestUrl.searchParams,config)
           if(result.error)throw new ApiError(400,result.error,'Filtros de convites inválidos.')
           respond(res,200,result)
           return
@@ -572,10 +574,10 @@ export function createApiServer({ config, db }) {
         requireSensitiveFactor(db,req,fresh,body.code,config)
         requireFreshSensitiveUser(db,req,config,user)
         const result=req.method==='POST'
-          ? createPlatformInvitation(db,user.id,body,config)
-          : revokePlatformInvitation(db,user.id,id)
+          ? createPlatformInvitation(db,user.id,body,config,user.sessionToken)
+          : revokePlatformInvitation(db,user.id,id,config,user.sessionToken)
         if(result.error){
-          const status=result.error==='PLATFORM_TEAM_FORBIDDEN' ? 403 :
+          const status=result.error==='UNAUTHENTICATED' ? 401 : result.error==='PLATFORM_TEAM_FORBIDDEN' ? 403 :
             result.error==='INVITE_UNAVAILABLE' ? 404 :
             result.error==='INVITE_LIMIT' ? 429 :
             ['ALREADY_ADMIN','ACCOUNT_INACTIVE','WHATSAPP_PHONE_IN_USE'].includes(result.error) ? 409 :
@@ -618,12 +620,12 @@ export function createApiServer({ config, db }) {
         const fresh = requireFreshSensitiveUser(db,req,config,user)
         requireSensitiveFactor(db,req,fresh,body.code,config)
         requireFreshSensitiveUser(db,req,config,user)
-        const result = req.method==='POST' ? grantPlatformAdmin(db,user.id,body.email,body.role)
-          : req.method==='PATCH' ? setPlatformAdminRole(db,user.id,targetId,body.role)
-          : revokePlatformAdmin(db,user.id,targetId)
+        const result = req.method==='POST' ? grantPlatformAdmin(db,user.id,body.email,body.role,config,user.sessionToken)
+          : req.method==='PATCH' ? setPlatformAdminRole(db,user.id,targetId,body.role,config,user.sessionToken)
+          : revokePlatformAdmin(db,user.id,targetId,config,user.sessionToken)
         if (result.error) {
           const code = result.error
-          const status = code==='PLATFORM_TEAM_FORBIDDEN'||code==='SELF_CHANGE_FORBIDDEN' ? 403 :
+          const status = code==='UNAUTHENTICATED' ? 401 : code==='PLATFORM_TEAM_FORBIDDEN'||code==='SELF_CHANGE_FORBIDDEN' ? 403 :
             code==='ACCOUNT_NOT_FOUND'||code==='ADMIN_NOT_FOUND' ? 404 :
             code==='ALREADY_ADMIN'||code==='LAST_PLATFORM_OWNER' ? 409 : 400
           throw new ApiError(status,code,
@@ -641,7 +643,7 @@ export function createApiServer({ config, db }) {
       if (teamRoute && ['GET','POST','PATCH','DELETE'].includes(req.method)) {
         const adminRoute = teamRoute[1]==='admin/companies'
         const user = adminRoute ? requireSuperadmin(db,req,config,req.method==='GET'?'read':'write') : requireUser(db,req,config)
-        const actor = teamActor(db,user,teamRoute[2],adminRoute)
+        const actor = teamActor(db, adminRoute ? { ...user, requireMfa: config.mode === 'production' } : user, teamRoute[2], adminRoute)
         if (!actor) throw new ApiError(404,'TEAM_NOT_FOUND','Equipe não encontrada.')
         const action = teamRoute[3] ?? null, targetId = teamRoute[4] ?? null
         if (req.method === 'GET' && !action) {
@@ -668,7 +670,7 @@ export function createApiServer({ config, db }) {
         }
         if (result.error) {
           const code = result.error
-          const status = code==='TEAM_FORBIDDEN' || code==='TEAM_SELF_CHANGE_FORBIDDEN' ? 403 :
+          const status = code==='UNAUTHENTICATED' ? 401 : code==='TEAM_FORBIDDEN' || code==='TEAM_SELF_CHANGE_FORBIDDEN' ? 403 :
             code==='MEMBER_NOT_FOUND' || code==='INVITE_UNAVAILABLE' ? 404 :
             code==='ALREADY_MEMBER' || code==='LAST_OWNER' ? 409 :
             code==='INVITE_LIMIT' ? 429 : 400
@@ -703,7 +705,7 @@ export function createApiServer({ config, db }) {
           const result = updateTenantSettings(db, tenant, user, body)
           if (result.error) {
             const code = result.error
-            const status = code === 'TENANT_READ_ONLY' ? 403 : code === 'TENANT_NOT_FOUND' ||
+            const status = code === 'UNAUTHENTICATED' ? 401 : code === 'TENANT_READ_ONLY' ? 403 : code === 'TENANT_NOT_FOUND' ||
               code === 'TENANT_SETTINGS_NOT_FOUND' ? 404 : 400
             throw new ApiError(status, code, 'Não foi possível atualizar as configurações.')
           }
@@ -718,9 +720,9 @@ export function createApiServer({ config, db }) {
         const user = requireSuperadmin(db,req,config,'write')
         const body = await readJson(req)
         if (Object.keys(body).length !== 0) badInput()
-        const result = provisionWorkspace(db,user,provisionPath[1])
+        const result = provisionWorkspace(db,user,provisionPath[1],config)
         if (result.error) {
-          const status = result.error === 'COMPANY_NOT_FOUND' ? 404 : 409
+          const status = result.error === 'UNAUTHENTICATED' ? 401 : result.error === 'ADMIN_READ_ONLY' ? 403 : result.error === 'COMPANY_NOT_FOUND' ? 404 : 409
           throw new ApiError(status,result.error,'Não foi possível preparar o ambiente.')
         }
         respond(res,result.replayed ? 200 : 201,result)
@@ -758,8 +760,8 @@ export function createApiServer({ config, db }) {
         if (req.headers.origin !== config.origin) throw new ApiError(403, 'ORIGIN_REJECTED', 'Origem não permitida.')
         const user = requireSuperadmin(db, req, config, 'write')
         const body = await readJson(req)
-        const result = createCompany(db, user, body)
-        if (result.error) throw new ApiError(result.error === 'IDEMPOTENCY_CONFLICT' ? 409 : 400, result.error, 'Verifique os dados da empresa.')
+        const result = createCompany(db, user, body, config)
+        if (result.error) throw new ApiError(result.error === 'UNAUTHENTICATED' ? 401 : result.error === 'ADMIN_READ_ONLY' ? 403 : result.error === 'IDEMPOTENCY_CONFLICT' ? 409 : 400, result.error, 'Verifique os dados da empresa.')
         respond(res, result.replayed ? 200 : 201, { company: result.company, replayed: Boolean(result.replayed), ...(result.ownerInvitation ? {ownerInvitation:result.ownerInvitation} : {}) })
         return
       }
@@ -779,9 +781,9 @@ export function createApiServer({ config, db }) {
         if (req.headers.origin !== config.origin) throw new ApiError(403, 'ORIGIN_REJECTED', 'Origem não permitida.')
         const user = requireSuperadmin(db, req, config, 'write')
         const body = await readJson(req)
-        const result = updateCompanyStatus(db, user, companyStatusPath[1], body)
+        const result = updateCompanyStatus(db, user, companyStatusPath[1], body, config)
         if (result.error) {
-          throw new ApiError(result.error === 'COMPANY_NOT_FOUND' ? 404 : 400, result.error, 'Não foi possível atualizar a empresa.')
+          throw new ApiError(result.error === 'UNAUTHENTICATED' ? 401 : result.error === 'ADMIN_READ_ONLY' ? 403 : result.error === 'COMPANY_NOT_FOUND' ? 404 : 400, result.error, 'Não foi possível atualizar a empresa.')
         }
         respond(res, 200, result)
         return

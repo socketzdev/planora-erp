@@ -179,8 +179,8 @@ test('v5 migration preserves legacy owner/member without upgrading read-only mem
     db=openDatabase(path)
     const now=Date.now(),owner=randomUUID(),viewer=randomUUID(),admin=randomUUID()
     for(const [id,name] of [[owner,'owner'],[viewer,'viewer'],[admin,'admin']])
-      db.prepare('INSERT INTO users(id,email,password_hash,role,created_at,password_changed_at) VALUES(?,?,?,\'user\',?,?)')
-        .run(id,name+'@example.test','legacy-hash',now,now)
+      db.prepare('INSERT INTO users(id,email,password_hash,role,created_at,password_changed_at) VALUES(?,?,?,?,?,?)')
+        .run(id,name+'@example.test','legacy-hash',name==='admin'?'superadmin':'user',now,now)
     const a=createCompany(db,{id:admin},{name:'Empresa Legado'}).company.id
     db.prepare('INSERT INTO company_memberships(company_id,user_id,permission,created_at) VALUES(?,?,?,?)').run(a,owner,'owner',now)
     db.prepare('INSERT INTO company_memberships(company_id,user_id,permission,created_at) VALUES(?,?,?,?)').run(a,viewer,'member',now)

@@ -1,7 +1,7 @@
 import { randomUUID, createHash } from 'node:crypto'
 import { inTransaction } from './db.mjs'
 import { provisionWorkspaceTx } from './provisioning.mjs'
-import { audit, normalizeEmail } from './store.mjs'
+import { audit, normalizeEmail, platformWriteAllowed, sessionIsActive } from './store.mjs'
 import { normalizeWhatsappPhone } from './whatsapp.mjs'
 import { createFirstOwnerInvitationTx } from './team.mjs'
 
@@ -140,7 +140,7 @@ export function listCompanies(db, params) {
 }
 
 // A repeated request key yields the same company, including after an uncertain network response.
-export function createCompany(db, user, body) {
+export function createCompany(db, user, body, config = null) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return { error: 'INVALID_COMPANY' }
   const name = typeof body.name === 'string' ? body.name.trim().replace(/\s+/g, ' ') : ''
   const phone = typeof body.phone === 'string' ? body.phone.trim() : ''
@@ -158,6 +158,8 @@ export function createCompany(db, user, body) {
   }
   const fingerprint = createHash('sha256').update(JSON.stringify([name, phone, 'food', ...(ownerRequested ? [ownerEmail,ownerPhone] : [])])).digest('hex')
   return inTransaction(db, () => {
+    if (user?.sessionToken !== undefined && !sessionIsActive(db, user.sessionToken, user.id)) return { error: 'UNAUTHENTICATED' }
+    if (!platformWriteAllowed(db, user?.id, config?.mode === 'production')) return { error: 'ADMIN_READ_ONLY' }
     if (key) {
       const existing = db.prepare('SELECT * FROM companies WHERE request_key = ?').get(key)
       if (existing) {
@@ -192,7 +194,7 @@ const COMPANY_ID = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-
 
 // Strict, atomic updates; never allow the client to change tenant IDs, roles,
 // provisioning state or immutable audit metadata through the company editor.
-export function updateCompanyStatus(db, user, id, body) {
+export function updateCompanyStatus(db, user, id, body, config = null) {
   if (!COMPANY_ID.test(id)) return { error: 'COMPANY_NOT_FOUND' }
   if (!body || typeof body !== 'object' || Array.isArray(body)) return { error: 'INVALID_INPUT' }
   const keys = Object.keys(body)
@@ -213,6 +215,8 @@ export function updateCompanyStatus(db, user, id, body) {
     return { error: 'INVALID_STATUS' }
   }
   return inTransaction(db, () => {
+    if (user?.sessionToken !== undefined && !sessionIsActive(db, user.sessionToken, user.id)) return { error: 'UNAUTHENTICATED' }
+    if (!platformWriteAllowed(db, user?.id, config?.mode === 'production')) return { error: 'ADMIN_READ_ONLY' }
     const current = db.prepare('SELECT * FROM companies WHERE id = ?').get(id)
     if (!current) return { error: 'COMPANY_NOT_FOUND' }
     const nextName = name ?? current.name

@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
 import { inTransaction } from './db.mjs'
-import { normalizeEmail, pruneExpiredInvitations } from './store.mjs'
+import { normalizeEmail, pruneExpiredInvitations, platformWriteAllowed, sessionIsActive } from './store.mjs'
 import { tenantContext, validCompanyId } from './tenancy.mjs'
 import { normalizeWhatsappPhone, whatsappEnabled } from './whatsapp.mjs'
 
@@ -23,11 +23,11 @@ export function teamActor(db, user, companyId, admin = false) {
   // authorization is not enough when an actor was captured before a role change.
   if (admin) {
     const permitted = db.prepare("SELECT 1 FROM users WHERE id=? AND role='superadmin' AND active=1").get(user.id)
-    return permitted ? { companyId, userId: user.id, role: 'superadmin' } : null
+    return permitted ? { companyId, userId: user.id, role: 'superadmin', requireMfa: Boolean(user.requireMfa), sessionToken: user.sessionToken } : null
   }
   const tenant = tenantContext(db, user, companyId)
   if (!tenant || !['owner','manager'].includes(tenant.role)) return null
-  return { companyId, userId: user.id, role: tenant.role }
+  return { companyId, userId: user.id, role: tenant.role, sessionToken: user.sessionToken }
 }
 function manageable(actorRole, targetRole) {
   if (actorRole === 'superadmin') return TEAM_ROLES.includes(targetRole)
@@ -90,8 +90,10 @@ export function createInvitation(db, actor, body) {
   const token = randomBytes(32).toString('base64url')
   const hash = createHash('sha256').update(token).digest('hex')
   return inTransaction(db, () => {
+    if (actor.sessionToken !== undefined && !sessionIsActive(db, actor.sessionToken, actor.userId)) return { error: 'UNAUTHENTICATED' }
     const fresh = teamActor(db, { id: actor.userId, role: actor.role }, actor.companyId, actor.role === 'superadmin')
-    if (!fresh || fresh.role !== actor.role) return { error: 'TEAM_FORBIDDEN' }
+    if (!fresh || fresh.role !== actor.role ||
+        (actor.role === 'superadmin' && !platformWriteAllowed(db, actor.userId, actor.requireMfa))) return { error: 'TEAM_FORBIDDEN' }
     // Opportunistic cleanup also works when the application has little login traffic.
     pruneExpiredInvitations(db, now)
     const count = db.prepare('SELECT COUNT(*) AS n FROM company_invitations WHERE company_id=? AND created_at >= ?')
@@ -219,6 +221,7 @@ export function acceptInvitation(db, token, user, newPasswordHash, options = {})
   if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) return { error: 'INVITE_UNAVAILABLE' }
   const hash = createHash('sha256').update(token).digest('hex')
   return inTransaction(db, () => {
+    if (user?.sessionToken !== undefined && !sessionIsActive(db,user.sessionToken,user.id)) return {error:'UNAUTHENTICATED'}
     const now = Date.now()
     const invite = db.prepare(`
       SELECT i.*,c.status
@@ -227,6 +230,22 @@ export function acceptInvitation(db, token, user, newPasswordHash, options = {})
         AND i.expires_at > ? AND c.status='active'
     `).get(hash,now)
     if (!invite) return { error:'INVITE_UNAVAILABLE' }
+    // A bearer invitation cannot outlive the issuer's authority.
+    const inviter = db.prepare(`
+      SELECT u.role,u.platform_role,u.active,u.mfa_secret_cipher,
+        m.permission,m.tenant_role
+      FROM users u
+      LEFT JOIN company_memberships m ON m.company_id=? AND m.user_id=u.id
+      WHERE u.id=?
+    `).get(invite.company_id,invite.invited_by)
+    const issuerRole = inviter?.role === 'superadmin' &&
+      ['owner','admin'].includes(inviter.platform_role) &&
+      (options.config?.mode !== 'production' || inviter.mfa_secret_cipher)
+      ? 'superadmin'
+      : inviter?.role === 'user' && inviter.permission
+        ? effectiveRole(inviter) : null
+    if (!inviter || inviter.active !== 1 || !canAssign(issuerRole,invite.tenant_role))
+      return { error:'INVITE_UNAVAILABLE' }
     let account = user ? db.prepare('SELECT id,email,active FROM users WHERE id=? AND active=1').get(user.id) : null
     if (user && !account) return { error:'UNAUTHENTICATED' }
     if (account && account.email.toLowerCase() !== invite.email.toLowerCase()) return { error:'INVITE_EMAIL_MISMATCH' }
@@ -276,8 +295,10 @@ export function changeMember(db, actor, userId, role) {
   if (!validCompanyId(userId)) return { error:'MEMBER_NOT_FOUND' }
   if (role !== null && !TEAM_ROLES.includes(role)) return { error:'INVALID_TEAM_ROLE' }
   return inTransaction(db, () => {
+    if (actor.sessionToken !== undefined && !sessionIsActive(db, actor.sessionToken, actor.userId)) return { error: 'UNAUTHENTICATED' }
     const fresh = teamActor(db,{id:actor.userId,role:actor.role},actor.companyId,actor.role==='superadmin')
-    if (!fresh || fresh.role!==actor.role) return {error:'TEAM_FORBIDDEN'}
+    if (!fresh || fresh.role!==actor.role ||
+        (actor.role==='superadmin' && !platformWriteAllowed(db,actor.userId,actor.requireMfa))) return {error:'TEAM_FORBIDDEN'}
     const previous = memberRow(db,actor.companyId,userId)
     if (!previous) return {error:'MEMBER_NOT_FOUND'}
     const oldRole = memberRole(previous)
@@ -295,6 +316,12 @@ export function changeMember(db, actor, userId, role) {
       .run(actor.companyId,userId)
     else db.prepare(`UPDATE company_memberships SET permission=?,tenant_role=?
       WHERE company_id=? AND user_id=?`).run(role==='owner'?'owner':'member',role,actor.companyId,userId)
+    // Never resurrect old bearer links if the member is later reappointed.
+    const stale=db.prepare(`UPDATE company_invitations SET revoked_at=?
+      WHERE company_id=? AND invited_by=? AND consumed_at IS NULL AND revoked_at IS NULL`)
+      .run(Date.now(),actor.companyId,userId).changes
+    if(stale) teamAudit(db,actor.userId,actor.companyId,'team.inviter_access_changed',
+      {userId,revokedInvitations:stale})
     teamAudit(db,actor.userId,actor.companyId,role===null?'team.removed':'team.role_changed',
       {userId,previousRole:oldRole,...(role===null?{}:{role})})
     return { changed:true }
@@ -304,8 +331,10 @@ export function changeMember(db, actor, userId, role) {
 export function cancelInvitation(db, actor, invitationId) {
   if (typeof invitationId!=='string' || !/^[a-f0-9]{64}$/i.test(invitationId)) return {error:'INVITE_UNAVAILABLE'}
   return inTransaction(db, () => {
+    if (actor.sessionToken !== undefined && !sessionIsActive(db, actor.sessionToken, actor.userId)) return { error: 'UNAUTHENTICATED' }
     const fresh = teamActor(db,{id:actor.userId,role:actor.role},actor.companyId,actor.role==='superadmin')
-    if (!fresh || fresh.role!==actor.role) return {error:'TEAM_FORBIDDEN'}
+    if (!fresh || fresh.role!==actor.role ||
+        (actor.role==='superadmin' && !platformWriteAllowed(db,actor.userId,actor.requireMfa))) return {error:'TEAM_FORBIDDEN'}
     const invite = db.prepare(`SELECT tenant_role,email FROM company_invitations
       WHERE token_hash=? AND company_id=? AND consumed_at IS NULL AND revoked_at IS NULL`)
       .get(invitationId,actor.companyId)
