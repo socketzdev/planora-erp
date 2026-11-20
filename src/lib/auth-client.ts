@@ -212,6 +212,8 @@ export const authClient = {
   login: (email: string, password: string, code?: string) =>
     request<{ user: AuthUser }>('/api/auth/login', { email, password, ...(code ? { code } : {}) }),
   logout: () => request<void>('/api/auth/logout', {}),
+  logoutAll: (password: string, code?: string) =>
+    request<void>('/api/auth/logout-all', { password, ...(code ? { code } : {}) }),
   mfaStatus: () => request<{ mfaEnabled: boolean; remainingRecoveryCodes: number }>('/api/auth/mfa/status'),
   mfaStart: (password: string) =>
     request<{ secret: string; otpauthUrl: string; expiresInSeconds: number }>('/api/auth/mfa/start', { password }),
