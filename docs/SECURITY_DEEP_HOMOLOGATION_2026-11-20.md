@@ -56,15 +56,15 @@ Node.js 24.22.3, sandbox temporária sem banco de produção:
 | `npm ci --no-audit --no-fund` | PASS, 291 pacotes |
 | `npm run build` + `npm run lint` | PASS |
 | `npm audit --audit-level=moderate` | PASS, 0 vulnerabilidades reportadas |
-| `npm test` | PASS, 148/148 após correção da autorização e MFA |
+| `npm test` | **PASS, 151/151 na execução final**, incluindo 18 novos testes adversariais |
 | `node --test tests/sqlite-file-permissions.test.mjs` | PASS, 3/3 (filesystem) |
 | `npm run test:production` | PASS, 9/9 |
 | `npm run test:stress` | PASS, 7/7 |
 | `npm run test:recovery` | PASS, 4/4 |
-| `CI=true npx playwright test --workers=2` | PASS, 53/53 (antes da última alteração isolada de permissão de arquivo) |
+| `CI=true npx playwright test --workers=2` | **PASS, 53/53 na execução final após a correção SQLite** |
 | `CI=true npm run test:compat` | PASS, 4/4 (Chromium, Firefox, WebKit, mobile) |
 
-**Nota sobre o browser:** a primeira suíte Playwright teve 28 testes bloqueados por binário Chromium ainda não instalado; após concluir a instalação, a repetição integral foi 53/53. Não confundir falha de provisionamento do ambiente com defeito do código. Uma última repetição integral de todos os gates sobre a árvore com o endurecimento do SQLite foi iniciada, porém o sandbox atingiu o limite de duração e foi encerrado antes de retornar o resultado; por isso não há certificado de PASS conjunto no SHA final. Os 148 testes Node executados antes desse último ajuste, os 3 testes isolados de filesystem, 53 Playwright e 4 de compatibilidade são evidências válidas **de execuções distintas**. Uma execução única e completa no SHA final segue pendente no CircleCI.
+**Reexecução final comprovada:** após a remediação do SQLite, a sandbox executou sequencialmente `npm test` (151/151), produção (9/9), estresse (7/7), recuperação (4/4), ESLint, build, `npm audit` (zero vulnerabilidades), Playwright E2E (53/53) e cross-browser (4/4). Todos terminaram com código de saída **0**, antes da sessão ser encerrada. Os hashes Git dos oito módulos alterados e dos três novos testes coincidiam com os blobs da branch (o teste de permissões teve um newline final excedente corrigido na cópia isolada, sem alterar conteúdo funcional). **Essa é uma homologação de código em sandbox, não uma execução oficial do CircleCI.**
 
 ## Gates de liberação ainda não comprovados
 
