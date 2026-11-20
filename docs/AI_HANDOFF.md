@@ -1,3 +1,9 @@
+## Retomada • Redesign mobile da Equipe administrativa (20/11/2026)
+
+Branch `style/team-mobile-first-ux-20261120`: usuário enviou screenshot da página Equipe e pediu corrigir aparência estranha e péssimo mobile. Refatorados `platform-team-page.tsx` (header de ações mobile, KPIs 2-col, cartões para membros até xl e tabela em xl) e `platform-invitations-panel.tsx` (sem CTA duplicado, estado vazio compacto, filtro apenas quando aplicável, cartões para convites até xl e atualização por ícone acessível), mantendo fluxos de segurança/roles. `tests/e2e/platform-team.spec.ts` recebeu teste 375px e `tests/e2e/platform-invitations.spec.ts` seletor de refresh ajustado. `tests/platform-team-ui.test.mjs` ganhou regras de responsividade. Vercel Sandbox responde 402 por limite Hobby até 01/12/2026; CI e testes executáveis **não confirmados**. Não mesclar até validar conforme AGENTS.md.
+
+---
+
 ## Retomada • Equipe administrativa shadcn sem cards extras (20/11/2026)
 
 Na branch `style/platform-team-shadcn-modal-cleanup-20261120`, o usuário pediu para remover da interface Equipe administrativa **Permissões da plataforma** e **Últimas alterações**, deixar os componentes shadcn verdadeiros e arrumar os modais. `src/components/superadmin/platform-team-page.tsx` mantém indicadores, tabela, busca, edição de cargo, revogação e vínculos, mas não renderiza os dois cards. Modal de vínculo/cargo/revogação agora compõe `Dialog`, `Field`, `FieldLabel`, `FieldError`, `Avatar`, `Separator` e exibe erro próprio dentro do modal. `platform-invitations-panel.tsx` harmoniza modal de convite, confirmação e revogação com a mesma linha, preservando OTP de WhatsApp e nenhuma mudança de API/backend. Alterados testes estáticos e E2E; inspeção estática aprovada, **build/lint/Playwright/CircleCI ainda pendentes**. Não afirmar homologação até executar os gates do `AGENTS.md`.

@@ -128,73 +128,116 @@ export function PlatformTeamPage({ user, onAccessRevoked }: {
   }
 
   return (
-    <section className="space-y-4" aria-label="Equipe administrativa" data-planora-platform-team>
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-[22px] font-semibold tracking-tight">Equipe administrativa</h1>
-          <p className="mt-1 max-w-2xl text-[12px] leading-relaxed text-muted-foreground">
-            Pessoas com acesso à administração do Planora, separadas das equipes de cada empresa.
+    <section className="min-w-0 space-y-5 pb-8" aria-label="Equipe administrativa" data-planora-platform-team>
+      <header className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div className="min-w-0 space-y-1.5">
+          <h1 className="text-[21px] font-semibold tracking-tight sm:text-[22px]">Equipe administrativa</h1>
+          <p className="max-w-xl text-[13px] leading-relaxed text-muted-foreground">
+            Gerencie quem pode administrar o Planora e acompanhe os convites de acesso.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" disabled={loading || saving} onClick={() => setRevision(value => value + 1)}>
-            <RefreshCw className="size-3.5" /> Atualizar
+        <div className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+          {canManage && <Button size="sm" className="col-span-2 h-10 gap-2 sm:order-3 sm:h-9"
+            onClick={() => setInviteOpen(true)}>
+            <UserPlus className="size-4" aria-hidden="true" /> Convidar administrador
+          </Button>}
+          {canManage && <Button size="sm" variant="outline" className="h-10 min-w-0 sm:order-2 sm:h-9"
+            onClick={() => openDialog({kind:"grant",role:"admin"})}>
+            Vincular conta existente
+          </Button>}
+          <Button variant="outline" size="sm" aria-label="Atualizar"
+            className={"h-10 w-10 px-0 sm:order-1 sm:h-9 sm:w-auto sm:px-3 " + (!canManage ? "col-span-2 justify-self-start" : "")} disabled={loading || saving}
+            onClick={() => setRevision(value => value + 1)}>
+            <RefreshCw className="size-3.5" aria-hidden="true" /> <span className="hidden sm:inline">Atualizar</span>
           </Button>
-          {canManage && <>
-            <Button size="sm" variant="outline" onClick={() => openDialog({kind:"grant",role:"admin"})}>
-              Vincular conta existente
-            </Button>
-            <Button size="sm" onClick={() => setInviteOpen(true)}>
-              <UserPlus className="size-4" /> Convidar administrador
-            </Button>
-          </>}
         </div>
-      </div>
+      </header>
 
       {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[12px] text-red-700">{error}</div>}
       {success && <div role="status" className="flex items-center gap-2 rounded-xl border border-[#d3e9db] bg-[#f7fcf8] px-4 py-3 text-[12px] text-[#176b47]"><CheckCircle2 className="size-4 shrink-0" />{success}</div>}
 
       {data && <Card className="gap-0 overflow-hidden rounded-xl border-border/80 bg-white py-0 shadow-none">
-        <CardContent className="grid grid-cols-1 divide-y divide-border/60 p-0 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <CardContent className="grid grid-cols-2 p-0 sm:grid-cols-3">
           {([
-            { title:"Administradores",value:data.summary.total,description:"Total de contas da plataforma" },
-            { title:"Proprietários ativos",value:data.summary.owners,description:"Responsáveis pelas permissões" },
-            { title:"Somente leitura",value:data.summary.viewers,description:"Sem permissão de escrita" },
+            { title:"Administradores",value:data.summary.total,description:"Contas na plataforma" },
+            { title:"Proprietários ativos",value:data.summary.owners,description:"Acesso completo" },
+            { title:"Somente leitura",value:data.summary.viewers,description:"Acesso de consulta" },
           ] as const).map((metric,index) => (
-            <div key={metric.title} className={"px-5 py-4 " + (index===0 ? "bg-gradient-to-r from-[#f4fbf5] to-white" : "")}>
-              <p className="text-[11px] text-muted-foreground">{metric.title}</p>
-              <p className="mt-1.5 text-[24px] font-semibold tracking-tight tabular-nums">{metric.value}</p>
-              <p className="mt-1 text-[11px] text-muted-foreground">{metric.description}</p>
+            <div key={metric.title} className={
+              "min-w-0 px-4 py-4 sm:px-5 sm:py-5 " +
+              (index === 0 ? "col-span-2 border-b border-border/70 bg-gradient-to-r from-[#f4faf5] to-white sm:col-span-1 sm:border-b-0 sm:border-r " :
+                index === 1 ? "border-r border-border/70 sm:border-r " : "")
+            }>
+              <p className="text-[12px] text-muted-foreground">{metric.title}</p>
+              <p className="mt-1.5 text-[26px] font-semibold tracking-tight tabular-nums">{metric.value}</p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">{metric.description}</p>
             </div>
           ))}
         </CardContent>
       </Card>}
 
       <Card className="gap-0 overflow-hidden rounded-xl border-border/80 bg-white py-0 shadow-none">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 px-5 py-4">
-          <div>
-            <h2 className="flex items-center gap-2 text-[14px] font-semibold">
-              <UsersRound className="size-4 text-[#207e4d]" /> Pessoas e cargos
-            </h2>
-            <p className="mt-1 text-[11px] text-muted-foreground">
-              {canManage ? "Cargos alterados somente após confirmação da sua identidade." : "Seu cargo permite visualizar, mas não alterar acessos."}
+        <div className="flex min-w-0 flex-col gap-3 border-b border-border/70 px-4 py-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="flex items-center gap-2 text-[14px] font-semibold">
+                <UsersRound className="size-4 text-primary" aria-hidden="true" /> Pessoas e cargos
+              </h2>
+              {data && <Badge variant="outline" className="text-[11px] font-normal">{data.total}</Badge>}
+            </div>
+            <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
+              {canManage ? "Gerencie os cargos com confirmação de identidade." : "Seu cargo permite visualizar, mas não alterar acessos."}
             </p>
           </div>
-          <div className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <div className="relative w-full lg:w-60 xl:w-72">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <Input aria-label="Buscar administrador por e-mail" placeholder="Buscar por e-mail..." value={search}
-              onChange={event => setSearch(event.target.value)} className="h-9 pl-9 text-[12px]" maxLength={80} />
+              onChange={event => setSearch(event.target.value)} className="h-10 pl-9 text-[13px] lg:h-9" maxLength={80} />
           </div>
         </div>
         {loading && <div role="status" aria-label="Carregando administradores" className="space-y-3 p-5">
           <Skeleton className="h-12 w-full"/><Skeleton className="h-12 w-full"/><Skeleton className="h-12 w-full"/>
         </div>}
         {data && !loading && <>
-          {data.members.length===0 ? <div className="px-5 py-14 text-center">
+          {data.members.length===0 ? <div className="px-5 py-8 text-center sm:py-10">
             <UsersRound className="mx-auto size-7 text-muted-foreground/50" />
             <p className="mt-3 text-[12px] font-medium">Nenhum administrador encontrado</p>
-            <p className="mt-1 text-[11px] text-muted-foreground">Experimente outro termo de busca.</p>
-          </div> : <div className="overflow-x-auto">
+            <p className="mt-1 text-[12px] text-muted-foreground">{search ? "Experimente outro termo de busca." : "Ainda não há outras contas cadastradas."}</p>
+          </div> : <>
+            <div className="divide-y divide-border/70 xl:hidden" data-team-mobile-list>
+              {data.members.map(member => <article key={member.userId} className="min-w-0 space-y-3 px-4 py-4 sm:px-5">
+                <div className="flex min-w-0 items-start gap-3">
+                  <Avatar className="size-10 shrink-0 rounded-xl" aria-hidden="true">
+                    <AvatarFallback className="rounded-xl">{member.email.slice(0, 1).toUpperCase()}</AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0 flex-1">
+                    <p className="break-all text-[13px] font-semibold leading-5">{member.email}</p>
+                    <p className="mt-0.5 text-[12px] text-muted-foreground">
+                      Desde {dateFormat.format(new Date(member.createdAt))}
+                    </p>
+                  </div>
+                  {member.userId === user.id && <Badge variant="secondary" className="shrink-0">Você</Badge>}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="outline">{ROLE_LABELS[member.role]}</Badge>
+                  <Badge variant={member.active ? "success" : "muted"}>{member.active ? "Ativa" : "Inativa"}</Badge>
+                  <span className={"inline-flex items-center gap-1 text-[12px] " +
+                    (member.mfaEnabled ? "text-[#187a4e]" : "text-amber-700")}>
+                    {member.mfaEnabled ? <ShieldCheck className="size-3.5" aria-hidden="true" /> : <ShieldX className="size-3.5" aria-hidden="true" />}
+                    {member.mfaEnabled ? "MFA ativo" : "Sem MFA"}
+                  </span>
+                </div>
+                {canManage && member.userId !== user.id && <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 border-t border-border/60 pt-3">
+                  <Select value={member.role} onValueChange={value => openDialog({kind:"role",member,role:value as PlatformAdminRole})} disabled={saving}>
+                    <SelectTrigger className="h-10 w-full" aria-label={"Alterar cargo de "+member.email}><SelectValue /></SelectTrigger>
+                    <SelectContent>{ROLES.map(role => <SelectItem key={role} value={role}>{ROLE_LABELS[role]}</SelectItem>)}</SelectContent>
+                  </Select>
+                  <Button variant="outline" size="sm" className="h-10" disabled={saving}
+                    onClick={() => openDialog({kind:"revoke",member})} aria-label={"Revogar acesso de "+member.email}>Revogar</Button>
+                </div>}
+              </article>)}
+            </div>
+            <div className="hidden xl:block">
             <Table>
               <TableHeader><TableRow className="bg-muted/30 hover:bg-muted/30">
                 <TableHead className="pl-5 text-[11px]">Conta</TableHead>
@@ -238,13 +281,13 @@ export function PlatformTeamPage({ user, onAccessRevoked }: {
                 </TableRow>)}
               </TableBody>
             </Table>
-          </div>}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 px-5 py-3 text-[11px] text-muted-foreground">
+            </div></>}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 px-4 py-3 text-[12px] text-muted-foreground sm:px-5">
             <span>{data.total} conta(s) · Página {data.page} de {data.pages}</span>
-            <div className="flex gap-2">
+            {data.pages > 1 && <div className="flex gap-2">
               <Button variant="outline" size="sm" disabled={data.page<=1} onClick={() => setPage(value => Math.max(1,value-1))}>Anterior</Button>
               <Button variant="outline" size="sm" disabled={data.page>=data.pages} onClick={() => setPage(value => value+1)}>Próxima</Button>
-            </div>
+            </div>}
           </div>
         </>}
       </Card>

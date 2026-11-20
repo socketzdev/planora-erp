@@ -1,3 +1,13 @@
+## 20/11/2026 · Equipe administrativa responsiva (PR em revisão)
+
+- Redesign mobile-first da página Equipe administrativa a partir de screenshot desktop recebido do proprietário. Cabeçalho com prioridade clara de ações, botões que cabem em 320–390 px, pesquisa acessível e três indicadores compactos.
+- Pessoas e cargos exibem **cartões verticais antes de 1280 px** em vez de tabela horizontal, mantendo e-mail completo, data, cargo, MFA, status e ações reais. A tabela shadcn permanece em telas grandes.
+- Convites administrativos ganham cartões mobile, estado vazio curto e contextual, busca/filtro só quando úteis, uma única ação visível de criar convite no cabeçalho da página e botão de refresh próprio só com ícone e nome acessível `Atualizar convites`.
+- Acesso, autenticação, chamadas de API, MFA, convites e revogação permanecem inalterados no servidor. Layout do modal existente preservado.
+- Testes: novo caso E2E `375px → 1280px`, atualização do seletor E2E de refresh de convites e teste estático de responsividade. Checagem de código em andamento. **Vercel Sandbox bloqueado por quota (402 até 01/12/2026); não afirmar npm/test/build/Playwright/CircleCI executados**.
+
+---
+
 ## 2026-11-20 · Equipe administrativa, componentes shadcn e modais (PR em revisão)
 
 - Removidos inteiramente os cards informativos `Permissões da plataforma` e `Últimas alterações` da página Equipe administrativa. Lista de membros, indicadores e convites reais permanecem.
