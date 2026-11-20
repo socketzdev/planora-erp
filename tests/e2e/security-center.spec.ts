@@ -79,3 +79,38 @@ test("navegação de segurança cabe em largura de celular", async ({ page }) =>
   await expect(page.getByRole("heading", { name: "Segurança da conta" })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
+
+test("atualizar estado preserva códigos de recuperação exibidos uma única vez", async ({ page }) => {
+  await login(page)
+  let enabled = false
+  await page.route("**/api/auth/mfa/status", route => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify({ mfaEnabled: enabled, remainingRecoveryCodes: enabled ? 2 : 0 }),
+  }))
+  await page.route("**/api/auth/mfa/start", route => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify({
+      secret: "JBSWY3DPEHPK3PXP",
+      otpauthUrl: "otpauth://totp/Planora:test@example.test?secret=JBSWY3DPEHPK3PXP&issuer=Planora",
+      expiresInSeconds: 300,
+    }),
+  }))
+  await page.route("**/api/auth/mfa/confirm", route => {
+    enabled = true
+    return route.fulfill({
+      status: 200, contentType: "application/json",
+      body: JSON.stringify({ recoveryCodes: ["RECOVERY-ONE", "RECOVERY-TWO"] }),
+    })
+  })
+  await page.goto("/superadmin/security")
+  await page.getByLabel("Confirme sua senha para começar").fill("playwright-admin-password-123!")
+  await page.getByRole("button", { name: "Configurar autenticador" }).click()
+  await expect(page.getByRole("img", { name: /QR Code para configurar/ })).toBeVisible()
+  await page.locator("#mfa-confirm-code").fill("123456")
+  await page.getByRole("button", { name: "Ativar autenticador" }).click()
+  await expect(page.getByText("RECOVERY-ONE")).toBeVisible()
+  await page.getByRole("button", { name: "Atualizar estado" }).click()
+  await expect(page.getByText("RECOVERY-ONE")).toBeVisible()
+  await page.getByRole("button", { name: "Já guardei os códigos" }).click()
+  await expect(page.getByText("RECOVERY-ONE")).toHaveCount(0)
+})
