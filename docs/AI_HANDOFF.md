@@ -1,3 +1,9 @@
+## Retomada • Equipe administrativa horizontal conforme orientação (20/11/2026)
+
+Branch `style/team-two-column-desktop-20261120`: usuário rejeitou layout empilhado. Exigiu métricas esquerda e ações direita na mesma faixa, com os painéis `Pessoas e cargos` e `Convites administrativos` lado a lado logo abaixo. Frontend em dois grids responsivos a partir de lg; listas/cartões compactos em ambas colunas, sem tabela que causaria overflow. Testes E2E de equipe e convites alterados para localizar membros por `data-team-member` e convites por `data-invitation-recipient`, e checagem de bounding boxes em desktop. Sem APIs/backend. **Não afirmar QA executado; CircleCI pendente e Sandbox Vercel bloqueado por cota.**
+
+---
+
 ## Retomada • Redesign mobile da Equipe administrativa (20/11/2026)
 
 Branch `style/team-mobile-first-ux-20261120`: usuário enviou screenshot da página Equipe e pediu corrigir aparência estranha e péssimo mobile. Refatorados `platform-team-page.tsx` (header de ações mobile, KPIs 2-col, cartões para membros até xl e tabela em xl) e `platform-invitations-panel.tsx` (sem CTA duplicado, estado vazio compacto, filtro apenas quando aplicável, cartões para convites até xl e atualização por ícone acessível), mantendo fluxos de segurança/roles. `tests/e2e/platform-team.spec.ts` recebeu teste 375px e `tests/e2e/platform-invitations.spec.ts` seletor de refresh ajustado. `tests/platform-team-ui.test.mjs` ganhou regras de responsividade. Vercel Sandbox responde 402 por limite Hobby até 01/12/2026; CI e testes executáveis **não confirmados**. Não mesclar até validar conforme AGENTS.md.

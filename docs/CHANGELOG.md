@@ -1,3 +1,13 @@
+## 20/11/2026 · Composição horizontal da Equipe administrativa (PR em revisão)
+
+- Pedido visual expresso: **estatísticas à esquerda e ações à direita na mesma faixa**, seguido de **Pessoas e cargos** e **Convites administrativos** lado a lado no desktop, sem blocos longos empilhados.
+- `platform-team-page.tsx` organiza o cabeçalho e dois grids responsivos `data-team-overview-row` e `data-team-sections`. A tabela larga foi substituída por linhas/cartões de membro compactos com ações funcionais em qualquer tamanho, para a coluna esquerda caber sem rolagem horizontal.
+- `platform-invitations-panel.tsx` mantém a lista compacta de convites, sem tabela larga na coluna direita. Pesquisa, filtro, refresh, criação, cópia de link, reemissão e revogação permanecem.
+- E2E de equipe adaptados aos `data-team-member`/`data-invitation-recipient` e ganhou coordenadas de layout para conferir as duas faixas em 1280px. Testes estáticos de layout atualizados.
+- **Sem alterações** nas APIs, permissões, regras de negócio, MFA, autenticação e persistência. QA de build, lint, Playwright visual e CircleCI **ainda não executado ou confirmado**; Vercel Sandbox anterior bloqueado pela cota Hobby.
+
+---
+
 ## 20/11/2026 · Equipe administrativa responsiva (PR em revisão)
 
 - Redesign mobile-first da página Equipe administrativa a partir de screenshot desktop recebido do proprietário. Cabeçalho com prioridade clara de ações, botões que cabem em 320–390 px, pesquisa acessível e três indicadores compactos.

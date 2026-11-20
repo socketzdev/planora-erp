@@ -11,7 +11,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton"
 import { Separator } from "@/components/ui/separator"
 import { PlatformInvitationsPanel } from "./platform-invitations-panel"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import {
   AuthApiError, platformTeamClient,
   type AuthUser, type PlatformAdminRole, type PlatformTeamList, type PlatformTeamMember,
@@ -129,14 +128,41 @@ export function PlatformTeamPage({ user, onAccessRevoked }: {
 
   return (
     <section className="min-w-0 space-y-5 pb-8" aria-label="Equipe administrativa" data-planora-platform-team>
-      <header className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <header className="min-w-0">
         <div className="min-w-0 space-y-1.5">
           <h1 className="text-[21px] font-semibold tracking-tight sm:text-[22px]">Equipe administrativa</h1>
           <p className="max-w-xl text-[13px] leading-relaxed text-muted-foreground">
             Gerencie quem pode administrar o Planora e acompanhe os convites de acesso.
           </p>
         </div>
-        <div className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+      </header>
+
+      {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[12px] text-red-700">{error}</div>}
+      {success && <div role="status" className="flex items-center gap-2 rounded-xl border border-[#d3e9db] bg-[#f7fcf8] px-4 py-3 text-[12px] text-[#176b47]"><CheckCircle2 className="size-4 shrink-0" />{success}</div>}
+
+      <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center" data-team-overview-row>
+        <div className="min-w-0">
+          {data && <Card className="gap-0 overflow-hidden rounded-xl border-border/80 bg-white py-0 shadow-none">
+          <CardContent className="grid grid-cols-2 p-0 sm:grid-cols-3">
+            {([
+              { title:"Administradores",value:data.summary.total,description:"Contas na plataforma" },
+              { title:"Proprietários ativos",value:data.summary.owners,description:"Acesso completo" },
+              { title:"Somente leitura",value:data.summary.viewers,description:"Acesso de consulta" },
+            ] as const).map((metric,index) => (
+              <div key={metric.title} className={
+                "min-w-0 px-4 py-4 sm:px-5 sm:py-5 " +
+                (index === 0 ? "col-span-2 border-b border-border/70 bg-gradient-to-r from-[#f4faf5] to-white sm:col-span-1 sm:border-b-0 sm:border-r " :
+                  index === 1 ? "border-r border-border/70 sm:border-r " : "")
+              }>
+                <p className="text-[12px] text-muted-foreground">{metric.title}</p>
+                <p className="mt-1.5 text-[26px] font-semibold tracking-tight tabular-nums">{metric.value}</p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">{metric.description}</p>
+              </div>
+            ))}
+          </CardContent>
+          </Card>}
+        </div>
+        <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2 sm:flex sm:w-auto sm:flex-wrap sm:justify-end lg:w-auto lg:items-center">
           {canManage && <Button size="sm" className="col-span-2 h-10 gap-2 sm:order-3 sm:h-9"
             onClick={() => setInviteOpen(true)}>
             <UserPlus className="size-4" aria-hidden="true" /> Convidar administrador
@@ -151,33 +177,13 @@ export function PlatformTeamPage({ user, onAccessRevoked }: {
             <RefreshCw className="size-3.5" aria-hidden="true" /> <span className="hidden sm:inline">Atualizar</span>
           </Button>
         </div>
-      </header>
 
-      {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[12px] text-red-700">{error}</div>}
-      {success && <div role="status" className="flex items-center gap-2 rounded-xl border border-[#d3e9db] bg-[#f7fcf8] px-4 py-3 text-[12px] text-[#176b47]"><CheckCircle2 className="size-4 shrink-0" />{success}</div>}
+      </div>
 
-      {data && <Card className="gap-0 overflow-hidden rounded-xl border-border/80 bg-white py-0 shadow-none">
-        <CardContent className="grid grid-cols-2 p-0 sm:grid-cols-3">
-          {([
-            { title:"Administradores",value:data.summary.total,description:"Contas na plataforma" },
-            { title:"Proprietários ativos",value:data.summary.owners,description:"Acesso completo" },
-            { title:"Somente leitura",value:data.summary.viewers,description:"Acesso de consulta" },
-          ] as const).map((metric,index) => (
-            <div key={metric.title} className={
-              "min-w-0 px-4 py-4 sm:px-5 sm:py-5 " +
-              (index === 0 ? "col-span-2 border-b border-border/70 bg-gradient-to-r from-[#f4faf5] to-white sm:col-span-1 sm:border-b-0 sm:border-r " :
-                index === 1 ? "border-r border-border/70 sm:border-r " : "")
-            }>
-              <p className="text-[12px] text-muted-foreground">{metric.title}</p>
-              <p className="mt-1.5 text-[26px] font-semibold tracking-tight tabular-nums">{metric.value}</p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">{metric.description}</p>
-            </div>
-          ))}
-        </CardContent>
-      </Card>}
-
+      <div className={"grid min-w-0 items-start gap-4 " + (canManage ? "lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]" : "lg:grid-cols-1")} data-team-sections>
+        <div className="min-w-0">
       <Card className="gap-0 overflow-hidden rounded-xl border-border/80 bg-white py-0 shadow-none">
-        <div className="flex min-w-0 flex-col gap-3 border-b border-border/70 px-4 py-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 flex-col gap-3 border-b border-border/70 px-4 py-4 sm:px-5 2xl:flex-row 2xl:items-center 2xl:justify-between">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="flex items-center gap-2 text-[14px] font-semibold">
@@ -189,7 +195,7 @@ export function PlatformTeamPage({ user, onAccessRevoked }: {
               {canManage ? "Gerencie os cargos com confirmação de identidade." : "Seu cargo permite visualizar, mas não alterar acessos."}
             </p>
           </div>
-          <div className="relative w-full lg:w-60 xl:w-72">
+          <div className="relative w-full 2xl:w-52">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <Input aria-label="Buscar administrador por e-mail" placeholder="Buscar por e-mail..." value={search}
               onChange={event => setSearch(event.target.value)} className="h-10 pl-9 text-[13px] lg:h-9" maxLength={80} />
@@ -204,8 +210,8 @@ export function PlatformTeamPage({ user, onAccessRevoked }: {
             <p className="mt-3 text-[12px] font-medium">Nenhum administrador encontrado</p>
             <p className="mt-1 text-[12px] text-muted-foreground">{search ? "Experimente outro termo de busca." : "Ainda não há outras contas cadastradas."}</p>
           </div> : <>
-            <div className="divide-y divide-border/70 xl:hidden" data-team-mobile-list>
-              {data.members.map(member => <article key={member.userId} className="min-w-0 space-y-3 px-4 py-4 sm:px-5">
+            <div className="divide-y divide-border/70" data-team-mobile-list>
+              {data.members.map(member => <article key={member.userId} data-team-member={member.email} className="min-w-0 space-y-3 px-4 py-4 sm:px-5">
                 <div className="flex min-w-0 items-start gap-3">
                   <Avatar className="size-10 shrink-0 rounded-xl" aria-hidden="true">
                     <AvatarFallback className="rounded-xl">{member.email.slice(0, 1).toUpperCase()}</AvatarFallback>
@@ -237,51 +243,7 @@ export function PlatformTeamPage({ user, onAccessRevoked }: {
                 </div>}
               </article>)}
             </div>
-            <div className="hidden xl:block">
-            <Table>
-              <TableHeader><TableRow className="bg-muted/30 hover:bg-muted/30">
-                <TableHead className="pl-5 text-[11px]">Conta</TableHead>
-                <TableHead className="text-[11px]">Cargo</TableHead>
-                <TableHead className="text-[11px]">Segurança</TableHead>
-                <TableHead className="text-[11px]">Status</TableHead>
-                <TableHead className="pr-5 text-right text-[11px]">Ações</TableHead>
-              </TableRow></TableHeader>
-              <TableBody>
-                {data.members.map(member => <TableRow key={member.userId}>
-                  <TableCell className="min-w-48 py-3 pl-5">
-                    <div className="flex items-center gap-2.5">
-                      <Avatar className="size-8 rounded-lg" aria-hidden="true">
-                        <AvatarFallback className="rounded-lg">{member.email.slice(0, 1).toUpperCase()}</AvatarFallback>
-                      </Avatar>
-                      <div className="min-w-0">
-                        <p className="truncate text-[12px] font-medium">{member.email}</p>
-                        <p className="mt-0.5 text-[11px] text-muted-foreground">Desde {dateFormat.format(new Date(member.createdAt))}</p>
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className="whitespace-nowrap text-[10px]">{ROLE_LABELS[member.role]}</Badge>
-                  </TableCell>
-                  <TableCell>
-                    {member.mfaEnabled
-                      ? <span className="inline-flex items-center gap-1 text-[11px] text-[#16804f]"><ShieldCheck className="size-3.5"/> MFA ativo</span>
-                      : <span className="inline-flex items-center gap-1 text-[11px] text-amber-700"><ShieldX className="size-3.5"/> Sem MFA</span>}
-                  </TableCell>
-                  <TableCell><Badge variant={member.active ? "muted" : "outline"}>{member.active ? "Ativa" : "Inativa"}</Badge></TableCell>
-                  <TableCell className="pr-5 text-right">
-                    {canManage && member.userId!==user.id ? <div className="flex justify-end gap-2">
-                      <Select value={member.role} onValueChange={value => openDialog({kind:"role",member,role:value as PlatformAdminRole})} disabled={saving}>
-                        <SelectTrigger className="h-8 w-[138px] text-[11px]" aria-label={"Alterar cargo de "+member.email}><SelectValue /></SelectTrigger>
-                        <SelectContent>{ROLES.map(role => <SelectItem key={role} value={role}>{ROLE_LABELS[role]}</SelectItem>)}</SelectContent>
-                      </Select>
-                      <Button variant="outline" size="sm" disabled={saving} onClick={() => openDialog({kind:"revoke",member})}
-                        aria-label={"Revogar acesso de "+member.email}>Revogar</Button>
-                    </div> : <span className="text-[11px] text-muted-foreground">{member.userId===user.id ? "Você" : "Somente leitura"}</span>}
-                  </TableCell>
-                </TableRow>)}
-              </TableBody>
-            </Table>
-            </div></>}
+          </>}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 px-4 py-3 text-[12px] text-muted-foreground sm:px-5">
             <span>{data.total} conta(s) · Página {data.page} de {data.pages}</span>
             {data.pages > 1 && <div className="flex gap-2">
@@ -292,8 +254,12 @@ export function PlatformTeamPage({ user, onAccessRevoked }: {
         </>}
       </Card>
 
-      {canManage && <PlatformInvitationsPanel user={user} open={inviteOpen} onOpenChange={setInviteOpen}
-        onAccessRevoked={onAccessRevoked} onChanged={() => setRevision(n => n + 1)} />}
+        </div>
+        <div className="min-w-0">
+        {canManage && <PlatformInvitationsPanel user={user} open={inviteOpen} onOpenChange={setInviteOpen}
+          onAccessRevoked={onAccessRevoked} onChanged={() => setRevision(n => n + 1)} />}
+        </div>
+      </div>
 
       <Dialog open={pending !== null} onOpenChange={open => { if (!open) closeDialog() }}>
         <DialogContent

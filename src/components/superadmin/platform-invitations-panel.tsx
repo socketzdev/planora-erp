@@ -8,7 +8,6 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import {
   AuthApiError, platformInvitationClient,
   type AuthUser, type PlatformAdminRole, type PlatformInvitation,
@@ -190,8 +189,8 @@ export function PlatformInvitationsPanel({user,open,onOpenChange,onAccessRevoked
                 "Use “Convidar administrador” para enviar o primeiro convite."}
             </p>
           </div> : <>
-          <div className="divide-y divide-border/70 xl:hidden" data-invitations-mobile-list>
-            {data.invitations.map(item => <article key={item.id} className="min-w-0 space-y-3 px-4 py-4 sm:px-5">
+          <div className="divide-y divide-border/70" data-invitations-mobile-list>
+            {data.invitations.map(item => <article key={item.id} data-invitation-recipient={item.email} className="min-w-0 space-y-3 px-4 py-4 sm:px-5">
               <div className="flex min-w-0 items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="break-all text-[13px] font-semibold">{item.email}</p>
@@ -213,37 +212,6 @@ export function PlatformInvitationsPanel({user,open,onOpenChange,onAccessRevoked
                 </Button>}
               </div>}
             </article>)}
-          </div>
-          <div className="hidden xl:block">
-            <Table>
-              <TableHeader><TableRow className="bg-muted/30 hover:bg-muted/30">
-                <TableHead>Destinatário</TableHead>
-                <TableHead>Cargo</TableHead>
-                <TableHead>Situação</TableHead>
-                <TableHead>Validade</TableHead>
-                <TableHead className="text-right">Ações</TableHead>
-              </TableRow></TableHeader>
-              <TableBody>
-                {data.invitations.map(item=><TableRow key={item.id}>
-                  <TableCell>
-                    <p className="max-w-[280px] truncate text-[13px] font-medium">{item.email}</p>
-                    {item.phone && <p className="mt-1 text-[12px] text-muted-foreground">WhatsApp {item.phone}</p>}
-                  </TableCell>
-                  <TableCell><Badge variant="outline">{labels[item.role]}</Badge></TableCell>
-                  <TableCell><Badge variant={item.status==="pending"?"outline":"muted"}>{statuses[item.status]}</Badge></TableCell>
-                  <TableCell className="text-[12px] text-muted-foreground">{date.format(new Date(item.expiresAt))}</TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-2">
-                      {item.status!=="accepted" && <Button variant="ghost" size="sm" onClick={()=>reissue(item)}>Reemitir</Button>}
-                      {item.status==="pending" && <Button variant="outline" size="sm" disabled={busy}
-                        aria-label={"Revogar convite de "+item.email} onClick={()=>{setError("");setTarget(item)}}>
-                        Revogar
-                      </Button>}
-                    </div>
-                  </TableCell>
-                </TableRow>)}
-              </TableBody>
-            </Table>
           </div>
         </>)}
         {data && data.total > 0 && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 px-4 py-3 sm:px-5">
