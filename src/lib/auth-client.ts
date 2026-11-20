@@ -51,6 +51,7 @@ export type BillingOverview = {
     totalCompanies: number
     accessibleCompanies: number
     trialing: number
+    inRecovery: number
     suspended: number
     paidMrrCents: number
     paymentsConfigured: boolean
