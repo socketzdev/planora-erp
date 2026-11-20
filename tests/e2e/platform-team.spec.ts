@@ -118,6 +118,14 @@ test("equipe administrativa: cards mobile, ações utilizáveis e sem overflow h
 
   await page.setViewportSize({ width: 1280, height: 800 })
   await expect(section.locator("[data-team-mobile-list]")).toBeVisible()
+  const overview = section.locator("[data-team-overview-row] > div")
+  const metrics = await overview.nth(0).boundingBox()
+  const actions = await overview.nth(1).boundingBox()
+  expect(metrics).not.toBeNull()
+  expect(actions).not.toBeNull()
+  expect(Math.abs(metrics!.y - actions!.y)).toBeLessThan(40)
+  expect(actions!.x).toBeGreaterThan(metrics!.x + metrics!.width - 2)
+
   const panels = section.locator("[data-team-sections] > div")
   const left = await panels.nth(0).boundingBox()
   const right = await panels.nth(1).boundingBox()
