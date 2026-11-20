@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { inTransaction } from './db.mjs'
 import { requireBillingOwner } from './billing-authorization.mjs'
+import { notifyBillingEvent } from './notifications.mjs'
 
 const CODE = /^[a-z][a-z0-9-]{2,23}$/
 function normalized(input) {
@@ -28,8 +29,10 @@ function normalized(input) {
 function auditPlan(db, actorId, code, event, details, now) {
   const last = db.prepare('SELECT MAX(created_at) AS stamp FROM admin_audit').get().stamp ?? 0
   const created = Math.max(now,last+1)
+  const id = randomUUID()
   db.prepare('INSERT INTO admin_audit(id,actor_id,entity_type,entity_id,event,details_json,created_at) VALUES(?,?,?,?,?,?,?)')
-    .run(randomUUID(),actorId,'billing_plan',code,event,JSON.stringify(details),created)
+    .run(id,actorId,'billing_plan',code,event,JSON.stringify(details),created)
+  notifyBillingEvent(db, id, event, created)
 }
 
 function present(row) {
