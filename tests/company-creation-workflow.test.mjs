@@ -76,6 +76,8 @@ test('selected Pro plan creates an atomic 14-day evaluation, idempotent across r
   assert.equal(replay.status,200)
   assert.equal(replay.body.replayed,true)
   assert.equal(replay.body.company.id,id)
+  assert.deepEqual(replay.body.initialTrial,first.body.initialTrial)
+  assert.equal(replay.body.ownerInvitation,undefined)
   assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM companies').get().n,1)
   assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM billing_subscriptions').get().n,1)
   assert.equal((await create(f,{planCode:'prime',idempotencyKey:key})).status,409)
@@ -93,6 +95,7 @@ test('invitation bearer token is never exposed again on safe replay',async t=>{
   const replay=await create(f,body)
   assert.equal(replay.status,200)
   assert.equal(replay.body.ownerInvitation,undefined)
+  assert.deepEqual(replay.body.initialTrial,first.body.initialTrial)
   assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM company_invitations').get().n,1)
 })
 
