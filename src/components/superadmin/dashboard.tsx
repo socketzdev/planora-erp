@@ -17,7 +17,7 @@ const ReportsPage = lazy(() => import("./reports-page").then(module => ({ defaul
 const BillingPage = lazy(() => import("./billing-page").then(module => ({ default: module.BillingPage })))
 
 function sectionFromLocation(): Section {
-  const path = window.location.pathname
+  const path = window.location.pathname.replace(/\/+$/, "") || "/"
   return path === "/superadmin/companies" ? "companies" : path === "/superadmin/reports" ? "reports" : path === "/superadmin/security" ? "security" : path === "/superadmin/integrations" ? "integrations" : path === "/superadmin/team" ? "team" : (path === "/superadmin/financeiro" || path === "/superadmin/billing") ? "billing" : "overview"
 }
 type Props = {
@@ -105,7 +105,7 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
           </Suspense>
         ) : activeSection === "billing" ? (
           <Suspense fallback={<DashboardSkeleton />}>
-            <BillingPage readOnly={user.platformRole !== "owner"} onAccessRevoked={onSessionExpired} />
+            <BillingPage readOnly={user.platformRole !== "owner"} onAccessRevoked={onSessionExpired} refreshKey={revision} />
           </Suspense>
         ) : activeSection === "security" ? (
           <Suspense fallback={<DashboardSkeleton />}>
