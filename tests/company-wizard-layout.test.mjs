@@ -24,17 +24,18 @@ test('criação em cinco etapas mantém modal shadcn amplo, hero e navegação a
   assert.match(wizard,/flex-col-reverse/)
 })
 
-test('cada produto tem uma ilustração SVG local original, sem URL externa',()=>{
-  const names=['food','services','commerce','real-estate']
-  for(const name of names){
-    const asset='/illustrations/planora-'+name+'.svg'
-    assert.ok(wizard.includes(asset),asset)
-    const svg=source('public'+asset)
-    assert.match(svg,/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/)
-    assert.match(svg,/<title>[^<]+<\/title>/)
-    assert.match(svg,/<\/svg>\s*$/)
-    assert.doesNotMatch(svg,/<(?:script|foreignObject|iframe)\b|(?:href|src)=["\x27]https?:\/\//i)
-  }
+test('ilustrações externas de fonte licenciada substituem os SVGs caseiros',()=>{
+  const urls = [...wizard.matchAll(/image:\s*"(https:\/\/cdn\.prod\.website-files\.com\/[^"]+\.avif)"/g)]
+    .map(match => match[1])
+  assert.equal(urls.length,4)
+  assert.equal(new Set(urls).size,4)
+  assert.ok(urls.every(url => url.startsWith('https://cdn.prod.website-files.com/')))
+  assert.ok(urls[0].includes('restaurants-main-image_copy.avif'))
+  assert.ok(urls[1].includes('Small_Business_'))
+  assert.ok(urls[2].includes('Online_Shopping_'))
+  assert.ok(urls[3].includes('Landscape_Scenery_'))
+  assert.doesNotMatch(wizard,/image:\s*"\/illustrations\//)
+  assert.match(wizard,/referrerPolicy="no-referrer"/)
   assert.match(wizard,/setPreviewProduct\(value\)/)
   assert.match(wizard,/disabled=\{!available\}/)
   assert.match(wizard,/Esta é apenas uma prévia visual/)
