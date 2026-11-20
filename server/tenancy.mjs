@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { inTransaction } from './db.mjs'
+import { sessionIsActive } from './store.mjs'
 
 // A route parameter is never an authorization grant. Only an active user explicitly
 // assigned to an active company may enter that tenant. Superadmins have NO bypass.
@@ -73,6 +74,7 @@ export function updateTenantSettings(db, tenant, user, body) {
   catch { return { error: 'INVALID_TENANT_SETTINGS' } }
 
   return inTransaction(db, () => {
+    if (user.sessionToken !== undefined && !sessionIsActive(db,user.sessionToken,user.id)) return { error:'UNAUTHENTICATED' }
     // Reassert company and user authorization inside the write statement,
     // not just in route middleware. Never use a client-provided company_id.
     const current = db.prepare(`
