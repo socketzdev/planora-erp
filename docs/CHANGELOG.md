@@ -3,7 +3,7 @@
 - v14: fila persistente e deduplicada de avisos de vencimento/suspensão (sem integração de envio), prorrogação excepcional de 7 dias, idempotência, auditoria e revalidação owner/sessão/MFA na transação. Expiração respeita `grace_until` sem apagar dados de restaurantes.
 - v15: catálogo editável com histórico imutável, migração transacional da tabela de assinaturas e versionamento de preço/limite/benefícios por contrato. Pode criar, editar e arquivar planos; arquivar não interrompe contratos e novos clientes não contratam versões arquivadas.
 - UI shadcn compacta, branco e acento verde: diálogo Gerenciar planos, seletor de concessão e ação contextual Prorrogar 7 dias. Backend mantém a lógica financeira sem página extra.
-- **29/29** testes específicos de serviço e HTTP em sandbox Node24. Build/lint/E2E total, CircleCI da HEAD, teste de migração real v13 e cobrança por gateway **ainda não validados**. **Sem merge**.
+- **30/30** testes específicos (inclui regressão v13→v15) de serviço e HTTP em sandbox Node24. E2E total, CircleCI da HEAD, restore criptografado e cobrança por gateway **ainda não validados**. Build e lint do frontend PASS no sandbox Node24. Suíte completa \`npm test\` falhou inicialmente por expectativa antiga de migrações 1–12 em \`admin-hardening.test.mjs\`; teste atualizado para 1–15, mas a suíte total não foi repetida após a correção. **Sem merge**.
 - Documento: [BILLING_RECOVERY_AND_PLANS_2026-11-20.md](BILLING_RECOVERY_AND_PLANS_2026-11-20.md).
 
 ---
