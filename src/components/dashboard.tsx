@@ -30,9 +30,9 @@ export function Dashboard({ data, user, onCompanies, onCreate }: {
           <Button type="button" variant="outline" onClick={onCompanies} className="bg-white text-[13px] shadow-none">
             Ver empresas <ArrowUpRight className="size-4" />
           </Button>
-          <Button type="button" onClick={onCreate} className="bg-[#137d4f] text-[13px] text-white hover:bg-[#0e6941]">
+          {user.platformRole !== "viewer" && <Button type="button" onClick={onCreate} className="bg-[#137d4f] text-[13px] text-white hover:bg-[#0e6941]">
             <Plus className="size-4" /> Criar empresa
-          </Button>
+          </Button>}
         </div>
       </section>
       <section className="grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Indicadores do Superadmin">

@@ -1,3 +1,16 @@
+## API da equipe administrativa da plataforma (schema v11, branch de desenvolvimento)
+
+As rotas abaixo são diferentes da equipe de cada empresa, documentada em [TEAM.md](TEAM.md). Somente `users.role='superadmin'` autenticado pode consultar; mutações exigem `users.platform_role='owner'`, senha atual, MFA se habilitado, Origin exata e JSON com as propriedades previstas. Cargos: `owner|admin|viewer`.
+
+- `GET /api/admin/team?page=1&limit=20&search=`: consulta paginada, contagens e auditoria recente. Todos os cargos da plataforma podem consultar. Contém `canManage` e `myRole`; sem segredo.
+- `POST /api/admin/team`: corpo `{email,role,password,code?}`; promove **conta ativa já existente**. 201, 400 entrada inválida, 401 senha inválida, 403 sem permissão/origin, 404 conta inexistente, 409 já é admin, 429 rate limit.
+- `PATCH /api/admin/team/:userId`: corpo `{role,password,code?}`; alteração atômica de cargo, exige owner e confirma identidade.
+- `DELETE /api/admin/team/:userId`: corpo `{password,code?}`; retira `role=superadmin` e revoga sessões. Não apaga conta nem memberships de empresas.
+
+Bloqueios: `SELF_CHANGE_FORBIDDEN` e `LAST_PLATFORM_OWNER`. `ADMIN_READ_ONLY` bloqueia alterações em empresas/equipes da empresa para papel viewer, também no backend. `GET /api/auth/me` e respostas de login agora expõem `user.platformRole` (ou `null` para usuário comum). Migração aditiva SQLite v11 preserva os Superadmins antigos como owners. Documentação: [PLATFORM_ADMIN_TEAM.md](PLATFORM_ADMIN_TEAM.md).
+
+---
+
 ## Autenticação WhatsApp OTP (PR #127, schema v7)
 
 GET /api/auth/whatsapp/availability (público); GET /api/auth/whatsapp/status (autenticado); POST /api/auth/whatsapp/login/start {phone} (202 genérico); POST /api/auth/whatsapp/login/verify {phone,code,mfaCode?} (cookie após COMMIT); POST /api/auth/whatsapp/link/start {phone,password,code?} (sessão, senha e MFA quando ativo); POST /api/auth/whatsapp/link/verify {phone,code} (sessão e OTP); POST /api/auth/whatsapp/unlink {password,code?} (sessão, senha e MFA). Todos os POST exigem Origin exata, JSON e códigos de curta duração. Ver [WHATSAPP_AUTH.md](WHATSAPP_AUTH.md). A API Meta ainda depende de credenciais reais.

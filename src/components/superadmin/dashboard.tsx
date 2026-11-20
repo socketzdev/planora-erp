@@ -12,11 +12,12 @@ import { CompaniesPage } from "./companies-page"
 import type { Section } from "@/components/app-shell"
 const SecurityPage = lazy(() => import("./security-page").then(module => ({ default: module.SecurityPage })))
 const IntegrationsPage = lazy(() => import("./integrations-page").then(module => ({ default: module.IntegrationsPage })))
+const PlatformTeamPage = lazy(() => import("./platform-team-page").then(module => ({ default: module.PlatformTeamPage })))
 const ReportsPage = lazy(() => import("./reports-page").then(module => ({ default: module.ReportsPage })))
 
 function sectionFromLocation(): Section {
   const path = window.location.pathname
-  return path === "/superadmin/companies" ? "companies" : path === "/superadmin/reports" ? "reports" : path === "/superadmin/security" ? "security" : path === "/superadmin/integrations" ? "integrations" : "overview"
+  return path === "/superadmin/companies" ? "companies" : path === "/superadmin/reports" ? "reports" : path === "/superadmin/security" ? "security" : path === "/superadmin/integrations" ? "integrations" : path === "/superadmin/team" ? "team" : "overview"
 }
 type Props = {
   user: AuthUser
@@ -77,7 +78,7 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
 
   return (
     <DashboardShell user={user} activeSection={activeSection} onNavigate={navigate}
-      onCreate={()=>setDialogOpen(true)} onRefresh={refresh} refreshing={loading}
+      onCreate={()=>{ if (user.platformRole !== "viewer") setDialogOpen(true) }} onRefresh={refresh} refreshing={loading}
       onLogout={onLogout} loggingOut={busy}>
       <div className="space-y-4" data-planora-design="efferd-dashboard-3-white">
         {activeSection === "overview" && <h1 className="sr-only">Visão geral do Superadmin Planora</h1>}
@@ -90,12 +91,16 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
         )}
         {logoutError&&<p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-700">{logoutError}</p>}
         {activeSection === "companies" ? (
-          <CompaniesPage onCreate={() => setDialogOpen(true)}
+          <CompaniesPage onCreate={() => setDialogOpen(true)} readOnly={user.platformRole === "viewer"}
             onAccessRevoked={onSessionExpired} onUpdated={refresh} refreshKey={revision} />
         ) : activeSection === "reports" ? (
           <Suspense fallback={<DashboardSkeleton />}>
             <ReportsPage data={overview} loading={loading} error={error}
               onRefresh={refresh} onCompanies={() => navigate("companies")} />
+          </Suspense>
+        ) : activeSection === "team" ? (
+          <Suspense fallback={<DashboardSkeleton />}>
+            <PlatformTeamPage user={user} onAccessRevoked={onSessionExpired} />
           </Suspense>
         ) : activeSection === "security" ? (
           <Suspense fallback={<DashboardSkeleton />}>
@@ -127,7 +132,7 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
           </>
         )}
       </div>
-      <CreateCompanyDialog open={dialogOpen} onOpenChange={setDialogOpen} onCreated={created} onAccessRevoked={onSessionExpired}/>
+      {user.platformRole !== "viewer" && <CreateCompanyDialog open={dialogOpen} onOpenChange={setDialogOpen} onCreated={created} onAccessRevoked={onSessionExpired}/>}
     </DashboardShell>
   )
 }

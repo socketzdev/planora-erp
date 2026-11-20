@@ -1,3 +1,13 @@
+## Continuidade • nova branch de equipe administrativa de Superadmin (19/11/2026)
+
+**PR #130 aberta**, branch `feat/platform-admin-team-shadcn-20261119` **baseada na branch da PR #129** `feat/verified-owner-onboarding-20261119`, ainda não em `main`. Inclui novos `server/platform-team.mjs`, migração aditiva SQLite v11, API `/api/admin/team` com controle de acesso server-side, senha + MFA para mutações, auditoria e invalidação de sessões, integração ao shadcn/UI `/superadmin/team` e menu `Organização → Equipe administrativa`, permissões `owner|admin|viewer`. O papel viewer não vê criar/editar/desativar empresas, e seus writes são bloqueados no servidor.
+
+**Teste executado em sandbox Node v24.22.3:** `npm test` **110/110**, produção simulada **9/9**, recovery **4/4**, stress **7/7**, Playwright **46/46**, cross-browser **4/4**, build/lint/sintaxe PASS e npm audit **0 vulnerabilidades detectadas**. Registro: [QA_PLATFORM_ADMIN_TEAM_2026-11-19.md](QA_PLATFORM_ADMIN_TEAM_2026-11-19.md). Para provisionar um administrador, criar/verificar uma conta ativa por procedimento independente (por exemplo CLI offline) antes de promover pela interface. **Não existe convite de plataforma ou criação aberta de admin, e não houve implantação em produção.**
+
+**Atenção ao fluxo de merges:** #129 ainda é PR aberta, a PR #130 já está empilhada sobre sua branch. Aguardar CI verde no SHA final de **ambas** e só depois promover separadamente para `main`. CircleCI remoto permanece não confirmado; não fazer merge automático. Preserve o freeze de Food operacional. Ver [PLATFORM_ADMIN_TEAM.md](PLATFORM_ADMIN_TEAM.md).
+
+---
+
 ## Continuidade PR #129: onboarding do primeiro proprietário (19/11/2026)
 
 **Estado:** `main` contém PR #127 (`8d06c712...`), mas a PR #129 continua aberta e não foi integrada. Novas correções na PR #129: interface segura para replay idempotente sem convite e pré-validação de OTP antes de hashing de senha. Validação executada em Node.js 24.22.3: **103/103 `npm test` integral**, **45/45 Playwright Chromium**, **4/4 cross-browser**, 79/79 backend selecionado, 2/2 interface estática, 9/9 produção simulada, 7/7 stress, 4/4 recovery, `npm ci`, `npm run lint`, `npm run build` e `npm audit --audit-level=moderate` (0 vulnerabilidades), com seis blobs essenciais idênticos aos verificados no sandbox. Veja [QA_OWNER_ONBOARDING_2026-11-19.md](QA_OWNER_ONBOARDING_2026-11-19.md).

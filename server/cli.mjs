@@ -92,7 +92,13 @@ async function main() {
     if (command === 'grant-superadmin' || command === 'revoke-superadmin') {
       const role = command === 'grant-superadmin' ? 'superadmin' : 'user'
       inTransaction(db, () => {
-        db.prepare('UPDATE users SET role = ? WHERE id = ?').run(role, existing.id)
+        const target = db.prepare('SELECT role, platform_role, active FROM users WHERE id=?').get(existing.id)
+        if (command === 'revoke-superadmin' && target?.role === 'superadmin' &&
+            target.platform_role === 'owner' && target.active === 1 &&
+            db.prepare("SELECT COUNT(*) AS n FROM users WHERE role='superadmin' AND platform_role='owner' AND active=1").get().n <= 1)
+          throw new Error('Não é permitido revogar o último proprietário administrativo ativo.')
+        db.prepare("UPDATE users SET role=?, platform_role=CASE WHEN ?='superadmin' THEN 'owner' ELSE 'viewer' END WHERE id=?")
+          .run(role,role,existing.id)
         revokeAllSessions(db, existing.id)
         audit(db, command === 'grant-superadmin' ? 'auth.role_granted' : 'auth.role_revoked', existing.id)
       })

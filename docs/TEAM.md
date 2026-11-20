@@ -1,3 +1,9 @@
+## Duas equipes diferentes no Planora (branch v11)
+
+**Equipe administrativa da plataforma** (`users.role='superadmin'` + `users.platform_role=owner|admin|viewer`) controla o Superadmin e é gerenciada em **Organização → Equipe administrativa**, não na gestão de funcionários de empresa. Sua API é `/api/admin/team`, possui auditoria de plataforma, confirmação de senha + MFA e proteção do último owner. Consultar [PLATFORM_ADMIN_TEAM.md](PLATFORM_ADMIN_TEAM.md). O restante deste documento trata de **vínculos por empresa**, com cargos `owner|manager|waiter|cashier|viewer`, e não pode conferir acesso à administração global.
+
+---
+
 ## Retenção técnica automática de convites (17/11/2026)
 
 A partir desta revisão, `pruneExpiredInvitations(db, now)` elimina convites cuja expiração ocorreu **há 30 dias ou mais**. A limpeza é chamada tanto na rotina periódica/oportunista `pruneOldData` (requisições de autenticação) quanto antes da criação de novos convites autorizados. Convites ativos e expirados há menos de 30 dias permanecem; auditoria `tenant_audit` **não é apagada**. Regressões `tests/invitation-retention.test.mjs` cobrem o limite, preservação e oportunidades de purga. Isso é somente uma política técnica para dados transitórios, **não substitui aprovação da política LGPD/retention para os demais dados**.

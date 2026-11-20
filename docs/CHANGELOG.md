@@ -1,3 +1,12 @@
+## 2026-11-19 • Equipe administrativa da plataforma, shadcn e RBAC v11 (branch de desenvolvimento)
+
+- Gestão real de administradores do **Planora**, separada dos vínculos das empresas: cargos proprietário, administrador e leitura; listagem, busca, paginação, indicadores, histórico.
+- UI shadcn `Organização → Equipe administrativa`, design branco com acentos verdes, modais confirmados com senha/MFA; role viewer oculta botões de criação/edição e é barrada na API.
+- Backend SQLite v11, operações com transação + auditoria; last-owner e autoalteração bloqueados, sessões revogadas após mudança de cargo/acesso, Origin exata, senha com rate limit e MFA.
+- Promove somente conta ativa previamente criada; convites/provisionamento público de administradores continuam ausentes.
+- **QA isolada:** Node v24.22.3, `npm test` 110/110, `test:production` 9/9, `test:recovery` 4/4, `test:stress` 7/7, Playwright 46/46, cross-browser 4/4, build/lint/sintaxe PASS e npm audit 0 vulnerabilidades detectadas. CircleCI remoto pendente, sem merge. [QA](QA_PLATFORM_ADMIN_TEAM_2026-11-19.md).
+- Documentação: [PLATFORM_ADMIN_TEAM.md](PLATFORM_ADMIN_TEAM.md).
+
 ## 2026-11-19 • PR #129: recuperação de convite e defesa contra OTP inválido
 
 - API de criação de empresa sinaliza replay sem recuperar ou revelar o convite de uso único.

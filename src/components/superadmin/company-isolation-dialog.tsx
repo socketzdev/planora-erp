@@ -13,9 +13,10 @@ type Props = {
   onClose: () => void
   onAccessRevoked: () => void
   onUpdated?: () => void
+  readOnly?: boolean
 }
 
-export function CompanyIsolationDialog({ company, onClose, onAccessRevoked, onUpdated }: Props) {
+export function CompanyIsolationDialog({ company, onClose, onAccessRevoked, onUpdated, readOnly = false }: Props) {
   const [details, setDetails] = useState<CompanyIsolation | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
@@ -46,7 +47,7 @@ export function CompanyIsolationDialog({ company, onClose, onAccessRevoked, onUp
   }, [company, onAccessRevoked, revision])
 
   async function prepareWorkspace() {
-    if (!company || preparing) return
+    if (!company || preparing || readOnly) return
     setPreparing(true)
     setProvisionError("")
     try {
@@ -128,7 +129,7 @@ export function CompanyIsolationDialog({ company, onClose, onAccessRevoked, onUp
 
             {details.status === "active" ? (
               <div className="rounded-xl border border-border/80 bg-white p-4 sm:p-5">
-                <TeamManagement companyId={details.companyId} scope="admin" actorRole="superadmin"
+                <TeamManagement companyId={details.companyId} scope="admin" actorRole={readOnly ? "viewer" : "superadmin"}
                   onAccessRevoked={onAccessRevoked} onChanged={() => setRevision(value => value + 1)} />
               </div>
             ) : <p className="rounded-xl border border-border/80 p-4 text-[12px] text-muted-foreground">
@@ -153,7 +154,7 @@ export function CompanyIsolationDialog({ company, onClose, onAccessRevoked, onUp
                       Versão {details.workspace.schemaVersion} · {details.workspace.counts.categories} categorias · {details.workspace.counts.tables} mesas cadastradas
                     </p>
                   )}
-                  {details.workspace.status !== "ready" && details.status === "active" && (
+                  {details.workspace.status !== "ready" && details.status === "active" && !readOnly && (
                     <Button type="button" size="sm" disabled={preparing} className="mt-2 bg-[#177c51] text-white hover:bg-[#12643f]"
                       onClick={() => void prepareWorkspace()}>
                       <Database className="size-3.5" /> {preparing ? "Preparando..." : details.workspace.status === "failed" ? "Tentar novamente" : "Preparar ambiente"}

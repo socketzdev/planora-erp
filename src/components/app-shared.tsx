@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { LayoutDashboard, Building2, Wallet, BarChart3, Settings2, ShieldCheck, PlugZap } from "lucide-react"
+import { LayoutDashboard, Building2, Wallet, BarChart3, Settings2, ShieldCheck, PlugZap, UsersRound } from "lucide-react"
 import type { Section } from "@/components/app-shell"
 
 export type SidebarSubItem = {
@@ -41,6 +41,7 @@ export const navGroups: SidebarNavGroup[] = [
     { title: "Relatórios", section: "reports", icon: <BarChart3 className="size-4" /> },
   ] },
   { label: "Organização", items: [
+    { title: "Equipe administrativa", section: "team", icon: <UsersRound className="size-4" /> },
     { title: "Segurança", section: "security", icon: <ShieldCheck className="size-4" /> },
     { title: "Integrações", section: "integrations", icon: <PlugZap className="size-4" /> },
     { title: "Configurações", icon: <Settings2 className="size-4" />, disabled: true },

@@ -76,6 +76,7 @@ export function AppSidebar({ user, activeSection, onNavigate, onCreate }: ShellP
   }
 
   function createCompany() {
+    if (user.platformRole === 'viewer') return
     onCreate()
     if (isMobile) setOpenMobile(false)
   }
@@ -108,12 +109,12 @@ export function AppSidebar({ user, activeSection, onNavigate, onCreate }: ShellP
         <SidebarGroup className="pb-2 pt-0">
           <SidebarMenu>
             <SidebarMenuItem className="flex items-center gap-1.5">
-              <SidebarMenuButton onClick={createCompany}
+              {user.platformRole !== "viewer" && <SidebarMenuButton onClick={createCompany}
                 tooltip="Criar empresa"
                 className="h-9 min-w-8 flex-1 rounded-lg bg-[#1e211f] px-2.5 text-white hover:bg-[#383b39] hover:text-white active:bg-[#383b39] active:text-white">
                 <Plus className="size-4" />
                 <span className="text-[12px] font-medium">Criar empresa</span>
-              </SidebarMenuButton>
+              </SidebarMenuButton>}
               <Button variant="outline" size="icon" aria-label="Pesquisar páginas" title="Pesquisar páginas"
                 onClick={() => {
                   if (searchVisible) {
@@ -139,7 +140,9 @@ export function AppSidebar({ user, activeSection, onNavigate, onCreate }: ShellP
         </SidebarGroup>
 
         {navGroups.map((group, index) => {
-          const items = group.items.filter(item =>
+          const items = group.items.map(item => user.platformRole === "viewer"
+            ? { ...item, subItems: item.subItems?.filter(child => child.action !== "create") }
+            : item).filter(item =>
             item.title.toLocaleLowerCase("pt-BR").includes(query) ||
             item.subItems?.some(sub => sub.title.toLocaleLowerCase("pt-BR").includes(query))
           )

@@ -54,7 +54,7 @@ test('status transition audit captures both old and new states', t => {
   assert.equal(activity.length, 3)
 })
 
-test('legacy database gains additive columns, settings, and migration versions through four', async t => {
+test('legacy database gains additive columns, settings, and migration versions through eleven', async t => {
   const folder = await mkdtemp(join(tmpdir(), 'planora-migration-'))
   t.after(() => rm(folder, { recursive: true, force: true }))
   const path = join(folder, 'legacy.sqlite')
@@ -70,7 +70,7 @@ test('legacy database gains additive columns, settings, and migration versions t
     assert.ok(companyCols.includes('request_key'))
     assert.ok(auditCols.includes('details_json'))
     const versions = db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map(row => row.version)
-    assert.deepEqual(versions, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+    assert.deepEqual(versions, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
     assert.doesNotThrow(() => db.prepare('SELECT * FROM company_settings').all())
   } finally { db.close() }
 })

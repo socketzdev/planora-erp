@@ -2,6 +2,7 @@ export type AuthUser = {
   id: string
   email: string
   role: 'user' | 'superadmin'
+  platformRole?: PlatformAdminRole | null
   mfaEnabled: boolean
   mfaMandatory?: boolean
   mustEnrollMfa?: boolean
@@ -15,6 +16,34 @@ export type Company = {
   status: 'active' | 'inactive'
   setupStatus: 'not_configured' | 'ready'
   createdAt: number
+}
+
+export type PlatformAdminRole = 'owner' | 'admin' | 'viewer'
+export type PlatformTeamMember = {
+  userId: string
+  email: string
+  role: PlatformAdminRole
+  active: boolean
+  mfaEnabled: boolean
+  createdAt: number
+}
+export type PlatformTeamList = {
+  members: PlatformTeamMember[]
+  total: number
+  page: number
+  pages: number
+  limit: number
+  canManage: boolean
+  myRole: PlatformAdminRole
+  summary: { total: number; owners: number; admins: number; viewers: number }
+  activity: Array<{
+    id: string
+    event: string
+    createdAt: number
+    actorEmail: string
+    targetEmail: string
+    details: { role?: PlatformAdminRole; previousRole?: PlatformAdminRole }
+  }>
 }
 
 export type TeamRole = "owner" | "manager" | "waiter" | "cashier" | "viewer"
@@ -250,4 +279,16 @@ export const teamClient = {
     teamRequest<{ membership: { companyId: string; role: TeamRole; email: string; registered: boolean } }>(
       "/api/team/invitations/accept", "POST",
       password === undefined ? { token } : { token, password, ...(code ? {code} : {}) }),
+}
+
+/** The platform team is NOT a tenant team. Mutations require fresh password and MFA. */
+export const platformTeamClient = {
+  list: (page = 1, search = '') =>
+    teamRequest<PlatformTeamList>('/api/admin/team?page=' + page + '&limit=20&search=' + encodeURIComponent(search)),
+  grant: (email: string, role: PlatformAdminRole, password: string, code?: string) =>
+    teamRequest<{changed:boolean}>('/api/admin/team','POST',{email,role,password,...(code ? {code} : {})}),
+  changeRole: (id: string, role: PlatformAdminRole, password: string, code?: string) =>
+    teamRequest<{changed:boolean}>('/api/admin/team/' + encodeURIComponent(id),'PATCH',{role,password,...(code ? {code} : {})}),
+  revoke: (id: string, password: string, code?: string) =>
+    teamRequest<{changed:boolean}>('/api/admin/team/' + encodeURIComponent(id),'DELETE',{password,...(code ? {code} : {})}),
 }

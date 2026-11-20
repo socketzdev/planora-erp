@@ -93,6 +93,11 @@ export function openDatabase(filePath) {
     if (!columns.some(column => column.name === 'role')) {
       db.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user' CHECK(role IN ('user', 'superadmin'))")
     }
+    // v11: existing Superadmins retain their platform-owner privileges;
+    // new administrative accounts receive an explicit, least-privilege role.
+    if (!columns.some(column => column.name === 'platform_role')) {
+      db.exec("ALTER TABLE users ADD COLUMN platform_role TEXT NOT NULL DEFAULT 'owner' CHECK(platform_role IN ('owner', 'admin', 'viewer'))")
+    }
     // v7: verified WhatsApp phone plus bounded, single-use OTP challenges.
     const userFields = new Set(db.prepare('PRAGMA table_info(users)').all().map(row => row.name))
     if (!userFields.has('whatsapp_phone')) db.exec('ALTER TABLE users ADD COLUMN whatsapp_phone TEXT')
@@ -278,6 +283,10 @@ export function openDatabase(filePath) {
     if (!recorded.has(10)) {
       db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (10, ?, ?)')
         .run('Verified first-owner WhatsApp enrollment', stamp)
+    }
+    if (!recorded.has(11)) {
+      db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (11, ?, ?)')
+        .run('Platform administrator team roles, owner-only management and audit', stamp)
     }
   })
   return db

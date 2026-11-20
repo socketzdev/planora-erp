@@ -16,6 +16,7 @@ import { parseCompanyExportFilters, writeCompaniesCsv } from './integrations.mjs
 import { tenantContext, listAccessibleCompanies, readTenantSettings, updateTenantSettings, adminTenantSummary } from './tenancy.mjs'
 import { teamActor, listTeam, createInvitation, invitationDetails, acceptInvitation, startOwnerEnrollment, invalidateOwnerEnrollment, preflightOwnerEnrollment, changeMember, cancelInvitation } from './team.mjs'
 import { provisionWorkspace, workspaceStatus } from './provisioning.mjs'
+import { listPlatformAdmins, grantPlatformAdmin, setPlatformAdminRole, revokePlatformAdmin } from './platform-team.mjs'
 
 const DUMMY_PASSWORD_HASH = 'scrypt$v1$4707d8065d23fc6a27a316931e40e8e8$a9884adecf1024a46e9efeb990fc8b2900eaacd4bf6a26fdae1bc2a609ebb9281a3f8786c9c6450ac943528cf09927d20e4bdb27f09bb4ffc67aaaf9c0ebe87e'
 const COOKIE_AGE = 7 * 24 * 60 * 60
@@ -85,18 +86,22 @@ function requireUser(db, req, config) {
   return user
 }
 
-function requireSuperadmin(db, req, config) {
+function requireSuperadmin(db, req, config, capability = 'read') {
   const user = requireUser(db, req, config)
   if (user.role !== 'superadmin') throw new ApiError(403, 'FORBIDDEN', 'Acesso reservado ao Superadmin.')
   if (config.mode === 'production' && !user.mfa_secret_cipher)
     throw new ApiError(403, 'MFA_ENROLLMENT_REQUIRED', 'Configure o autenticador antes de acessar o Superadmin.')
+  if (capability === 'write' && user.platform_role === 'viewer')
+    throw new ApiError(403, 'ADMIN_READ_ONLY', 'Seu cargo permite apenas consultas.')
   return user
 }
 
-function presentUser(user, config) {
+function presentUser(db, user, config) {
   const original = publicUser(user)
+  const platformRole = original.role === 'superadmin' ? db.prepare('SELECT platform_role FROM users WHERE id=? AND active=1 AND role=\'superadmin\'').get(original.id)?.platform_role : null
   const mfaMandatory = config.mode === 'production' && original.role === 'superadmin'
-  return { ...original, mfaMandatory, mustEnrollMfa: mfaMandatory && !original.mfaEnabled }
+  return { ...original, platformRole,
+    mfaMandatory, mustEnrollMfa: mfaMandatory && !original.mfaEnabled }
 }
 
 // Password verification is asynchronous. Sessions and credentials may be revoked
@@ -105,7 +110,8 @@ function requireFreshSensitiveUser(db, req, config, snapshot) {
   const latest = requireUser(db, req, config)
   if (latest.id !== snapshot.id ||
     latest.password_hash !== snapshot.password_hash ||
-    latest.mfa_secret_cipher !== snapshot.mfa_secret_cipher) {
+    latest.mfa_secret_cipher !== snapshot.mfa_secret_cipher ||
+    latest.role !== snapshot.role || latest.platform_role !== snapshot.platform_role) {
     throw new ApiError(401, 'UNAUTHENTICATED', 'A segurança da conta mudou. Entre novamente.')
   }
   return latest
@@ -190,7 +196,7 @@ async function login(db, req, res, config, body) {
   // Headers are written only after COMMIT succeeds. A failed transaction
   // must never hand the browser a session token that was rolled back.
   setSessionCookie(res, response.token, config)
-  respond(res, 200, { user: presentUser(response.user, config) })
+  respond(res, 200, { user: presentUser(db, response.user, config) })
 }
 
 async function changePassword(db, req, res, config, body) {
@@ -445,12 +451,57 @@ export function createApiServer({ config, db }) {
         respond(res,201,{ membership:result })
         return
       }
+      // Platform administration is independent of each company's tenant team.
+      const platformTeamRoute = /^\/api\/admin\/team(?:\/([a-f0-9-]{36}))?$/i.exec(path)
+      if (platformTeamRoute && ['GET','POST','PATCH','DELETE'].includes(req.method)) {
+        const user = requireSuperadmin(db,req,config)
+        const targetId = platformTeamRoute[1] ?? null
+        if (req.method === 'GET' && !targetId) {
+          const result = listPlatformAdmins(db,requestUrl.searchParams)
+          if (result.error) throw new ApiError(400,result.error,'Filtros inválidos.')
+          respond(res,200,{...result,canManage:user.platform_role==='owner',myRole:user.platform_role})
+          return
+        }
+        if (user.platform_role !== 'owner')
+          throw new ApiError(403,'PLATFORM_TEAM_FORBIDDEN','Somente o proprietário da plataforma gerencia administradores.')
+        if (req.headers.origin !== config.origin)
+          throw new ApiError(403,'ORIGIN_REJECTED','Origem não permitida.')
+        const body = await readJson(req)
+        const keys = Object.keys(body).sort().join(',')
+        if (req.method==='POST' && !targetId) {
+          if (keys!=='email,password,role' && keys!=='code,email,password,role') badInput()
+        } else if (req.method==='PATCH' && targetId) {
+          if (keys!=='password,role' && keys!=='code,password,role') badInput()
+        } else if (req.method==='DELETE' && targetId) {
+          if (keys!=='password' && keys!=='code,password') badInput()
+        } else throw new ApiError(405,'METHOD_NOT_ALLOWED','Operação indisponível.')
+        await verifyCurrentPassword(db,req,body,user,config)
+        const fresh = requireFreshSensitiveUser(db,req,config,user)
+        requireSensitiveFactor(db,req,fresh,body.code,config)
+        requireFreshSensitiveUser(db,req,config,user)
+        const result = req.method==='POST' ? grantPlatformAdmin(db,user.id,body.email,body.role)
+          : req.method==='PATCH' ? setPlatformAdminRole(db,user.id,targetId,body.role)
+          : revokePlatformAdmin(db,user.id,targetId)
+        if (result.error) {
+          const code = result.error
+          const status = code==='PLATFORM_TEAM_FORBIDDEN'||code==='SELF_CHANGE_FORBIDDEN' ? 403 :
+            code==='ACCOUNT_NOT_FOUND'||code==='ADMIN_NOT_FOUND' ? 404 :
+            code==='ALREADY_ADMIN'||code==='LAST_PLATFORM_OWNER' ? 409 : 400
+          throw new ApiError(status,code,
+            code==='ACCOUNT_NOT_FOUND' ? 'A conta deve existir e estar ativa antes de receber acesso administrativo.' :
+            code==='ALREADY_ADMIN' ? 'Essa conta já é administradora.' :
+            code==='LAST_PLATFORM_OWNER' ? 'Mantenha ao menos um proprietário ativo.' :
+            'Não foi possível atualizar a equipe administrativa.')
+        }
+        respond(res,req.method==='POST' ? 201 : 200,result)
+        return
+      }
       // The same team service powers Superadmin and company owners/managers.
       // A platform admin may manage membership, but has no bypass to tenant-private data.
       const teamRoute = /^\/api\/(admin\/companies|tenants)\/([a-f0-9-]{36})\/team(?:\/(members|invitations)\/([a-f0-9-]{36}|[a-f0-9]{64}))?$/i.exec(path)
       if (teamRoute && ['GET','POST','PATCH','DELETE'].includes(req.method)) {
         const adminRoute = teamRoute[1]==='admin/companies'
-        const user = adminRoute ? requireSuperadmin(db,req,config) : requireUser(db,req,config)
+        const user = adminRoute ? requireSuperadmin(db,req,config,req.method==='GET'?'read':'write') : requireUser(db,req,config)
         const actor = teamActor(db,user,teamRoute[2],adminRoute)
         if (!actor) throw new ApiError(404,'TEAM_NOT_FOUND','Equipe não encontrada.')
         const action = teamRoute[3] ?? null, targetId = teamRoute[4] ?? null
@@ -525,7 +576,7 @@ export function createApiServer({ config, db }) {
       if (provisionPath && req.method === 'POST') {
         if (req.headers.origin !== config.origin)
           throw new ApiError(403,'ORIGIN_REJECTED','Origem não permitida.')
-        const user = requireSuperadmin(db,req,config)
+        const user = requireSuperadmin(db,req,config,'write')
         const body = await readJson(req)
         if (Object.keys(body).length !== 0) badInput()
         const result = provisionWorkspace(db,user,provisionPath[1])
@@ -566,7 +617,7 @@ export function createApiServer({ config, db }) {
       }
       if (path === '/api/admin/companies' && req.method === 'POST') {
         if (req.headers.origin !== config.origin) throw new ApiError(403, 'ORIGIN_REJECTED', 'Origem não permitida.')
-        const user = requireSuperadmin(db, req, config)
+        const user = requireSuperadmin(db, req, config, 'write')
         const body = await readJson(req)
         const result = createCompany(db, user, body)
         if (result.error) throw new ApiError(result.error === 'IDEMPOTENCY_CONFLICT' ? 409 : 400, result.error, 'Verifique os dados da empresa.')
@@ -587,7 +638,7 @@ export function createApiServer({ config, db }) {
       const companyStatusPath = /^\/api\/admin\/companies\/([a-f0-9-]{36})$/i.exec(path)
       if (companyStatusPath && req.method === 'PATCH') {
         if (req.headers.origin !== config.origin) throw new ApiError(403, 'ORIGIN_REJECTED', 'Origem não permitida.')
-        const user = requireSuperadmin(db, req, config)
+        const user = requireSuperadmin(db, req, config, 'write')
         const body = await readJson(req)
         const result = updateCompanyStatus(db, user, companyStatusPath[1], body)
         if (result.error) {
@@ -602,7 +653,7 @@ export function createApiServer({ config, db }) {
         if (path === '/api/auth/me') {
           const user = currentUser(db, getSessionCookie(req, config))
           if (!user) throw new ApiError(401, 'UNAUTHENTICATED', 'Faça login novamente.')
-          respond(res, 200, { user: presentUser(user, config) })
+          respond(res, 200, { user: presentUser(db, user, config) })
           return
         }
         if (path === '/api/auth/whatsapp/availability') {
@@ -656,7 +707,7 @@ export function createApiServer({ config, db }) {
                  result.error === 'MFA_ENROLLMENT_REQUIRED' ? 'Configure o autenticador entrando com sua senha antes de utilizar o WhatsApp.' : 'Código inválido ou expirado.')
           }
           setSessionCookie(res, result.token, config)
-          respond(res, 200, { user: presentUser(result.user, config) })
+          respond(res, 200, { user: presentUser(db, result.user, config) })
           break
         }
         case '/api/auth/whatsapp/link/start': {
