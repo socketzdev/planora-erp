@@ -1,3 +1,11 @@
+## 2026-11-20 • Financeiro unificado (PR #138 em revisão)
+
+- Navegação e cabeçalho padronizados como **Financeiro**. Rota canônica `/superadmin/financeiro`, mantendo compatibilidade com `/superadmin/billing`.
+- Catálogo simplificado em linhas, editor de planos no diálogo existente, licenças e recuperação no mesmo painel. Novo contador de recuperações é calculado no servidor sobre todas as empresas, não apenas a página atual.
+- Regras de cobrança, permissões, auditoria e histórico de contratos permanecem no backend. Sem integração de pagamentos ou mensagens enviadas. Mudanças na branch da PR #138, ainda **não mescladas** à `main`; build, lint, E2E e CI do HEAD atualizado pendentes de verificação.
+
+---
+
 ## 2026-11-20 • Recuperação mínima + editor de planos versionados (branch em revisão)
 
 - v14: fila persistente e deduplicada de avisos de vencimento/suspensão (sem integração de envio), prorrogação excepcional de 7 dias, idempotência, auditoria e revalidação owner/sessão/MFA na transação. Expiração respeita `grace_until` sem apagar dados de restaurantes.
