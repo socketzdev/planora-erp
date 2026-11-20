@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { inTransaction } from './db.mjs'
 import { validCompanyId } from './tenancy.mjs'
+import { platformWriteAllowed } from './store.mjs'
 
 // 'ready' means that the isolated workspace foundation exists, NOT that the
 // restaurant product (ordering, POS, kitchen, payments) is operational.
@@ -65,7 +66,10 @@ export function provisionWorkspaceTx(db, actorId, companyId) {
 export function provisionWorkspace(db, actor, companyId) {
   if (!validCompanyId(companyId)) return { error:'COMPANY_NOT_FOUND' }
   try {
-    return inTransaction(db,()=>provisionWorkspaceTx(db,actor.id,companyId))
+    return inTransaction(db,()=>{
+      if (!platformWriteAllowed(db, actor?.id)) return { error:'ADMIN_READ_ONLY' }
+      return provisionWorkspaceTx(db,actor.id,companyId)
+    })
   } catch (error) {
     // The failed transaction was rolled back. Best-effort safe retry status:
     // no partial tables or false 'ready' flag may be committed.
