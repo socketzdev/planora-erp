@@ -4,7 +4,7 @@
 - Estado de consulta de MFA **falha fechado**: indisponibilidade da API exibe erro/retry e impede alterações de credenciais ou vínculo WhatsApp enquanto o segundo fator não é conhecido.
 - Troca de senha exige confirmação correspondente no frontend, além da validação real do servidor; MFA desabilitado tem confirmação explícita.
 - Novo encerramento global de sessões usa a API protegida preexistente `POST /api/auth/logout-all`, que exige senha/MFA e já revoga convites pendentes de proprietários de plataforma.
-- Cinco testes E2E foram **escritos**, incluindo falha de API, senha inconsistente, logout global mockado e responsividade; **não executados nesta sessão** por falta de shell/checkout local do repositório privado. CircleCI no SHA da branch permanece sem confirmação (permissão GitHub 403).
+- Seis testes E2E foram **escritos**, incluindo falha de API, senha inconsistente, logout global mockado e responsividade; **não executados nesta sessão** por falta de shell/checkout local do repositório privado. CircleCI no SHA da branch permanece sem confirmação (permissão GitHub 403).
 - QA pendente: executar suite completa CircleCI e checar testes visuais reais 390/768/1440, navegação, WhatsApp Meta, contas com MFA ativo e sem MFA. Não fazer merge sem evidências. Detalhes em [QA_SECURITY_CENTER_2026-11-19.md](QA_SECURITY_CENTER_2026-11-19.md).
 
 ---
