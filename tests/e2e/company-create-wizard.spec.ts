@@ -35,19 +35,19 @@ test("wizard amplo: cinco etapas, ilustração dinâmica, plano real e conclusã
   expect(bounds!.height).toBeGreaterThan(700)
 
   const illustration = wizard.locator("[data-company-product-hero] img")
-  await expect(illustration).toHaveAttribute("src","/illustrations/planora-food.svg")
+  await expect(illustration).toHaveAttribute("src",/restaurants-main-image_copy\.avif$/)
   await expect(wizard.getByRole("radio",{name:"Planora Food"})).toBeChecked()
   for (const product of ["Planora Serviços","Planora Comércio","Planora Imóveis"]) {
     await expect(wizard.getByRole("radio",{name:product})).toBeDisabled()
   }
   await expect.poll(() => illustration.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
   for(const [product, file] of [
-    ["Planora Serviços","planora-services.svg"],
-    ["Planora Comércio","planora-commerce.svg"],
-    ["Planora Imóveis","planora-real-estate.svg"],
+    ["Planora Serviços",/Small_Business_.*\.avif$/],
+    ["Planora Comércio",/Online_Shopping_.*\.avif$/],
+    ["Planora Imóveis",/Landscape_Scenery_.*\.avif$/],
   ] as const){
     await wizard.getByRole("button",{name:"Ver ilustração de "+product}).click()
-    await expect(illustration).toHaveAttribute("src","/illustrations/"+file)
+    await expect(illustration).toHaveAttribute("src",file)
     await expect.poll(() => illustration.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
   }
   await expect(wizard.getByRole("radio",{name:"Planora Food"})).toBeChecked()
