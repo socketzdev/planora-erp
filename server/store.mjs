@@ -10,6 +10,9 @@ const LIMIT_WINDOW_MS = 15 * 60 * 1000
 export function normalizeEmail(email) {
   if (typeof email !== 'string') return null
   const value = email.trim().toLowerCase()
+  // Invisible C0/C1 control characters are not valid address characters and
+  // would otherwise poison account identity, audit logs and invitation matches.
+  if (/[\x00-\x1f\x7f-\x9f]/.test(value)) return null
   if (value.length < 3 || value.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return null
   return value
 }
