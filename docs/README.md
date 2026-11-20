@@ -1,3 +1,9 @@
+## Notificações reais do Superadmin v16 (20/11/2026, PR em revisão)
+
+A antiga campainha desativada do cabeçalho foi substituída por uma caixa de entrada **persistida no SQLite por Superadmin**, com alertas de auditoria de empresas, equipe, segurança e licenças, contador, leitura/arquivo, preferências e painel shadcn responsivo. Consulte [NOTIFICATIONS.md](NOTIFICATIONS.md) para limites, API, segurança e testes. A branch ainda não foi homologada em CircleCI e não utiliza serviço externo de push.
+
+---
+
 ## Convites administrativos da plataforma v12 (branch de desenvolvimento)
 
 Agora a equipe administrativa global possui convites de 48 horas, uso único, OTP WhatsApp para cadastro de novos administradores, aceite por conta existente e UI shadcn com status e revogação. Integração empilhada sobre a PR #130, ainda sem merge e sem validação CircleCI oficial. Guia de segurança e limites: [PLATFORM_ADMIN_INVITATIONS.md](PLATFORM_ADMIN_INVITATIONS.md), [QA](QA_PLATFORM_ADMIN_INVITATIONS_2026-11-19.md). **Não é um mecanismo de verificação de e-mail nem fluxo automático de envio do convite**.
