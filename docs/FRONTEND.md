@@ -127,3 +127,7 @@ O modal de adicionar conta existente / alterar cargo / revogar acesso utiliza as
 ## Layout mobile-first da Equipe (20/11/2026)
 
 A tela de equipe mantém apenas a hierarquia de indicadores, membros/cargos e convites. No mobile, as ações do cabeçalho ocupam duas linhas com convite destacado; os 3 KPIs se dispõem em 1+2 células. Até `xl`, membros e convites são cartões de informação com controles de cargo/revogação visíveis e sem tabela horizontal; a tabela shadcn é usada em telas grandes. O painel de convites não repete a ação de criação nem os filtros quando vazio; o ícone de atualização preserva um nome acessível. Operações, permissões e proteção por senha/MFA não mudaram. Ver `tests/e2e/platform-team.spec.ts`. QA visual/CI precisam de execução antes de produção.
+
+## Ajuste de composição da Equipe administrativa (20/11/2026)
+
+A tela usa um cabeçalho simples, seguido por faixa horizontal desktop com três indicadores administrativos agrupados à esquerda e botões de vínculo, atualização e convite à direita. Logo abaixo, `Pessoas e cargos` e `Convites administrativos` dividem a largura em duas colunas (layout `lg`), sem rolagem lateral. Para caber, ambos apresentam linhas/cartões compactos de usuários/convites, não uma tabela de cinco colunas. Em celular, faixas e painéis se reorganizam verticalmente. As ações e os diálogos shadcn funcionam com os mesmos handlers e verificações de autorização no servidor. A validação visual e automatizada precisa ser concluída separadamente.
