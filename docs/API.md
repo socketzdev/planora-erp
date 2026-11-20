@@ -1,3 +1,13 @@
+## Criação de empresa com avaliação inicial do plano (20/11/2026, branch de revisão)
+
+- `GET /api/admin/billing/plans`: resposta `{plans:BillingPlan[]}` com catálogo existente Core/Pro/Prime e versões/arquivo. Exige Superadmin, inclusive viewer para leitura.
+- `POST /api/admin/companies`: mantém campos de cadastro `{name,phone,platform:'food',idempotencyKey,ownerEmail?,ownerPhone?}` e aceita **`planCode?` opcional**. Com `planCode`, exige idempotencyKey UUID, plano ativo no catálogo, platform owner atual autenticado e MFA em produção; cria empresa, workspace vazio, convite opcional, assinatura `trialing`/fonte `trial` com 14 dias e evento billing **na mesma transação**. Resposta nova opcional `initialTrial:{planCode,endsAt,status:'trialing'}`; em replay, o token de convite não volta. Cadastro legado ou administrador sem `planCode` continua sem licença automática.
+- Tipos `services,commerce,real-estate` **não são aceitos** pelo backend enquanto não forem implementados. Não há pagamento, fatura, renovação automática nem Food operacional.
+
+Guia: [COMPANY_CREATION_WORKFLOW.md](COMPANY_CREATION_WORKFLOW.md). Testes/CI do novo HEAD ainda não confirmados.
+
+---
+
 ## Recuperação de licença e catálogo de planos (schema v14/v15, branch em revisão)
 
 **Status: implementação interna sem gateway financeiro.** Fonte: `server/billing-recovery.mjs`, `server/billing-plans.mjs`, `server/subscriptions.mjs`.
