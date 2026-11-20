@@ -56,6 +56,14 @@ export function currentUser(db, token, now = Date.now()) {
   return { id: row.id, email: row.email, role: row.role, mfaEnabled: Boolean(row.mfa_secret_cipher) }
 }
 
+// A request-level authorization snapshot must not authorize a later mutation.
+// Call while holding the same SQLite write transaction as the operation.
+export function platformWriteAllowed(db, userId) {
+  if (typeof userId !== 'string') return false
+  return Boolean(db.prepare("SELECT 1 FROM users WHERE id=? AND active=1 AND role='superadmin' AND platform_role IN ('owner','admin')")
+    .get(userId))
+}
+
 export function publicUser(user) {
   return { id: user.id, email: user.email, role: user.role ?? 'user', mfaEnabled: Boolean(user.mfa_secret_cipher ?? user.mfaEnabled) }
 }
