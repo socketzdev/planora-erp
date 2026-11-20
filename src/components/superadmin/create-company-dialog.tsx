@@ -45,9 +45,9 @@ const products = [
   { value: "real-estate" as const, name: "Planora Imóveis", summary: "Gestão imobiliária", headline: "Uma nova visão para cada imóvel.", description: "Uma prévia visual de um futuro produto de gestão imobiliária.", image: "/illustrations/planora-real-estate.svg", Icon: House, available: false },
 ]
 const steps = ["Produto", "Empresa", "Responsável", "Plano", "Revisão"] as const
-const phonePattern = /^[+\\d()\\s-]{8,25}$/
-const whatsappPattern = /^\\+[1-9][0-9]{9,14}$/
-const emailPattern = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/
+const phonePattern = /^[+\d()\s-]{8,25}$/
+const whatsappPattern = /^\+[1-9][0-9]{9,14}$/
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function CreateCompanyDialog({
   open, onOpenChange, onCreated, onAccessRevoked, canAssignPlan,
