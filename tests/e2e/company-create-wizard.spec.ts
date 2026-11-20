@@ -40,8 +40,16 @@ test("wizard amplo: cinco etapas, ilustração dinâmica, plano real e conclusã
   for (const product of ["Planora Serviços","Planora Comércio","Planora Imóveis"]) {
     await expect(wizard.getByRole("radio",{name:product})).toBeDisabled()
   }
-  await wizard.getByRole("button",{name:"Ver ilustração de Planora Serviços"}).click()
-  await expect(illustration).toHaveAttribute("src","/illustrations/planora-services.svg")
+  await expect.poll(() => illustration.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+  for(const [product, file] of [
+    ["Planora Serviços","planora-services.svg"],
+    ["Planora Comércio","planora-commerce.svg"],
+    ["Planora Imóveis","planora-real-estate.svg"],
+  ] as const){
+    await wizard.getByRole("button",{name:"Ver ilustração de "+product}).click()
+    await expect(illustration).toHaveAttribute("src","/illustrations/"+file)
+    await expect.poll(() => illustration.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+  }
   await expect(wizard.getByRole("radio",{name:"Planora Food"})).toBeChecked()
   await expect(wizard.getByText("Esta é apenas uma prévia visual.",{exact:false})).toBeVisible()
   const companyName="Wizard E2E "+Date.now()
