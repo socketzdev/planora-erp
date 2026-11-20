@@ -1,3 +1,9 @@
+## Retomada • Planos e assinaturas comerciais (20/11/2026)
+
+Branch `feat/superadmin-subscriptions-pricing-20261120` **empilhada sobre** `fix/security-authz-race-audit-20261120` da PR #136. Novo schema v13 em `server/db.mjs`; `server/subscriptions.mjs` adiciona catálogo Core/Pro/Prime (79,90/149,90/249,90 mensais), lógica de licença com trial único de 14 dias e cortesia manual de 30 dias, expiração/cancelamento sem apagar empresa, cálculo temporal fail-closed e validação de owner+sessão+MFA dentro de transação. API `GET /api/admin/billing`, `POST /api/admin/billing/subscriptions`; nova interface shadcn `src/components/superadmin/billing-page.tsx` via `/superadmin/billing`; types/cliente `src/lib/auth-client.ts`. Unidade 11/11, HTTP 4/4 no sandbox Node24. **Pagamento, gateway, webhooks, MRR real, limites Food, produção e CircleCI não implementados/homologados**. Doc detalhado `docs/BILLING_PLANS_2026-11-20.md`. Não alegar release pronto, não mexer em main até revisar PRs e CI no SHA exato.
+
+---
+
 ## Retomada • Auditoria de segurança adversarial (20/11/2026)
 
 Foi criada a branch `fix/security-authz-race-audit-20261120` a partir da `main` `b1ed6029928355595787c27d818b6d9530bc64bf`. Descoberta reproduzida: janela TOCTOU entre `requireSuperadmin` e escrita SQLite em CRUD/admin/team/provisionamento. Correção: checagem de papel, estado ativo e MFA obrigatório (produção) dentro da transação. Também foram endurecidas verificações de owner de plataforma e permissões de arquivos SQLite (modo 0600 / O_NOFOLLOW). Regressões específicas em `tests/security-authz-race.test.mjs`, `tests/security-platform-mfa-tx.test.mjs`, `tests/sqlite-file-permissions.test.mjs`. Um fixture de migração que usava 'user' para simular admin foi ajustado em `tests/team.test.mjs`.
