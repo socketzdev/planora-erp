@@ -39,10 +39,10 @@ type CreationResult = {
 const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" })
 const date = new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeZone: "America/Sao_Paulo" })
 const products = [
-  { value: "food" as const, name: "Planora Food", summary: "Restaurantes, cafés e alimentação", headline: "Seu negócio começa com uma boa estrutura.", description: "Uma base organizada para sua futura operação de alimentação.", image: "/illustrations/planora-food.svg", Icon: UtensilsCrossed, available: true },
-  { value: "services" as const, name: "Planora Serviços", summary: "Barbearias e agendamentos", headline: "Tudo começa por um bom atendimento.", description: "Uma prévia de como queremos conectar atendimento e organização.", image: "/illustrations/planora-services.svg", Icon: Scissors, available: false },
-  { value: "commerce" as const, name: "Planora Comércio", summary: "Lojas e vendas", headline: "Mais clareza para o seu comércio.", description: "Uma prévia visual para futuras operações de vendas e lojas.", image: "/illustrations/planora-commerce.svg", Icon: ShoppingBag, available: false },
-  { value: "real-estate" as const, name: "Planora Imóveis", summary: "Gestão imobiliária", headline: "Uma nova visão para cada imóvel.", description: "Uma prévia visual de um futuro produto de gestão imobiliária.", image: "/illustrations/planora-real-estate.svg", Icon: House, available: false },
+  { value: "food" as const, name: "Planora Food", summary: "Restaurantes, cafés e alimentação", headline: "Seu negócio começa com uma boa estrutura.", description: "Uma base organizada para sua futura operação de alimentação.", image: "https://cdn.prod.website-files.com/682d1c6b3c16bb956eafd6aa/682d1c6b3c16bb956eafda69_restaurants-main-image_copy.avif", Icon: UtensilsCrossed, available: true },
+  { value: "services" as const, name: "Planora Serviços", summary: "Barbearias e agendamentos", headline: "Tudo começa por um bom atendimento.", description: "Uma prévia de como queremos conectar atendimento e organização.", image: "https://cdn.prod.website-files.com/682d1c6b3c16bb956eafd6aa/682d1c6b3c16bb956eafdb4d_6334537865d80e1f8b09cac2_tb_DrawKit0067_Small_Business_%2526_Artists_Illustrations_Thumbnail.avif", Icon: Scissors, available: false },
+  { value: "commerce" as const, name: "Planora Comércio", summary: "Lojas e vendas", headline: "Mais clareza para o seu comércio.", description: "Uma prévia visual para futuras operações de vendas e lojas.", image: "https://cdn.prod.website-files.com/682d1c6b3c16bb956eafd6aa/68df750a1e299ef1e7f5658e_DrawKit0027_Online_Shopping_Thumbnail.avif", Icon: ShoppingBag, available: false },
+  { value: "real-estate" as const, name: "Planora Imóveis", summary: "Gestão imobiliária", headline: "Uma nova visão para cada imóvel.", description: "Uma prévia visual de um futuro produto de gestão imobiliária.", image: "https://cdn.prod.website-files.com/682d1c6b3c16bb956eafd6aa/68dfa03ef7330aa38fc277e6_DrawKit0070_Landscape_Scenery_Illustrations_Thumbnail.avif", Icon: House, available: false },
 ]
 const steps = ["Produto", "Empresa", "Responsável", "Plano", "Revisão"] as const
 const phonePattern = /^[+\d()\s-]{8,25}$/
@@ -295,9 +295,9 @@ export function CreateCompanyDialog({
                 </p>
               </div>
               <div className="relative min-h-0 flex-1" aria-live="polite">
-                <img key={visual.value} src={visual.image} alt={"Ilustração de " + visual.summary.toLowerCase()}
+                <img key={visual.value} src={visual.image} alt={"Ilustração externa de " + visual.summary.toLowerCase()}
                   className="pointer-events-none absolute inset-x-[-7%] bottom-[-2%] h-[100%] w-[114%] object-contain object-bottom motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"
-                  loading="eager" draggable={false}/>
+                  loading="eager" decoding="async" referrerPolicy="no-referrer" draggable={false}/>
               </div>
               <div className="relative z-10 mx-7 mb-7 flex items-center justify-between gap-3 rounded-2xl border border-white/90 bg-white/90 px-4 py-3 shadow-[0_8px_30px_rgba(44,75,57,0.08)] backdrop-blur-xl">
                 <div className="flex min-w-0 items-center gap-2.5">
@@ -393,8 +393,9 @@ export function CreateCompanyDialog({
                   {step === 1 && <>
                     <div className="relative flex h-32 items-center justify-center overflow-hidden rounded-xl bg-[#f4f9f3] lg:hidden"
                       data-company-mobile-illustration>
-                      <img src={visual.image} alt={"Prévia ilustrativa de " + visual.name}
-                        className="h-[150%] w-full object-contain object-center" draggable={false}/>
+                      <img src={visual.image} alt={"Prévia externa de " + visual.name}
+                        className="h-[150%] w-full object-contain object-center" loading="lazy"
+                        decoding="async" referrerPolicy="no-referrer" draggable={false}/>
                     </div>
                     <RadioGroup value={product} onValueChange={value => {
                       setProduct(value as Product)
