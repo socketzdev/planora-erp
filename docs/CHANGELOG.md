@@ -5,6 +5,7 @@
 - Corrigida validação de telefone: criação/edição agora recusam strings sem número real, e frontend usa a mesma regra de 8–15 dígitos. Nome normalizado e foco aplicado ao campo inválido.
 - Diálogo de processamento não mostra botão X e bloqueia Escape/clique externo enquanto a API trabalha; a confirmação somente aparece após sucesso.
 - Mensagens específicas para plano inválido, dados da empresa e convite; retorno à etapa correta. Conflito de chave idempotente não permite retry cego; revisão segura do cadastro.
+- Criar empresa tem timeout de 45s no cliente; o diálogo não pode ficar bloqueado indefinidamente e o retry preserva a mesma chave, admitindo resposta perdida após commit.
 - Replay idempotente recupera os detalhes da avaliação de 14 dias sem duplicar plano nem revelar novamente o convite. Plano anterior não fica selecionado automaticamente após concluir.
 - E2E com imagens externas simuladas para reduzir flutuação do CI, testes novos de falha de CDN, validação, replay e estados de erro. **Runtime, Playwright visual e CircleCI ainda pendentes.**
 
