@@ -72,3 +72,29 @@ test('cadastro anterior mantém testes E2E para vários passos e cancelamento',(
   assert.match(newE2E,/Small_Business_/)
   assert.match(newE2E,/width of \[320,375,390\]/)
 })
+
+test('CDN ausente tem fallback e o processamento não pode ser fechado antes da resposta',()=>{
+  const dialog=source('src/components/ui/dialog.tsx')
+  for(const token of [
+    'function ProductArtwork(', 'onError={() => setFailed(true)}',
+    'data-company-image-fallback', 'referrerPolicy="no-referrer"',
+    'showCloseButton={phase !== "creating"}', 'onEscapeKeyDown=',
+    'onInteractOutside=', 'setPlanCode("")', 'setApiErrorCode(',
+    'apiErrorCode === "INVALID_PLAN"',
+  ]) assert.ok(wizard.includes(token),token)
+  assert.match(dialog,/showCloseButton = true/)
+  assert.match(dialog,/\{showCloseButton && <DialogPrimitive.Close/)
+})
+
+test('validação de telefone do wizard acompanha criação e edição no backend',()=>{
+  const server=source('server/admin.mjs')
+  assert.match(wizard,/companyPhoneDigits >= 8 && companyPhoneDigits <= 15/)
+  assert.match(wizard,/const normalizedName = name\.trim\(\)\.replace/)
+  assert.match(wizard,/document\.getElementById\(invalidField\)\?\.focus/)
+  assert.match(server,/function validCompanyPhone\(phone\)/)
+  assert.match(server,/digits >= 8 && digits <= 15/)
+  assert.equal(server.split('if (phone && !validCompanyPhone(phone))').length-1,2)
+  const tests=source('tests/company-creation-workflow.test.mjs')
+  assert.match(tests,/creation and edits reject punctuation-only phone/)
+})
+
