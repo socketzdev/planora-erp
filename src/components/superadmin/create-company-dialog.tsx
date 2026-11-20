@@ -106,6 +106,7 @@ export function CreateCompanyDialog({
   const [plansLoading, setPlansLoading] = useState(false)
   const [plansError, setPlansError] = useState("")
   const [error, setError] = useState("")
+  const [apiErrorCode, setApiErrorCode] = useState<string | null>(null)
   const [created, setCreated] = useState<CreationResult | null>(null)
   const [inviteLink, setInviteLink] = useState("")
   const [copied, setCopied] = useState(false)
@@ -210,6 +211,7 @@ export function CreateCompanyDialog({
     setPlanCode("")
     setPlansError("")
     setError("")
+    setApiErrorCode(null)
     setCreated(null)
     setInviteLink("")
     setCopied(false)
@@ -234,6 +236,7 @@ export function CreateCompanyDialog({
     setInviteLink("")
     setCopied(false)
     setError("")
+    setApiErrorCode(null)
     pending.current = null
     requestKey.current = null
     onOpenChange(false)
@@ -250,6 +253,7 @@ export function CreateCompanyDialog({
     if (inFlight.current) return
     inFlight.current = true
     setError("")
+    setApiErrorCode(null)
     setPhase("creating")
     // The large form closes; a second, focused dialog is shown immediately.
     onOpenChange(false)
@@ -268,9 +272,18 @@ export function CreateCompanyDialog({
         setPhase("editing")
         onAccessRevoked()
       } else {
-        setError(reason instanceof AuthApiError && reason.code === "IDEMPOTENCY_CONFLICT"
-          ? "Esta tentativa já foi registrada com outros dados. Feche a janela e inicie um novo cadastro."
-          : reason instanceof Error ? reason.message : "Falha ao criar a empresa.")
+        const code = reason instanceof AuthApiError ? reason.code : null
+        setApiErrorCode(code)
+        const actionable: Record<string, string> = {
+          INVALID_PLAN: "Este plano não está mais disponível. Volte à etapa de plano e escolha outra opção.",
+          INVALID_COMPANY_NAME: "O nome foi recusado. Volte à etapa Empresa para corrigir.",
+          INVALID_PHONE: "O telefone foi recusado. Volte à etapa Empresa para corrigir.",
+          INVALID_COMPANY_OWNER: "O convite está inválido. Revise o e-mail e o WhatsApp do responsável.",
+          MFA_ENROLLMENT_REQUIRED: "Para atribuir o plano em produção, ative o autenticador na área Segurança e tente novamente.",
+          IDEMPOTENCY_CONFLICT: "Esta tentativa já foi registrada com outros dados. Feche a janela e inicie um novo cadastro.",
+        }
+        setError((code && actionable[code]) ||
+          (reason instanceof Error ? reason.message : "Falha ao criar a empresa."))
         setPhase("error")
       }
     } finally {
@@ -300,6 +313,10 @@ export function CreateCompanyDialog({
     // Keep the same idempotency key after uncertain network failures.
     // Editing input will receive a conflict if the first request was committed.
     setPhase("editing")
+    if (apiErrorCode === "INVALID_PLAN") setStep(4)
+    else if (["INVALID_COMPANY_NAME", "INVALID_PHONE"].includes(apiErrorCode ?? "")) setStep(2)
+    else if (apiErrorCode === "INVALID_COMPANY_OWNER") setStep(3)
+    setValidationError("")
     onOpenChange(true)
   }
 
