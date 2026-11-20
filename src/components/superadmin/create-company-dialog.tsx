@@ -688,7 +688,9 @@ export function CreateCompanyDialog({
         if (phase === "success") finish()
         else if (phase === "error") {clearState(); onOpenChange(false)}
       }}>
-        <DialogContent data-company-create-progress
+        <DialogContent data-company-create-progress showCloseButton={phase !== "creating"}
+          onEscapeKeyDown={event => { if (inFlight.current) event.preventDefault() }}
+          onInteractOutside={event => { if (inFlight.current) event.preventDefault() }}
           className="flex w-[calc(100%-2rem)] max-w-[490px] flex-col items-center gap-4 rounded-[24px] border-border/80 bg-white px-5 pb-6 pt-9 text-center shadow-2xl sm:px-8 sm:pb-8">
           {phase === "creating" ? <>
             <div className="flex size-18 items-center justify-center rounded-[24px] border border-primary/15 bg-primary/5 text-primary">
