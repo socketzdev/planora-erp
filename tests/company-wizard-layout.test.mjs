@@ -69,6 +69,6 @@ test('cadastro anterior mantém testes E2E para vários passos e cancelamento',(
   assert.match(superadmin,/openWizardOnCompanyDetails/)
   assert.match(resilient,/reseta etapas/)
   assert.match(newE2E,/data-company-product-hero/)
-  assert.match(newE2E,/planora-services\.svg/)
+  assert.match(newE2E,/Small_Business_/)
   assert.match(newE2E,/width of \[320,375,390\]/)
 })
