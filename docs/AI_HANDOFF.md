@@ -1,3 +1,9 @@
+## Complemento da auditoria: timeout e reprocessamento seguro (20/11/2026)
+
+`src/lib/auth-client.ts` agora aceita sinal de aborto opcional em `request()` e usa `AbortSignal.timeout(45_000)` apenas na criação de empresas. Erro de timeout vira `AuthApiError('TIMEOUT')`; a API pode ter concluído o cadastro apesar da perda de resposta. O wizard mantém exatamente o mesmo payload/idempotencyKey no retry, e o backend no replay devolve os dados de avaliação existentes sem duplicar assinatura nem reexpor convite. Não confundir timeout da requisição com prova de falha no backend. Build/CI runtime pendentes.
+
+---
+
 ## Retomada • Auditoria de PR #147 e defeitos resolvidos (20/11/2026)
 
 A pedido do proprietário, revisão profunda de `style/company-wizard-illustrated-steps-20261120`. **Backend alterado nesta rodada também** em `server/admin.mjs` para validar telefone com 8–15 dígitos reais (cadastro e edição) e devolver `initialTrial` já existente em replay idempotente, sem duplicar licença/convite. Frontend `create-company-dialog.tsx`: import `Check` corrigido, estado vazio de imagens DrawKit externas, nome normalizado, foco ao campo inválido, plano resetado após concluir, erros de API por etapa, conflito de idempotência sem retry cego. UI shadcn `src/components/ui/dialog.tsx` agora aceita `showCloseButton`, usado para ocultar X no modal de processamento e bloquear Escape/outside durante inFlight. Atualizados E2E e `tests/company-wizard-layout.test.mjs` + HTTP `tests/company-creation-workflow.test.mjs`. Thumbnails DrawKit e hotlink requerem autorização explícita para uso comercial da própria imagem de preview (licença geral não garante), conforme `docs/COMPANY_CREATION_WORKFLOW.md`. Não fazer merge sem gate CircleCI verde no HEAD e execução de build/Playwright; **QA runtime ainda indisponível**.
