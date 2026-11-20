@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react"
 import { CheckCircle2, MessageCircle, Phone, ShieldCheck, Smartphone } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { authClient, AuthApiError } from "@/lib/auth-client"
@@ -85,7 +85,7 @@ export function WhatsappSecurity({
             <MessageCircle className="size-[19px]" aria-hidden="true" />
           </span>
           <div className="min-w-0 space-y-1">
-            <CardTitle className="text-[15px] font-semibold tracking-[-0.015em] text-[#16231a]">Login por WhatsApp</CardTitle>
+            <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-[#16231a]">Login por WhatsApp</h2>
             <CardDescription className="max-w-lg text-[12px] leading-relaxed">
               Um segundo caminho de acesso com código oficial de uso único, enviado ao número que você verificar.
             </CardDescription>
