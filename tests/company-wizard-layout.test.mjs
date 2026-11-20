@@ -98,3 +98,13 @@ test('validação de telefone do wizard acompanha criação e edição no backen
   assert.match(tests,/creation and edits reject punctuation-only phone/)
 })
 
+
+test('timeout de criação não deixa o modal travado e preserva idempotência',()=>{
+  const client=source('src/lib/auth-client.ts')
+  assert.match(client,/AbortSignal\.timeout\(45_000\)/)
+  assert.match(client,/AuthApiError\('TIMEOUT'/)
+  assert.match(wizard,/requestKey\.current \?\? crypto\.randomUUID\(\)/)
+  assert.match(wizard,/if \(pending\.current\) void create\(pending\.current\)/)
+  assert.match(wizard,/Fechar e conferir empresas/)
+  assert.match(wizard,/MFA_ENROLLMENT_REQUIRED/)
+})
