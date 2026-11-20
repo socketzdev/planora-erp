@@ -58,7 +58,9 @@ export function accessForCompany(db, companyId, now = Date.now()) {
 }
 
 function rowForCompany(db, companyId) {
-  return db.prepare('SELECT * FROM billing_subscriptions WHERE company_id=?').get(companyId)
+  return db.prepare('SELECT b.*,v.monthly_cents,v.annual_cents,v.max_users,v.max_terminals,v.locations ' +
+    'FROM billing_subscriptions b JOIN billing_plan_versions v ON v.id=b.plan_version_id ' +
+    'WHERE b.company_id=?').get(companyId)
 }
 
 function validBody(body) {
@@ -164,20 +166,34 @@ export function billingOverview(db, {now=Date.now(),page=1,limit=25,search=''}={
     'LEFT JOIN billing_plan_versions v ON v.id=b.plan_version_id ' + where +
     ' ORDER BY c.created_at DESC,c.id DESC LIMIT ? OFFSET ?'
   ).all(...args,limit,(safePage-1)*limit)
-  const active = db.prepare(
-    'SELECT b.*,c.status AS company_status FROM billing_subscriptions b JOIN companies c ON c.id=b.company_id'
-  ).all()
-  const accessibleCompanies = active.filter(row =>
-    row.company_status === 'active' && effective(row,now).canWrite).length
-  const trialing = active.filter(row => effective(row,now).status === 'trialing').length
-  const inRecovery = active.filter(row => row.company_status === 'active' &&
-    ['past_due','grace'].includes(effective(row,now).status)).length
-  const suspended = active.filter(row => effective(row,now).status === 'suspended').length
+  // Aggregate on the database side: reading the full subscription table into
+  // JavaScript would make the Financeiro summary O(tenants) in API memory.
+  // Keep the expressions aligned with effective(), including expiry boundaries,
+  // grace periods, canceled licenses and inactive companies.
+  const summary = db.prepare(`
+    SELECT COUNT(*) AS totalCompanies,
+      COALESCE(SUM(CASE WHEN c.status='active'
+        AND b.status IN ('trialing','active','past_due')
+        AND (b.period_end > ? OR b.grace_until > ?)
+        THEN 1 ELSE 0 END),0) AS accessibleCompanies,
+      COALESCE(SUM(CASE WHEN b.status='trialing' AND b.period_end > ?
+        THEN 1 ELSE 0 END),0) AS trialing,
+      COALESCE(SUM(CASE WHEN c.status='active' AND (
+        (b.status='past_due' AND b.period_end > ?)
+        OR (b.status IN ('trialing','active','past_due')
+          AND b.period_end <= ? AND b.grace_until > ?))
+        THEN 1 ELSE 0 END),0) AS inRecovery,
+      COALESCE(SUM(CASE WHEN b.status='suspended'
+        OR (b.status IN ('trialing','active','past_due')
+          AND b.period_end <= ? AND (b.grace_until IS NULL OR b.grace_until <= ?))
+        THEN 1 ELSE 0 END),0) AS suspended
+    FROM companies c
+    LEFT JOIN billing_subscriptions b ON b.company_id=c.id
+  `).get(now,now,now,now,now,now,now,now)
   return {
     plans: listBillingPlans(db),
     summary: {
-      totalCompanies: db.prepare('SELECT COUNT(*) AS total FROM companies').get().total,
-      accessibleCompanies, trialing, inRecovery, suspended,
+      ...summary,
       // Only settled provider invoices can contribute to financial KPIs.
       // Provider billing has not been connected, so no invented MRR.
       paidMrrCents: 0, paymentsConfigured: false,
