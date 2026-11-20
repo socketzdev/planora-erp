@@ -66,6 +66,25 @@ test('expiration transitions enqueue suspended notice only once, preserve compan
   assert.equal(f.db.prepare('SELECT kind FROM billing_recovery_notices').get().kind,'access_suspended')
   f.db.close()
 })
+test('Financeiro recovery counter spans pages and excludes inactive companies',()=>{
+  const f=fixture()
+  const other=randomUUID()
+  f.db.prepare('INSERT INTO companies(id,name,slug,created_at,created_by) VALUES(?,?,?,?,?)')
+    .run(other,'Other Store','other-store',f.now+1,f.owner.id)
+  changeSubscription(f.db,f.owner,{companyId:f.companyId,planCode:'core',action:'trial',idempotencyKey:randomUUID()},null,f.now)
+  changeSubscription(f.db,f.owner,{companyId:other,planCode:'core',action:'trial',idempotencyKey:randomUUID()},null,f.now+8*DAY)
+  const at=f.now+14*DAY+1000
+  assert.ok(grantRecoveryGrace(f.db,f.owner,{companyId:f.companyId,days:7,idempotencyKey:randomUUID()},null,at).graceUntil)
+  const page=billingOverview(f.db,{now:at,page:1,limit:1})
+  assert.equal(page.total,2)
+  assert.equal(page.companies[0].id,other)
+  assert.equal(page.summary.inRecovery,1)
+  assert.equal(page.summary.accessibleCompanies,2)
+  f.db.prepare("UPDATE companies SET status='inactive' WHERE id=?").run(f.companyId)
+  assert.equal(billingOverview(f.db,{now:at,page:2,limit:1}).summary.inRecovery,0)
+  f.db.close()
+})
+
 test('recovery action is tightly validated and cannot renew very old trials',()=>{
   const f=fixture()
   changeSubscription(f.db,f.owner,{companyId:f.companyId,planCode:'pro',action:'trial',idempotencyKey:randomUUID()},null,f.now)
