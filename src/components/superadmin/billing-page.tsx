@@ -3,7 +3,7 @@ import { ArrowRight, Check, CircleAlert, Clock3, CreditCard, RefreshCw, Search, 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -266,12 +266,12 @@ export function BillingPage({ readOnly, onAccessRevoked }: {
 
       <Dialog open={Boolean(pending)} onOpenChange={open => { if (!open && !saving) setPending(null) }}>
         <DialogContent className="sm:max-w-md">
-          <DialogHeader>
+          <div className="space-y-2 pr-8">
             <DialogTitle>Confirmar alteração de licença</DialogTitle>
             <DialogDescription>
               {pending?.company.name}. Esta ação será registrada na auditoria do Planora.
             </DialogDescription>
-          </DialogHeader>
+          </div>
           <div className="space-y-3 py-2 text-[13px]">
             <div className="rounded-xl border border-border/70 bg-muted/30 p-4">
               <p className="font-medium">{pendingPlan?.name ?? pending?.plan.toUpperCase()}</p>
@@ -283,12 +283,12 @@ export function BillingPage({ readOnly, onAccessRevoked }: {
             </div>
             {actionError && <p role="alert" className="text-[12px] text-red-700">{actionError}</p>}
           </div>
-          <DialogFooter>
+          <div className="flex flex-col-reverse justify-end gap-2 sm:flex-row">
             <Button variant="outline" disabled={saving} onClick={() => setPending(null)}>Voltar</Button>
             <Button disabled={saving || !pending} onClick={() => void confirmChange()}>
               {saving ? "Confirmando..." : "Confirmar alteração"}
             </Button>
-          </DialogFooter>
+          </div>
         </DialogContent>
       </Dialog>
     </section>
