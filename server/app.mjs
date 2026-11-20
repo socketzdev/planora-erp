@@ -720,7 +720,7 @@ export function createApiServer({ config, db }) {
         if (Object.keys(body).length !== 0) badInput()
         const result = provisionWorkspace(db,user,provisionPath[1])
         if (result.error) {
-          const status = result.error === 'COMPANY_NOT_FOUND' ? 404 : 409
+          const status = result.error === 'ADMIN_READ_ONLY' ? 403 : result.error === 'COMPANY_NOT_FOUND' ? 404 : 409
           throw new ApiError(status,result.error,'Não foi possível preparar o ambiente.')
         }
         respond(res,result.replayed ? 200 : 201,result)
@@ -759,7 +759,7 @@ export function createApiServer({ config, db }) {
         const user = requireSuperadmin(db, req, config, 'write')
         const body = await readJson(req)
         const result = createCompany(db, user, body)
-        if (result.error) throw new ApiError(result.error === 'IDEMPOTENCY_CONFLICT' ? 409 : 400, result.error, 'Verifique os dados da empresa.')
+        if (result.error) throw new ApiError(result.error === 'ADMIN_READ_ONLY' ? 403 : result.error === 'IDEMPOTENCY_CONFLICT' ? 409 : 400, result.error, 'Verifique os dados da empresa.')
         respond(res, result.replayed ? 200 : 201, { company: result.company, replayed: Boolean(result.replayed), ...(result.ownerInvitation ? {ownerInvitation:result.ownerInvitation} : {}) })
         return
       }
@@ -781,7 +781,7 @@ export function createApiServer({ config, db }) {
         const body = await readJson(req)
         const result = updateCompanyStatus(db, user, companyStatusPath[1], body)
         if (result.error) {
-          throw new ApiError(result.error === 'COMPANY_NOT_FOUND' ? 404 : 400, result.error, 'Não foi possível atualizar a empresa.')
+          throw new ApiError(result.error === 'ADMIN_READ_ONLY' ? 403 : result.error === 'COMPANY_NOT_FOUND' ? 404 : 400, result.error, 'Não foi possível atualizar a empresa.')
         }
         respond(res, 200, result)
         return
