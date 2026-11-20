@@ -1,7 +1,7 @@
 import { randomUUID, createHash } from 'node:crypto'
 import { inTransaction } from './db.mjs'
 import { provisionWorkspaceTx } from './provisioning.mjs'
-import { audit, normalizeEmail } from './store.mjs'
+import { audit, normalizeEmail, platformWriteAllowed } from './store.mjs'
 import { normalizeWhatsappPhone } from './whatsapp.mjs'
 import { createFirstOwnerInvitationTx } from './team.mjs'
 
@@ -158,6 +158,7 @@ export function createCompany(db, user, body) {
   }
   const fingerprint = createHash('sha256').update(JSON.stringify([name, phone, 'food', ...(ownerRequested ? [ownerEmail,ownerPhone] : [])])).digest('hex')
   return inTransaction(db, () => {
+    if (!platformWriteAllowed(db, user?.id)) return { error: 'ADMIN_READ_ONLY' }
     if (key) {
       const existing = db.prepare('SELECT * FROM companies WHERE request_key = ?').get(key)
       if (existing) {
@@ -213,6 +214,7 @@ export function updateCompanyStatus(db, user, id, body) {
     return { error: 'INVALID_STATUS' }
   }
   return inTransaction(db, () => {
+    if (!platformWriteAllowed(db, user?.id)) return { error: 'ADMIN_READ_ONLY' }
     const current = db.prepare('SELECT * FROM companies WHERE id = ?').get(id)
     if (!current) return { error: 'COMPANY_NOT_FOUND' }
     const nextName = name ?? current.name
