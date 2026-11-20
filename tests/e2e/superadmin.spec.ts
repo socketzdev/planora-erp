@@ -58,6 +58,22 @@ test("direct links and browser history preserve the selected workspace", async (
   await expect(page.getByRole("heading", { name: "Segurança da conta" })).toBeVisible()
 })
 
+test("Financeiro integrates plans and recovery, direct URL and header refresh", async ({ page }) => {
+  await login(page)
+  await page.goto("/superadmin/financeiro/")
+  await expect(page.getByRole("heading", { name: "Financeiro" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Planos" })).toBeVisible()
+  await expect(page.getByText("Em recuperação", { exact: true })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Licenças e recuperação" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Gerenciar planos" })).toBeVisible()
+  const fetched = page.waitForResponse(response =>
+    response.url().includes("/api/admin/billing?") && response.status() === 200)
+  await page.getByRole("button", { name: "Atualizar dados" }).click()
+  await fetched
+  await page.getByRole("button", { name: "Financeiro" }).click()
+  await expect(page).toHaveURL(/\/superadmin\/financeiro$/)
+})
+
 test("account security offers optional QR enrollment without third-party requests", async ({ page }) => {
   await login(page)
   await page.getByRole("button", { name: "Segurança" }).click()
