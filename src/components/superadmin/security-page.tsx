@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react"
-import { CheckCircle2, KeyRound, LockKeyhole, RefreshCw, ShieldCheck, ShieldOff } from "lucide-react"
+import { ArrowUpRight, CheckCircle2, CircleAlert, Fingerprint, KeyRound, Loader2, LockKeyhole, LogOut, RefreshCw, ShieldCheck, ShieldOff, Smartphone } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { AuthApiError, authClient } from "@/lib/auth-client"
@@ -55,9 +58,18 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
   const [newPassword, setNewPassword] = useState("")
   const [currentPassword, setCurrentPassword] = useState("")
   const [passwordCode, setPasswordCode] = useState("")
+  const [confirmPassword, setConfirmPassword] = useState("")
+  const [logoutOpen, setLogoutOpen] = useState(false)
+  const [logoutPassword, setLogoutPassword] = useState("")
+  const [logoutCode, setLogoutCode] = useState("")
+  const [disableOpen, setDisableOpen] = useState(false)
+  const [revision, setRevision] = useState(0)
 
   useEffect(() => {
     let live = true
+    setLoading(true)
+    setStatus(null)
+    setError("")
     authClient.mfaStatus().then(result => {
       if (live) setStatus(result)
     }).catch(reason => {
@@ -66,7 +78,7 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
       else setError(message(reason))
     }).finally(() => { if (live) setLoading(false) })
     return () => { live = false }
-  }, [onAccessRevoked, refreshKey])
+  }, [onAccessRevoked, refreshKey, revision])
 
   function failed(reason: unknown) {
     if (reason instanceof AuthApiError && ["UNAUTHENTICATED", "FORBIDDEN"].includes(reason.code)) {
@@ -116,6 +128,7 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
         await authClient.mfaDisable(actionPassword, actionCode.trim())
         setStatus({ mfaEnabled: false, remainingRecoveryCodes: 0 })
         setRecoveryCodes([])
+        setDisableOpen(false)
         setNotice("Autenticador desativado. Você continua conectado nesta sessão.")
       }
     } catch (reason) { failed(reason) }
@@ -124,19 +137,38 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
 
   async function changePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy) return
+    if (busy || loading || !status) return
+    if (newPassword !== confirmPassword) { setError("As novas senhas não coincidem."); return }
+    if (newPassword === currentPassword) { setError("Escolha uma senha diferente da atual."); return }
     setBusy(true); setError(""); setNotice("")
     try {
       await authClient.changePassword(currentPassword, newPassword, passwordCode.trim())
       setNotice("Senha atualizada. Por segurança, faça login novamente.")
-      setCurrentPassword(""); setNewPassword(""); setPasswordCode("")
+      setCurrentPassword(""); setNewPassword(""); setConfirmPassword(""); setPasswordCode("")
       onAccessRevoked()
     } catch (reason) { failed(reason) }
     finally { setBusy(false) }
   }
 
+  async function logoutEverywhere(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy || !status || !logoutPassword || (status.mfaEnabled && !logoutCode)) return
+    setBusy(true)
+    setError("")
+    try {
+      await authClient.logoutAll(logoutPassword, status.mfaEnabled ? logoutCode.trim() : undefined)
+      setLogoutPassword("")
+      setLogoutCode("")
+      setLogoutOpen(false)
+      onAccessRevoked()
+    } catch (reason) { failed(reason) }
+    finally { setBusy(false) }
+  }
+  const mfaActive = status?.mfaEnabled === true
+  const lowRecovery = mfaActive && status.remainingRecoveryCodes <= 2
+
   return (
-    <section className="mx-auto max-w-4xl space-y-5" aria-label="Segurança da conta">
+    <section className="mx-auto max-w-[1180px] space-y-6 pb-10" aria-label="Segurança da conta">
       <div className="space-y-1">
         <h1 className="text-[24px] font-semibold tracking-tight">Segurança da conta</h1>
         <p className="text-sm text-muted-foreground">Proteja seu acesso com um autenticador e gerencie sua senha.</p>
