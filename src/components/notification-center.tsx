@@ -107,6 +107,7 @@ export function NotificationCenter({ user, onNavigate, onOpenCompany }: {
       })
       return () => { active = false }
     }
+    setList(null)
     void refreshList()
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") void refreshList(true)
@@ -176,6 +177,20 @@ export function NotificationCenter({ user, onNavigate, onOpenCompany }: {
     setView(next as View)
     setPage(1)
     setError("")
+  }
+
+  async function retryError() {
+    setError("")
+    if (view === "preferences") {
+      try {
+        const result = await notificationClient.preferences()
+        setPreferences(result.preferences)
+      } catch (reason) {
+        setError(reason instanceof Error ? reason.message : "Não foi possível carregar preferências.")
+      }
+      return
+    }
+    await refreshList()
   }
 
   const unreadLabel = unread > 99 ? "99+" : String(unread)
@@ -280,7 +295,7 @@ export function NotificationCenter({ user, onNavigate, onOpenCompany }: {
                 </div>
               </div>
 
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" role="feed" aria-label="Lista de notificações">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" aria-label="Lista de notificações">
                 {loading && !list ? <div className="flex flex-col gap-3 p-4">
                   <Skeleton className="h-20 w-full"/><Skeleton className="h-20 w-full"/><Skeleton className="h-20 w-full"/>
                 </div> : !loading && list && list.notifications.length === 0 ? (
@@ -351,7 +366,7 @@ export function NotificationCenter({ user, onNavigate, onOpenCompany }: {
         {error && <div className="flex shrink-0 items-center gap-2 border-t border-destructive/20 bg-destructive/5 px-4 py-3 text-[12px] text-destructive" role="alert">
           <CircleAlert className="size-4 shrink-0" aria-hidden="true"/>
           <span className="min-w-0 flex-1">{error}</span>
-          <Button variant="outline" size="sm" className="h-8" onClick={() => {setError("");void refreshList()}}>Tentar novamente</Button>
+          <Button variant="outline" size="sm" className="h-8" onClick={() => void retryError()}>Tentar novamente</Button>
         </div>}
         <Separator/>
         <div className="flex shrink-0 items-center justify-between px-4 py-2 text-[11px] text-muted-foreground">
