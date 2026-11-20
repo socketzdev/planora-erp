@@ -2,7 +2,7 @@
 
 Branch `feat/superadmin-security-center-20261119` empilhada sobre `fix/planora-ultra-audit-20261119`, ainda fora da `main`. A página `/superadmin/security` foi reconstruída com resumo de MFA/recuperação/sessões, visual branco shadcn, erro seguro quando o status MFA falha, senha com confirmação, botão de revogação global de sessões com confirmação e senha/MFA (API existente), e WhatsApp desabilitado até confirmar o status MFA. Os recursos permanecem dependentes de autenticação real do servidor, sem habilitar Food operacional.
 
-**Limites:** seis cenários Playwright novos foram escritos, mas não executados nesta conversa por falta de checkout e acesso ao runtime local; nenhum build/lint executado sobre a branch, CircleCI remoto não verificável com o conector atual (403). Exigir revisão, CI completo e homologação real antes do merge. Veja [QA_SECURITY_CENTER_2026-11-19.md](QA_SECURITY_CENTER_2026-11-19.md).
+**Validação em sandbox no commit 46368e2a:** 133/133 Node, 9/9 produção simulada, 7/7 estresse, 4/4 recovery, 53/53 E2E integral (inclui 6/6 novos), 4/4 cross-browser; build, lint e audit PASS, zero vulnerabilidades reportadas. CircleCI remoto não verificável pelo conector atual (403), e Meta/HTTPS/backup offsite reais não homologados. O pedido posterior do proprietário para integrar à `main` não representa homologação de produção. Veja [QA_SECURITY_CENTER_2026-11-19.md](QA_SECURITY_CENTER_2026-11-19.md).
 
 ---
 
