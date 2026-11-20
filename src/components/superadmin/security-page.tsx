@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react"
 import {
-  Activity, AlertCircle, ArrowDownToLine, Check, CheckCheck, CheckCircle2, CircleHelp,
+  Activity, AlertCircle, Check, CheckCheck, CheckCircle2, CircleHelp,
   Clock3, Copy, Eye, EyeOff, Fingerprint, KeyRound, Laptop, LockKeyhole,
   LogOut, MessageCircle, RefreshCw, Shield, ShieldAlert, ShieldCheck, ShieldOff,
-  Smartphone, Sparkles, X,
+  Smartphone, X,
   type LucideIcon,
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
