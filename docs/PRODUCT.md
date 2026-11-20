@@ -1,3 +1,9 @@
+## Criação de empresa com seleção de produto/plano (20/11/2026, branch de revisão)
+
+Pedido explícito do proprietário autoriza **mostrar produtos apenas no modal de criação**: Planora Food selecionável; Serviços, Comércio e Imóveis como opções futuras desabilitadas. A seleção de plano usa catálogo Core/Pro/Prime existente, com ativação transacional de 14 dias de avaliação técnica somente por platform owner; sem gateway, sem cobrança e sem Food operacional. Consulte [COMPANY_CREATION_WORKFLOW.md](COMPANY_CREATION_WORKFLOW.md) para API e limites.
+
+---
+
 ## Login WhatsApp na PR #127, fundação v7 (19/11/2026)
 
 **Código de login OTP implementado, integração externa pendente.** A conta atual vincula o número por senha/MFA e código Meta, depois pode entrar por OTP sem ignorar o autenticador. O envio só funciona após configurar o provedor Meta com template AUTHENTICATION aprovado, podendo gerar cobrança. Não há autoinscrição pública nem produção homologada. A documentação histórica abaixo é um snapshot anterior e não descreve esse acréscimo. [Detalhes](WHATSAPP_AUTH.md).
