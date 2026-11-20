@@ -280,7 +280,7 @@ export function CreateCompanyDialog({
           INVALID_PHONE: "O telefone foi recusado. Volte à etapa Empresa para corrigir.",
           INVALID_COMPANY_OWNER: "O convite está inválido. Revise o e-mail e o WhatsApp do responsável.",
           MFA_ENROLLMENT_REQUIRED: "Para atribuir o plano em produção, ative o autenticador na área Segurança e tente novamente.",
-          IDEMPOTENCY_CONFLICT: "Esta tentativa já foi registrada com outros dados. Feche a janela e inicie um novo cadastro.",
+          IDEMPOTENCY_CONFLICT: "Esta chave já foi usada com dados diferentes. Feche e confira na lista de empresas antes de iniciar outro cadastro.",
         }
         setError((code && actionable[code]) ||
           (reason instanceof Error ? reason.message : "Falha ao criar a empresa."))
@@ -765,17 +765,23 @@ export function CreateCompanyDialog({
             </div>
             <DialogTitle className="text-[22px] font-semibold tracking-tight">Não foi possível criar a empresa</DialogTitle>
             <DialogDescription className="max-w-sm text-[12px] leading-relaxed">
-              A operação não foi confirmada. Você pode tentar novamente com a mesma chave de segurança,
-              sem arriscar um cadastro duplicado.
+              {apiErrorCode === "IDEMPOTENCY_CONFLICT"
+                ? "Há um conflito com uma tentativa anterior. Confira a lista de empresas antes de tentar criar outra."
+                : "A operação não foi confirmada. Tente novamente com a mesma chave para evitar cadastros duplicados."}
             </DialogDescription>
             <p role="alert" className="w-full rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-left text-[12px] text-destructive">{error}</p>
-            <div className="flex w-full flex-col gap-2 sm:flex-row">
+            {apiErrorCode === "IDEMPOTENCY_CONFLICT" ? (
+              <Button type="button" className="h-10 w-full" onClick={() => {
+                clearState()
+                onOpenChange(false)
+              }}>Fechar e conferir empresas</Button>
+            ) : <div className="flex w-full flex-col gap-2 sm:flex-row">
               <Button type="button" variant="outline" className="h-10 flex-1" onClick={backToForm}>Voltar e revisar</Button>
               <Button type="button" className="h-10 flex-1" disabled={!pending.current}
                 onClick={() => {if (pending.current) void create(pending.current)}}>
                 <LoaderCircle className="size-4" aria-hidden="true"/> Tentar novamente
               </Button>
-            </div>
+            </div>}
           </> : null}
         </DialogContent>
       </Dialog>
