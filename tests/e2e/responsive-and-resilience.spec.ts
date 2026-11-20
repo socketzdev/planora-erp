@@ -20,17 +20,21 @@ for (const width of [320, 390, 768, 1440]) {
   })
 }
 
-test("UI: Escape cancela modal, preserva foco e não cria empresa", async ({ page }) => {
+test("UI: Escape cancela modal, reseta etapas e não cria empresa", async ({ page }) => {
   await login(page)
   const trigger = page.getByRole("button", { name: "Criar empresa" }).first()
   await trigger.click()
   const dialog = page.getByRole("dialog", { name: "Criar empresa" })
   await expect(dialog).toBeVisible()
-  await expect(page.locator("#company-name")).toBeFocused()
+  await expect(dialog.getByRole("heading", { name: "Qual é o tipo de empresa?" })).toBeVisible()
+  await dialog.getByRole("button", { name: "Continuar" }).click()
+  await expect(page.locator("#company-name")).toBeVisible()
   await page.locator("#company-name").fill("Descartar pelo teclado")
   await page.keyboard.press("Escape")
   await expect(dialog).not.toBeVisible()
   await trigger.click()
+  await expect(dialog.getByRole("heading", { name: "Qual é o tipo de empresa?" })).toBeVisible()
+  await dialog.getByRole("button", { name: "Continuar" }).click()
   await expect(page.locator("#company-name")).toHaveValue("")
 })
 
