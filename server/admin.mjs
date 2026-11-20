@@ -164,12 +164,20 @@ export function listCompanies(db, params) {
 }
 
 // A repeated request key yields the same company, including after an uncertain network response.
+// Reject placeholder punctuation and strings with no actual phone digits, both
+// when creating and when editing a company. 15 is the E.164 digit ceiling.
+function validCompanyPhone(phone) {
+  const digits = phone.replace(/\D/g, '').length
+  return phone.length <= 25 && /^\+?[\d()\s-]{8,25}$/.test(phone) &&
+    digits >= 8 && digits <= 15
+}
+
 export function createCompany(db, user, body, config = null) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return { error: 'INVALID_COMPANY' }
   const name = typeof body.name === 'string' ? body.name.trim().replace(/\s+/g, ' ') : ''
   const phone = typeof body.phone === 'string' ? body.phone.trim() : ''
   if (name.length < 3 || name.length > 100 || /[\x00-\x1f\x7f]/.test(name)) return { error: 'INVALID_COMPANY_NAME' }
-  if (phone && (phone.length > 25 || !/^[+\d()\s-]{8,25}$/.test(phone))) return { error: 'INVALID_PHONE' }
+  if (phone && !validCompanyPhone(phone)) return { error: 'INVALID_PHONE' }
   if (body.platform !== undefined && body.platform !== 'food') return { error: 'INVALID_PLATFORM' }
   // Product types not built yet must never be provisioned as operational products.
   const planCode = body.planCode ?? null
@@ -201,7 +209,16 @@ export function createCompany(db, user, body, config = null) {
         if (existing.request_fingerprint !== fingerprint || existing.created_by !== user.id) {
           return { error: 'IDEMPOTENCY_CONFLICT' }
         }
-        return { company: publicCompany(existing), replayed: true }
+        // A retry after a lost HTTP response must show the existing trial
+        // accurately, never issue another subscription or re-expose invite tokens.
+        const currentTrial = planCode ? db.prepare(
+          "SELECT plan_code,status,source,period_end FROM billing_subscriptions WHERE company_id=?"
+        ).get(existing.id) : null
+        const initialTrial = currentTrial?.status === 'trialing' && currentTrial?.source === 'trial'
+          ? { planCode:currentTrial.plan_code,endsAt:currentTrial.period_end,status:'trialing' }
+          : null
+        return { company: publicCompany(existing), replayed: true,
+          ...(initialTrial ? {initialTrial} : {}) }
       }
     }
     // Validate the live catalog before inserting a single company-related row.
@@ -259,7 +276,7 @@ export function updateCompanyStatus(db, user, id, body, config = null) {
   if (Object.hasOwn(body, 'phone')) {
     if (typeof body.phone !== 'string') return { error: 'INVALID_PHONE' }
     phone = body.phone.trim()
-    if (phone && (phone.length > 25 || !/^[+\d()\s-]{8,25}$/.test(phone))) return { error: 'INVALID_PHONE' }
+    if (phone && !validCompanyPhone(phone)) return { error: 'INVALID_PHONE' }
   }
   if (Object.hasOwn(body, 'status') && !['active', 'inactive'].includes(body.status)) {
     return { error: 'INVALID_STATUS' }

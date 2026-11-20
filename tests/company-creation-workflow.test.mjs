@@ -76,6 +76,8 @@ test('selected Pro plan creates an atomic 14-day evaluation, idempotent across r
   assert.equal(replay.status,200)
   assert.equal(replay.body.replayed,true)
   assert.equal(replay.body.company.id,id)
+  assert.deepEqual(replay.body.initialTrial,first.body.initialTrial)
+  assert.equal(replay.body.ownerInvitation,undefined)
   assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM companies').get().n,1)
   assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM billing_subscriptions').get().n,1)
   assert.equal((await create(f,{planCode:'prime',idempotencyKey:key})).status,409)
@@ -93,6 +95,7 @@ test('invitation bearer token is never exposed again on safe replay',async t=>{
   const replay=await create(f,body)
   assert.equal(replay.status,200)
   assert.equal(replay.body.ownerInvitation,undefined)
+  assert.deepEqual(replay.body.initialTrial,first.body.initialTrial)
   assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM company_invitations').get().n,1)
 })
 
@@ -135,4 +138,20 @@ test('service requires request key for initial plan assignment',async t=>{
     {name:'Sem chave',platform:'food',planCode:'core'},f.config)
   assert.equal(result.error,'INVALID_IDEMPOTENCY_KEY')
   assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM companies').get().n,0)
+})
+
+test('creation and edits reject punctuation-only phone values while accepting real numbers', async t => {
+  const f=await fixture(t)
+  for(const badPhone of ['++++++++', '()------', '1234567', '+(---)+++', '1234567890123456']){
+    const invalid=await create(f,{name:'Telefone inválido',phone:badPhone})
+    assert.equal(invalid.status,400,badPhone)
+    assert.equal(invalid.body.code,'INVALID_PHONE')
+  }
+  assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM companies').get().n,0)
+  const valid=await create(f,{name:'Telefone válido',phone:'(17) 99999-9999'})
+  assert.equal(valid.status,201)
+  const id=valid.body.company.id
+  assert.equal((await f.call('/api/admin/companies/'+id,'PATCH',{phone:'()------'},f.owner)).status,400)
+  assert.equal((await f.call('/api/admin/companies/'+id,'PATCH',{phone:'+5516999999999'},f.owner)).status,200)
+  assert.equal(f.db.prepare('SELECT phone FROM companies WHERE id=?').get(id).phone,'+5516999999999')
 })
