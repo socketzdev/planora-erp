@@ -53,6 +53,15 @@ test('security overview exposes only the authenticated account sessions and audi
   assert.equal(result.data.whatsapp.enabled,false)
   assert.equal(result.data.whatsapp.phone,null)
   assert.equal(result.data.sessions.some(s=>s.current),true)
+  // The current browser must remain visible even after 20+ other sessions
+  // have newer lastSeenAt values (the API intentionally truncates to 20).
+  for(let i=0;i<25;i++) createSession(db,alice,now+10_000+i)
+  const crowded=await request('/api/auth/security/overview',current)
+  assert.equal(crowded.status,200)
+  assert.equal(crowded.data.sessionCount,27)
+  assert.equal(crowded.data.sessions.length,20)
+  assert.equal(crowded.data.sessions.filter(s=>s.current).length,1,
+    'The current browser must never disappear from the session inventory')
   assert.equal((await request('/api/auth/security/overview','bad-session')).status,401)
 })
 
