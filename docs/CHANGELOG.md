@@ -1,3 +1,15 @@
+## 20/11/2026 · Auditoria e correções de segurança, dados e UX no wizard (PR #147 em revisão)
+
+- Corrigido import `Check` ausente que poderia impedir o build; removida uma expectativa E2E de SVG que não existe mais.
+- Adicionado fallback acessível das ilustrações remotas, com testes simulando CDN fora do ar; imagens reais continuam externas DrawKit.
+- Corrigida validação de telefone: criação/edição agora recusam strings sem número real, e frontend usa a mesma regra de 8–15 dígitos. Nome normalizado e foco aplicado ao campo inválido.
+- Diálogo de processamento não mostra botão X e bloqueia Escape/clique externo enquanto a API trabalha; a confirmação somente aparece após sucesso.
+- Mensagens específicas para plano inválido, dados da empresa e convite; retorno à etapa correta. Conflito de chave idempotente não permite retry cego; revisão segura do cadastro.
+- Replay idempotente recupera os detalhes da avaliação de 14 dias sem duplicar plano nem revelar novamente o convite. Plano anterior não fica selecionado automaticamente após concluir.
+- E2E com imagens externas simuladas para reduzir flutuação do CI, testes novos de falha de CDN, validação, replay e estados de erro. **Runtime, Playwright visual e CircleCI ainda pendentes.**
+
+---
+
 ## 20/11/2026 · Criação de empresa em cinco etapas com ilustrações externas DrawKit (PR em revisão)
 
 - O Dialog de criação (agora até **1180 × 840px**) foi dividido em uma coluna ilustrada à esquerda e wizard de cinco etapas à direita, com progresso, Voltar/Continuar, validação e resumo final.
