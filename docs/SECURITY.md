@@ -1,3 +1,9 @@
+## Privacidade e autorização da caixa de notificações (20/11/2026, PR em revisão)
+
+O schema v16 guarda notificações por `recipient_id` com FK e deduplicação `(recipient_id,event_key)`; as APIs `/api/admin/notifications` exigem usuário `superadmin` logado, resolvem o destinatário diretamente da sessão, revalidam sessão após corpo mutável, exigem Origin e JSON e não permitem operação por conta cruzada. Viewer pode somente atualizar sua própria caixa de entrada. Segurança não pode ser silenciada nas preferências; textos são estáticos e não inserem telefones, e-mails, senhas, códigos, token, detalhes do evento ou informações privadas de tenants. Filtros e IDs são validados, URLs internas definidas pelo servidor e avisos antigos são descartados após 180 dias pelo trabalho de limpeza. A notificação não substitui a trilha de auditoria nem envia mensagens externas. **Não afirmar homologação antes de npm test/build/Playwright/CircleCI verde.** Veja [NOTIFICATIONS.md](NOTIFICATIONS.md).
+
+---
+
 ## Auditoria adversarial de segurança — 20/11/2026 (PR em revisão)
 
 Branch `fix/security-authz-race-audit-20261120`, partindo da `main` em `b1ed6029`, corrigiu uma condição de corrida de autorização em operações administrativas de empresas, provisionamento e equipe: papel e MFA obrigatório são agora revalidados **dentro** da transação SQLite, não apenas antes da leitura do corpo HTTP. O endurecimento foi ampliado para proprietário em gestão de plataforma/convites. O SQLite em disco agora é aberto com `O_NOFOLLOW` e proteção `0600`, inclusive para arquivos legados permissivos.
