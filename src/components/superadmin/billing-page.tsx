@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react"
-import { ArrowRight, Check, CircleAlert, Clock3, CreditCard, RefreshCw, Search, ShieldCheck, Sparkles, XCircle } from "lucide-react"
+import { ArrowRight, CircleAlert, CreditCard, RefreshCw, Search, ShieldCheck, XCircle } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -115,11 +115,10 @@ export function BillingPage({ readOnly, onAccessRevoked }: {
     <section className="space-y-6 pb-10" aria-labelledby="billing-title">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1.5">
-          <p className="text-[11px] font-semibold uppercase tracking-[.16em] text-[#278453]">Gestão comercial</p>
-          <h1 id="billing-title" className="text-[25px] font-semibold tracking-[-.045em] md:text-[30px]">Planos e assinaturas</h1>
+          <p className="text-[11px] font-semibold uppercase tracking-[.16em] text-[#278453]">Superadmin / Gestão comercial</p>
+          <h1 id="billing-title" className="text-[25px] font-semibold tracking-[-.045em] md:text-[30px]">Financeiro</h1>
           <p className="max-w-2xl text-[13px] leading-relaxed text-muted-foreground">
-            Defina licenças, acompanhe testes e controle o acesso de cada empresa.
-            Nenhuma cobrança é simulada ou registrada como paga.
+            Acompanhe licenças, prazos de recuperação e planos da plataforma em um só lugar.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -136,8 +135,8 @@ export function BillingPage({ readOnly, onAccessRevoked }: {
         {[
           {label:"Empresas cadastradas",value:data?.summary.totalCompanies,icon:CreditCard},
           {label:"Licenças com acesso",value:data?.summary.accessibleCompanies,icon:ShieldCheck},
-          {label:"Testes gratuitos",value:data?.summary.trialing,icon:Clock3},
-          {label:"Suspensas",value:data?.summary.suspended,icon:XCircle},
+          {label:"Em recuperação",value:data?.summary.inRecovery,icon:CircleAlert},
+          {label:"Licenças suspensas",value:data?.summary.suspended,icon:XCircle},
         ].map(item => (
           <Card key={item.label} className="gap-2 rounded-2xl border-border/70 bg-white py-4 shadow-none">
             <CardContent className="flex items-start justify-between gap-3 px-5">
@@ -157,65 +156,44 @@ export function BillingPage({ readOnly, onAccessRevoked }: {
       <div className="flex items-start gap-3 rounded-xl border border-[#e4ede6] bg-[#f8fcf9] px-4 py-3">
         <CircleAlert className="mt-0.5 size-4 shrink-0 text-[#2b7950]" />
         <p className="text-[12px] leading-relaxed text-[#355344]">
-          <strong>Cobrança online ainda não configurada.</strong> O módulo administra testes e cortesia,
-          mas não emite cobranças nem confirma pagamentos. As funcionalidades Food abaixo são um catálogo
-          comercial planejado, ainda não entregues no sistema operacional.
+          <strong>Cobrança online não configurada.</strong> Os avisos de recuperação são preparados no servidor,
+          mas não são enviados automaticamente. Este painel não confirma pagamentos nem apresenta receita fictícia.
         </p>
       </div>
 
-      <div className="space-y-3">
+      <section aria-labelledby="financeiro-planos-title" className="space-y-3">
         <div>
-          <h2 className="text-[16px] font-semibold tracking-[-.025em]">Catálogo de planos</h2>
-          <p className="text-[12px] text-muted-foreground">Preços mensais sugeridos, sujeitos à validação comercial.</p>
+          <h2 id="financeiro-planos-title" className="text-[16px] font-semibold tracking-[-.025em]">Planos</h2>
+          <p className="text-[12px] text-muted-foreground">Valores de catálogo. Não representam receita recebida.</p>
         </div>
-        <div className="grid gap-3 lg:grid-cols-3">
-          {(data?.plans ?? []).filter(plan=>!plan.archived).map(plan => (
-            <Card key={plan.code} className={
-              "relative gap-4 overflow-hidden rounded-2xl border py-5 shadow-none " +
-              (plan.code === "pro" ? "border-[#9acba7] bg-gradient-to-br from-[#f4fbf6] via-white to-white" : "border-border/80 bg-white")
-            }>
-              <CardHeader className="space-y-2 px-5">
-                <div className="flex items-center justify-between gap-2">
-                  <CardTitle className="text-[15px] font-semibold tracking-[-.025em]">{plan.name}</CardTitle>
-                  {plan.code === "pro" && <Badge className="border-0 bg-[#e1f4e6] text-[#216b40] hover:bg-[#e1f4e6]">
-                    <Sparkles className="mr-1 size-3" /> Destaque
-                  </Badge>}
+        <Card className="gap-0 overflow-hidden rounded-2xl border-border/75 bg-white py-0 shadow-none">
+          <div className="divide-y divide-border/60">
+            {(data?.plans ?? []).filter(plan => !plan.archived).map(plan => (
+              <div key={plan.code} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-5 py-3.5">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#eff8f0] text-[12px] font-semibold text-[#278453]" aria-hidden="true">
+                    {plan.name.slice(0, 1).toUpperCase()}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-[13px] font-semibold">{plan.name}</p>
+                    <p className="text-[11px] text-muted-foreground">{plan.maxUsers} usuários · {plan.maxTerminals} terminais · v{plan.version}</p>
+                  </div>
                 </div>
-                <p className="flex items-baseline gap-1">
-                  <span className="text-[29px] font-semibold tracking-[-.05em] tabular-nums">{brl(plan.monthlyCents)}</span>
-                  <span className="text-[11px] text-muted-foreground">/ mês</span>
-                </p>
-                <p className="text-[11px] text-muted-foreground">
-                  Anual à vista: {brl(plan.annualCents)} • equivalente a {brl(Math.round(plan.annualCents / 12))}/mês
-                </p>
-              </CardHeader>
-              <CardContent className="space-y-3 px-5">
-                <div className="h-px bg-border/60" />
-                <div className="flex flex-wrap gap-2 text-[11px] text-muted-foreground">
-                  <span>{plan.maxUsers} usuários</span>
-                  <span>•</span><span>{plan.maxTerminals} {plan.maxTerminals === 1 ? "terminal" : "terminais"}</span>
-                </div>
-                <div className="space-y-2.5">
-                  {plan.features.map(feature => (
-                    <div key={feature} className="flex items-start gap-2 text-[12px] leading-snug">
-                      <Check className="mt-0.5 size-3.5 shrink-0 text-[#288850]" />
-                      <span>{feature}</span>
-                    </div>
-                  ))}
-                </div>
-                <p className="pt-1 text-[10px] font-medium text-amber-700">Recursos previstos para o Planora Food</p>
-              </CardContent>
-            </Card>
-          ))}
-          {loading && !data && [1,2,3].map(i => <Skeleton key={i} className="h-[310px] rounded-2xl" />)}
-        </div>
-      </div>
+                <p className="pl-11 text-[13px] font-semibold tabular-nums sm:pl-0">{brl(plan.monthlyCents)}<span className="ml-1 text-[11px] font-normal text-muted-foreground">/ mês</span></p>
+              </div>
+            ))}
+            {loading && !data && <div className="space-y-3 p-5">{[1, 2, 3].map(i => <Skeleton key={i} className="h-10 w-full rounded-lg" />)}</div>}
+            {!loading && !error && data && !data.plans.some(plan => !plan.archived) &&
+              <p className="px-5 py-6 text-[12px] text-muted-foreground">Nenhum plano disponível.</p>}
+          </div>
+        </Card>
+      </section>
 
       <Card className="gap-0 rounded-2xl border-border/75 bg-white py-0 shadow-none">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 p-5">
           <div className="space-y-1">
-            <h2 className="text-[16px] font-semibold tracking-[-.03em]">Assinaturas por empresa</h2>
-            <p className="text-[12px] text-muted-foreground">Ative testes, conceda cortesias ou suspenda licenças.</p>
+            <h2 className="text-[16px] font-semibold tracking-[-.03em]">Licenças e recuperação</h2>
+            <p className="text-[12px] text-muted-foreground">Acompanhe vencimentos, testes e suspensões. Prorrogue o prazo quando elegível.</p>
           </div>
           <div className="relative w-full sm:w-[250px]">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
