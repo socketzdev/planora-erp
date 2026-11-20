@@ -117,3 +117,9 @@ As URLs suportam acesso direto, botão voltar/avançar e atualização de págin
 Integrações, Segurança, Equipe administrativa e Financeiro compartilham a mesma direção de Visão geral, Relatórios e Empresas: `text-[22px]` nos títulos, explicações curtas, `Card` shadcn com `rounded-xl` e divisórias finas, branco puro e o verde da marca somente em detalhes ou ação principal. Os indicadores da Equipe e da Segurança são resumos horizontais compactos, não grades de cards enormes; Integrações separa ações reais de itens planejados; Financeiro segue a densidade dos KPIs e das listas de Relatórios.
 
 Só a apresentação foi alterada. Manter rótulos/nomes acessíveis dos controles e semântica dos recursos existentes. Referência, skills e QA pendente: `docs/SUPERADMIN_UI_POLISH_2026-11-20.md`.
+
+## Equipe administrativa e modais shadcn (20/11/2026)
+
+Na tela `Equipe administrativa`, a hierarquia principal é cabeçalho com ações, indicadores reais, tabela de pessoas/cargos e painel de convites para proprietário. Os cards acessórios **Permissões da plataforma** e **Últimas alterações** não aparecem mais; a auditoria no servidor continua existindo e não foi apagada.
+
+O modal de adicionar conta existente / alterar cargo / revogar acesso utiliza as primitives existentes `Dialog`, `Field`, `FieldLabel`, `FieldDescription`, `FieldError`, `Select`, `Avatar`, `Separator` e `Button` do shadcn. Controles mantêm labels e IDs E2E, senha + MFA conforme conta, aviso de ações sensíveis, erro no modal, fechamento impedido durante mutação e área rolável no celular. Os diálogos de convites também seguem o padrão e preservam os controles de emissão, cópia de token em fragmento, cancelamento e revogação. Nenhum endpoint, permissão ou regra de negócio alterado.
