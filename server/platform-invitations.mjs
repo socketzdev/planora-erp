@@ -183,8 +183,16 @@ export function preflightPlatformInviteOtp(db,config,token,code) {
   })
 }
 
+class InviteConsumptionConflict extends Error {}
+
+/**
+ * An acceptance may cross the 48h deadline after inserting a new account.
+ * A soft error returned from inTransaction would COMMIT that Superadmin row.
+ * Throw a private sentinel so SQLite rolls the entire transaction back.
+ */
 export function acceptPlatformInvitation(db,token,user,newPasswordHash,config,code=null) {
-  return inTransaction(db,()=>{
+  try {
+    return inTransaction(db,()=>{
     const item=validInvite(db,token)
     if(!item) return {error:'INVITE_UNAVAILABLE'}
     let account=existingAccount(db,item.email)
@@ -211,7 +219,7 @@ export function acceptPlatformInvitation(db,token,user,newPasswordHash,config,co
     const updated=db.prepare('UPDATE platform_admin_invitations SET consumed_at=?,accepted_by=?,otp_hash=NULL '+
       'WHERE token_hash=? AND consumed_at IS NULL AND revoked_at IS NULL AND expires_at>?')
       .run(now,account.id,item.token_hash,now)
-    if(updated.changes!==1)return {error:'INVITE_UNAVAILABLE'}
+    if(updated.changes!==1) throw new InviteConsumptionConflict()
     if(user){
       db.prepare("UPDATE users SET role='superadmin',platform_role=? WHERE id=? AND role='user' AND active=1")
         .run(item.platform_role,account.id)
@@ -220,7 +228,11 @@ export function acceptPlatformInvitation(db,token,user,newPasswordHash,config,co
     record(db,account.id,item.token_hash,'platform.invitation_accepted',
       {email:item.email,role:item.platform_role,registered:!user})
     return {userId:account.id,email:account.email,role:item.platform_role,registered:!user}
-  })
+    })
+  } catch (error) {
+    if (error instanceof InviteConsumptionConflict) return {error:'INVITE_UNAVAILABLE'}
+    throw error
+  }
 }
 
 /**
