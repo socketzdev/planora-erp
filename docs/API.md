@@ -9,6 +9,21 @@
 
 ---
 
+## Central de notificações Superadmin (schema v16, PR em revisão)
+
+Implementação de [NOTIFICATIONS.md](NOTIFICATIONS.md): recursos privados por administrador autenticado. A conta é obtida do cookie de sessão, nunca de parâmetros do cliente. Usuários `platform_role=viewer` têm permissão somente para ler e alterar o estado da **própria** caixa. Segurança sempre habilitada.
+
+- `GET /api/admin/notifications?filter=all|unread|archived&category=all|companies|team|billing|security&page=1&limit=10|20|50`: objetos `{notifications,total,unread,page,pages,limit,filter,category}`; cada notificação tem `id,category,title,body,href,createdAt,readAt,archivedAt`.
+- `GET /api/admin/notifications/count`: `{unread}`.
+- `GET /api/admin/notifications/preferences`: `{preferences:{companies,team,billing,security:true}}`.
+- `PATCH /api/admin/notifications/preferences`: `{companies:boolean,team:boolean,billing:boolean}`. Não recebe `security`.
+- `PATCH /api/admin/notifications/:id`: `{action:"read"|"archive"|"restore"}`; resposta `{updated,unread}`.
+- `POST /api/admin/notifications/bulk`: `{action:"read_all"|"archive_read"}`; resposta `{updated,unread}`.
+
+Todos os PATCH/POST exigem JSON, Origin exata e revalidação de sessão. Estados persistidos no SQLite, links internos pré-definidos pelo servidor, envio in-app por polling (30 segundos), nenhuma integração de WebSockets, WhatsApp, e-mail ou push. **Build, testes reais e CircleCI no HEAD ainda pendentes**.
+
+---
+
 ## Recuperação de licença e catálogo de planos (schema v14/v15, branch em revisão)
 
 **Status: implementação interna sem gateway financeiro.** Fonte: `server/billing-recovery.mjs`, `server/billing-plans.mjs`, `server/subscriptions.mjs`.
