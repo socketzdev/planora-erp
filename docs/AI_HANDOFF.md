@@ -1,3 +1,9 @@
+## Retomada • Equipe administrativa shadcn sem cards extras (20/11/2026)
+
+Na branch `style/platform-team-shadcn-modal-cleanup-20261120`, o usuário pediu para remover da interface Equipe administrativa **Permissões da plataforma** e **Últimas alterações**, deixar os componentes shadcn verdadeiros e arrumar os modais. `src/components/superadmin/platform-team-page.tsx` mantém indicadores, tabela, busca, edição de cargo, revogação e vínculos, mas não renderiza os dois cards. Modal de vínculo/cargo/revogação agora compõe `Dialog`, `Field`, `FieldLabel`, `FieldError`, `Avatar`, `Separator` e exibe erro próprio dentro do modal. `platform-invitations-panel.tsx` harmoniza modal de convite, confirmação e revogação com a mesma linha, preservando OTP de WhatsApp e nenhuma mudança de API/backend. Alterados testes estáticos e E2E; inspeção estática aprovada, **build/lint/Playwright/CircleCI ainda pendentes**. Não afirmar homologação até executar os gates do `AGENTS.md`.
+
+---
+
 ## Retomada • Polimento visual do Superadmin (20/11/2026, PR em revisão)
 
 Branch `style/superadmin-visual-polish-20261120` baseada em `main`, com mudanças **apenas de frontend** em `integrations-page.tsx`, `security-page.tsx`, `platform-team-page.tsx` e `billing-page.tsx`. O usuário pediu que as quatro páginas pareçam com Visão geral, Relatórios e Empresas, mantendo funções. Unificados títulos 22 px, cards shadcn brancos/compactos, accent verde restrito, listas/tabelas neutras; reduzidos hero e mosaicos genéricos. Consultadas 20 skills, documentadas em `docs/SUPERADMIN_UI_POLISH_2026-11-20.md`. Verificada estaticamente a presença de ações e nomes esperados por E2E; `npm test`, lint, build, E2E, CircleCI e QA visual **não executados** nesta branch até o momento. Não mesclar sem validação.
