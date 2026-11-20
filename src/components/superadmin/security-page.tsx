@@ -336,6 +336,49 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
           </form>
         </CardContent>
       </Card>
+      <Card id="security-sessions" className="scroll-mt-6 gap-0 overflow-hidden rounded-[22px] border-[#e5ebe7] bg-white py-0 shadow-none">
+        <CardHeader className="border-b border-border/60 px-5 py-5 sm:px-6">
+          <CardTitle className="flex items-center gap-2 text-base"><Smartphone className="size-5" />Sessões e dispositivos</CardTitle>
+          <CardDescription>Encerre todas as sessões da conta após confirmar sua identidade.</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col items-start gap-4 p-5 sm:p-6">
+          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">Esta ação revoga todas as conexões, inclusive a atual. Para proprietários da plataforma, também cancela convites administrativos pendentes emitidos pela conta.</p>
+          <Button variant="outline" disabled={busy || loading || !status} onClick={() => setLogoutOpen(true)}><LogOut className="size-4" /> Encerrar todas as sessões</Button>
+          <p className="text-xs text-muted-foreground">Não há listagem individual de dispositivos nesta versão. A revogação é global.</p>
+        </CardContent>
+      </Card>
+      <Dialog open={disableOpen} onOpenChange={open => { if (!busy) setDisableOpen(open) }}>
+        <DialogContent>
+          <DialogTitle>Desativar o autenticador?</DialogTitle>
+          <DialogDescription>O segundo fator deixará de ser solicitado no login e os códigos de recuperação serão invalidados.</DialogDescription>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="outline" disabled={busy} onClick={() => setDisableOpen(false)}>Cancelar</Button>
+            <Button variant="destructive" disabled={busy || !actionPassword || !actionCode} onClick={() => void manage("disable")}>{busy && <Loader2 className="size-4 animate-spin" />} Confirmar desativação</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={logoutOpen} onOpenChange={open => {
+        if (busy) return
+        setLogoutOpen(open)
+        if (!open) { setLogoutPassword(""); setLogoutCode("") }
+      }}>
+        <DialogContent>
+          <DialogTitle>Encerrar todas as sessões?</DialogTitle>
+          <DialogDescription>Todos os dispositivos precisarão entrar novamente. Confirme sua identidade para continuar.</DialogDescription>
+          <form onSubmit={logoutEverywhere} className="flex flex-col gap-4">
+            <label htmlFor="security-logout-password" className="text-sm font-medium">Senha atual</label>
+            <Input id="security-logout-password" type="password" autoComplete="current-password" required value={logoutPassword} onChange={event => setLogoutPassword(event.target.value)} disabled={busy} />
+            {mfaActive && <>
+              <label htmlFor="security-logout-code" className="text-sm font-medium">Código do autenticador ou recuperação</label>
+              <Input id="security-logout-code" autoComplete="one-time-code" maxLength={32} required value={logoutCode} onChange={event => setLogoutCode(event.target.value)} disabled={busy} />
+            </>}
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="outline" disabled={busy} onClick={() => setLogoutOpen(false)}>Cancelar</Button>
+              <Button type="submit" variant="destructive" disabled={busy || !logoutPassword || (mfaActive && !logoutCode)}>{busy && <Loader2 className="size-4 animate-spin" />} Encerrar todas</Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </section>
   )
 }
