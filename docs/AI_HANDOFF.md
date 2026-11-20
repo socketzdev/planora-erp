@@ -22,6 +22,12 @@ Branch `feat/company-creation-workflow-20261120` sobre `main` `f6c2947`. Reescri
 
 ---
 
+## Retomada • Central de notificações Superadmin (20/11/2026)
+
+Branch `feat/superadmin-notification-center-20261120`: pedido expresso de sistema completo de notificações shadcn e pesquisa de skills. Implementação de `server/notifications.mjs`, migração v16 em `db.mjs`, GET/PATCH/POST privados em `app.mjs`, fontes auditáveis de empresas, equipe, segurança, planos, licenças e fila de recuperação, Inbox por administrador com status e preferências, novo `src/components/notification-center.tsx` no sino `AppHeader` via Sheet shadcn/Radix + Switch shadcn, mobile e polling 30s. Testes `tests/notifications.test.mjs` e `tests/e2e/notifications.spec.ts`. Sem gateway de envio externo, WebSockets, dados fictícios ou Food. Detalhes canônicos: [NOTIFICATIONS.md](NOTIFICATIONS.md). Migração deve ser testada com banco legado; CircleCI `planora-ci` verde no commit exato antes de merge. **Não foram executados npm/build/Playwright/CI (sandbox remoto sem cota)**.
+
+---
+
 ## Retomada • Corrigir SOMENTE o mobile de Equipe administrativa (20/11/2026)
 
 O usuário esclareceu após PR #143 que **não queria modificar o layout desktop**, e sim deixar a tela mobile utilizável. A branch `fix/team-mobile-only-layout-20261120` restaura os dois componentes TSX `platform-team-page` e `platform-invitations-panel` à base de layout da `main` anterior à PR #143 (`016cf37`), adicionando classes Tailwind **somente abaixo de sm**. No celular: ação convidar e vincular em largura total, atualizar ícone alinhado à direita, KPIs mais compactos, listas com padding menor, estado vazio/diálogos reduzidos. Em desktop: tabelas shadcn xl e organização histórica intactas. E2E de tabela restaurados + novos testes 320/375/390 e desktop. **Não alegar build/Playwright/CircleCI verde até execução real.**
