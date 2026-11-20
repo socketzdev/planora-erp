@@ -2,6 +2,24 @@
 
 **Revisão:** 20/11/2026. **Base:** PR #146 mesclada. **Atualização de layout:** `style/company-wizard-illustrated-steps-20261120`. Fonte da implementação: `src/components/superadmin/create-company-dialog.tsx`, `server/admin.mjs`, `server/app.mjs`, `server/billing-plans.mjs` e `src/lib/auth-client.ts`.
 
+## Auditoria corretiva do wizard e da criação (20/11/2026)
+
+Revisão da PR #147 após a seleção de imagens externas. Além das cinco etapas, foram corrigidos defeitos comprovados:
+
+- **Compilação:** `Check` usado no modal de sucesso sem import, agora importado.
+- **Imagens externas:** `ProductArtwork` trata falhas/indisponibilidade do CDN com fallback acessível sem impedir o cadastro; na miniatura mobile também. `referrerPolicy="no-referrer"` e AVIF hospedado externamente permanecem.
+- **Validações:** nome normalizado na interface da mesma forma que no servidor, campos inválidos recebem foco; telefone precisa conter **8–15 dígitos reais** e usar apenas caracteres admitidos. `server/admin.mjs` agora aplica a regra tanto no cadastro quanto na edição; símbolos isolados como `++++++++` são recusados.
+- **Estados:** o plano selecionado é limpo ao concluir uma criação, evitando reaproveitamento por engano. Respostas inválidas de plano/nome/telefone/proprietário oferecem mensagens úteis e retornam ao passo correto.
+- **Segurança e recuperação:** `DialogContent` ganhou opção `showCloseButton` (default true); durante `Criando sua empresa` o X desaparece, e Escape/clique externo não fecham a solicitação. Conflito de idempotência **não oferece retry cego**: orienta conferir empresas antes de iniciar outro cadastro.
+- **Replay:** com uma chave existente, `createCompany` passa a retornar a avaliação inicial persistida, **somente se** a requisição anterior solicitava plano e a assinatura atual ainda está em avaliação; sem reemitir convite ou criar outra assinatura.
+- **Testes:** E2E corrigido após troca de SVG por DrawKit; URLs externas testadas de forma determinística em Playwright, com cenário adicional de CDN offline, erro de plano, proteção do modal e conflito idempotente. Testes HTTP incluem validação de telefone e replay com licença.
+
+**Nota de licença:** a [licença geral DrawKit](https://www.drawkit.com/license) permite uso comercial de ilustrações obtidas pela plataforma, mas as URLs utilizadas são **imagens de prévia de coleções hospedadas no site**, não os arquivos individuais de um pacote adquirido/baixado. Antes da publicação comercial, confirmar com a DrawKit se a reutilização direta dessas thumbnails/hotlinks está autorizada e estável. A leitura da licença geral, isoladamente, não garante esses direitos específicos. O sistema depende de internet/CDN.
+
+**Validação:** inspeções estáticas e testes de contrato do código foram executados; **npm build, testes Node reais, Playwright/browser e CircleCI ainda não comprovados**. Esta PR permanece draft até o gate remoto exigido no AGENTS. O módulo Food operacional continua fora do escopo.
+
+---
+
 ## O que mudou
 
 O antigo diálogo de largura ~475px foi substituído por um **Dialog shadcn/Radix quase de página inteira**, agora com **até 1180px** de largura, altura máxima de 840px/94dvh e conteúdo dividido em **duas colunas no desktop**. À esquerda, um painel visual fixo com **ilustração grande do produto**. À direita, um assistente com cinco etapas, barra de progresso real de preenchimento, cabeçalho e rodapé fixos, campo focado após avançar e área central rolável. Em mobile, o painel de ilustração fica oculto para priorizar os campos e aparece uma miniatura no passo de seleção; os botões do rodapé se reorganizam sem overflow.
