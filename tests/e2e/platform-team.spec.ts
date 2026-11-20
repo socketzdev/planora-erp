@@ -102,7 +102,8 @@ test("equipe administrativa: mobile 320/375/390 sem corte e com botões completo
     await expect(section.getByRole("button", { name: "Vincular conta existente" })).toBeVisible()
     await expect(section.getByRole("button", { name: "Atualizar", exact: true })).toBeVisible()
     await expect(section.locator("[data-team-mobile-list]")).toBeVisible()
-    await expect(section.locator("table")).not.toBeVisible()
+    await expect(section.locator("table").first()).not.toBeVisible()
+    await expect(section.locator("table").last()).not.toBeVisible()
 
     const dimensions = await section.evaluate(element => ({
       visibleWidth: element.clientWidth, contentWidth: element.scrollWidth,
