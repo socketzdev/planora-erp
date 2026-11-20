@@ -465,6 +465,38 @@ export function openDatabase(filePath) {
       db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES(15,?,?)')
         .run('Versioned plan catalog and grandfathered contract snapshot migration',stamp)
     }
+    if (!recorded.has(16)) {
+      // A durable, strictly per-recipient Superadmin inbox. The event key
+      // prevents retries/workers from delivering the same event twice.
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS platform_notifications (
+          id TEXT PRIMARY KEY,
+          recipient_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          event_key TEXT NOT NULL,
+          category TEXT NOT NULL CHECK(category IN ('companies','team','billing','security')),
+          title TEXT NOT NULL,
+          body TEXT NOT NULL,
+          href TEXT,
+          created_at INTEGER NOT NULL,
+          read_at INTEGER,
+          archived_at INTEGER,
+          UNIQUE(recipient_id,event_key)
+        );
+        CREATE INDEX IF NOT EXISTS platform_notifications_inbox
+          ON platform_notifications(recipient_id,archived_at,created_at DESC,id DESC);
+        CREATE INDEX IF NOT EXISTS platform_notifications_unread
+          ON platform_notifications(recipient_id,read_at,archived_at);
+        CREATE TABLE IF NOT EXISTS platform_notification_preferences (
+          user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+          companies_enabled INTEGER NOT NULL DEFAULT 1 CHECK(companies_enabled IN (0,1)),
+          team_enabled INTEGER NOT NULL DEFAULT 1 CHECK(team_enabled IN (0,1)),
+          billing_enabled INTEGER NOT NULL DEFAULT 1 CHECK(billing_enabled IN (0,1)),
+          updated_at INTEGER NOT NULL
+        );
+      `)
+      db.prepare('INSERT INTO schema_migrations(version,description,applied_at) VALUES(16,?,?)')
+        .run('Persistent private Superadmin notifications, delivery deduplication and preferences',stamp)
+    }
   })
   return db
 }
