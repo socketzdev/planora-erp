@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import {
-  ArrowLeft, ArrowRight, Building2, Check, CheckCircle2, ChevronRight, Copy, Eye, House,
+  ArrowLeft, ArrowRight, Building2, Check, CheckCircle2, ChevronRight, Copy, Eye, House, ImageOff,
   Info, LoaderCircle, LockKeyhole, Mail, Phone, Scissors, ShieldCheck,
   ShoppingBag, Sparkles, UtensilsCrossed, XCircle,
 } from "lucide-react"
@@ -44,6 +44,38 @@ const products = [
   { value: "commerce" as const, name: "Planora Comércio", summary: "Lojas e vendas", headline: "Mais clareza para o seu comércio.", description: "Uma prévia visual para futuras operações de vendas e lojas.", image: "https://cdn.prod.website-files.com/682d1c6b3c16bb956eafd6aa/68df750a1e299ef1e7f5658e_DrawKit0027_Online_Shopping_Thumbnail.avif", Icon: ShoppingBag, available: false },
   { value: "real-estate" as const, name: "Planora Imóveis", summary: "Gestão imobiliária", headline: "Uma nova visão para cada imóvel.", description: "Uma prévia visual de um futuro produto de gestão imobiliária.", image: "https://cdn.prod.website-files.com/682d1c6b3c16bb956eafd6aa/68dfa03ef7330aa38fc277e6_DrawKit0070_Landscape_Scenery_Illustrations_Thumbnail.avif", Icon: House, available: false },
 ]
+type ProductVisual = (typeof products)[number]
+
+function ProductArtwork({ visual, compact = false }: { visual: ProductVisual; compact?: boolean }) {
+  const [failed, setFailed] = useState(false)
+  // The user chose an EXTERNAL illustration; keep the upload out of the
+  // repository. A missing CDN image must never block the company wizard.
+  if (failed) return (
+    <div data-company-image-fallback role="img"
+      aria-label={"Ilustração de " + visual.name + " indisponível"}
+      className={"flex flex-col items-center justify-center gap-2 rounded-xl text-center text-[#617a69] " +
+        (compact ? "h-full w-full px-3" : "absolute inset-0 px-8")}>
+      <ImageOff className={compact ? "size-5" : "size-9"} aria-hidden="true"/>
+      <span className={compact ? "text-[11px]" : "text-[13px]"}>
+        Ilustração indisponível
+      </span>
+      {!compact && <span className="max-w-[250px] text-[11px] leading-relaxed">
+        Você pode continuar o cadastro normalmente.
+      </span>}
+    </div>
+  )
+  return (
+    <img src={visual.image} alt={"Ilustração externa de " + visual.summary.toLowerCase()}
+      loading={compact ? "lazy" : "eager"} decoding="async"
+      referrerPolicy="no-referrer" draggable={false}
+      onError={() => setFailed(true)}
+      className={compact
+        ? "h-full w-full object-contain object-center"
+        : "pointer-events-none absolute inset-x-[-7%] bottom-[-2%] h-[100%] w-[114%] object-contain object-bottom motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"}
+    />
+  )
+}
+
 const steps = ["Produto", "Empresa", "Responsável", "Plano", "Revisão"] as const
 const phonePattern = /^[+\d()\s-]{8,25}$/
 const whatsappPattern = /^\+[1-9][0-9]{9,14}$/
@@ -201,6 +233,8 @@ export function CreateCompanyDialog({
     setPhone("")
     setOwnerEmail("")
     setOwnerPhone("")
+    setProduct("food")
+    setPlanCode("")
   }
 
   async function create(payload: Payload) {
@@ -295,9 +329,7 @@ export function CreateCompanyDialog({
                 </p>
               </div>
               <div className="relative min-h-0 flex-1" aria-live="polite">
-                <img key={visual.value} src={visual.image} alt={"Ilustração externa de " + visual.summary.toLowerCase()}
-                  className="pointer-events-none absolute inset-x-[-7%] bottom-[-2%] h-[100%] w-[114%] object-contain object-bottom motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"
-                  loading="eager" decoding="async" referrerPolicy="no-referrer" draggable={false}/>
+                <ProductArtwork key={visual.value} visual={visual}/>
               </div>
               <div className="relative z-10 mx-7 mb-7 flex items-center justify-between gap-3 rounded-2xl border border-white/90 bg-white/90 px-4 py-3 shadow-[0_8px_30px_rgba(44,75,57,0.08)] backdrop-blur-xl">
                 <div className="flex min-w-0 items-center gap-2.5">
@@ -393,9 +425,7 @@ export function CreateCompanyDialog({
                   {step === 1 && <>
                     <div className="relative flex h-32 items-center justify-center overflow-hidden rounded-xl bg-[#f4f9f3] lg:hidden"
                       data-company-mobile-illustration>
-                      <img src={visual.image} alt={"Prévia externa de " + visual.name}
-                        className="h-[150%] w-full object-contain object-center" loading="lazy"
-                        decoding="async" referrerPolicy="no-referrer" draggable={false}/>
+                      <ProductArtwork key={visual.value} visual={visual} compact/>
                     </div>
                     <RadioGroup value={product} onValueChange={value => {
                       setProduct(value as Product)
