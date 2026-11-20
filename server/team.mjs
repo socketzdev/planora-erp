@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
 import { inTransaction } from './db.mjs'
-import { normalizeEmail, pruneExpiredInvitations } from './store.mjs'
+import { normalizeEmail, pruneExpiredInvitations, platformWriteAllowed } from './store.mjs'
 import { tenantContext, validCompanyId } from './tenancy.mjs'
 import { normalizeWhatsappPhone, whatsappEnabled } from './whatsapp.mjs'
 
@@ -91,7 +91,8 @@ export function createInvitation(db, actor, body) {
   const hash = createHash('sha256').update(token).digest('hex')
   return inTransaction(db, () => {
     const fresh = teamActor(db, { id: actor.userId, role: actor.role }, actor.companyId, actor.role === 'superadmin')
-    if (!fresh || fresh.role !== actor.role) return { error: 'TEAM_FORBIDDEN' }
+    if (!fresh || fresh.role !== actor.role ||
+        (actor.role === 'superadmin' && !platformWriteAllowed(db, actor.userId))) return { error: 'TEAM_FORBIDDEN' }
     // Opportunistic cleanup also works when the application has little login traffic.
     pruneExpiredInvitations(db, now)
     const count = db.prepare('SELECT COUNT(*) AS n FROM company_invitations WHERE company_id=? AND created_at >= ?')
@@ -277,7 +278,8 @@ export function changeMember(db, actor, userId, role) {
   if (role !== null && !TEAM_ROLES.includes(role)) return { error:'INVALID_TEAM_ROLE' }
   return inTransaction(db, () => {
     const fresh = teamActor(db,{id:actor.userId,role:actor.role},actor.companyId,actor.role==='superadmin')
-    if (!fresh || fresh.role!==actor.role) return {error:'TEAM_FORBIDDEN'}
+    if (!fresh || fresh.role!==actor.role ||
+        (actor.role==='superadmin' && !platformWriteAllowed(db,actor.userId))) return {error:'TEAM_FORBIDDEN'}
     const previous = memberRow(db,actor.companyId,userId)
     if (!previous) return {error:'MEMBER_NOT_FOUND'}
     const oldRole = memberRole(previous)
@@ -305,7 +307,8 @@ export function cancelInvitation(db, actor, invitationId) {
   if (typeof invitationId!=='string' || !/^[a-f0-9]{64}$/i.test(invitationId)) return {error:'INVITE_UNAVAILABLE'}
   return inTransaction(db, () => {
     const fresh = teamActor(db,{id:actor.userId,role:actor.role},actor.companyId,actor.role==='superadmin')
-    if (!fresh || fresh.role!==actor.role) return {error:'TEAM_FORBIDDEN'}
+    if (!fresh || fresh.role!==actor.role ||
+        (actor.role==='superadmin' && !platformWriteAllowed(db,actor.userId))) return {error:'TEAM_FORBIDDEN'}
     const invite = db.prepare(`SELECT tenant_role,email FROM company_invitations
       WHERE token_hash=? AND company_id=? AND consumed_at IS NULL AND revoked_at IS NULL`)
       .get(invitationId,actor.companyId)
