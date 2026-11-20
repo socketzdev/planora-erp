@@ -1,3 +1,11 @@
+## Central de Segurança Superadmin — alteração em revisão (19/11/2026)
+
+A interface de segurança agora fornece estados de MFA confiáveis, bloqueia mutações sensíveis quando `GET /api/auth/mfa/status` está indisponível, oferece validação de confirmação de senha, diálogos de confirmação para desativar MFA e encerrar sessões globais e aciona a rota protegida preexistente `POST /api/auth/logout-all`. A autorização continua no backend, com senha, segundo fator quando aplicável, revogação transacional de sessões e convites pendentes do owner, e auditoria. Nenhum mecanismo de listagem de dispositivos individuais foi criado.
+
+**Homologação isolada realizada:** 133/133 Node, 9/9 produção simulada, 7/7 estresse, 4/4 recuperação SQLite, 53/53 E2E e 4/4 cross-browser, além de TypeScript/Vite, lint e npm audit aprovados (zero vulnerabilidades no nível moderado). O CircleCI exato permanece não verificado (403); credenciais Meta reais e infraestrutura HTTPS/backup offsite não foram homologadas. Documento: [QA_SECURITY_CENTER_2026-11-19.md](QA_SECURITY_CENTER_2026-11-19.md).
+
+---
+
 ## Auditoria adversarial adicional • 19/11/2026 (branch de revisão)
 
 Auditoria em nível de transações e privilégios reproduziu **3 classes novas de defeitos confirmados**, com **5 testes direcionados de regressão**: (1) uma conta `superadmin/owner` criada na mesma transação de um convite que expirava durante o consumo permanecia no SQLite porque o serviço retornava erro sem provocar rollback; corrigido lançando um conflito interno que desfaz a transação inteira; (2) `normalizeEmail` aceitava caracteres de controle invisíveis, permitindo identidades inválidas em convites; agora os rejeita; (3) eventos de convite e concessão de papel no mesmo milissegundo podiam aparecer em ordem invertida, por empate de timestamp e UUID aleatório; timestamps administrativos monotônicos corrigem a cronologia.

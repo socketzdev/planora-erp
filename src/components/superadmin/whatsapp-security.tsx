@@ -74,16 +74,16 @@ export function WhatsappSecurity({
     } finally { setBusy(false) }
   }
 
-  return <Card className="border-border/80 shadow-none">
-    <CardHeader>
-      <CardTitle className="flex items-center gap-2 text-base">
+  return <Card className="gap-0 overflow-hidden rounded-[22px] border-[#e5ebe7] bg-white py-0 shadow-none">
+    <CardHeader className="border-b border-border/60 px-5 py-5 sm:px-6">
+      <CardTitle role="heading" aria-level={2} className="flex items-center gap-2 text-base">
         <MessageCircle className="size-5 text-emerald-700" /> Login por WhatsApp
       </CardTitle>
       <CardDescription>
         Vincule seu número com um código real recebido no WhatsApp. O código expira em cinco minutos.
       </CardDescription>
     </CardHeader>
-    <CardContent className="space-y-3">
+    <CardContent className="space-y-4 p-5 sm:p-6">
       {!enabled && <p className="text-xs text-muted-foreground">
         Recurso aguardando configuração das credenciais oficiais da Meta. O login por senha permanece disponível.
       </p>}

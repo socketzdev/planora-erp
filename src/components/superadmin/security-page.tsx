@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react"
-import { CheckCircle2, KeyRound, LockKeyhole, RefreshCw, ShieldCheck, ShieldOff } from "lucide-react"
+import { ArrowUpRight, CheckCircle2, CircleAlert, Fingerprint, KeyRound, Loader2, LockKeyhole, LogOut, RefreshCw, ShieldCheck, ShieldOff, Smartphone } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { AuthApiError, authClient } from "@/lib/auth-client"
@@ -55,9 +58,18 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
   const [newPassword, setNewPassword] = useState("")
   const [currentPassword, setCurrentPassword] = useState("")
   const [passwordCode, setPasswordCode] = useState("")
+  const [confirmPassword, setConfirmPassword] = useState("")
+  const [logoutOpen, setLogoutOpen] = useState(false)
+  const [logoutPassword, setLogoutPassword] = useState("")
+  const [logoutCode, setLogoutCode] = useState("")
+  const [disableOpen, setDisableOpen] = useState(false)
+  const [revision, setRevision] = useState(0)
 
   useEffect(() => {
     let live = true
+    setLoading(true)
+    setStatus(null)
+    setError("")
     authClient.mfaStatus().then(result => {
       if (live) setStatus(result)
     }).catch(reason => {
@@ -66,7 +78,7 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
       else setError(message(reason))
     }).finally(() => { if (live) setLoading(false) })
     return () => { live = false }
-  }, [onAccessRevoked, refreshKey])
+  }, [onAccessRevoked, refreshKey, revision])
 
   function failed(reason: unknown) {
     if (reason instanceof AuthApiError && ["UNAUTHENTICATED", "FORBIDDEN"].includes(reason.code)) {
@@ -116,31 +128,102 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
         await authClient.mfaDisable(actionPassword, actionCode.trim())
         setStatus({ mfaEnabled: false, remainingRecoveryCodes: 0 })
         setRecoveryCodes([])
+        setDisableOpen(false)
         setNotice("Autenticador desativado. Você continua conectado nesta sessão.")
       }
-    } catch (reason) { failed(reason) }
+    } catch (reason) { failed(reason); if (action === "disable") setDisableOpen(false) }
     finally { setActionPassword(""); setActionCode(""); setBusy(false) }
   }
 
   async function changePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy) return
+    if (busy || loading || !status) return
+    if (newPassword !== confirmPassword) { setError("As novas senhas não coincidem."); return }
+    if (newPassword === currentPassword) { setError("Escolha uma senha diferente da atual."); return }
     setBusy(true); setError(""); setNotice("")
     try {
       await authClient.changePassword(currentPassword, newPassword, passwordCode.trim())
       setNotice("Senha atualizada. Por segurança, faça login novamente.")
-      setCurrentPassword(""); setNewPassword(""); setPasswordCode("")
+      setCurrentPassword(""); setNewPassword(""); setConfirmPassword(""); setPasswordCode("")
       onAccessRevoked()
     } catch (reason) { failed(reason) }
     finally { setBusy(false) }
   }
 
+  async function logoutEverywhere(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy || !status || !logoutPassword || (status.mfaEnabled && !logoutCode)) return
+    setBusy(true)
+    setError("")
+    try {
+      await authClient.logoutAll(logoutPassword, status.mfaEnabled ? logoutCode.trim() : undefined)
+      setLogoutPassword("")
+      setLogoutCode("")
+      setLogoutOpen(false)
+      onAccessRevoked()
+    } catch (reason) { failed(reason) }
+    finally { setBusy(false) }
+  }
+  const mfaActive = status?.mfaEnabled === true
+  const lowRecovery = mfaActive && (status?.remainingRecoveryCodes ?? 0) <= 2
+
   return (
-    <section className="mx-auto max-w-4xl space-y-5" aria-label="Segurança da conta">
-      <div className="space-y-1">
-        <h1 className="text-[24px] font-semibold tracking-tight">Segurança da conta</h1>
-        <p className="text-sm text-muted-foreground">Proteja seu acesso com um autenticador e gerencie sua senha.</p>
+    <section className="mx-auto max-w-[1180px] space-y-6 pb-10" aria-label="Segurança da conta">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-2">
+          <p className="flex items-center gap-2 text-xs font-semibold text-[#23744d]"><ShieldCheck className="size-4" /> CENTRAL DE PROTEÇÃO</p>
+          <h1 className="text-[26px] font-semibold tracking-[-.05em] sm:text-[30px]">Segurança da conta</h1>
+          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">Gerencie suas formas de acesso, recuperação e sessões administrativas.</p>
+        </div>
+        <Button variant="outline" size="sm" disabled={loading || busy} onClick={() => {
+          // Refresh account state without discarding one-time recovery codes or QR enrollment.
+          setRevision(value => value + 1)
+        }}><RefreshCw className="size-4" /> Atualizar estado</Button>
+      </header>
+      <div className="overflow-hidden rounded-[24px] border border-[#e0eee4] bg-gradient-to-br from-[#edf9f0] via-[#f9fdfa] to-white p-5 sm:p-7">
+        <div className="flex flex-wrap items-start justify-between gap-5">
+          <div className="flex items-start gap-4">
+            <div className="grid size-12 shrink-0 place-items-center rounded-2xl border border-[#d0e6d7] bg-white text-[#167547] shadow-sm"><Fingerprint className="size-6" /></div>
+            <div className="max-w-xl space-y-1.5">
+              <p className="text-xs font-medium text-[#347d53]">Verificação da conta</p>
+              <h2 className="text-lg font-semibold tracking-tight">{loading ? "Verificando proteção..." : !status ? "Status indisponível" : mfaActive ? "Autenticador configurado" : "Configure a autenticação adicional"}</h2>
+              <p className="text-sm leading-relaxed text-[#536f60]">{mfaActive ? "O aplicativo autenticador acrescenta uma confirmação aos acessos. Guarde os códigos de recuperação em local privado." : "Ative um segundo fator para proteger o acesso à administração."}</p>
+            </div>
+          </div>
+          {status && !loading ? <Badge variant="outline" className={mfaActive
+            ? "gap-1.5 rounded-full border-[#bfe1c7] bg-white px-3 py-1.5 text-[#16663e]"
+            : "gap-1.5 rounded-full border-amber-200 bg-white px-3 py-1.5 text-amber-800"}>
+            {mfaActive ? <CheckCircle2 className="size-3.5" /> : <CircleAlert className="size-3.5" />}
+            {mfaActive ? "Verificação ativa" : "Configuração pendente"}
+          </Badge> : <Badge variant="outline">Não verificado</Badge>}
+        </div>
       </div>
+      <div className="grid gap-3 sm:grid-cols-3" aria-label="Resumo da segurança">
+        <div className="rounded-2xl border border-[#e7ece8] bg-white p-4">
+          <div className="mb-3 flex items-center justify-between text-xs text-muted-foreground"><span>Autenticador</span><ShieldCheck className="size-4" /></div>
+          <p className="text-sm font-semibold">{!status ? "Não verificado" : mfaActive ? "Ativado" : "Desativado"}</p>
+          <p className="mt-1 text-xs text-muted-foreground">Aplicativo TOTP</p>
+        </div>
+        <div className="rounded-2xl border border-[#e7ece8] bg-white p-4">
+          <div className="mb-3 flex items-center justify-between text-xs text-muted-foreground"><span>Recuperação</span><KeyRound className="size-4" /></div>
+          <p className="text-sm font-semibold tabular-nums">{!status ? "Não verificada" : !mfaActive ? "Não configurada" : String(status.remainingRecoveryCodes) + " códigos"}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{lowRecovery ? "Recomendado renovar" : "Uso único por código"}</p>
+        </div>
+        <div className="rounded-2xl border border-[#e7ece8] bg-white p-4">
+          <div className="mb-3 flex items-center justify-between text-xs text-muted-foreground"><span>Sessões</span><LogOut className="size-4" /></div>
+          <p className="text-sm font-semibold">Revogação disponível</p>
+          <p className="mt-1 text-xs text-muted-foreground">Todos os dispositivos</p>
+        </div>
+      </div>
+      <nav aria-label="Navegação das configurações de segurança" className="flex flex-wrap gap-2">
+        {[
+          ["#security-mfa", "Autenticador"],
+          ["#security-whatsapp", "WhatsApp"],
+          ["#security-password", "Senha"],
+          ["#security-sessions", "Sessões"],
+        ].map(([href, title]) => <a key={href} href={href}
+          className="inline-flex min-h-9 items-center gap-1 rounded-full border border-[#e2eae4] bg-white px-3 text-xs font-medium transition-colors hover:bg-[#f0f8f2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">{title}<ArrowUpRight className="size-3" /></a>)}
+      </nav>
       {error && <p role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
       {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
 
@@ -159,16 +242,21 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
         </Card>
       )}
 
-      <Card className="border-border/80 shadow-none">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base"><ShieldCheck className="size-5 text-emerald-700" />Autenticação em duas etapas</CardTitle>
+      <Card id="security-mfa" className="scroll-mt-6 gap-0 overflow-hidden rounded-[22px] border-[#e5ebe7] bg-white py-0 shadow-none">
+        <CardHeader className="border-b border-border/60 px-5 py-5 sm:px-6">
+          <CardTitle role="heading" aria-level={2} className="flex items-center gap-2 text-base"><ShieldCheck className="size-5 text-emerald-700" />Autenticação em duas etapas</CardTitle>
           <CardDescription>{mfaMandatory ? "Obrigatório para Superadmin em produção. Configure e guarde os códigos de recuperação." : "Opcional. Depois de ativada, a conta exigirá o código além da senha."}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
-          {loading ? <p role="status" className="text-sm text-muted-foreground">Verificando autenticador...</p> : status?.mfaEnabled ? (
+          {loading ? <div role="status" aria-label="Verificando autenticador" className="flex flex-col gap-3"><Skeleton className="h-4 w-40" /><Skeleton className="h-9 w-full" /><Skeleton className="h-9 w-36" /></div> : !status ? (
+            <div className="flex flex-col items-start gap-3">
+              <p className="text-sm text-muted-foreground">Não foi possível confirmar o autenticador. Nenhuma alteração pode ser feita até a consulta funcionar.</p>
+              <Button size="sm" variant="outline" onClick={() => setRevision(value => value + 1)}><RefreshCw className="size-4" /> Tentar novamente</Button>
+            </div>
+          ) : status.mfaEnabled ? (
             <>
               <div className="flex items-center gap-2 text-sm text-emerald-800"><CheckCircle2 className="size-4" />Autenticador ativado</div>
-              <p className="text-sm text-muted-foreground">Códigos de recuperação restantes: {status.remainingRecoveryCodes}</p>
+              <p className="text-sm text-muted-foreground">Códigos de recuperação restantes: <strong className={lowRecovery ? "text-amber-700" : "text-foreground"}>{status.remainingRecoveryCodes}</strong>. {lowRecovery && "Recomendamos gerar novos códigos."}</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <label htmlFor="mfa-action-password" className="text-sm font-medium">Senha atual</label>
@@ -185,7 +273,7 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
                 <Button type="button" variant="outline" disabled={busy || !actionPassword || !actionCode} onClick={() => void manage("rotate")}>
                   <RefreshCw className="size-4" />Gerar novos códigos
                 </Button>
-                {!mfaMandatory && <Button type="button" variant="outline" disabled={busy || !actionPassword || !actionCode} onClick={() => void manage("disable")}>
+                {!mfaMandatory && <Button type="button" variant="outline" disabled={busy || !actionPassword || !actionCode} onClick={() => setDisableOpen(true)}>
                   <ShieldOff className="size-4" />Desativar autenticador
                 </Button>}
               </div>
@@ -219,29 +307,87 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
           )}
         </CardContent>
       </Card>
-      <WhatsappSecurity mfaEnabled={Boolean(status?.mfaEnabled)} onAccessRevoked={onAccessRevoked}/>
-      <Card className="border-border/80 shadow-none">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base"><LockKeyhole className="size-5" />Alterar senha</CardTitle>
+      <div id="security-whatsapp" className="scroll-mt-6">
+        {status ? <WhatsappSecurity mfaEnabled={mfaActive} onAccessRevoked={onAccessRevoked}/> :
+          <Card className="gap-0 rounded-[22px] border-[#e5ebe7] bg-white py-0 shadow-none">
+            <CardHeader className="p-5">
+              <CardTitle role="heading" aria-level={2} className="flex items-center gap-2 text-base"><Smartphone className="size-5" />Login por WhatsApp</CardTitle>
+              <CardDescription>Aguarde a verificação de segurança antes de alterar seu número de acesso.</CardDescription>
+            </CardHeader>
+            {loading && <CardContent className="pb-5"><Skeleton className="h-9 w-full" /></CardContent>}
+          </Card>}
+      </div>
+      <Card id="security-password" className="scroll-mt-6 gap-0 overflow-hidden rounded-[22px] border-[#e5ebe7] bg-white py-0 shadow-none">
+        <CardHeader className="border-b border-border/60 px-5 py-5 sm:px-6">
+          <CardTitle role="heading" aria-level={2} className="flex items-center gap-2 text-base"><LockKeyhole className="size-5" />Alterar senha</CardTitle>
           <CardDescription>Ao alterar, todas as sessões serão encerradas. Use pelo menos 12 caracteres.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={changePassword} className="grid max-w-md gap-3">
             <label htmlFor="security-current-password" className="text-sm font-medium">Senha atual</label>
             <Input id="security-current-password" type="password" autoComplete="current-password" required value={currentPassword}
-              onChange={e => setCurrentPassword(e.target.value)} disabled={busy} />
+              onChange={e => setCurrentPassword(e.target.value)} disabled={busy || loading || !status} />
             <label htmlFor="security-new-password" className="text-sm font-medium">Nova senha</label>
             <Input id="security-new-password" type="password" autoComplete="new-password" required minLength={12} maxLength={128}
-              value={newPassword} onChange={e => setNewPassword(e.target.value)} disabled={busy} />
-            {status?.mfaEnabled && <>
-              <label htmlFor="security-password-code" className="text-sm font-medium">Código do autenticador</label>
+              value={newPassword} onChange={e => setNewPassword(e.target.value)} disabled={busy || loading || !status} />
+            <label htmlFor="security-confirm-password" className="text-sm font-medium">Confirme a nova senha</label>
+            <Input id="security-confirm-password" type="password" autoComplete="new-password" required minLength={12} maxLength={128}
+              value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)}
+              aria-invalid={confirmPassword.length > 0 && newPassword !== confirmPassword} disabled={busy || loading || !status} />
+            {confirmPassword && confirmPassword !== newPassword && <p role="status" className="text-xs text-amber-700">As senhas não coincidem.</p>}
+            {mfaActive && <>
+              <label htmlFor="security-password-code" className="text-sm font-medium">Código do autenticador ou recuperação</label>
               <Input id="security-password-code" autoComplete="one-time-code" required value={passwordCode}
                 onChange={e => setPasswordCode(e.target.value)} disabled={busy} maxLength={32} />
             </>}
-            <Button type="submit" disabled={busy || loading} className="mt-2 self-start">Atualizar senha</Button>
+            <Button type="submit" disabled={busy || loading || !status || !currentPassword || newPassword.length < 12 || confirmPassword !== newPassword || (mfaActive && !passwordCode)} className="mt-2 self-start">{busy && <Loader2 className="size-4 animate-spin" />} Atualizar senha</Button>
           </form>
         </CardContent>
       </Card>
+      <Card id="security-sessions" className="scroll-mt-6 gap-0 overflow-hidden rounded-[22px] border-[#e5ebe7] bg-white py-0 shadow-none">
+        <CardHeader className="border-b border-border/60 px-5 py-5 sm:px-6">
+          <CardTitle role="heading" aria-level={2} className="flex items-center gap-2 text-base"><Smartphone className="size-5" />Sessões e dispositivos</CardTitle>
+          <CardDescription>Encerre todas as sessões da conta após confirmar sua identidade.</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col items-start gap-4 p-5 sm:p-6">
+          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">Esta ação revoga todas as conexões, inclusive a atual. Para proprietários da plataforma, também cancela convites administrativos pendentes emitidos pela conta.</p>
+          <Button variant="outline" disabled={busy || loading || !status} onClick={() => { setError(""); setLogoutOpen(true) }}><LogOut className="size-4" /> Encerrar todas as sessões</Button>
+          <p className="text-xs text-muted-foreground">Não há listagem individual de dispositivos nesta versão. A revogação é global.</p>
+        </CardContent>
+      </Card>
+      <Dialog open={disableOpen} onOpenChange={open => { if (!busy) setDisableOpen(open) }}>
+        <DialogContent>
+          <DialogTitle>Desativar o autenticador?</DialogTitle>
+          <DialogDescription>O segundo fator deixará de ser solicitado no login e os códigos de recuperação serão invalidados.</DialogDescription>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="outline" disabled={busy} onClick={() => setDisableOpen(false)}>Cancelar</Button>
+            <Button variant="destructive" disabled={busy || !actionPassword || !actionCode} onClick={() => void manage("disable")}>{busy && <Loader2 className="size-4 animate-spin" />} Confirmar desativação</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={logoutOpen} onOpenChange={open => {
+        if (busy) return
+        setLogoutOpen(open)
+        if (!open) { setLogoutPassword(""); setLogoutCode("") }
+      }}>
+        <DialogContent>
+          <DialogTitle>Encerrar todas as sessões?</DialogTitle>
+          <DialogDescription>Todos os dispositivos precisarão entrar novamente. Confirme sua identidade para continuar.</DialogDescription>
+          {error && <p role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
+          <form onSubmit={logoutEverywhere} className="flex flex-col gap-4">
+            <label htmlFor="security-logout-password" className="text-sm font-medium">Senha atual</label>
+            <Input id="security-logout-password" type="password" autoComplete="current-password" required value={logoutPassword} onChange={event => setLogoutPassword(event.target.value)} disabled={busy} />
+            {mfaActive && <>
+              <label htmlFor="security-logout-code" className="text-sm font-medium">Código do autenticador ou recuperação</label>
+              <Input id="security-logout-code" autoComplete="one-time-code" maxLength={32} required value={logoutCode} onChange={event => setLogoutCode(event.target.value)} disabled={busy} />
+            </>}
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="outline" disabled={busy} onClick={() => setLogoutOpen(false)}>Cancelar</Button>
+              <Button type="submit" variant="destructive" disabled={busy || !logoutPassword || (mfaActive && !logoutCode)}>{busy && <Loader2 className="size-4 animate-spin" />} Encerrar todas</Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </section>
   )
 }

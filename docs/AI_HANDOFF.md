@@ -1,3 +1,11 @@
+## Retomada • Central de Segurança Superadmin (branch em revisão, 19/11/2026)
+
+Branch `feat/superadmin-security-center-20261119` empilhada sobre `fix/planora-ultra-audit-20261119`, ainda fora da `main`. A página `/superadmin/security` foi reconstruída com resumo de MFA/recuperação/sessões, visual branco shadcn, erro seguro quando o status MFA falha, senha com confirmação, botão de revogação global de sessões com confirmação e senha/MFA (API existente), e WhatsApp desabilitado até confirmar o status MFA. Os recursos permanecem dependentes de autenticação real do servidor, sem habilitar Food operacional.
+
+**Validação em sandbox no commit 46368e2a:** 133/133 Node, 9/9 produção simulada, 7/7 estresse, 4/4 recovery, 53/53 E2E integral (inclui 6/6 novos), 4/4 cross-browser; build, lint e audit PASS, zero vulnerabilidades reportadas. CircleCI remoto não verificável pelo conector atual (403), e Meta/HTTPS/backup offsite reais não homologados. O pedido posterior do proprietário para integrar à `main` não representa homologação de produção. Veja [QA_SECURITY_CENTER_2026-11-19.md](QA_SECURITY_CENTER_2026-11-19.md).
+
+---
+
 ## Retomada: terceira auditoria adversarial • 19/11/2026
 
 Branch de correções `fix/planora-ultra-audit-20261119` baseada em `fix/planora-deep-audit-20261119` (PR #132). Revisão encontrou **três classes de falhas confirmadas**: (ULTRA-01) `acceptPlatformInvitation` podia **COMMITAR usuário superadmin/owner** criado antes de o convite expirar e depois devolver `INVITE_UNAVAILABLE`, sem rollback; remediado com exceção interna transacional; (ULTRA-02) endereços com caracteres invisíveis de controle passavam na normalização; (ULTRA-03) timestamp igual e UUID aleatório invertiam a cronologia de eventos do Superadmin. Os testes falharam antes e passaram depois: `tests/platform-invitation-atomicity.test.mjs`, `tests/email-boundaries.test.mjs`, `tests/platform-audit-order.test.mjs`.
