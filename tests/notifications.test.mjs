@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomBytes, randomUUID } from 'node:crypto'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { createApiServer } from '../server/app.mjs'
 import { openDatabase } from '../server/db.mjs'
 import { hashPassword } from '../server/password.mjs'
@@ -69,6 +72,33 @@ test('schema v16, cascade delete and baseline preferences are additive',()=>{
   db.prepare('DELETE FROM users WHERE id=?').run(userId)
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM platform_notifications').get().n,0)
   db.close()
+})
+
+
+test('reopening a v15-like database adds v16 without losing user accounts',()=>{
+  const dir=mkdtempSync(join(tmpdir(),'planora-notifications-'))
+  const file=join(dir,'planora.sqlite')
+  let db
+  try{
+    db=openDatabase(file)
+    const id=randomUUID(),now=Date.now()
+    db.prepare("INSERT INTO users(id,email,password_hash,role,created_at,password_changed_at) VALUES(?,?,?,?,?,?)")
+      .run(id,'legacy@example.test','unused','superadmin',now,now)
+    // Simulate the latest persisted database before the v16 migration.
+    db.exec('DROP TABLE platform_notifications; DROP TABLE platform_notification_preferences;')
+    db.prepare('DELETE FROM schema_migrations WHERE version=16').run()
+    db.close()
+    db=openDatabase(file)
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM users WHERE id=?').get(id).n,1)
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM schema_migrations WHERE version=16').get().n,1)
+    notifySecurityAudit(db,randomUUID(),'auth.password_changed',id)
+    db.close()
+    db=openDatabase(file)
+    assert.equal(notificationUnreadCount(db,id).unread,1)
+  }finally{
+    try{db?.close()}catch{}
+    rmSync(dir,{recursive:true,force:true})
+  }
 })
 
 test('session, Superadmin role, origin and strict pagination protect personal inbox',async t=>{
