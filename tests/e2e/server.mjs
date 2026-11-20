@@ -17,6 +17,9 @@ db.prepare("INSERT INTO users(id,email,password_hash,created_at,password_changed
 const teamMemberId = randomUUID()
 db.prepare("INSERT INTO users(id,email,password_hash,created_at,password_changed_at,role) VALUES(?,?,?,?,?,'user')")
   .run(teamMemberId, 'playwright-team-member@example.test', hash, now, now)
+const invitedAdminId = randomUUID()
+db.prepare("INSERT INTO users(id,email,password_hash,created_at,password_changed_at,role) VALUES(?,?,?,?,?,'user')")
+  .run(invitedAdminId,'playwright-invite-recipient@example.test',hash,now,now)
 const server = createApiServer({ db, config })
 server.listen(config.port, config.host)
 

@@ -1,3 +1,9 @@
+## Convites administrativos da plataforma v12 (branch de desenvolvimento)
+
+Agora a equipe administrativa global possui convites de 48 horas, uso único, OTP WhatsApp para cadastro de novos administradores, aceite por conta existente e UI shadcn com status e revogação. Integração empilhada sobre a PR #130, ainda sem merge e sem validação CircleCI oficial. Guia de segurança e limites: [PLATFORM_ADMIN_INVITATIONS.md](PLATFORM_ADMIN_INVITATIONS.md), [QA](QA_PLATFORM_ADMIN_INVITATIONS_2026-11-19.md). **Não é um mecanismo de verificação de e-mail nem fluxo automático de envio do convite**.
+
+---
+
 ## Equipe administrativa shadcn da plataforma (branch de desenvolvimento, 19/11/2026)
 
 A página `/superadmin/team` e a migração SQLite v11 adicionam gestão de administradores globais com cargos `owner|admin|viewer`. É **diferente** da gestão de funcionários em uma empresa. API, segurança, migração, QA e limitações em [PLATFORM_ADMIN_TEAM.md](PLATFORM_ADMIN_TEAM.md). A implementação está empilhada sobre a PR #129, ainda sem integração na `main`; CI oficial não confirmado, sem criar Food operacional.

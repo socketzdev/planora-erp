@@ -43,10 +43,11 @@ export function listPlatformAdmins(db, params = new URLSearchParams()) {
     COALESCE(SUM(CASE WHEN platform_role='viewer' AND active=1 THEN 1 ELSE 0 END),0) AS viewers
     FROM users WHERE role='superadmin'`).get()
   const activity=db.prepare(`SELECT a.id,a.event,a.created_at AS createdAt,u.email AS actorEmail,
-    t.email AS targetEmail,a.details_json AS detailsJson
+    COALESCE(t.email,i.email) AS targetEmail,a.details_json AS detailsJson
     FROM admin_audit a JOIN users u ON u.id=a.actor_id
-    LEFT JOIN users t ON t.id=a.entity_id
-    WHERE a.entity_type='platform_user'
+    LEFT JOIN users t ON t.id=a.entity_id AND a.entity_type='platform_user'
+    LEFT JOIN platform_admin_invitations i ON i.token_hash=a.entity_id AND a.entity_type='platform_invitation'
+    WHERE a.entity_type IN ('platform_user','platform_invitation')
     ORDER BY a.created_at DESC,a.id DESC LIMIT 15`).all().map(row => ({
       id:row.id,event:row.event,createdAt:row.createdAt,
       actorEmail:row.actorEmail,targetEmail:row.targetEmail ?? 'Conta excluída',

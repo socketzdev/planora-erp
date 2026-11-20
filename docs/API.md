@@ -1,3 +1,11 @@
+## Convites de administradores da plataforma (schema v12, branch de desenvolvimento)
+
+**Proprietário ativo e autenticado** gerencia convites em `GET/POST /api/admin/team/invitations` e `DELETE /api/admin/team/invitations/:tokenHash`. POST exige `{email,role,phone?,password,code?}`, Origin exata, confirmação da senha do owner e MFA quando existente. O token retornado só pode ser copiado uma vez, expira após 48 horas e é armazenado somente em SHA-256. `GET` lista estado, datas e destinatário, sem revelar token ou telefone completo. Reemissão significa criar novo convite; o anterior é revogado.
+
+**Destinatário:** `POST /api/platform/invitations/preview` com `{token}`; `POST /api/platform/invitations/otp/start` com `{token}` se conta nova (WhatsApp Meta habilitado, OTP de cinco minutos); `POST /api/platform/invitations/accept` com `{token,password,code?}` para aceitar e criar sessão. Conta existente exige autenticação na conta correspondente, senha atual e MFA se ativado; conta nova exige OTP real no número fornecido no convite e senha nova. Em produção, MFA deve ser configurado antes de acessar Superadmin. Nenhum link sozinho cria acesso administrativo. Consulte [PLATFORM_ADMIN_INVITATIONS.md](PLATFORM_ADMIN_INVITATIONS.md).
+
+---
+
 ## API da equipe administrativa da plataforma (schema v11, branch de desenvolvimento)
 
 As rotas abaixo são diferentes da equipe de cada empresa, documentada em [TEAM.md](TEAM.md). Somente `users.role='superadmin'` autenticado pode consultar; mutações exigem `users.platform_role='owner'`, senha atual, MFA se habilitado, Origin exata e JSON com as propriedades previstas. Cargos: `owner|admin|viewer`.

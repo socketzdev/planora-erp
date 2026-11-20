@@ -27,6 +27,35 @@ export type PlatformTeamMember = {
   mfaEnabled: boolean
   createdAt: number
 }
+export type PlatformInvitationStatus = 'pending' | 'accepted' | 'expired' | 'revoked'
+export type PlatformInvitation = {
+  id: string
+  email: string
+  role: PlatformAdminRole
+  phone: string | null
+  status: PlatformInvitationStatus
+  createdAt: number
+  expiresAt: number
+  revokedAt: number | null
+  consumedAt: number | null
+}
+export type PlatformInvitationList = {
+  invitations: PlatformInvitation[]
+  total: number
+  page: number
+  pages: number
+  pending: number
+}
+export type PlatformInvitePreview = {
+  email: string
+  role: PlatformAdminRole
+  expiresAt: number
+  existingAccount: boolean
+  requiresWhatsapp: boolean
+  signupAllowed: boolean
+  phoneHint: string | null
+}
+
 export type PlatformTeamList = {
   members: PlatformTeamMember[]
   total: number
@@ -291,4 +320,26 @@ export const platformTeamClient = {
     teamRequest<{changed:boolean}>('/api/admin/team/' + encodeURIComponent(id),'PATCH',{role,password,...(code ? {code} : {})}),
   revoke: (id: string, password: string, code?: string) =>
     teamRequest<{changed:boolean}>('/api/admin/team/' + encodeURIComponent(id),'DELETE',{password,...(code ? {code} : {})}),
+}
+
+/** Secret invite links are carried only in the URL fragment; network requests use JSON. */
+export const platformInvitationClient = {
+  list: (page = 1, status: PlatformInvitationStatus | 'all' = 'all', search = '') =>
+    teamRequest<PlatformInvitationList>(
+      '/api/admin/team/invitations?page=' + encodeURIComponent(String(page)) +
+      '&status=' + encodeURIComponent(status) + '&search=' + encodeURIComponent(search)),
+  create: (email: string, role: PlatformAdminRole, phone: string, password: string, code?: string) =>
+    teamRequest<{invitation: {token:string;email:string;role:PlatformAdminRole;expiresAt:number;requiresWhatsapp:boolean}}>(
+      '/api/admin/team/invitations', 'POST',
+      {email,role,password,...(phone.trim() ? {phone:phone.trim()} : {}),...(code ? {code} : {})}),
+  revoke: (id: string, password: string, code?: string) =>
+    teamRequest<{revoked:boolean}>('/api/admin/team/invitations/' + encodeURIComponent(id),
+      'DELETE',{password,...(code ? {code} : {})}),
+  preview: (token: string) =>
+    teamRequest<{invitation:PlatformInvitePreview}>('/api/platform/invitations/preview','POST',{token}),
+  startOtp: (token: string) =>
+    teamRequest<{message:string}>('/api/platform/invitations/otp/start','POST',{token}),
+  accept: (token: string,password: string,code?: string) =>
+    teamRequest<{accepted:{role:PlatformAdminRole;registered:boolean};user:AuthUser}>(
+      '/api/platform/invitations/accept','POST',{token,password,...(code ? {code} : {})}),
 }

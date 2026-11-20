@@ -1,9 +1,9 @@
-import { randomBytes } from "node:crypto"
+import { randomBytes, randomUUID } from "node:crypto"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { defineConfig, devices } from "@playwright/test"
 
-const dbPath = join(tmpdir(), "planora-e2e-" + process.pid + ".sqlite")
+const dbPath = join(tmpdir(), "planora-e2e-" + process.pid + "-" + randomUUID() + ".sqlite")
 const origin = "http://127.0.0.1:5173"
 const apiEnv = {
   NODE_ENV: "test",
