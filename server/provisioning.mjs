@@ -63,11 +63,11 @@ export function provisionWorkspaceTx(db, actorId, companyId) {
   return { workspace: workspaceStatus(db,companyId), replayed:false }
 }
 
-export function provisionWorkspace(db, actor, companyId) {
+export function provisionWorkspace(db, actor, companyId, config = null) {
   if (!validCompanyId(companyId)) return { error:'COMPANY_NOT_FOUND' }
   try {
     return inTransaction(db,()=>{
-      if (!platformWriteAllowed(db, actor?.id)) return { error:'ADMIN_READ_ONLY' }
+      if (!platformWriteAllowed(db, actor?.id, config?.mode === 'production')) return { error:'ADMIN_READ_ONLY' }
       return provisionWorkspaceTx(db,actor.id,companyId)
     })
   } catch (error) {
