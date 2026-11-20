@@ -1,3 +1,12 @@
+## 2026-11-20 · Equipe administrativa, componentes shadcn e modais (PR em revisão)
+
+- Removidos inteiramente os cards informativos `Permissões da plataforma` e `Últimas alterações` da página Equipe administrativa. Lista de membros, indicadores e convites reais permanecem.
+- Modal de vínculo, alteração de cargo e revogação reorganizado com primitives shadcn/Radix: `Dialog`, `Field`, `FieldLabel`, `FieldDescription`, `FieldError`, `Separator`, `Avatar`; confirmação por senha/MFA mantida, erros sensíveis restritos ao modal, reset ao cancelar e layout responsivo com scroll.
+- Modal de convites e revogação de convite alinhado a esse padrão, sem alterações de API ou persistência; telefone internacional segue o padrão validado.
+- Adicionados `tests/platform-team-ui.test.mjs` e um E2E de UI em `tests/e2e/platform-team.spec.ts`. Inspeção estática dos fluxos e nomes existentes realizada. **Testes executáveis, build, lint, E2E visual e CircleCI ainda não confirmados**.
+
+---
+
 ## 2026-11-20 · Polimento visual de Integrações, Segurança, Equipe e Financeiro (PR em revisão)
 
 - Quatro páginas do Superadmin alinhadas visualmente às referências Visão geral, Relatórios e Empresas: shadcn, branco, títulos compactos, tipografia consistente e verde apenas em acentos.
