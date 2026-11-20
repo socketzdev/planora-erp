@@ -159,7 +159,7 @@ export function NotificationCenter({ user, onNavigate, onOpenCompany }: {
   async function openNotification(item: PlatformNotification) {
     if (saving) return
     if (!item.readAt) await changeNotification(item, "read")
-    const company = /^\\/superadmin\\/companies\\/([a-f0-9-]{36})$/i.exec(item.href ?? "")
+    const company = /^\/superadmin\/companies\/([a-f0-9-]{36})$/i.exec(item.href ?? "")
     if (company && onOpenCompany) {
       setOpen(false)
       onOpenCompany(company[1])
