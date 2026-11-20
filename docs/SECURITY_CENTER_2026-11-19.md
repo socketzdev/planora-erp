@@ -43,6 +43,8 @@ Formulário com senha atual, nova senha de 12–128 caracteres, confirmação ex
 
 Autorização: `requireUser(db,req,config)` com cookie de sessão válido, usando `user.id` **diretamente**, nunca um ID fornecido pelo browser. A rota não tem filtros ou query params para alterar escopo.
 
+**Falha adicional confirmada por RED → GREEN:** ao existir mais de 20 sessões válidas, a consulta anterior retornava apenas as 20 mais recentes e podia esconder a própria sessão atual do usuário que visualizava a página. Um teste reproduziu **0 sessões marcadas como atuais** com 25 sessões artificiais mais novas. A consulta agora prioriza `token_hash` igual ao cookie atual no `ORDER BY CASE`, mantendo o limite 20, sem exibir tokens ou hashes. Teste reexecutado: **2/2 PASS**.
+
 A resposta reúne:
 
 - `email` do próprio usuário autenticado, `mfaEnabled` a partir do segredo cifrado, `remainingRecoveryCodes` a partir de `recovery_codes`;
