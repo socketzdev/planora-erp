@@ -2,7 +2,7 @@
 
 Branch `fix/security-authz-race-audit-20261120`, partindo da `main` em `b1ed6029`, corrigiu uma condição de corrida de autorização em operações administrativas de empresas, provisionamento e equipe: papel e MFA obrigatório são agora revalidados **dentro** da transação SQLite, não apenas antes da leitura do corpo HTTP. O endurecimento foi ampliado para proprietário em gestão de plataforma/convites. O SQLite em disco agora é aberto com `O_NOFOLLOW` e proteção `0600`, inclusive para arquivos legados permissivos.
 
-Testes da auditoria em sandbox: 148/148 Node após correção de RBAC/MFA, 3/3 testes isolados de permissões de arquivo, 9/9 produção simulada, 7/7 estresse, 4/4 backup/recuperação, build/lint/npm audit PASS; 53/53 Playwright e 4/4 navegadores em execuções isoladas. A repetição final conjunta foi interrompida pelo limite de duração do sandbox, logo **CircleCI no SHA final segue sem confirmação**. Meta real, HTTPS publicado e restore offsite não foram homologados. Relatório: [SECURITY_DEEP_HOMOLOGATION_2026-11-20.md](SECURITY_DEEP_HOMOLOGATION_2026-11-20.md). Não mesclar ou lançar em produção sem gate oficial.
+Testes finais da auditoria em sandbox, após todas as alterações: **151/151 Node**, **9/9 produção simulada**, **7/7 estresse**, **4/4 backup/recuperação**, **53/53 Playwright E2E**, **4/4 navegadores**, build/lint/npm audit PASS (zero vulnerabilidades reportadas). **CircleCI no SHA final segue sem confirmação** (403 pelo conector GitHub). Meta real, HTTPS publicado e restore offsite não foram homologados. Relatório: [SECURITY_DEEP_HOMOLOGATION_2026-11-20.md](SECURITY_DEEP_HOMOLOGATION_2026-11-20.md). Não mesclar ou lançar em produção sem gate oficial.
 
 ---
 
