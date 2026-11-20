@@ -176,8 +176,7 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
           <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">Gerencie suas formas de acesso, recuperação e sessões administrativas.</p>
         </div>
         <Button variant="outline" size="sm" disabled={loading || busy} onClick={() => {
-          setRecoveryCodes([])
-          setEnrollment(null)
+          // Refresh account state without discarding one-time recovery codes or QR enrollment.
           setRevision(value => value + 1)
         }}><RefreshCw className="size-4" /> Atualizar estado</Button>
       </header>
