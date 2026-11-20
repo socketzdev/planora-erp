@@ -119,7 +119,7 @@ test("empresa abre detalhes e painel administrativo com rota direta, histórico 
   await expect(page).toHaveURL(/\/superadmin\/companies\/[a-f0-9-]{36}$/)
   await page.goBack()
   await expect(page).toHaveURL(/\/painel$/)
-  await page.getByRole("button", {name:"Empresas"}).last().click()
+  await page.locator('[data-company-page="panel"]').getByRole("button", {name:"Empresas"}).click()
   await expect(page.getByRole("heading", {name:"Todas as empresas"})).toBeVisible()
 })
 
