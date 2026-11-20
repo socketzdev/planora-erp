@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { inTransaction } from './db.mjs'
 import { validCompanyId } from './tenancy.mjs'
-import { platformWriteAllowed } from './store.mjs'
+import { platformWriteAllowed, sessionIsActive } from './store.mjs'
 
 // 'ready' means that the isolated workspace foundation exists, NOT that the
 // restaurant product (ordering, POS, kitchen, payments) is operational.
@@ -67,6 +67,7 @@ export function provisionWorkspace(db, actor, companyId, config = null) {
   if (!validCompanyId(companyId)) return { error:'COMPANY_NOT_FOUND' }
   try {
     return inTransaction(db,()=>{
+      if (actor?.sessionToken !== undefined && !sessionIsActive(db, actor.sessionToken, actor.id)) return { error:'UNAUTHENTICATED' }
       if (!platformWriteAllowed(db, actor?.id, config?.mode === 'production')) return { error:'ADMIN_READ_ONLY' }
       return provisionWorkspaceTx(db,actor.id,companyId)
     })
