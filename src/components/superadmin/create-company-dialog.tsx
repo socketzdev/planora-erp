@@ -115,7 +115,9 @@ export function CreateCompanyDialog({
   const ownerRequested = Boolean(ownerEmail.trim() || ownerPhone.trim())
   const availablePlans = plans.filter(plan => !plan.archived)
   const selectedPlan = availablePlans.find(plan => plan.code === planCode)
-  const nameValid = name.trim().length >= 3 && name.trim().length <= 100
+  const normalizedName = name.trim().replace(/\s+/g, " ")
+  const nameValid = normalizedName.length >= 3 && normalizedName.length <= 100 &&
+    !/[\x00-\x1f\x7f]/.test(normalizedName)
   const companyPhoneDigits = phone.replace(/\D/g, "").length
   const companyPhoneValid = !phone.trim() ||
     (phone.trim().length <= 25 && phonePattern.test(phone.trim()) &&
@@ -146,6 +148,10 @@ export function CreateCompanyDialog({
   function nextStep() {
     if (!validForStep(step)) {
       setValidationError(validationMessage(step))
+      const invalidField = step === 2 ? (!nameValid ? "company-name" : "company-phone")
+        : step === 3 ? (!emailPattern.test(ownerEmail.trim()) ? "company-owner-email" : "company-owner-phone")
+          : step === 4 ? "company-plan" : null
+      if (invalidField) document.getElementById(invalidField)?.focus()
       return
     }
     setValidationError("")
@@ -282,7 +288,7 @@ export function CreateCompanyDialog({
     // Retry uses the exact old payload. Returning to the form can revise it,
     // but reuses the key to avoid duplicating an uncertain prior request.
     pending.current = {
-      name: name.trim(), phone: phone.trim(), key,
+      name: normalizedName, phone: phone.trim(), key,
       ...(ownerRequested ? {owner: {ownerEmail: ownerEmail.trim(), ownerPhone: ownerPhone.trim()}} : {}),
       ...(canAssignPlan && selectedPlan ? {planCode: selectedPlan.code} : {}),
     }
