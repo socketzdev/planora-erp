@@ -13,6 +13,7 @@ import {
 } from './whatsapp.mjs'
 import { adminOverview, createCompany, listCompanies, listCompanyActivity, updateCompanyStatus } from './admin.mjs'
 import { billingOverview, changeSubscription, expireSubscriptions } from './subscriptions.mjs'
+import { queueRecoveryNotices, grantRecoveryGrace } from './billing-recovery.mjs'
 import { parseCompanyExportFilters, writeCompaniesCsv } from './integrations.mjs'
 import { tenantContext, listAccessibleCompanies, readTenantSettings, updateTenantSettings, adminTenantSummary } from './tenancy.mjs'
 import { teamActor, listTeam, createInvitation, invitationDetails, acceptInvitation, startOwnerEnrollment, invalidateOwnerEnrollment, preflightOwnerEnrollment, changeMember, cancelInvitation } from './team.mjs'
@@ -369,7 +370,7 @@ export function createApiServer({ config, db }) {
   // Licenses expire even without payment-provider webhooks. Access checks are
   // time-derived too, so a paused worker never extends an expired license.
   const billingTimer = setInterval(() => {
-    try { expireSubscriptions(db) }
+    try { expireSubscriptions(db); queueRecoveryNotices(db) }
     catch { /* Retry on next tick; never grant access on worker failure. */ }
   }, 60_000)
   billingTimer.unref()
@@ -756,6 +757,22 @@ export function createApiServer({ config, db }) {
           search: requestUrl.searchParams.get('search') ?? '',
         })
         if (result.error) throw new ApiError(400, result.error, 'Filtros inválidos.')
+        respond(res, 200, result)
+        return
+      }
+      if (path === '/api/admin/billing/recovery/grace' && req.method === 'POST') {
+        if (req.headers.origin !== config.origin)
+          throw new ApiError(403, 'ORIGIN_REJECTED', 'Origem não permitida.')
+        const user = requireSuperadmin(db, req, config, 'write')
+        const body = await readJson(req)
+        const result = grantRecoveryGrace(db, user, body, config)
+        if (result.error) {
+          const status = result.error === 'UNAUTHENTICATED' ? 401 :
+            ['FORBIDDEN','MFA_ENROLLMENT_REQUIRED'].includes(result.error) ? 403 :
+            result.error === 'SUBSCRIPTION_NOT_FOUND' ? 404 :
+            ['IDEMPOTENCY_CONFLICT','GATEWAY_MANAGED','GRACE_ALREADY_GRANTED','SUBSCRIPTION_CANCELED','RECOVERY_WINDOW_CLOSED'].includes(result.error) ? 409 : 400
+          throw new ApiError(status, result.error, 'Não foi possível prorrogar a licença.')
+        }
         respond(res, 200, result)
         return
       }
