@@ -111,3 +111,9 @@ No diretório `/superadmin/companies`, o nome de cada empresa é um botão acess
 As URLs suportam acesso direto, botão voltar/avançar e atualização de página. A navegação é mantida em `src/components/superadmin/dashboard.tsx` sem introduzir React Router. A API `GET /api/admin/companies/:id/details` é exclusiva do Superadmin e não autentica o administrador como proprietário nem desbloqueia `/api/tenants/*`. `PATCH /api/admin/companies/:id/settings` altera somente um fuso IANA válido, exige papel de escrita, sessão e MFA quando obrigatório, com auditoria por empresa.
 
 **Limite de escopo:** o painel da empresa é administrativo e usa recursos implementados. Não representa o PDV ou a operação Food, que seguem indisponíveis. A liberação precisa de gates E2E, CircleCI e homologação operacional; consulte `docs/COMPANY_DETAILS_PANEL_2026-11-20.md`.
+
+## Consistência visual das páginas secundárias (20/11/2026)
+
+Integrações, Segurança, Equipe administrativa e Financeiro compartilham a mesma direção de Visão geral, Relatórios e Empresas: `text-[22px]` nos títulos, explicações curtas, `Card` shadcn com `rounded-xl` e divisórias finas, branco puro e o verde da marca somente em detalhes ou ação principal. Os indicadores da Equipe e da Segurança são resumos horizontais compactos, não grades de cards enormes; Integrações separa ações reais de itens planejados; Financeiro segue a densidade dos KPIs e das listas de Relatórios.
+
+Só a apresentação foi alterada. Manter rótulos/nomes acessíveis dos controles e semântica dos recursos existentes. Referência, skills e QA pendente: `docs/SUPERADMIN_UI_POLISH_2026-11-20.md`.

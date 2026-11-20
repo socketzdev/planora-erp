@@ -74,3 +74,9 @@ As cores hex dos componentes são decisões de UI atuais, não substituem os tok
 ## NÃO fazer
 
 Não adicionar produto Food visível no Superadmin; não colocar fundo verde, dashboard genérico repetitivo ou cartão "Saúde do sistema"; não representar tabelas de restaurante/receita inexistentes; não ativar ações sem API; não reescrever todos os componentes shadcn por versões artesanais; não mexer em autenticação durante refatoração puramente visual sem testes correspondentes.
+
+## Referência de densidade para páginas secundárias (20/11/2026)
+
+**Referências visuais atuais:** Visão geral, Relatórios e Empresas. Nas páginas de Integrações, Segurança, Equipe e Financeiro: título principal 22 px, componentes shadcn em fundos brancos, `rounded-xl`, bordas `border-border/80` e tabelas/linhas para os dados operacionais. Use verde somente para estado disponível, ícones essenciais e ações primárias. Evite cartões independentes para cada indicador quando um `Card` dividido por separadores comunica melhor. Nenhuma regra de negócio ou autenticação deve ser alterada por retoques de apresentação.
+
+Detalhes em `docs/SUPERADMIN_UI_POLISH_2026-11-20.md`. **Não inferir QA visual concluído pela presença destes estilos em código.**

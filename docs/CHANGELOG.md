@@ -1,3 +1,12 @@
+## 2026-11-20 · Polimento visual de Integrações, Segurança, Equipe e Financeiro (PR em revisão)
+
+- Quatro páginas do Superadmin alinhadas visualmente às referências Visão geral, Relatórios e Empresas: shadcn, branco, títulos compactos, tipografia consistente e verde apenas em acentos.
+- Integrações com recursos disponíveis em painel único e planejamentos em lista; Segurança com resumo compacto; Equipe com KPIs em uma faixa única; Financeiro com KPI e tabelas no padrão de Relatórios.
+- Sem alterações de API, auth, SQLite, permissões, fluxos de negócio ou parâmetros. Textos de testes E2E existentes preservados.
+- Ver `docs/SUPERADMIN_UI_POLISH_2026-11-20.md`. **Build, lint, E2E, CI e screenshot QA da branch ainda não executados**; manter PR rascunho até validação.
+
+---
+
 ## 20/11/2026: detalhes e painel de empresa (draft)
 
 - Novo fluxo por empresa em `Empresas`: clique no nome → detalhes completos → `Abrir painel`, com URL direta, voltar/avançar e dados reais.

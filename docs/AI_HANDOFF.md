@@ -1,3 +1,9 @@
+## Retomada • Polimento visual do Superadmin (20/11/2026, PR em revisão)
+
+Branch `style/superadmin-visual-polish-20261120` baseada em `main`, com mudanças **apenas de frontend** em `integrations-page.tsx`, `security-page.tsx`, `platform-team-page.tsx` e `billing-page.tsx`. O usuário pediu que as quatro páginas pareçam com Visão geral, Relatórios e Empresas, mantendo funções. Unificados títulos 22 px, cards shadcn brancos/compactos, accent verde restrito, listas/tabelas neutras; reduzidos hero e mosaicos genéricos. Consultadas 20 skills, documentadas em `docs/SUPERADMIN_UI_POLISH_2026-11-20.md`. Verificada estaticamente a presença de ações e nomes esperados por E2E; `npm test`, lint, build, E2E, CircleCI e QA visual **não executados** nesta branch até o momento. Não mesclar sem validação.
+
+---
+
 ## Retomada • Recovery + gestão de planos, 20/11/2026
 
 Branch `feat/billing-recovery-plan-management-20261120` derivada da PR #137, que depende da PR #136 (segurança). v14 introduz `server/billing-recovery.mjs` e fila local `billing_recovery_notices`, prorrogação controlada de 7 dias autorizada por owner, timer para avisos e expiração sem delete. v15: planos editáveis `server/billing-plans.mjs`, versões imutáveis `billing_plan_versions`, migração atômica `billing_subscriptions.plan_version_id`; novos códigos e arquivamento compatível com contratos históricos. UI `src/components/superadmin/plan-manager.tsx`, pequena ação de grace e seletor de planos na página `/superadmin/billing`; `src/lib/auth-client.ts` tipado.
