@@ -277,6 +277,53 @@ export function openDatabase(filePath) {
         UNIQUE (company_id, number)
       );
     `)
+    // v13: commercial subscriptions are separate from company operational status.
+    // Never record a complimentary grant as a payment or an invoice.
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS billing_subscriptions (
+        company_id TEXT PRIMARY KEY REFERENCES companies(id) ON DELETE CASCADE,
+        plan_code TEXT NOT NULL CHECK(plan_code IN ('core','pro','prime')),
+        status TEXT NOT NULL CHECK(status IN ('trialing','active','past_due','suspended','canceled')),
+        source TEXT NOT NULL CHECK(source IN ('trial','courtesy','gateway')),
+        period_end INTEGER NOT NULL,
+        grace_until INTEGER,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        updated_by TEXT REFERENCES users(id) ON DELETE SET NULL
+      );
+      CREATE INDEX IF NOT EXISTS billing_subscriptions_expiry
+        ON billing_subscriptions(status,period_end);
+      CREATE TABLE IF NOT EXISTS billing_events (
+        id TEXT PRIMARY KEY,
+        company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+        actor_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+        event TEXT NOT NULL,
+        details_json TEXT,
+        created_at INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS billing_events_company
+        ON billing_events(company_id,created_at DESC,id DESC);
+      CREATE TABLE IF NOT EXISTS billing_actions (
+        id TEXT PRIMARY KEY,
+        company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+        fingerprint TEXT NOT NULL,
+        response_json TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS billing_invoices (
+        id TEXT PRIMARY KEY,
+        company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+        provider TEXT NOT NULL,
+        provider_id TEXT NOT NULL UNIQUE,
+        amount_cents INTEGER NOT NULL CHECK(amount_cents > 0),
+        currency TEXT NOT NULL DEFAULT 'BRL' CHECK(currency='BRL'),
+        status TEXT NOT NULL CHECK(status IN ('pending','paid','failed','refunded')),
+        issued_at INTEGER NOT NULL,
+        paid_at INTEGER
+      );
+      CREATE INDEX IF NOT EXISTS billing_invoices_company
+        ON billing_invoices(company_id,issued_at DESC);
+    `)
     db.exec('CREATE UNIQUE INDEX IF NOT EXISTS companies_request_key ON companies(request_key)')
     db.exec("INSERT OR IGNORE INTO company_settings(company_id, locale, currency, timezone, created_at) SELECT id, 'pt-BR', 'BRL', 'America/Sao_Paulo', created_at FROM companies")
     const recorded = new Set(db.prepare('SELECT version FROM schema_migrations').all().map(row => row.version))
@@ -328,6 +375,10 @@ export function openDatabase(filePath) {
     if (!recorded.has(12)) {
       db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (12, ?, ?)')
         .run('Short-lived administrator invitations and verified WhatsApp enrollment', stamp)
+    }
+    if (!recorded.has(13)) {
+      db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (13, ?, ?)')
+        .run('Commercial subscription licenses, secure administrative actions and payment ledger', stamp)
     }
   })
   return db
