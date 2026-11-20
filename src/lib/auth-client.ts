@@ -8,6 +8,16 @@ export type AuthUser = {
   mustEnrollMfa?: boolean
 }
 
+export type SecurityOverview = {
+  email: string
+  mfaEnabled: boolean
+  remainingRecoveryCodes: number
+  whatsapp: { enabled: boolean; phone: string | null }
+  sessionCount: number
+  sessions: Array<{ current: boolean; createdAt: number; lastSeenAt: number; expiresAt: number }>
+  activity: Array<{ event: string; createdAt: number }>
+}
+
 export type Company = {
   id: string
   name: string
@@ -212,6 +222,9 @@ export const authClient = {
   login: (email: string, password: string, code?: string) =>
     request<{ user: AuthUser }>('/api/auth/login', { email, password, ...(code ? { code } : {}) }),
   logout: () => request<void>('/api/auth/logout', {}),
+  securityOverview: () => request<SecurityOverview>('/api/auth/security/overview'),
+  logoutAll: (password: string, code?: string) =>
+    request<void>('/api/auth/logout-all', {password, ...(code ? {code} : {})}),
   mfaStatus: () => request<{ mfaEnabled: boolean; remainingRecoveryCodes: number }>('/api/auth/mfa/status'),
   mfaStart: (password: string) =>
     request<{ secret: string; otpauthUrl: string; expiresInSeconds: number }>('/api/auth/mfa/start', { password }),
