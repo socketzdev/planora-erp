@@ -1,6 +1,6 @@
-import { useEffect, useState, type FormEvent } from "react"
+import { useEffect, useState, type FormEvent, type ReactNode } from "react"
 import {
-  ArrowLeft, ArrowRight, Building2, CalendarDays, CheckCircle2, Clock3, Database,
+  ArrowLeft, ArrowRight, Building2, CalendarDays, CheckCircle2, Database,
   ExternalLink, Globe2, LockKeyhole, Pencil, RefreshCw, Settings2, ShieldCheck,
   UsersRound,
 } from "lucide-react"
@@ -32,7 +32,7 @@ const dateFormat = new Intl.DateTimeFormat("pt-BR", {
 })
 const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" })
 
-function Info({ label, children }: { label: string; children: React.ReactNode }) {
+function Info({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0 space-y-1">
       <dt className="text-[11px] font-medium text-muted-foreground">{label}</dt>
