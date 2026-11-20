@@ -459,7 +459,11 @@ export function CreateCompanyDialog({
             <p className="text-[11px] text-muted-foreground">Não feche esta janela durante a operação.</p>
           </> : phase === "success" && created ? <>
             <div className="flex size-20 items-center justify-center rounded-full bg-primary/10 text-primary motion-safe:animate-in motion-safe:zoom-in-50 motion-safe:fade-in motion-safe:duration-500">
-              <Check className="size-10 stroke-[2.5]" aria-hidden="true"/>
+              <svg viewBox="0 0 56 56" className="size-12" fill="none" aria-hidden="true">
+                <path d="M12 28 L23 39 L44 17" stroke="currentColor" strokeWidth="4.5"
+                  strokeLinecap="round" strokeLinejoin="round" strokeDasharray="64"
+                  className="motion-safe:animate-[planora-company-check-draw_700ms_250ms_ease-out_both]"/>
+              </svg>
             </div>
             <DialogTitle className="text-[24px] font-semibold tracking-tight">Concluído!</DialogTitle>
             <DialogDescription className="max-w-sm text-[13px] leading-relaxed">
