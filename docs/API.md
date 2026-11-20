@@ -1,3 +1,18 @@
+## Recuperação de licença e catálogo de planos (schema v14/v15, branch em revisão)
+
+**Status: implementação interna sem gateway financeiro.** Fonte: `server/billing-recovery.mjs`, `server/billing-plans.mjs`, `server/subscriptions.mjs`.
+
+- `POST /api/admin/billing/recovery/grace`: `{companyId,days:7,idempotencyKey}`; apenas proprietário autenticado e MFA em produção. Extensão por 7 dias a partir de `period_end`, somente uma vez por período; recusa gateway, cancelamentos, janela muito antiga, ID duplicado com intenção diferente, origem inválida ou sessão revogada.
+- `POST /api/admin/billing/plans`: cria `{code,name,monthlyCents,annualCents,maxUsers,maxTerminals,locations,features}`. Preços em centavos BRL, benefícios como `string[]` (1 a 12). Requer owner ativo.
+- `PATCH /api/admin/billing/plans/:code`: mesmo corpo + `expectedVersion`. Cada alteração cria versão imutável, sem reajuste retroativo. `PLAN_VERSION_CONFLICT` (409) em edição concorrente.
+- `POST /api/admin/billing/plans/:code/archive`: `{expectedVersion}` arquiva sem interromper contratos vigentes; recusa arquivar último plano ativo.
+- `GET /api/admin/billing`: inclui preços/benefícios de catálogo versionado, `archived` e `version`, sem contabilizar receita fictícia. Nas licenças, `planVersionId` e dados de contrato podem ser consultados via serviço.
+- Fila `billing_recovery_notices` prepara lembretes idempotentes, **não realiza entregas**. A rotina roda com o timer backend e respeita `grace_until`.
+
+Detalhes, QA e restrições de deploy: [BILLING_RECOVERY_AND_PLANS_2026-11-20.md](BILLING_RECOVERY_AND_PLANS_2026-11-20.md).
+
+---
+
 ## Módulo de assinaturas administrativas (schema v13, branch experimental)
 
 - **GET** `/api/admin/billing?page=1&limit=25&search=`: exige sessão Superadmin ativa; retorna planos Core/Pro/Prime, indicadores honestos, empresas e status da licença. Pesquisa paginada; até 50 resultados por página. `paidMrrCents=0` e `paymentsConfigured=false` enquanto não existir integração real de cobrança.
