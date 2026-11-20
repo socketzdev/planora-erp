@@ -17,6 +17,13 @@ export function normalizeEmail(email) {
   return value
 }
 
+/** Ensure administrative audit ordering survives multiple writes in one millisecond. 
+ * Call while holding the caller's SQLite write transaction. */
+export function nextAdminAuditStamp(db, now = Date.now()) {
+  const last=db.prepare('SELECT MAX(created_at) AS stamp FROM admin_audit').get().stamp ?? 0
+  return Math.max(now,last+1)
+}
+
 export function audit(db, event, userId = null) {
   db.prepare('INSERT INTO auth_audit (id, user_id, event, created_at) VALUES (?, ?, ?, ?)').run(randomUUID(), userId, event, Date.now())
 }
