@@ -1,4 +1,5 @@
 import { createServer } from 'node:http'
+import { createHash } from 'node:crypto'
 import { hashPassword, validatePassword, verifyPassword, withPasswordSlot } from './password.mjs'
 import { createRecoveryCodes, createTotpSecret, encryptSecret, decryptSecret, matchingTotpStep, recoveryCodeHash, totpUrl } from './mfa.mjs'
 import {
@@ -802,6 +803,43 @@ export function createApiServer({ config, db }) {
         if (path === '/api/auth/whatsapp/status') {
           const user = requireUser(db, req, config)
           respond(res, 200, { enabled: whatsappEnabled(config), phone: user.whatsapp_phone ?? null })
+          return
+        }
+        if (path === '/api/auth/security/overview') {
+          const user=requireUser(db,req,config)
+          const now=Date.now()
+          const rawToken=getSessionCookie(req,config)
+          // Compare only in-process. Never expose the browser's session bearer or
+          // its stored SHA-256 hash in an API response or application log.
+          const currentHash=createHash('sha256').update(rawToken).digest('hex')
+          const sessionCount=db.prepare(
+            'SELECT COUNT(*) AS count FROM sessions WHERE user_id=? AND idle_until>? AND expires_at>?'
+          ).get(user.id,now,now).count
+          const sessions=db.prepare(
+            'SELECT token_hash,created_at,last_seen_at,expires_at FROM sessions '+
+            'WHERE user_id=? AND idle_until>? AND expires_at>? '+
+            'ORDER BY last_seen_at DESC,created_at DESC,token_hash DESC LIMIT 20'
+          ).all(user.id,now,now).map(row=>({
+            current:row.token_hash===currentHash,createdAt:row.created_at,
+            lastSeenAt:row.last_seen_at,expiresAt:row.expires_at,
+          }))
+          const activity=db.prepare(
+            "SELECT event,created_at AS createdAt FROM auth_audit WHERE user_id=? AND event IN (" +
+            "'auth.login_success','auth.whatsapp_login','auth.login_failed','auth.mfa_failed'," +
+            "'auth.sensitive_password_failed','auth.sensitive_factor_failed','auth.password_changed'," +
+            "'auth.password_reset_by_operator','auth.mfa_enrollment_started','auth.mfa_enabled'," +
+            "'auth.mfa_disabled','auth.mfa_disabled_by_operator','auth.mfa_recovery_rotated'," +
+            "'auth.sessions_revoked','auth.whatsapp_linked','auth.whatsapp_unlinked') " +
+            'ORDER BY created_at DESC,id DESC LIMIT 12'
+          ).all(user.id)
+          const remainingRecoveryCodes=db.prepare(
+            'SELECT COUNT(*) AS count FROM recovery_codes WHERE user_id=?'
+          ).get(user.id).count
+          respond(res,200,{
+            email:user.email,mfaEnabled:Boolean(user.mfa_secret_cipher),remainingRecoveryCodes,
+            whatsapp:{enabled:whatsappEnabled(config),phone:user.whatsapp_phone??null},
+            sessionCount,sessions,activity,
+          })
           return
         }
         if (path === '/api/auth/mfa/status') {
