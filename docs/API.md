@@ -1,3 +1,11 @@
+## Segurança transacional das APIs administrativas (20/11/2026)
+
+A autorização **não fica congelada** quando o corpo HTTP começa a ser lido. Para `POST /api/admin/companies`, `PATCH /api/admin/companies/:id`, `POST /api/admin/companies/:id/provision` e mutações em `/api/admin/companies/:id/team`, o backend revalida `active=1`, `role=superadmin` e `platform_role IN ('owner','admin')` na mesma transação SQLite que atualiza os dados. Em produção também exige MFA atualmente configurado. Se a conta perder autorização durante a requisição, a alteração é negada com **403 `ADMIN_READ_ONLY`** (empresas/provisionamento) ou **403 `TEAM_FORBIDDEN`** (equipe).
+
+Nas mutações globais `/api/admin/team` e `/api/admin/team/invitations`, o proprietário ativo é revalidado dentro da transação, inclusive com MFA atual no modo de produção; falhas são **403 `PLATFORM_TEAM_FORBIDDEN`**. Não confundir esse endurecimento com cadastro de uma API pública nova. Regressões: `tests/security-authz-race.test.mjs` e `tests/security-platform-mfa-tx.test.mjs`. Evidências em [SECURITY_DEEP_HOMOLOGATION_2026-11-20.md](SECURITY_DEEP_HOMOLOGATION_2026-11-20.md).
+
+---
+
 ## Convites de administradores da plataforma (schema v12, branch de desenvolvimento)
 
 **Proprietário ativo e autenticado** gerencia convites em `GET/POST /api/admin/team/invitations` e `DELETE /api/admin/team/invitations/:tokenHash`. POST exige `{email,role,phone?,password,code?}`, Origin exata, confirmação da senha do owner e MFA quando existente. O token retornado só pode ser copiado uma vez, expira após 48 horas e é armazenado somente em SHA-256. `GET` lista estado, datas e destinatário, sem revelar token ou telefone completo. Reemissão significa criar novo convite; o anterior é revogado.
