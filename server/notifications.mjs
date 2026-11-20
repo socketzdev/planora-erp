@@ -59,6 +59,7 @@ const COMPANY_EVENTS = Object.freeze({
   'admin.company_created': ['Empresa cadastrada', 'Uma empresa foi cadastrada na plataforma.'],
   'admin.company_updated': ['Cadastro atualizado', 'Os dados de uma empresa foram atualizados.'],
   'admin.company_status_changed': ['Situação da empresa alterada', 'Uma empresa teve sua situação cadastral alterada.'],
+  'admin.company_timezone_updated': ['Fuso horário atualizado', 'O fuso horário de uma empresa foi atualizado.'],
   'admin.company_workspace_provisioned': ['Ambiente preparado', 'Um ambiente técnico de empresa foi provisionado.'],
 })
 
@@ -91,6 +92,9 @@ const BILLING_EVENTS = Object.freeze({
   'subscription.canceled': ['Licença cancelada', 'Uma licença de empresa foi cancelada.'],
   'subscription.expired': ['Licença suspensa', 'Uma empresa teve a licença suspensa pelo prazo configurado.'],
   'subscription.grace_extended': ['Prazo de recuperação estendido', 'Uma empresa recebeu extensão de prazo de recuperação.'],
+  'billing_plan.created': ['Novo plano cadastrado', 'Um novo plano administrativo foi registrado.'],
+  'billing_plan.updated': ['Plano atualizado', 'As condições de um plano administrativo foram atualizadas.'],
+  'billing_plan.archived': ['Plano arquivado', 'Um plano foi arquivado para novas contratações.'],
 })
 const RECOVERY_EVENTS = Object.freeze({
   expiry_soon: ['Licença próxima do vencimento', 'Uma licença cadastrada se aproxima da data de vencimento.'],
