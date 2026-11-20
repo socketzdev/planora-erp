@@ -135,3 +135,7 @@ A tela usa um cabeçalho simples, seguido por faixa horizontal desktop com três
 ## Correção mobile sem alterar desktop (20/11/2026)
 
 Após feedback explícito, a mudança de composição horizontal desktop da PR #143 foi revertida na Equipe administrativa: o PC mantém o cabeçalho com ações à direita, faixa de KPIs e os painéis de pessoas e convites em largura total, com tabelas shadcn a partir de `xl`. O celular recebe tratamentos exclusivos (até `sm`): botões Convidar e Vincular com largura total, Atualizar em ícone à direita, KPIs e cartões compactos, estado vazio de convites menor e diálogos adequados ao viewport. Preservadas APIs, autenticação e MFA. Testes E2E incluem dimensões 320/375/390px e regressão desktop.
+
+## Central de notificações administrativa (20/11/2026, branch de revisão)
+
+O sino do `AppHeader` agora chama `src/components/notification-center.tsx`: `Sheet` shadcn à direita, largura adaptável no celular, contador de não lidas, `Tabs` Todas/Não lidas/Arquivadas/Ajustes, `Select` de categoria, ações individuais/em lote e `Switch` para preferências (segurança obrigatória). Lista paginada, estados de skeleton/vazio/erro e links seguros para áreas internas. `notificationClient` tipado comunica com backend em `/api/admin/notifications`; sincronização por polling a cada 30s e quando o navegador retoma foco. Não há push nem entrega externa. API e modelo de eventos detalhados em [NOTIFICATIONS.md](NOTIFICATIONS.md).
