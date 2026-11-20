@@ -37,9 +37,10 @@ function destinationFor(href: string | null): Section | null {
   return "overview"
 }
 
-export function NotificationCenter({ user, onNavigate }: {
+export function NotificationCenter({ user, onNavigate, onOpenCompany }: {
   user: AuthUser
   onNavigate: (section: Section) => void
+  onOpenCompany?: (companyId: string) => void
 }) {
   const [open, setOpen] = useState(false)
   const [view, setView] = useState<View>("all")
@@ -158,6 +159,12 @@ export function NotificationCenter({ user, onNavigate }: {
   async function openNotification(item: PlatformNotification) {
     if (saving) return
     if (!item.readAt) await changeNotification(item, "read")
+    const company = /^\\/superadmin\\/companies\\/([a-f0-9-]{36})$/i.exec(item.href ?? "")
+    if (company && onOpenCompany) {
+      setOpen(false)
+      onOpenCompany(company[1])
+      return
+    }
     const target = destinationFor(item.href)
     if (target) {
       setOpen(false)
