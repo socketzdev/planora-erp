@@ -136,7 +136,7 @@ export function PlatformTeamPage({ user, onAccessRevoked }: {
             Gerencie quem pode administrar o Planora e acompanhe os convites de acesso.
           </p>
         </div>
-        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+        <div className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
           {canManage && <Button size="sm" className="col-span-2 h-10 gap-2 sm:order-3 sm:h-9"
             onClick={() => setInviteOpen(true)}>
             <UserPlus className="size-4" aria-hidden="true" /> Convidar administrador
@@ -145,9 +145,10 @@ export function PlatformTeamPage({ user, onAccessRevoked }: {
             onClick={() => openDialog({kind:"grant",role:"admin"})}>
             Vincular conta existente
           </Button>}
-          <Button variant="outline" size="sm" className="h-10 sm:order-1 sm:h-9" disabled={loading || saving}
+          <Button variant="outline" size="sm" aria-label="Atualizar"
+            className={"h-10 w-10 px-0 sm:order-1 sm:h-9 sm:w-auto sm:px-3 " + (!canManage ? "col-span-2 justify-self-start" : "")} disabled={loading || saving}
             onClick={() => setRevision(value => value + 1)}>
-            <RefreshCw className="size-3.5" aria-hidden="true" /> Atualizar
+            <RefreshCw className="size-3.5" aria-hidden="true" /> <span className="hidden sm:inline">Atualizar</span>
           </Button>
         </div>
       </header>
