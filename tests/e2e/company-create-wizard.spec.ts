@@ -167,3 +167,31 @@ test("wizard funciona mesmo se CDN de ilustrações estiver indisponível", asyn
   await wizard.getByRole("button", {name:"Continuar"}).click()
   await expect(wizard.getByLabel("E-mail do primeiro proprietário")).toBeVisible()
 })
+
+test("erro real de plano retorna à etapa certa e modal criando não fecha à força", async ({page}) => {
+  await signIn(page)
+  const wizard=await openWizard(page)
+  await goToStep4(wizard,"Restaurante Plano Revogado")
+  await wizard.getByRole("button", {name:"Continuar"}).click()
+  await expect(wizard.getByRole("heading", {name:"Tudo pronto para criar?"})).toBeVisible()
+  let completeRequest: (() => void) | undefined
+  const pendingResponse=new Promise<void>(resolve => {completeRequest=resolve})
+  await page.route("**/api/admin/companies",async route => {
+    if(route.request().method()!=="POST") {await route.continue();return}
+    await pendingResponse
+    await route.fulfill({status:400,contentType:"application/json",
+      body:JSON.stringify({code:"INVALID_PLAN",message:"O plano foi arquivado."})})
+  })
+  await wizard.getByRole("button",{name:"Criar empresa"}).click()
+  const progress=page.locator("[data-company-create-progress]")
+  await expect(progress.getByRole("heading",{name:"Criando sua empresa"})).toBeVisible()
+  await expect(progress.getByRole("button",{name:"Fechar"})).toHaveCount(0)
+  await page.keyboard.press("Escape")
+  await expect(progress.getByRole("heading",{name:"Criando sua empresa"})).toBeVisible()
+  completeRequest?.()
+  await expect(progress.getByRole("heading",{name:"Não foi possível criar a empresa"})).toBeVisible()
+  await expect(progress.getByRole("alert")).toContainText("Volte à etapa de plano")
+  await progress.getByRole("button",{name:"Voltar e revisar"}).click()
+  await expect(wizard.getByRole("heading",{name:"Escolha o plano ideal."})).toBeVisible()
+  await expect(wizard.getByLabel("Plano da empresa")).toBeEnabled()
+})
