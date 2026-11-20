@@ -168,53 +168,66 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
   const lowRecovery = mfaActive && (status?.remainingRecoveryCodes ?? 0) <= 2
 
   return (
-    <section className="mx-auto max-w-[1180px] space-y-6 pb-10" aria-label="Segurança da conta">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-2">
-          <p className="flex items-center gap-2 text-xs font-semibold text-[#23744d]"><ShieldCheck className="size-4" /> CENTRAL DE PROTEÇÃO</p>
-          <h1 className="text-[26px] font-semibold tracking-[-.05em] sm:text-[30px]">Segurança da conta</h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">Gerencie suas formas de acesso, recuperação e sessões administrativas.</p>
+    <section className="space-y-4 pb-8" aria-label="Segurança da conta">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-[22px] font-semibold tracking-tight">Segurança da conta</h1>
+          <p className="mt-1 max-w-2xl text-[12px] leading-relaxed text-muted-foreground">
+            Gerencie acesso, recuperação e sessões administrativas.
+          </p>
         </div>
         <Button variant="outline" size="sm" disabled={loading || busy} onClick={() => {
           // Refresh account state without discarding one-time recovery codes or QR enrollment.
           setRevision(value => value + 1)
-        }}><RefreshCw className="size-4" /> Atualizar estado</Button>
+        }}><RefreshCw className="size-3.5" /> Atualizar estado</Button>
       </header>
-      <div className="overflow-hidden rounded-[24px] border border-[#e0eee4] bg-gradient-to-br from-[#edf9f0] via-[#f9fdfa] to-white p-5 sm:p-7">
-        <div className="flex flex-wrap items-start justify-between gap-5">
-          <div className="flex items-start gap-4">
-            <div className="grid size-12 shrink-0 place-items-center rounded-2xl border border-[#d0e6d7] bg-white text-[#167547] shadow-sm"><Fingerprint className="size-6" /></div>
-            <div className="max-w-xl space-y-1.5">
-              <p className="text-xs font-medium text-[#347d53]">Verificação da conta</p>
-              <h2 className="text-lg font-semibold tracking-tight">{loading ? "Verificando proteção..." : !status ? "Status indisponível" : mfaActive ? "Autenticador configurado" : "Configure a autenticação adicional"}</h2>
-              <p className="text-sm leading-relaxed text-[#536f60]">{mfaActive ? "O aplicativo autenticador acrescenta uma confirmação aos acessos. Guarde os códigos de recuperação em local privado." : "Ative um segundo fator para proteger o acesso à administração."}</p>
+
+      <div className="overflow-hidden rounded-xl border border-[#e4eee6] bg-gradient-to-r from-[#f3faf5] via-white to-white p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3.5">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#dceadf] bg-white text-[#207e4d]">
+              <Fingerprint className="size-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0 space-y-1">
+              <p className="text-[11px] font-medium text-[#278257]">Proteção da conta</p>
+              <h2 className="text-[15px] font-semibold tracking-tight">
+                {loading ? "Verificando proteção..." : !status ? "Status indisponível" : mfaActive ? "Autenticador configurado" : "Configure a autenticação adicional"}
+              </h2>
+              <p className="max-w-xl text-[12px] leading-relaxed text-muted-foreground">
+                {mfaActive ? "O aplicativo autenticador acrescenta uma confirmação aos acessos. Guarde seus códigos de recuperação." :
+                  "Ative um segundo fator para proteger o acesso à administração."}
+              </p>
             </div>
           </div>
           {status && !loading ? <Badge variant="outline" className={mfaActive
-            ? "gap-1.5 rounded-full border-[#bfe1c7] bg-white px-3 py-1.5 text-[#16663e]"
-            : "gap-1.5 rounded-full border-amber-200 bg-white px-3 py-1.5 text-amber-800"}>
+            ? "gap-1.5 border-[#cfe6d5] bg-white text-[#16663e]"
+            : "gap-1.5 border-amber-200 bg-white text-amber-800"}>
             {mfaActive ? <CheckCircle2 className="size-3.5" /> : <CircleAlert className="size-3.5" />}
             {mfaActive ? "Verificação ativa" : "Configuração pendente"}
           </Badge> : <Badge variant="outline">Não verificado</Badge>}
         </div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-3" aria-label="Resumo da segurança">
-        <div className="rounded-2xl border border-[#e7ece8] bg-white p-4">
-          <div className="mb-3 flex items-center justify-between text-xs text-muted-foreground"><span>Autenticador</span><ShieldCheck className="size-4" /></div>
-          <p className="text-sm font-semibold">{!status ? "Não verificado" : mfaActive ? "Ativado" : "Desativado"}</p>
-          <p className="mt-1 text-xs text-muted-foreground">Aplicativo TOTP</p>
-        </div>
-        <div className="rounded-2xl border border-[#e7ece8] bg-white p-4">
-          <div className="mb-3 flex items-center justify-between text-xs text-muted-foreground"><span>Recuperação</span><KeyRound className="size-4" /></div>
-          <p className="text-sm font-semibold tabular-nums">{!status ? "Não verificada" : !mfaActive ? "Não configurada" : String(status.remainingRecoveryCodes) + " códigos"}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{lowRecovery ? "Recomendado renovar" : "Uso único por código"}</p>
-        </div>
-        <div className="rounded-2xl border border-[#e7ece8] bg-white p-4">
-          <div className="mb-3 flex items-center justify-between text-xs text-muted-foreground"><span>Sessões</span><LogOut className="size-4" /></div>
-          <p className="text-sm font-semibold">Revogação disponível</p>
-          <p className="mt-1 text-xs text-muted-foreground">Todos os dispositivos</p>
-        </div>
-      </div>
+
+      <Card className="gap-0 overflow-hidden rounded-xl border-border/80 bg-white py-0 shadow-none">
+        <CardContent className="grid grid-cols-1 divide-y divide-border/60 p-0 sm:grid-cols-3 sm:divide-x sm:divide-y-0" aria-label="Resumo da segurança">
+          <div className="space-y-1.5 px-5 py-4">
+            <p className="flex items-center justify-between text-[11px] text-muted-foreground"><span>Autenticador</span><ShieldCheck className="size-4" aria-hidden="true" /></p>
+            <p className="text-[13px] font-semibold">{!status ? "Não verificado" : mfaActive ? "Ativado" : "Desativado"}</p>
+            <p className="text-[11px] text-muted-foreground">Aplicativo TOTP</p>
+          </div>
+          <div className="space-y-1.5 px-5 py-4">
+            <p className="flex items-center justify-between text-[11px] text-muted-foreground"><span>Recuperação</span><KeyRound className="size-4" aria-hidden="true" /></p>
+            <p className="text-[13px] font-semibold tabular-nums">{!status ? "Não verificada" : !mfaActive ? "Não configurada" : String(status.remainingRecoveryCodes) + " códigos"}</p>
+            <p className="text-[11px] text-muted-foreground">{lowRecovery ? "Recomendado renovar" : "Uso único por código"}</p>
+          </div>
+          <div className="space-y-1.5 px-5 py-4">
+            <p className="flex items-center justify-between text-[11px] text-muted-foreground"><span>Sessões</span><LogOut className="size-4" aria-hidden="true" /></p>
+            <p className="text-[13px] font-semibold">Revogação disponível</p>
+            <p className="text-[11px] text-muted-foreground">Todos os dispositivos</p>
+          </div>
+        </CardContent>
+      </Card>
+
       <nav aria-label="Navegação das configurações de segurança" className="flex flex-wrap gap-2">
         {[
           ["#security-mfa", "Autenticador"],
@@ -222,7 +235,7 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
           ["#security-password", "Senha"],
           ["#security-sessions", "Sessões"],
         ].map(([href, title]) => <a key={href} href={href}
-          className="inline-flex min-h-9 items-center gap-1 rounded-full border border-[#e2eae4] bg-white px-3 text-xs font-medium transition-colors hover:bg-[#f0f8f2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">{title}<ArrowUpRight className="size-3" /></a>)}
+          className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border/80 bg-white px-3 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#278257]">{title}<ArrowUpRight className="size-3" aria-hidden="true" /></a>)}
       </nav>
       {error && <p role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
       {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
@@ -242,8 +255,8 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
         </Card>
       )}
 
-      <Card id="security-mfa" className="scroll-mt-6 gap-0 overflow-hidden rounded-[22px] border-[#e5ebe7] bg-white py-0 shadow-none">
-        <CardHeader className="border-b border-border/60 px-5 py-5 sm:px-6">
+      <Card id="security-mfa" className="scroll-mt-4 gap-0 overflow-hidden rounded-xl border-border/80 bg-white py-0 shadow-none">
+        <CardHeader className="border-b border-border/60 px-5 py-4 sm:px-6">
           <CardTitle role="heading" aria-level={2} className="flex items-center gap-2 text-base"><ShieldCheck className="size-5 text-emerald-700" />Autenticação em duas etapas</CardTitle>
           <CardDescription>{mfaMandatory ? "Obrigatório para Superadmin em produção. Configure e guarde os códigos de recuperação." : "Opcional. Depois de ativada, a conta exigirá o código além da senha."}</CardDescription>
         </CardHeader>
@@ -309,7 +322,7 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
       </Card>
       <div id="security-whatsapp" className="scroll-mt-6">
         {status ? <WhatsappSecurity mfaEnabled={mfaActive} onAccessRevoked={onAccessRevoked}/> :
-          <Card className="gap-0 rounded-[22px] border-[#e5ebe7] bg-white py-0 shadow-none">
+          <Card className="gap-0 rounded-xl border-border/80 bg-white py-0 shadow-none">
             <CardHeader className="p-5">
               <CardTitle role="heading" aria-level={2} className="flex items-center gap-2 text-base"><Smartphone className="size-5" />Login por WhatsApp</CardTitle>
               <CardDescription>Aguarde a verificação de segurança antes de alterar seu número de acesso.</CardDescription>
@@ -317,8 +330,8 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
             {loading && <CardContent className="pb-5"><Skeleton className="h-9 w-full" /></CardContent>}
           </Card>}
       </div>
-      <Card id="security-password" className="scroll-mt-6 gap-0 overflow-hidden rounded-[22px] border-[#e5ebe7] bg-white py-0 shadow-none">
-        <CardHeader className="border-b border-border/60 px-5 py-5 sm:px-6">
+      <Card id="security-password" className="scroll-mt-4 gap-0 overflow-hidden rounded-xl border-border/80 bg-white py-0 shadow-none">
+        <CardHeader className="border-b border-border/60 px-5 py-4 sm:px-6">
           <CardTitle role="heading" aria-level={2} className="flex items-center gap-2 text-base"><LockKeyhole className="size-5" />Alterar senha</CardTitle>
           <CardDescription>Ao alterar, todas as sessões serão encerradas. Use pelo menos 12 caracteres.</CardDescription>
         </CardHeader>
@@ -344,8 +357,8 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
           </form>
         </CardContent>
       </Card>
-      <Card id="security-sessions" className="scroll-mt-6 gap-0 overflow-hidden rounded-[22px] border-[#e5ebe7] bg-white py-0 shadow-none">
-        <CardHeader className="border-b border-border/60 px-5 py-5 sm:px-6">
+      <Card id="security-sessions" className="scroll-mt-4 gap-0 overflow-hidden rounded-xl border-border/80 bg-white py-0 shadow-none">
+        <CardHeader className="border-b border-border/60 px-5 py-4 sm:px-6">
           <CardTitle role="heading" aria-level={2} className="flex items-center gap-2 text-base"><Smartphone className="size-5" />Sessões e dispositivos</CardTitle>
           <CardDescription>Encerre todas as sessões da conta após confirmar sua identidade.</CardDescription>
         </CardHeader>
