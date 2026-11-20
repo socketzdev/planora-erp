@@ -281,7 +281,7 @@ export function acceptInvitation(db, token, user, newPasswordHash, options = {})
     const updated = db.prepare(`
       UPDATE company_invitations SET consumed_at=?,accepted_by=?
       WHERE token_hash=? AND consumed_at IS NULL AND revoked_at IS NULL AND expires_at > ?
-    `).run(now,account.id,hash,now)
+    `).run(now,account.id,hash,Date.now())
     if (updated.changes !== 1) throw new InviteConsumptionConflict()
     db.prepare(`INSERT INTO company_memberships
       (company_id,user_id,permission,tenant_role,created_at)
