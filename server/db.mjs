@@ -324,6 +324,20 @@ export function openDatabase(filePath) {
       CREATE INDEX IF NOT EXISTS billing_invoices_company
         ON billing_invoices(company_id,issued_at DESC);
     `)
+    // v14: durable, idempotent recovery notices. These are queued, NOT sent.
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS billing_recovery_notices (
+        id TEXT PRIMARY KEY,
+        company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL CHECK(kind IN ('expiry_soon','grace_period','access_suspended')),
+        period_end INTEGER NOT NULL,
+        created_at INTEGER NOT NULL,
+        status TEXT NOT NULL DEFAULT 'queued' CHECK(status IN ('queued','delivered','dismissed')),
+        UNIQUE(company_id,kind,period_end)
+      );
+      CREATE INDEX IF NOT EXISTS billing_notices_by_status
+        ON billing_recovery_notices(status,created_at);
+    `)
     db.exec('CREATE UNIQUE INDEX IF NOT EXISTS companies_request_key ON companies(request_key)')
     db.exec("INSERT OR IGNORE INTO company_settings(company_id, locale, currency, timezone, created_at) SELECT id, 'pt-BR', 'BRL', 'America/Sao_Paulo', created_at FROM companies")
     const recorded = new Set(db.prepare('SELECT version FROM schema_migrations').all().map(row => row.version))
@@ -379,6 +393,10 @@ export function openDatabase(filePath) {
     if (!recorded.has(13)) {
       db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (13, ?, ?)')
         .run('Commercial subscription licenses, secure administrative actions and payment ledger', stamp)
+    }
+    if (!recorded.has(14)) {
+      db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (14, ?, ?)')
+        .run('Recovery notice queue and bounded manual grace periods', stamp)
     }
   })
   return db
