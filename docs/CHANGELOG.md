@@ -1,3 +1,13 @@
+## 2026-11-20 • Recuperação mínima + editor de planos versionados (branch em revisão)
+
+- v14: fila persistente e deduplicada de avisos de vencimento/suspensão (sem integração de envio), prorrogação excepcional de 7 dias, idempotência, auditoria e revalidação owner/sessão/MFA na transação. Expiração respeita `grace_until` sem apagar dados de restaurantes.
+- v15: catálogo editável com histórico imutável, migração transacional da tabela de assinaturas e versionamento de preço/limite/benefícios por contrato. Pode criar, editar e arquivar planos; arquivar não interrompe contratos e novos clientes não contratam versões arquivadas.
+- UI shadcn compacta, branco e acento verde: diálogo Gerenciar planos, seletor de concessão e ação contextual Prorrogar 7 dias. Backend mantém a lógica financeira sem página extra.
+- **29/29** testes específicos de serviço e HTTP em sandbox Node24. Build/lint/E2E total, CircleCI da HEAD, teste de migração real v13 e cobrança por gateway **ainda não validados**. **Sem merge**.
+- Documento: [BILLING_RECOVERY_AND_PLANS_2026-11-20.md](BILLING_RECOVERY_AND_PLANS_2026-11-20.md).
+
+---
+
 ## 2026-11-20 • Catálogo comercial e central de assinaturas (branch em revisão)
 
 - Pesquisa de preços públicos Consumer, Goomer, Saipos, Anota AI e Foody Delivery, com propostas Core R$ 79,90, Pro R$ 149,90 e Prime R$ 249,90 mensais. Cenários de margem **estimados**, não lucro comprovado; documentação `BILLING_PLANS_2026-11-20.md`.
