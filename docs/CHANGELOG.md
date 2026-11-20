@@ -1,3 +1,17 @@
+## 2026-11-19 • Central de segurança do Superadmin reconstruída
+
+- UI `/superadmin/security` totalmente reformulada com cabeçalho branco/verde discreto, avaliação de controles reais, seções de MFA, WhatsApp, senha, sessões ativas e auditoria, adaptáveis a mobile e acessíveis.
+- **API nova de somente leitura** `GET /api/auth/security/overview`: inventário de sessões atuais, contagem de sessões válidas e eventos de segurança da própria conta, com limite de registros e sem revelar tokens/hashes ou dados de outras contas.
+- **Revogação global de sessões** via modal autenticado reutilizando `/api/auth/logout-all`; exige senha e código quando MFA ativado. Alteração de senha passou a exigir confirmação no formulário.
+- **MFA sem perda de códigos**: QR local, orientação em etapas, novos códigos visíveis apenas até confirmação de armazenamento, rotação de códigos com credenciais e bloqueio de desativação no modo obrigatório.
+- WhatsApp reorganizado em estados reais de provedor/vínculo/verificação, com feedback e integração da atualização ao panorama.
+- Testes dedicados HTTP e Playwright; documentação API/Frontend/Security e handoff atualizados. Testes locais não substituem o gate CircleCI no SHA final; nenhum merge.
+- [Relatório de implementação e limites](SECURITY_CENTER_2026-11-19.md).
+
+- **Verificação final:** instalação limpa `npm ci`, **135/135 Node**, **52/52 E2E completos sem retries**, **4/4 navegadores**, **9/9 produção simulada**, **4/4 recuperação**, **7/7 estresse (1,3 milhão de verificações)**, build, lint e npm audit aprovados em sandbox. Corrigido adicionalmente o sumiço da sessão atual quando havia mais de 20 sessões ativas; reproduzido RED e corrigido GREEN.
+
+---
+
 ## 2026-11-19 • Auditoria ultra de Superadmin e convites (branch independente)
 
 - **Corrigido commit parcial de conta Superadmin/owner** quando convite expira durante a aceitação: rejeição provoca rollback, sem deixar conta privilegiada órfã. Teste adversarial reproduziu a falha antes de corrigir; novo teste percorre seis fronteiras temporais.

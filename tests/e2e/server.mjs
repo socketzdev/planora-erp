@@ -20,6 +20,16 @@ db.prepare("INSERT INTO users(id,email,password_hash,created_at,password_changed
 const invitedAdminId = randomUUID()
 db.prepare("INSERT INTO users(id,email,password_hash,created_at,password_changed_at,role) VALUES(?,?,?,?,?,'user')")
   .run(invitedAdminId,'playwright-invite-recipient@example.test',hash,now,now)
+// Isolated Superadmin accounts for destructive security E2E. Never mutate the
+// shared owner fixture, because tests run concurrently and on different pages.
+for (const securityEmail of [
+  'playwright-security-recovery@example.test',
+  'playwright-security-logout@example.test',
+]) {
+  db.prepare("INSERT INTO users(id,email,password_hash,created_at,password_changed_at,role,platform_role) " +
+    "VALUES(?,?,?,?,?,'superadmin','viewer')")
+    .run(randomUUID(),securityEmail,hash,now,now)
+}
 const server = createApiServer({ db, config })
 server.listen(config.port, config.host)
 
