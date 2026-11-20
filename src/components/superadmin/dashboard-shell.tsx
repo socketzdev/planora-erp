@@ -7,6 +7,7 @@ export function DashboardShell(props: {
   user: AuthUser
   activeSection: Section
   onNavigate: (section: Section) => void
+  onOpenCompany?: (companyId: string) => void
   onCreate: () => void
   showCreateButton?: boolean
   onRefresh: () => void
