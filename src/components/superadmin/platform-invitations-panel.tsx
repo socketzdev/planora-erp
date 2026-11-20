@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react"
-import { Check, Clock3, Copy, Link2, Loader2, RefreshCw, Search, Send, ShieldCheck, UserPlus, X } from "lucide-react"
+import { Check, Clock3, Copy, Link2, Loader2, RefreshCw, Search, Send, ShieldCheck, X } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -138,37 +138,33 @@ export function PlatformInvitationsPanel({user,open,onOpenChange,onAccessRevoked
   }
 
   return <section id="platform-invitations" aria-label="Convites administrativos" className="space-y-4" data-planora-platform-invitations>
-    <Card className="gap-0 rounded-xl border-border/80 bg-white py-0 shadow-none">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 px-5 py-4">
-        <div>
-          <h2 className="flex items-center gap-2 text-[14px] font-semibold">
-            <Send className="size-4 text-[#147b4d]"/> Convites administrativos
-            {data && <Badge variant="outline">{data.pending} pendentes</Badge>}
+    <Card className="gap-0 overflow-hidden rounded-xl border-border/80 bg-white py-0 shadow-none">
+      <div className="flex min-w-0 items-center justify-between gap-3 border-b border-border/70 px-4 py-4 sm:px-5">
+        <div className="min-w-0">
+          <h2 className="flex flex-wrap items-center gap-2 text-[14px] font-semibold">
+            <Send className="size-4 text-primary" aria-hidden="true" /> Convites administrativos
+            {data && <Badge variant="outline" className="font-normal">{data.pending} pendentes</Badge>}
           </h2>
-          <p className="mt-1 max-w-xl text-[11px] leading-relaxed text-muted-foreground">
-            Links únicos de 48 horas. Cada pessoa ativa seu próprio acesso, sem compartilhar senhas.
+          <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
+            Links de acesso com validade de 48 horas.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" disabled={loading||busy} onClick={()=>setRevision(n=>n+1)}>
-            <RefreshCw className="size-3.5"/> Atualizar
-          </Button>
-          <Button size="sm" className="bg-[#167a4e] text-white hover:bg-[#115f3d]" onClick={()=>onOpenChange(true)}>
-            <UserPlus className="size-3.5"/> Novo convite
-          </Button>
-        </div>
+        <Button variant="ghost" size="icon-sm" className="shrink-0" aria-label="Atualizar convites"
+          title="Atualizar convites" disabled={loading || busy} onClick={()=>setRevision(n=>n+1)}>
+          <RefreshCw className="size-4" aria-hidden="true"/>
+        </Button>
       </div>
       {notice && <p className="mx-5 mt-4 flex items-start gap-2 rounded-lg border border-[#d4eadd] bg-[#f7fcf8] p-3 text-[11px] text-[#166b47]" role="status"><Check className="size-4 shrink-0"/>{notice}</p>}
       {error && !open && !target && <p role="alert" className="mx-5 mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-[11px] text-red-700">{error}</p>}
-      <CardContent className="space-y-4 px-5 py-4">
-        <div className="flex flex-col gap-2 sm:flex-row">
+      <CardContent className="p-0">
+        {(data === null || data.total > 0 || search.trim() || status !== "all") && <div className="flex flex-col gap-2 border-b border-border/70 px-4 py-3 sm:flex-row sm:px-5">
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"/>
             <Input value={search} onChange={e=>setSearch(e.target.value)} aria-label="Buscar convite"
-              placeholder="Buscar destinatário..." className="h-9 pl-9 text-[12px]" maxLength={80}/>
+              placeholder="Buscar destinatário..." className="h-10 pl-9 text-[13px] sm:h-9" maxLength={80}/>
           </div>
           <Select value={status} onValueChange={value=>{setStatus(value as PlatformInvitationStatus|'all');setPage(1)}}>
-            <SelectTrigger aria-label="Filtrar convites" className="h-9 w-full text-[12px] sm:w-44"><SelectValue/></SelectTrigger>
+            <SelectTrigger aria-label="Filtrar convites" className="h-10 w-full text-[12px] sm:h-9 sm:w-44"><SelectValue/></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Todos os convites</SelectItem>
               <SelectItem value="pending">Pendentes</SelectItem>
@@ -177,41 +173,68 @@ export function PlatformInvitationsPanel({user,open,onOpenChange,onAccessRevoked
               <SelectItem value="revoked">Revogados</SelectItem>
             </SelectContent>
           </Select>
-        </div>
-        {loading && <div role="status" aria-label="Carregando convites" className="space-y-2">
+        </div>}
+        {loading && <div role="status" aria-label="Carregando convites" className="space-y-2 p-4 sm:p-5">
           <Skeleton className="h-10 w-full"/><Skeleton className="h-10 w-full"/>
         </div>}
-        {data && !loading && (data.invitations.length===0 ?
-          <div className="py-10 text-center">
-            <Link2 className="mx-auto size-7 text-muted-foreground/50"/>
-            <p className="mt-2 text-[12px] font-medium">Nenhum convite encontrado</p>
-            <p className="mt-1 text-[11px] text-muted-foreground">Crie um convite ou altere os filtros.</p>
-          </div> :
-          <div className="overflow-x-auto">
+        {data && !loading && (data.invitations.length === 0 ?
+          <div className="flex flex-col items-center justify-center px-5 py-7 text-center sm:py-9">
+            <span className="flex size-10 items-center justify-center rounded-xl bg-muted/60 text-muted-foreground" aria-hidden="true">
+              <Send className="size-5"/>
+            </span>
+            <p className="mt-3 text-[13px] font-medium">
+              {search || status !== "all" ? "Nenhum convite encontrado" : "Nenhum convite por enquanto"}
+            </p>
+            <p className="mt-1 max-w-xs text-[12px] leading-relaxed text-muted-foreground">
+              {search || status !== "all" ? "Tente outra busca ou altere o filtro." :
+                "Use “Convidar administrador” para enviar o primeiro convite."}
+            </p>
+          </div> : <>
+          <div className="divide-y divide-border/70 xl:hidden" data-invitations-mobile-list>
+            {data.invitations.map(item => <article key={item.id} className="min-w-0 space-y-3 px-4 py-4 sm:px-5">
+              <div className="flex min-w-0 items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="break-all text-[13px] font-semibold">{item.email}</p>
+                  {item.phone && <p className="mt-1 text-[12px] text-muted-foreground">WhatsApp {item.phone}</p>}
+                </div>
+                <Badge variant={item.status === "pending" ? "outline" : "muted"} className="shrink-0">{statuses[item.status]}</Badge>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted-foreground">
+                <Badge variant="outline">{labels[item.role]}</Badge>
+                <span>Até {date.format(new Date(item.expiresAt))}</span>
+              </div>
+              {(item.status !== "accepted") && <div className="flex flex-wrap gap-2 border-t border-border/60 pt-3">
+                {item.status !== "accepted" && <Button variant="outline" size="sm" className="h-9 flex-1" onClick={()=>reissue(item)}>
+                  Reemitir
+                </Button>}
+                {item.status === "pending" && <Button variant="outline" size="sm" className="h-9 flex-1" disabled={busy}
+                  aria-label={"Revogar convite de "+item.email} onClick={()=>{setError("");setTarget(item)}}>
+                  Revogar
+                </Button>}
+              </div>}
+            </article>)}
+          </div>
+          <div className="hidden xl:block">
             <Table>
               <TableHeader><TableRow className="bg-muted/30 hover:bg-muted/30">
-                <TableHead className="text-[11px]">Destinatário</TableHead>
-                <TableHead className="text-[11px]">Cargo</TableHead>
-                <TableHead className="text-[11px]">Situação</TableHead>
-                <TableHead className="text-[11px]">Validade</TableHead>
-                <TableHead className="text-right text-[11px]">Ações</TableHead>
+                <TableHead>Destinatário</TableHead>
+                <TableHead>Cargo</TableHead>
+                <TableHead>Situação</TableHead>
+                <TableHead>Validade</TableHead>
+                <TableHead className="text-right">Ações</TableHead>
               </TableRow></TableHeader>
               <TableBody>
                 {data.invitations.map(item=><TableRow key={item.id}>
                   <TableCell>
-                    <p className="max-w-[240px] truncate text-[12px] font-medium">{item.email}</p>
-                    {item.phone && <p className="mt-1 text-[10px] text-muted-foreground">WhatsApp {item.phone}</p>}
+                    <p className="max-w-[280px] truncate text-[13px] font-medium">{item.email}</p>
+                    {item.phone && <p className="mt-1 text-[12px] text-muted-foreground">WhatsApp {item.phone}</p>}
                   </TableCell>
-                  <TableCell className="text-[11px]">{labels[item.role]}</TableCell>
-                  <TableCell>
-                    <Badge variant={item.status==="pending"?"outline":"muted"} className="text-[10px]">{statuses[item.status]}</Badge>
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-[11px] text-muted-foreground">{date.format(new Date(item.expiresAt))}</TableCell>
+                  <TableCell><Badge variant="outline">{labels[item.role]}</Badge></TableCell>
+                  <TableCell><Badge variant={item.status==="pending"?"outline":"muted"}>{statuses[item.status]}</Badge></TableCell>
+                  <TableCell className="text-[12px] text-muted-foreground">{date.format(new Date(item.expiresAt))}</TableCell>
                   <TableCell className="text-right">
-                    <div className="flex justify-end gap-1.5">
-                      {item.status!=="accepted" && <Button variant="ghost" size="sm" className="text-[11px]" onClick={()=>reissue(item)}>
-                        Reemitir
-                      </Button>}
+                    <div className="flex justify-end gap-2">
+                      {item.status!=="accepted" && <Button variant="ghost" size="sm" onClick={()=>reissue(item)}>Reemitir</Button>}
                       {item.status==="pending" && <Button variant="outline" size="sm" disabled={busy}
                         aria-label={"Revogar convite de "+item.email} onClick={()=>{setError("");setTarget(item)}}>
                         Revogar
@@ -221,13 +244,14 @@ export function PlatformInvitationsPanel({user,open,onOpenChange,onAccessRevoked
                 </TableRow>)}
               </TableBody>
             </Table>
-          </div>)}
-        {data && <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
-          <span className="text-[11px] text-muted-foreground">{data.total} convite(s) · página {data.page} de {data.pages}</span>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={data.page<=1} onClick={()=>setPage(p=>p-1)}>Anterior</Button>
-            <Button variant="outline" size="sm" disabled={data.page>=data.pages} onClick={()=>setPage(p=>p+1)}>Próxima</Button>
           </div>
+        </>)}
+        {data && data.total > 0 && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 px-4 py-3 sm:px-5">
+          <span className="text-[12px] text-muted-foreground">{data.total} convite(s) · Página {data.page} de {data.pages}</span>
+          {data.pages > 1 && <div className="flex gap-2">
+            <Button variant="outline" size="sm" disabled={data.page<=1} onClick={()=>setPage(p=>Math.max(1,p-1))}>Anterior</Button>
+            <Button variant="outline" size="sm" disabled={data.page>=data.pages} onClick={()=>setPage(p=>p+1)}>Próxima</Button>
+          </div>}
         </div>}
       </CardContent>
     </Card>
