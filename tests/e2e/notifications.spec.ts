@@ -15,7 +15,7 @@ test("notificações reais: evento, contador, leitura, arquivamento e restauraç
   const name="Notificação E2E "+randomUUID().slice(0,8)
   const created=await page.request.post("/api/admin/companies",{
     data:{name,idempotencyKey:randomUUID()},
-    headers:{Origin:"http://localhost:5173"},
+    headers:{Origin:new URL(page.url()).origin},
   })
   expect(created.status()).toBe(201)
   await page.reload()
