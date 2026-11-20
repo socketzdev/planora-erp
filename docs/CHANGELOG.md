@@ -3,7 +3,7 @@
 - Reproduzida falha TOCTOU: requisição HTTP de criação de empresa terminava após perda de privilégio e podia criar empresa sem autorização atual. Correção transacional para CRUD, provisionamento e mutações de equipe.
 - Em produção, operações de plataforma exigem MFA do administrador no momento da gravação, além da validação inicial. Testes adversariais para concessão/revogação de papéis e convites.
 - Banco SQLite protegido por modo `0600` e abertura sem seguir symlink, com regressões para DB/WAL/SHM e arquivo legado permissivo.
-- QA isolado: 148/148 Node após RBAC/MFA, 3/3 de arquivos, 9/9 produção simulada, 7/7 stress, 4/4 recuperação, 53/53 E2E, 4/4 browsers; build, lint, `npm audit` aprovados. Testes foram executados em momentos distintos; a repetição combinada no SHA final foi interrompida por término da sessão sandbox. **CircleCI remoto não confirmado; não mesclado à main.**
+- QA final isolado e sequencial após todos os ajustes: **151/151 Node** (18 novas verificações), **9/9 produção simulada**, **7/7 stress**, **4/4 recuperação**, **53/53 E2E**, **4/4 browsers**; build, lint e `npm audit` (zero vulnerabilidades reportadas) aprovados. **CircleCI remoto não confirmado; não mesclado à main.**
 - Relatório detalhado: [SECURITY_DEEP_HOMOLOGATION_2026-11-20.md](SECURITY_DEEP_HOMOLOGATION_2026-11-20.md).
 
 ---
