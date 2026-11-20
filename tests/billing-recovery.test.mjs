@@ -1,0 +1,74 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { openDatabase } from '../server/db.mjs'
+import { changeSubscription, accessForCompany, expireSubscriptions } from '../server/subscriptions.mjs'
+import { grantRecoveryGrace, queueRecoveryNotices } from '../server/billing-recovery.mjs'
+function fixture() {
+  const db=openDatabase(':memory:')
+  const now=Date.UTC(2026,10,20,12)
+  const owner=randomUUID(),viewer=randomUUID(),companyId=randomUUID()
+  const insert=db.prepare('INSERT INTO users(id,email,password_hash,role,platform_role,created_at,password_changed_at) VALUES(?,?,?,?,?,?,?)')
+  insert.run(owner,'r-owner@example.test','unused','superadmin','owner',now,now)
+  insert.run(viewer,'r-viewer@example.test','unused','superadmin','viewer',now,now)
+  db.prepare('INSERT INTO companies(id,name,slug,created_at,created_by) VALUES(?,?,?,?,?)')
+    .run(companyId,'Recovery Restaurant','recovery-restaurant',now,owner)
+  return {db,now,owner:{id:owner},viewer:{id:viewer},companyId}
+}
+const DAY=86400000
+test('recovery reminders are durable and deduplicated; no fake delivery',()=>{
+  const f=fixture()
+  changeSubscription(f.db,f.owner,{companyId:f.companyId,planCode:'pro',action:'trial',idempotencyKey:randomUUID()},null,f.now)
+  assert.equal(queueRecoveryNotices(f.db,f.now+12*DAY),1)
+  assert.equal(queueRecoveryNotices(f.db,f.now+12*DAY),0)
+  const notice=f.db.prepare('SELECT kind,status FROM billing_recovery_notices').get()
+  assert.deepEqual(notice,{kind:'expiry_soon',status:'queued'})
+  assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM billing_invoices').get().n,0)
+  f.db.close()
+})
+test('owner can grant one seven-day recovery window; access expires at exact boundary',()=>{
+  const f=fixture()
+  changeSubscription(f.db,f.owner,{companyId:f.companyId,planCode:'core',action:'trial',idempotencyKey:randomUUID()},null,f.now)
+  const body={companyId:f.companyId,days:7,idempotencyKey:randomUUID()}
+  const at=f.now+14*DAY+1000
+  assert.equal(accessForCompany(f.db,f.companyId,at).canWrite,false)
+  const result=grantRecoveryGrace(f.db,f.owner,body,null,at)
+  assert.equal(result.graceUntil,f.now+21*DAY)
+  assert.deepEqual(grantRecoveryGrace(f.db,f.owner,body,null,at+3),result)
+  assert.equal(accessForCompany(f.db,f.companyId,at).status,'grace')
+  assert.equal(expireSubscriptions(f.db,at),0)
+  assert.equal(accessForCompany(f.db,f.companyId,f.now+21*DAY).canWrite,false)
+  assert.equal(expireSubscriptions(f.db,f.now+21*DAY),1)
+  assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM billing_events WHERE event=?').get('subscription.grace_extended').n,1)
+  f.db.close()
+})
+test('recovery cannot be granted twice, after cancellation or from demoted owner',()=>{
+  const f=fixture()
+  changeSubscription(f.db,f.owner,{companyId:f.companyId,planCode:'core',action:'courtesy',idempotencyKey:randomUUID()},null,f.now)
+  const body={companyId:f.companyId,days:7,idempotencyKey:randomUUID()}
+  assert.equal(grantRecoveryGrace(f.db,f.viewer,body,null,f.now).error,'FORBIDDEN')
+  assert.ok(grantRecoveryGrace(f.db,f.owner,body,null,f.now).graceUntil)
+  assert.equal(grantRecoveryGrace(f.db,f.owner,{...body,idempotencyKey:randomUUID()},null,f.now).error,'GRACE_ALREADY_GRANTED')
+  changeSubscription(f.db,f.owner,{companyId:f.companyId,planCode:'core',action:'cancel',idempotencyKey:randomUUID()},null,f.now+1)
+  assert.equal(grantRecoveryGrace(f.db,f.owner,{...body,idempotencyKey:randomUUID()},null,f.now+2).error,'SUBSCRIPTION_CANCELED')
+  f.db.close()
+})
+test('expiration transitions enqueue suspended notice only once, preserve company',()=>{
+  const f=fixture()
+  changeSubscription(f.db,f.owner,{companyId:f.companyId,planCode:'core',action:'trial',idempotencyKey:randomUUID()},null,f.now)
+  assert.equal(expireSubscriptions(f.db,f.now+14*DAY),1)
+  assert.equal(queueRecoveryNotices(f.db,f.now+14*DAY),1)
+  assert.equal(queueRecoveryNotices(f.db,f.now+14*DAY),0)
+  assert.equal(f.db.prepare('SELECT status FROM companies WHERE id=?').get(f.companyId).status,'active')
+  assert.equal(f.db.prepare('SELECT kind FROM billing_recovery_notices').get().kind,'access_suspended')
+  f.db.close()
+})
+test('recovery action is tightly validated and cannot renew very old trials',()=>{
+  const f=fixture()
+  changeSubscription(f.db,f.owner,{companyId:f.companyId,planCode:'pro',action:'trial',idempotencyKey:randomUUID()},null,f.now)
+  const body={companyId:f.companyId,days:7,idempotencyKey:randomUUID()}
+  assert.equal(grantRecoveryGrace(f.db,f.owner,{...body,days:365},null,f.now).error,'INVALID_RECOVERY')
+  assert.equal(grantRecoveryGrace(f.db,f.owner,body,null,f.now+22*DAY).error,'RECOVERY_WINDOW_CLOSED')
+  assert.equal(grantRecoveryGrace(f.db,f.owner,{...body,companyId:randomUUID()},null,f.now).error,'SUBSCRIPTION_NOT_FOUND')
+  f.db.close()
+})
