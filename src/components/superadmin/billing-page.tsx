@@ -33,9 +33,10 @@ type PendingChange = {
   key: string
 }
 
-export function BillingPage({ readOnly, onAccessRevoked }: {
+export function BillingPage({ readOnly, onAccessRevoked, refreshKey = 0 }: {
   readOnly: boolean
   onAccessRevoked: () => void
+  refreshKey?: number
 }) {
   const [data, setData] = useState<BillingOverview | null>(null)
   const [search, setSearch] = useState("")
@@ -74,7 +75,7 @@ export function BillingPage({ readOnly, onAccessRevoked }: {
       })
       .finally(() => { if (alive) setLoading(false) })
     return () => { alive = false }
-  }, [debounced, page, revision, onAccessRevoked])
+  }, [debounced, page, revision, refreshKey, onAccessRevoked])
 
   function requestChange(company: CompanyRow, plan: BillingPlanCode, action: BillingAction | 'grace') {
     if (readOnly || saving) return
