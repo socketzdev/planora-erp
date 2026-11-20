@@ -115,18 +115,15 @@ export function PlatformTeamPage({ user, onAccessRevoked }: {
   }
 
   return (
-    <section className="space-y-5" aria-label="Equipe administrativa" data-planora-platform-team>
+    <section className="space-y-4" aria-label="Equipe administrativa" data-planora-platform-team>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-[11px] font-medium text-[#23744d]">
-            <ShieldCheck className="size-3.5" /> Administração da plataforma
-          </div>
-          <h1 className="text-[24px] font-semibold tracking-[-.055em] sm:text-[28px]">Equipe administrativa</h1>
+          <h1 className="text-[22px] font-semibold tracking-tight">Equipe administrativa</h1>
           <p className="mt-1 max-w-2xl text-[12px] leading-relaxed text-muted-foreground">
-            Controle quem administra o Planora. Esta equipe é diferente dos funcionários vinculados a cada empresa.
+            Pessoas com acesso à administração do Planora, separadas das equipes de cada empresa.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" disabled={loading || saving} onClick={() => setRevision(value => value + 1)}>
             <RefreshCw className="size-3.5" /> Atualizar
           </Button>
@@ -145,27 +142,27 @@ export function PlatformTeamPage({ user, onAccessRevoked }: {
       {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[12px] text-red-700">{error}</div>}
       {success && <div role="status" className="flex items-center gap-2 rounded-xl border border-[#d3e9db] bg-[#f7fcf8] px-4 py-3 text-[12px] text-[#176b47]"><CheckCircle2 className="size-4 shrink-0" />{success}</div>}
 
-      {data && <div className="grid gap-3 sm:grid-cols-3">
-        {([
-          { title:"Total de administradores",value:data.summary.total,description:"Contas com papel na plataforma" },
-          { title:"Proprietários ativos",value:data.summary.owners,description:"Responsáveis pelas permissões" },
-          { title:"Acesso de leitura",value:data.summary.viewers,description:"Pessoas sem permissão de escrita" },
-        ] as const).map((metric,index) => (
-          <Card key={metric.title} className={"rounded-2xl border-[#e8eee9] py-0 shadow-none " + (index===0 ? "bg-gradient-to-br from-[#eff9f1] via-white to-white" : "bg-white")}>
-            <CardContent className="space-y-2 p-5">
-              <p className="text-[11px] font-medium text-muted-foreground">{metric.title}</p>
-              <p className="text-[28px] font-semibold tracking-[-.06em] tabular-nums">{metric.value}</p>
-              <p className="text-[11px] text-muted-foreground">{metric.description}</p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>}
+      {data && <Card className="gap-0 overflow-hidden rounded-xl border-border/80 bg-white py-0 shadow-none">
+        <CardContent className="grid grid-cols-1 divide-y divide-border/60 p-0 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          {([
+            { title:"Administradores",value:data.summary.total,description:"Total de contas da plataforma" },
+            { title:"Proprietários ativos",value:data.summary.owners,description:"Responsáveis pelas permissões" },
+            { title:"Somente leitura",value:data.summary.viewers,description:"Sem permissão de escrita" },
+          ] as const).map((metric,index) => (
+            <div key={metric.title} className={"px-5 py-4 " + (index===0 ? "bg-gradient-to-r from-[#f4fbf5] to-white" : "")}>
+              <p className="text-[11px] text-muted-foreground">{metric.title}</p>
+              <p className="mt-1.5 text-[24px] font-semibold tracking-tight tabular-nums">{metric.value}</p>
+              <p className="mt-1 text-[11px] text-muted-foreground">{metric.description}</p>
+            </div>
+          ))}
+        </CardContent>
+      </Card>}
 
-      <Card className="gap-0 overflow-hidden rounded-2xl border-[#e7ece9] bg-white py-0 shadow-none">
+      <Card className="gap-0 overflow-hidden rounded-xl border-border/80 bg-white py-0 shadow-none">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 px-5 py-4">
           <div>
-            <h2 className="flex items-center gap-2 text-[13px] font-semibold">
-              <UsersRound className="size-4 text-[#16804f]" /> Pessoas e cargos
+            <h2 className="flex items-center gap-2 text-[14px] font-semibold">
+              <UsersRound className="size-4 text-[#207e4d]" /> Pessoas e cargos
             </h2>
             <p className="mt-1 text-[11px] text-muted-foreground">
               {canManage ? "Cargos alterados somente após confirmação da sua identidade." : "Seu cargo permite visualizar, mas não alterar acessos."}
@@ -187,7 +184,7 @@ export function PlatformTeamPage({ user, onAccessRevoked }: {
             <p className="mt-1 text-[11px] text-muted-foreground">Experimente outro termo de busca.</p>
           </div> : <div className="overflow-x-auto">
             <Table>
-              <TableHeader><TableRow className="bg-[#fafcfb]">
+              <TableHeader><TableRow className="bg-muted/30 hover:bg-muted/30">
                 <TableHead className="pl-5 text-[11px]">Conta</TableHead>
                 <TableHead className="text-[11px]">Cargo</TableHead>
                 <TableHead className="text-[11px]">Segurança</TableHead>
@@ -197,8 +194,15 @@ export function PlatformTeamPage({ user, onAccessRevoked }: {
               <TableBody>
                 {data.members.map(member => <TableRow key={member.userId}>
                   <TableCell className="min-w-48 py-3 pl-5">
-                    <p className="truncate text-[12px] font-medium">{member.email}</p>
-                    <p className="mt-0.5 text-[10px] text-muted-foreground">Desde {dateFormat.format(new Date(member.createdAt))}</p>
+                    <div className="flex items-center gap-2.5">
+                      <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#eaf5ed] text-[12px] font-semibold uppercase text-[#207e4d]">
+                        {member.email.slice(0,1)}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-[12px] font-medium">{member.email}</p>
+                        <p className="mt-0.5 text-[11px] text-muted-foreground">Desde {dateFormat.format(new Date(member.createdAt))}</p>
+                      </div>
+                    </div>
                   </TableCell>
                   <TableCell>
                     <Badge variant="outline" className="whitespace-nowrap text-[10px]">{ROLE_LABELS[member.role]}</Badge>
@@ -237,22 +241,22 @@ export function PlatformTeamPage({ user, onAccessRevoked }: {
         onAccessRevoked={onAccessRevoked} onChanged={() => setRevision(n => n + 1)} />}
 
       {data && <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
-        <Card className="rounded-2xl border-[#e7ece9] bg-white py-0 shadow-none">
+        <Card className="rounded-xl border-border/80 bg-white py-0 shadow-none">
           <CardContent className="space-y-3 p-5">
-            <h2 className="text-[13px] font-semibold">Permissões da plataforma</h2>
-            {ROLES.map(role => <div key={role} className="border-b border-border/60 pb-2 last:border-0 last:pb-0">
+            <h2 className="text-[14px] font-semibold">Permissões da plataforma</h2>
+            {ROLES.map(role => <div key={role} className="border-b border-border/60 py-2 first:pt-0 last:border-0 last:pb-0">
               <p className="text-[12px] font-medium">{ROLE_LABELS[role]}</p>
               <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">{ROLE_DESCRIPTIONS[role]}</p>
             </div>)}
-            <p className="rounded-lg bg-[#f8faf8] p-3 text-[11px] leading-relaxed text-muted-foreground">
+            <p className="border-t border-border/60 pt-3 text-[11px] leading-relaxed text-muted-foreground">
               Convide novos administradores com verificação de WhatsApp, ou vincule uma conta já existente.
               O convite é temporário, de uso único e não concede acesso até ser aceito. A senha do destinatário nunca é compartilhada.
             </p>
           </CardContent>
         </Card>
-        <Card className="rounded-2xl border-[#e7ece9] bg-white py-0 shadow-none">
+        <Card className="rounded-xl border-border/80 bg-white py-0 shadow-none">
           <CardContent className="space-y-3 p-5">
-            <h2 className="text-[13px] font-semibold">Últimas alterações</h2>
+            <h2 className="text-[14px] font-semibold">Últimas alterações</h2>
             {data.activity.length===0 ? <p className="text-[11px] text-muted-foreground">Ainda não há alterações registradas.</p>
               : data.activity.map(item => <div key={item.id} className="border-b border-border/60 pb-2 last:border-0">
                 <p className="break-words text-[11px] font-medium">{item.targetEmail}</p>
