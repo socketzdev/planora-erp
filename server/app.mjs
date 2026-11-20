@@ -8,6 +8,10 @@ import {
 } from './store.mjs'
 import { inTransaction } from './db.mjs'
 import {
+  listNotifications, notificationUnreadCount, notificationPreferences,
+  updateNotification, bulkUpdateNotifications, updateNotificationPreferences,
+} from './notifications.mjs'
+import {
   normalizeWhatsappPhone, whatsappEnabled, startWhatsappOtp, finishWhatsappOtp, unlinkWhatsapp,
   dispatchWhatsappOutbox, sendViaMeta,
 } from './whatsapp.mjs'
@@ -389,6 +393,44 @@ export function createApiServer({ config, db }) {
         db.prepare('SELECT 1').get()
         respond(res, 200, { ok: true })
         return
+      }
+      // This is a private, Superadmin-only inbox. Personal read/archive actions
+      // are permitted to viewers; platform writes/roles remain owner-controlled.
+      const inboxRoute = /^\/api\/admin\/notifications(?:\/(count|preferences|bulk|[a-f0-9-]{36}))?$/i.exec(path)
+      if (inboxRoute) {
+        const user = requireSuperadmin(db, req, config)
+        const kind = inboxRoute[1] ?? null
+        if (req.method === 'GET') {
+          if (kind === null) {
+            const result = listNotifications(db, user.id, requestUrl.searchParams)
+            if (result.error) throw new ApiError(400, result.error, 'Filtros de notificações inválidos.')
+            respond(res, 200, result)
+            return
+          }
+          if (kind === 'count') { respond(res, 200, notificationUnreadCount(db,user.id)); return }
+          if (kind === 'preferences') { respond(res, 200, {preferences:notificationPreferences(db,user.id)}); return }
+          throw new ApiError(404, 'NOT_FOUND', 'Notificação não encontrada.')
+        }
+        if ((kind === 'preferences' && req.method === 'PATCH') ||
+            (kind === 'bulk' && req.method === 'POST') ||
+            (kind !== null && kind !== 'count' && kind !== 'bulk' && kind !== 'preferences' && req.method === 'PATCH')) {
+          if (req.headers.origin !== config.origin) throw new ApiError(403,'ORIGIN_REJECTED','Origem não permitida.')
+          const body = await readJson(req)
+          let result
+          if (kind === 'preferences') {
+            result = updateNotificationPreferences(db,user.id,body)
+          } else {
+            if (Object.keys(body).join(',') !== 'action' || typeof body.action !== 'string')
+              throw new ApiError(400,'INVALID_NOTIFICATION_ACTION','Ação de notificação inválida.')
+            result = kind === 'bulk'
+              ? bulkUpdateNotifications(db,user.id,body.action)
+              : updateNotification(db,user.id,kind,body.action)
+          }
+          if (result.error) throw new ApiError(400,result.error,'Não foi possível atualizar as notificações.')
+          respond(res,200,result)
+          return
+        }
+        throw new ApiError(405,'METHOD_NOT_ALLOWED','Operação de notificações não permitida.')
       }
       // Only explicitly enrolled members can read tenant-private data.
       // Tenant resources never use Superadmin privilege as an implicit bypass.
