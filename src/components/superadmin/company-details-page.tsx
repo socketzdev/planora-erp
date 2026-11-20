@@ -282,7 +282,11 @@ export function CompanyDetailsPage({
                     onClick={() => void (async () => {
                       setBusy(true); setActionError("")
                       try { await adminClient.provisionCompany(companyId); reload() }
-                      catch (reason) { setActionError(reason instanceof Error ? reason.message : "Falha na preparação.") }
+                      catch (reason) {
+                        if (reason instanceof AuthApiError && ["UNAUTHENTICATED", "FORBIDDEN"].includes(reason.code))
+                          onAccessRevoked()
+                        else setActionError(reason instanceof Error ? reason.message : "Falha na preparação.")
+                      }
                       finally { setBusy(false) }
                     })()}>
                     Preparar ambiente
@@ -300,6 +304,11 @@ export function CompanyDetailsPage({
                       money.format(data.subscription.contract.monthlyCents / 100) : "—"}</Info>
                     <Info label="Término previsto">{data.subscription.endsAt ?
                       dateFormat.format(data.subscription.endsAt) : "Não definido"}</Info>
+                    <Info label="Máximo de usuários">{data.subscription.contract?.maxUsers ?? "—"}</Info>
+                    <Info label="Máximo de terminais">{data.subscription.contract?.maxTerminals ?? "—"}</Info>
+                    <Info label="Unidades no contrato">{data.subscription.contract?.locations ?? "—"}</Info>
+                    <Info label="Prazo de carência">{data.subscription.graceUntil ?
+                      dateFormat.format(data.subscription.graceUntil) : "Não definido"}</Info>
                   </dl>
                 </CardContent>
               </Card>
