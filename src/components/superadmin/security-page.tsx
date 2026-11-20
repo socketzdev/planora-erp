@@ -8,7 +8,7 @@ import {
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { AuthApiError, authClient, type SecurityOverview } from "@/lib/auth-client"
@@ -78,7 +78,7 @@ function Panel({ icon: Icon, title, description, children, action, id }: {
               <Icon className="size-[19px]" aria-hidden="true" />
             </span>
             <div className="min-w-0 space-y-1">
-              <CardTitle className="text-[15px] font-semibold tracking-[-0.015em] text-[#16231a]">{title}</CardTitle>
+              <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-[#16231a]">{title}</h2>
               <CardDescription className="max-w-[500px] text-[12px] leading-relaxed">{description}</CardDescription>
             </div>
           </div>
@@ -123,7 +123,7 @@ function PasswordField({ id, label, value, onChange, disabled, autoComplete = "c
           placeholder={placeholder} required
           className="h-10 rounded-[11px] border-[#e4e9e4] bg-white pr-11 text-[13px]" />
         <button type="button" disabled={disabled} onClick={() => setVisible(prev => !prev)}
-          aria-label={visible ? "Ocultar " + label.toLowerCase() : "Mostrar " + label.toLowerCase()}
+          aria-label={visible ? "Ocultar senha" : "Mostrar senha"}
           aria-pressed={visible}
           className="absolute inset-y-0 right-1 flex w-9 items-center justify-center rounded-lg text-[#849189] transition-colors hover:bg-[#f5f8f5] hover:text-[#243d2d] focus-visible:outline-2 focus-visible:outline-[#68ae83]">
           {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
