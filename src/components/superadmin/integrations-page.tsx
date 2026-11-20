@@ -49,7 +49,7 @@ export function IntegrationsPage({ onCompanies }: { onCompanies: () => void }) {
                 Usa o link oficial wa.me. Não envia mensagens automaticamente nem utiliza a API Business.
               </p>
               <Button variant="outline" size="sm" onClick={onCompanies} className="w-full justify-between text-[12px]">
-                Ver contatos nas empresas <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                Ver contatos das empresas <ArrowUpRight className="size-3.5" aria-hidden="true" />
               </Button>
             </div>
           </div>
@@ -68,7 +68,7 @@ export function IntegrationsPage({ onCompanies }: { onCompanies: () => void }) {
             </div>
             <div className="mt-auto space-y-3">
               <p className="border-t border-border/60 pt-3 text-[11px] leading-relaxed text-muted-foreground">
-                Exportação manual autorizada pelo Superadmin. Não sincroniza contas externas.
+                Exportação manual autorizada pelo Superadmin. Não há sincronização automática com contas externas.
               </p>
               <Button asChild size="sm" className="w-full justify-between bg-[#137d4f] text-[12px] text-white hover:bg-[#0e6941]">
                 <a href="/api/admin/companies/export.csv" download="planora-empresas.csv">
