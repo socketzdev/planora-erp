@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { inTransaction } from './db.mjs'
-import { sessionIsActive } from './store.mjs'
+import { sessionIsActive, platformWriteAllowed, nextAdminAuditStamp } from './store.mjs'
 
 // A route parameter is never an authorization grant. Only an active user explicitly
 // assigned to an active company may enter that tenant. Superadmins have NO bypass.
@@ -97,6 +97,42 @@ export function updateTenantSettings(db, tenant, user, body) {
         JSON.stringify({ previousTimezone: current.timezone, timezone: body.timezone }), Date.now())
     }
     return { settings: readTenantSettings(db, tenant) }
+  })
+}
+
+// Explicit administrative preference editor. Does not create membership or a
+// tenant impersonation session; only changes the selected company's timezone.
+export function updateAdminCompanyTimezone(db, user, companyId, body, config = null) {
+  if (!validCompanyId(companyId)) return {error:'COMPANY_NOT_FOUND'}
+  if (!body || typeof body !== 'object' || Array.isArray(body) ||
+      Object.keys(body).length !== 1 || typeof body.timezone !== 'string' ||
+      body.timezone.length > 64 || !/^[A-Za-z][A-Za-z0-9/_+\-]{0,63}$/.test(body.timezone))
+    return {error:'INVALID_TENANT_SETTINGS'}
+  try { new Intl.DateTimeFormat('en-US', {timeZone:body.timezone}) }
+  catch { return {error:'INVALID_TENANT_SETTINGS'} }
+  return inTransaction(db, () => {
+    if (user?.sessionToken !== undefined && !sessionIsActive(db, user.sessionToken, user.id))
+      return {error:'UNAUTHENTICATED'}
+    if (!platformWriteAllowed(db, user?.id, config?.mode === 'production'))
+      return {error:'ADMIN_READ_ONLY'}
+    const row = db.prepare(
+      "SELECT s.timezone FROM company_settings s JOIN companies c ON c.id=s.company_id " +
+      "WHERE s.company_id=? AND c.status='active'"
+    ).get(companyId)
+    if (!row) return {error:'COMPANY_NOT_FOUND'}
+    if (row.timezone === body.timezone)
+      return {settings:{companyId,timezone:row.timezone},changed:false}
+    db.prepare('UPDATE company_settings SET timezone=? WHERE company_id=?')
+      .run(body.timezone,companyId)
+    const now=Date.now()
+    db.prepare('INSERT INTO tenant_audit(id,company_id,actor_id,event,details_json,created_at) VALUES(?,?,?,?,?,?)')
+      .run(randomUUID(),companyId,user.id,'tenant.admin_timezone_changed',
+        JSON.stringify({previousTimezone:row.timezone,timezone:body.timezone}),now)
+    db.prepare("INSERT INTO admin_audit(id,actor_id,entity_type,entity_id,event,details_json,created_at) " +
+      "VALUES(?,?,'company',?,?,?,?)")
+      .run(randomUUID(),user.id,companyId,'admin.company_timezone_updated',
+        JSON.stringify({previousTimezone:row.timezone,timezone:body.timezone}),nextAdminAuditStamp(db,now))
+    return {settings:{companyId,timezone:body.timezone},changed:true}
   })
 }
 
