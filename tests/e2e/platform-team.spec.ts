@@ -8,7 +8,7 @@ test("plataforma: owner concede leitura, viewer não altera empresas e revogaç�
   await page.getByRole("button", { name: "Equipe administrativa" }).click()
   await expect(page.getByRole("heading", { name: "Equipe administrativa" })).toBeVisible()
   await expect(page.getByText("Proprietários ativos")).toBeVisible()
-  if ((await page.getByRole("row", { name: /playwright-team-member@example.test/ }).count()) === 0) {
+  if ((await page.locator('[data-team-member="playwright-team-member@example.test"]').count()) === 0) {
     await page.getByRole("button", { name: "Vincular conta existente" }).click()
     const dialog = page.getByRole("dialog", { name: "Adicionar à equipe" })
     await dialog.getByLabel("E-mail da conta existente").fill("playwright-team-member@example.test")
@@ -18,7 +18,7 @@ test("plataforma: owner concede leitura, viewer não altera empresas e revogaç�
     await dialog.getByRole("button", { name: "Confirmar alteração" }).click()
     await expect(dialog).not.toBeVisible()
   }
-  await expect(page.getByRole("row", { name: /playwright-team-member@example.test/ })).toBeVisible()
+  await expect(page.locator('[data-team-member="playwright-team-member@example.test"]')).toBeVisible()
 
   const viewerContext = await browser.newContext()
   try {
@@ -101,7 +101,8 @@ test("equipe administrativa: cards mobile, ações utilizáveis e sem overflow h
   await expect(section.getByRole("button", { name: "Vincular conta existente" })).toBeVisible()
   await expect(section.getByRole("button", { name: "Atualizar", exact: true })).toBeVisible()
   await expect(section.getByLabel("Buscar administrador por e-mail")).toBeVisible()
-  await expect(section.locator("table")).not.toBeVisible()
+  await expect(section.locator("[data-team-overview-row]")).toBeVisible()
+  await expect(section.locator("[data-team-sections]")).toBeVisible()
 
   const dimensions = await section.evaluate(element => ({
     visibleWidth: element.clientWidth, contentWidth: element.scrollWidth,
@@ -116,6 +117,12 @@ test("equipe administrativa: cards mobile, ações utilizáveis e sem overflow h
   await expect(dialog).not.toBeVisible()
 
   await page.setViewportSize({ width: 1280, height: 800 })
-  await expect(section.locator("table").first()).toBeVisible()
-  await expect(section.locator("[data-team-mobile-list]")).not.toBeVisible()
+  await expect(section.locator("[data-team-mobile-list]")).toBeVisible()
+  const panels = section.locator("[data-team-sections] > div")
+  const left = await panels.nth(0).boundingBox()
+  const right = await panels.nth(1).boundingBox()
+  expect(left).not.toBeNull()
+  expect(right).not.toBeNull()
+  expect(Math.abs(left!.y - right!.y)).toBeLessThan(4)
+  expect(right!.x).toBeGreaterThan(left!.x + left!.width - 2)
 })
