@@ -4,6 +4,8 @@ Branch `feat/superadmin-security-rebuild-20261119` empilhada sobre `fix/planora-
 
 **Bloqueios comerciais:** CircleCI verde do HEAD final não confirmado, WhatsApp Meta real não testado, pentest/restore offsite produção não testados, no merge sem gates. Depois desta PR, a cadeia será #129 → #130 → #131 → #132 → #133 → esta PR. Food operacional permanece congelado.
 
+**QA final da central nesta branch**: `npm ci` PASS; `npm test` **135/135 PASS**; `CI=true npx playwright test --workers=2 --retries=0` **52/52 PASS**; compat Chromium/Firefox/WebKit/mobile **4/4 PASS**; produção simulada 9/9, recovery 4/4, stress 7/7 (1,3M), build/lint/audit PASS. Bug real adicional corrigido com RED/GREEN: se havia >20 sessões, a atual podia desaparecer da lista; a consulta agora coloca a sessão atual no conjunto truncado. Restrições: não há CI remoto verde provado nem Meta real, portanto não mesclar. Consulte `docs/SECURITY_CENTER_2026-11-19.md`.
+
 ---
 
 ## Retomada: terceira auditoria adversarial • 19/11/2026
