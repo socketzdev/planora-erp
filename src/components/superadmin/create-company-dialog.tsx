@@ -126,7 +126,9 @@ export function CreateCompanyDialog({
   useEffect(() => {
     if (!open || phase !== "editing") return
     if (scrollRef.current) scrollRef.current.scrollTop = 0
-    if (step > 1) stepTitleRef.current?.focus()
+    if (step === 2) document.getElementById("company-name")?.focus()
+    else if (step === 3) document.getElementById("company-owner-email")?.focus()
+    else if (step > 1) stepTitleRef.current?.focus()
   }, [step, open, phase])
 
   useEffect(() => {
@@ -602,8 +604,8 @@ export function CreateCompanyDialog({
                 </section>
               </div>
 
-              <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-border/70 bg-white px-4 py-3 sm:px-7 sm:py-4">
-                <div className="flex items-center gap-1.5">
+              <footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-border/70 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-7 sm:py-4">
+                <div className="flex w-full items-center justify-between gap-1.5 sm:w-auto sm:justify-start">
                   <Button type="button" variant="ghost" size="sm" onClick={() => changeOpen(false)}
                     className="h-10 px-2.5 text-[12px]">Cancelar</Button>
                   {step > 1 && <Button type="button" variant="outline" size="sm" onClick={previousStep}
@@ -612,10 +614,10 @@ export function CreateCompanyDialog({
                   </Button>}
                 </div>
                 {step < 5 ? <Button type="button" size="sm" onClick={nextStep}
-                  className="h-10 gap-1.5 px-4 text-[12px] sm:px-5">
+                  className="h-10 w-full gap-1.5 px-4 text-[12px] sm:w-auto sm:px-5">
                   Continuar <ArrowRight className="size-3.5" aria-hidden="true"/>
                 </Button> : <Button type="submit" disabled={!eligible}
-                  className="h-10 gap-1.5 px-3 text-[12px] sm:px-5">
+                  className="h-10 w-full gap-1.5 px-3 text-[12px] sm:w-auto sm:px-5">
                   Criar empresa <ArrowRight className="size-4" aria-hidden="true"/>
                 </Button>}
               </footer>
