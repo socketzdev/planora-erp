@@ -18,7 +18,7 @@ import {
 import { adminOverview, createCompany, listCompanies, listCompanyActivity, updateCompanyStatus, getAdminCompanyDetails } from './admin.mjs'
 import { billingOverview, changeSubscription, expireSubscriptions } from './subscriptions.mjs'
 import { queueRecoveryNotices, grantRecoveryGrace } from './billing-recovery.mjs'
-import { saveBillingPlan, archiveBillingPlan } from './billing-plans.mjs'
+import { saveBillingPlan, archiveBillingPlan, listBillingPlans } from './billing-plans.mjs'
 import { parseCompanyExportFilters, writeCompaniesCsv } from './integrations.mjs'
 import { tenantContext, listAccessibleCompanies, readTenantSettings, updateTenantSettings, updateAdminCompanyTimezone, adminTenantSummary } from './tenancy.mjs'
 import { teamActor, listTeam, createInvitation, invitationDetails, acceptInvitation, startOwnerEnrollment, invalidateOwnerEnrollment, preflightOwnerEnrollment, changeMember, cancelInvitation } from './team.mjs'
@@ -832,6 +832,11 @@ export function createApiServer({ config, db }) {
         respond(res, 200, result)
         return
       }
+      if (path === '/api/admin/billing/plans' && req.method === 'GET') {
+        requireSuperadmin(db, req, config)
+        respond(res, 200, {plans:listBillingPlans(db)})
+        return
+      }
       const planPath = new RegExp('^/api/admin/billing/plans/([a-z][a-z0-9-]{2,23})(?:/(archive))?$').exec(path)
       if ((path === '/api/admin/billing/plans' && req.method === 'POST') ||
         (planPath && ((req.method === 'PATCH' && !planPath[2]) ||
@@ -921,8 +926,8 @@ export function createApiServer({ config, db }) {
         const user = requireSuperadmin(db, req, config, 'write')
         const body = await readJson(req)
         const result = createCompany(db, user, body, config)
-        if (result.error) throw new ApiError(result.error === 'UNAUTHENTICATED' ? 401 : result.error === 'ADMIN_READ_ONLY' ? 403 : result.error === 'IDEMPOTENCY_CONFLICT' ? 409 : 400, result.error, 'Verifique os dados da empresa.')
-        respond(res, result.replayed ? 200 : 201, { company: result.company, replayed: Boolean(result.replayed), ...(result.ownerInvitation ? {ownerInvitation:result.ownerInvitation} : {}) })
+        if (result.error) throw new ApiError(result.error === 'UNAUTHENTICATED' ? 401 : ['ADMIN_READ_ONLY','FORBIDDEN','MFA_ENROLLMENT_REQUIRED'].includes(result.error) ? 403 : result.error === 'IDEMPOTENCY_CONFLICT' ? 409 : 400, result.error, 'Verifique os dados da empresa ou o plano selecionado.')
+        respond(res, result.replayed ? 200 : 201, { company: result.company, replayed: Boolean(result.replayed), ...(result.ownerInvitation ? {ownerInvitation:result.ownerInvitation} : {}), ...(result.initialTrial ? {initialTrial:result.initialTrial} : {}) })
         return
       }
       const activityPath = /^\/api\/admin\/companies\/([a-f0-9-]{36})\/activity$/i.exec(path)
