@@ -182,7 +182,9 @@ export function billingOverview(db, {now=Date.now(),page=1,limit=25,search=''}={
     },
     companies: rows.map(row=>({
       id:row.id,name:row.name,companyStatus:row.company_status,
-      subscription:effective(row.plan_code?row:null,now),
+      subscription:row.company_status === 'active'
+        ? effective(row.plan_code?row:null,now)
+        : { ...effective(row.plan_code?row:null,now), status:'company_inactive', canWrite:false },
     })),
     total,page:safePage,limit,pages,
   }
