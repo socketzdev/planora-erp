@@ -54,7 +54,7 @@ test("wizard amplo: cinco etapas, ilustração dinâmica, plano real e conclusã
   await expect(wizard.getByText("Esta é apenas uma prévia visual.",{exact:false})).toBeVisible()
   const companyName="Wizard E2E "+Date.now()
   await goToStep4(wizard,companyName)
-  await expect(illustration).toHaveAttribute("src","/illustrations/planora-food.svg")
+  await expect(illustration).toHaveAttribute("src",/restaurants-main-image_copy\.avif$/)
   await wizard.getByLabel("Plano da empresa").click()
   await page.getByRole("option",{name:/Pro/}).click()
   await wizard.getByRole("button",{name:"Continuar"}).click()
