@@ -1,3 +1,11 @@
+## 2026-11-19 • Auditoria ultra de Superadmin e convites (branch independente)
+
+- **Corrigido commit parcial de conta Superadmin/owner** quando convite expira durante a aceitação: rejeição provoca rollback, sem deixar conta privilegiada órfã. Teste adversarial reproduziu a falha antes de corrigir; novo teste percorre seis fronteiras temporais.
+- Rejeição de e-mails com caracteres de controle C0/C1 para proteger identidade, convites e logs; teste de regressão RED/GREEN.
+- Cronologia de eventos administrativos corrigida para timestamps monotônicos em convites e alterações de acesso, mesmo em ações no mesmo milissegundo; dois testes RED/GREEN.
+- QA da branch: **133/133 Node**, **47/47 Playwright E2E**, **4/4 cross-browser**, **9/9 produção simulada**, **4/4 recuperação SQLite**, **7/7 estresse**, lint/build e npm audit aprovados em sandboxes. CircleCI exato do SHA final e WhatsApp real **não comprovados**. Sem merge, sem deploy.
+- Relatório: [SECURITY_AUDIT_ULTRA_2026-11-19.md](SECURITY_AUDIT_ULTRA_2026-11-19.md).
+
 ## 2026-11-19 • Auditoria adversarial do Superadmin/convites (branch de segurança)
 
 - Identificadas e corrigidas **10 reproduções de falhas** em convites administrativos, atribuição de papéis, recuperação de conta, MFA, retenção de auditoria e janela de limites WhatsApp.

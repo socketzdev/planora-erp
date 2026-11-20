@@ -1,3 +1,11 @@
+## Auditoria adversarial adicional • 19/11/2026 (branch de revisão)
+
+Auditoria em nível de transações e privilégios reproduziu **3 classes novas de defeitos confirmados**, com **5 testes direcionados de regressão**: (1) uma conta `superadmin/owner` criada na mesma transação de um convite que expirava durante o consumo permanecia no SQLite porque o serviço retornava erro sem provocar rollback; corrigido lançando um conflito interno que desfaz a transação inteira; (2) `normalizeEmail` aceitava caracteres de controle invisíveis, permitindo identidades inválidas em convites; agora os rejeita; (3) eventos de convite e concessão de papel no mesmo milissegundo podiam aparecer em ordem invertida, por empate de timestamp e UUID aleatório; timestamps administrativos monotônicos corrigem a cronologia.
+
+**Validações da branch**: `npm test` **133/133**, `npm run test:production` **9/9**, `npm run test:recovery` **4/4**, `npm run test:stress` **7/7**, `npm run build`, `npm run lint`, `npm audit` aprovados; Chromium E2E **47/47** e navegadores Chromium/Firefox/WebKit/mobile **4/4**. Testes executados em sandbox, não CircleCI remoto e não Meta real. Documento com reprodução antes/depois, hipóteses, limites e evidências: [SECURITY_AUDIT_ULTRA_2026-11-19.md](SECURITY_AUDIT_ULTRA_2026-11-19.md). Correções empilhadas sobre a PR #132, **não estão na main**.
+
+---
+
 ## Correções da auditoria adversarial (19/11/2026, branch de desenvolvimento)
 
 A revisão da PR #131 encontrou **dez cenários adversariais** ligados à vida útil dos convites globais, rotação de credenciais e limites de WhatsApp. A correção invalida de forma transacional todos os convites ainda pendentes do proprietário quando perde o cargo ou acesso, encerra todas as sessões, muda senha, ativa/desativa MFA ou gira códigos de recuperação. Promoção ou revogação direta do destinatário também elimina links pendentes para sua conta, impedindo reativação involuntária. O CLI de recuperação offline invalida links correspondentes. A limpeza dos buckets WhatsApp agora preserva a janela de 60 minutos do fluxo de convite, mesmo que o fluxo de login use janela de 15 minutos. A auditoria mantém identificação do destinatário após expiração dos metadados temporários.
