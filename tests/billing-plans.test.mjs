@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { openDatabase } from '../server/db.mjs'
 import { saveBillingPlan, archiveBillingPlan, listBillingPlans } from '../server/billing-plans.mjs'
-import { changeSubscription, accessForCompany } from '../server/subscriptions.mjs'
+import { changeSubscription, accessForCompany, billingOverview } from '../server/subscriptions.mjs'
 function fixture() {
   const db=openDatabase(':memory:'),now=Date.UTC(2026,10,20,12)
   const owner=randomUUID(),viewer=randomUUID(),companyId=randomUUID(),companyB=randomUUID()
@@ -89,5 +89,20 @@ test('cannot archive the final active plan; all versions preserve integer-cent f
   assert.equal(archiveBillingPlan(f.db,f.owner,'pro',1,null,f.now).archived,true)
   assert.equal(archiveBillingPlan(f.db,f.owner,'prime',1,null,f.now).error,'LAST_PLAN')
   assert.equal(listBillingPlans(f.db).filter(p=>!p.archived).length,1)
+  f.db.close()
+})
+
+
+test('billing overview never displays a writable license for inactive companies',()=>{
+  const f=fixture()
+  changeSubscription(f.db,f.owner,{
+    companyId:f.companyId,planCode:'core',action:'courtesy',idempotencyKey:randomUUID(),
+  },null,f.now)
+  f.db.prepare("UPDATE companies SET status='inactive' WHERE id=?").run(f.companyId)
+  assert.equal(accessForCompany(f.db,f.companyId,f.now).canWrite,false)
+  const overview=billingOverview(f.db,{now:f.now})
+  const row=overview.companies.find(c=>c.id===f.companyId)
+  assert.equal(row.subscription.canWrite,false)
+  assert.equal(row.subscription.status,'company_inactive')
   f.db.close()
 })
