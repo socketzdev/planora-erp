@@ -27,6 +27,10 @@ async function goToStep4(wizard: import("@playwright/test").Locator, name: strin
 
 test("wizard amplo: cinco etapas, ilustração dinâmica, plano real e conclusão confirmada", async ({page}) => {
   await page.setViewportSize({width:1440,height:900})
+  await page.route("https://cdn.prod.website-files.com/**", route => route.fulfill({
+    status:200, contentType:"image/svg+xml",
+    body:'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="#8ab99a"/></svg>',
+  }))
   await signIn(page)
   const wizard = await openWizard(page)
   const bounds = await wizard.boundingBox()
@@ -149,4 +153,17 @@ test("wizard mantém etapas e campos preenchidos ao voltar",async({page})=>{
   await wizard.getByLabel("WhatsApp do primeiro proprietário").fill("+5516999999999")
   await wizard.getByRole("button",{name:"Continuar"}).click()
   await expect(wizard.getByLabel("Plano da empresa")).toBeEnabled()
+})
+
+test("wizard funciona mesmo se CDN de ilustrações estiver indisponível", async ({page}) => {
+  await page.setViewportSize({width:1440,height:900})
+  await page.route("https://cdn.prod.website-files.com/**", route => route.abort("failed"))
+  await signIn(page)
+  const wizard=await openWizard(page)
+  await expect(wizard.locator("[data-company-product-hero] [data-company-image-fallback]")).toBeVisible()
+  await expect(wizard.getByText("Ilustração indisponível")).toBeVisible()
+  await wizard.getByRole("button", {name:"Continuar"}).click()
+  await wizard.locator("#company-name").fill("Restaurante sem CDN")
+  await wizard.getByRole("button", {name:"Continuar"}).click()
+  await expect(wizard.getByLabel("E-mail do primeiro proprietário")).toBeVisible()
 })
