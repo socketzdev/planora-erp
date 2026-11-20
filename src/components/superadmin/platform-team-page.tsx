@@ -128,7 +128,7 @@ export function PlatformTeamPage({ user, onAccessRevoked }: {
 
   return (
     <section className="min-w-0 space-y-5 pb-8" aria-label="Equipe administrativa" data-planora-platform-team>
-      <header className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <header className="min-w-0">
         <div className="min-w-0 space-y-1.5">
           <h1 className="text-[21px] font-semibold tracking-tight sm:text-[22px]">Equipe administrativa</h1>
           <p className="max-w-xl text-[13px] leading-relaxed text-muted-foreground">
@@ -142,7 +142,7 @@ export function PlatformTeamPage({ user, onAccessRevoked }: {
 
       <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center" data-team-overview-row>
         <div className="min-w-0">
-        {data && <Card className="gap-0 overflow-hidden rounded-xl border-border/80 bg-white py-0 shadow-none">
+          {data && <Card className="gap-0 overflow-hidden rounded-xl border-border/80 bg-white py-0 shadow-none">
           <CardContent className="grid grid-cols-2 p-0 sm:grid-cols-3">
             {([
               { title:"Administradores",value:data.summary.total,description:"Contas na plataforma" },
@@ -160,7 +160,7 @@ export function PlatformTeamPage({ user, onAccessRevoked }: {
               </div>
             ))}
           </CardContent>
-        </Card>}
+          </Card>}
         </div>
         <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2 sm:flex sm:w-auto sm:flex-wrap sm:justify-end lg:w-auto lg:items-center">
           {canManage && <Button size="sm" className="col-span-2 h-10 gap-2 sm:order-3 sm:h-9"
@@ -180,10 +180,10 @@ export function PlatformTeamPage({ user, onAccessRevoked }: {
 
       </div>
 
-      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]" data-team-sections>
+      <div className={"grid min-w-0 items-start gap-4 " + (canManage ? "lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]" : "lg:grid-cols-1")} data-team-sections>
         <div className="min-w-0">
       <Card className="gap-0 overflow-hidden rounded-xl border-border/80 bg-white py-0 shadow-none">
-        <div className="flex min-w-0 flex-col gap-3 border-b border-border/70 px-4 py-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 flex-col gap-3 border-b border-border/70 px-4 py-4 sm:px-5 2xl:flex-row 2xl:items-center 2xl:justify-between">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="flex items-center gap-2 text-[14px] font-semibold">
@@ -195,7 +195,7 @@ export function PlatformTeamPage({ user, onAccessRevoked }: {
               {canManage ? "Gerencie os cargos com confirmação de identidade." : "Seu cargo permite visualizar, mas não alterar acessos."}
             </p>
           </div>
-          <div className="relative w-full lg:w-60 xl:w-72">
+          <div className="relative w-full 2xl:w-52">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <Input aria-label="Buscar administrador por e-mail" placeholder="Buscar por e-mail..." value={search}
               onChange={event => setSearch(event.target.value)} className="h-10 pl-9 text-[13px] lg:h-9" maxLength={80} />
@@ -243,7 +243,7 @@ export function PlatformTeamPage({ user, onAccessRevoked }: {
                 </div>}
               </article>)}
             </div>
-</>}
+          </>}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 px-4 py-3 text-[12px] text-muted-foreground sm:px-5">
             <span>{data.total} conta(s) · Página {data.page} de {data.pages}</span>
             {data.pages > 1 && <div className="flex gap-2">
