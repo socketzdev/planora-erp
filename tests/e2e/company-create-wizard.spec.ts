@@ -161,7 +161,7 @@ test("wizard funciona mesmo se CDN de ilustrações estiver indisponível", asyn
   await signIn(page)
   const wizard=await openWizard(page)
   await expect(wizard.locator("[data-company-product-hero] [data-company-image-fallback]")).toBeVisible()
-  await expect(wizard.getByText("Ilustração indisponível")).toBeVisible()
+  await expect(wizard.locator("[data-company-product-hero]").getByText("Ilustração indisponível")).toBeVisible()
   await wizard.getByRole("button", {name:"Continuar"}).click()
   await wizard.locator("#company-name").fill("Restaurante sem CDN")
   await wizard.getByRole("button", {name:"Continuar"}).click()
