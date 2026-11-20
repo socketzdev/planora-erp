@@ -38,7 +38,7 @@ test("plataforma: owner concede leitura, viewer não altera empresas e revogaç�
     await expect(viewer.getByRole("button", { name: "Criar empresa" })).toHaveCount(0)
 
     await page.getByRole("button", { name: "Equipe administrativa" }).click()
-    const targetRow = page.getByRole("row", { name: /playwright-team-member@example.test/ })
+    const targetRow = page.locator('[data-team-member="playwright-team-member@example.test"]')
     await targetRow.getByRole("button", { name: "Revogar acesso de playwright-team-member@example.test" }).click()
     const revoke = page.getByRole("dialog", { name: "Revogar acesso" })
     await revoke.getByLabel("Confirme sua senha").fill("playwright-admin-password-123!")
