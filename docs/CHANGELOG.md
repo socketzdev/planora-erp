@@ -1,3 +1,12 @@
+## 20/11/2026 · Correção exclusiva do mobile da Equipe administrativa (PR em revisão)
+
+- O proprietário esclareceu que os últimos pedidos de refinamento eram **para o celular, não para mudar a organização do PC**.
+- O desktop foi restaurado à disposição da `main` no merge `016cf37` (antes do rearranjo desktop da PR #143): cabeçalho com ações no canto direito, faixa de três KPIs em largura total, painel de membros com tabela `xl` e painel de convites abaixo, também com tabela `xl`.
+- Apenas regras abaixo de `sm` foram ajustadas: os botões principais ocupam largura total, o botão de atualizar fica compacto à direita; KPIs recebem melhor densidade e as listas de pessoas/convites usam paddings menores, sem tabela horizontal; o estado vazio dos convites fica menor e os diálogos usam padding mobile adaptado.
+- Backend, permissões, autenticação, MFA e APIs não foram alterados. E2E de seletor de tabela foram restaurados e criados testes de layout em 320/375/390px e regressão desktop. **Build, lint, Playwright, CircleCI e QA visual ainda não executados/conferidos** neste ambiente (Vercel Sandbox esgotado, acesso git remoto indisponível).
+
+---
+
 ## 20/11/2026 · Composição horizontal da Equipe administrativa (PR em revisão)
 
 - Pedido visual expresso: **estatísticas à esquerda e ações à direita na mesma faixa**, seguido de **Pessoas e cargos** e **Convites administrativos** lado a lado no desktop, sem blocos longos empilhados.

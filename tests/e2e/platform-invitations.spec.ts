@@ -44,5 +44,5 @@ test("convite administrativo shadcn: proprietário cria, conta existente confirm
     expect(requests.every(url=>!url.includes(bearer))).toBe(true)
   }finally{await context.close()}
   await page.getByRole("button",{name:"Atualizar convites"}).click()
-  await expect(page.locator('[data-invitation-recipient="playwright-invite-recipient@example.test"]')).toBeVisible()
+  await expect(page.getByRole("row",{name:/playwright-invite-recipient@example.test/}).last()).toBeVisible()
 })

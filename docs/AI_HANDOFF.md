@@ -1,3 +1,9 @@
+## Retomada • Corrigir SOMENTE o mobile de Equipe administrativa (20/11/2026)
+
+O usuário esclareceu após PR #143 que **não queria modificar o layout desktop**, e sim deixar a tela mobile utilizável. A branch `fix/team-mobile-only-layout-20261120` restaura os dois componentes TSX `platform-team-page` e `platform-invitations-panel` à base de layout da `main` anterior à PR #143 (`016cf37`), adicionando classes Tailwind **somente abaixo de sm**. No celular: ação convidar e vincular em largura total, atualizar ícone alinhado à direita, KPIs mais compactos, listas com padding menor, estado vazio/diálogos reduzidos. Em desktop: tabelas shadcn xl e organização histórica intactas. E2E de tabela restaurados + novos testes 320/375/390 e desktop. **Não alegar build/Playwright/CircleCI verde até execução real.**
+
+---
+
 ## Retomada • Equipe administrativa horizontal conforme orientação (20/11/2026)
 
 Branch `style/team-two-column-desktop-20261120`: usuário rejeitou layout empilhado. Exigiu métricas esquerda e ações direita na mesma faixa, com os painéis `Pessoas e cargos` e `Convites administrativos` lado a lado logo abaixo. Frontend em dois grids responsivos a partir de lg; listas/cartões compactos em ambas colunas, sem tabela que causaria overflow. Testes E2E de equipe e convites alterados para localizar membros por `data-team-member` e convites por `data-invitation-recipient`, e checagem de bounding boxes em desktop. Sem APIs/backend. **Não afirmar QA executado; CircleCI pendente e Sandbox Vercel bloqueado por cota.**

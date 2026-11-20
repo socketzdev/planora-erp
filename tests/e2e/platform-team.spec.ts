@@ -8,7 +8,7 @@ test("plataforma: owner concede leitura, viewer não altera empresas e revogaç�
   await page.getByRole("button", { name: "Equipe administrativa" }).click()
   await expect(page.getByRole("heading", { name: "Equipe administrativa" })).toBeVisible()
   await expect(page.getByText("Proprietários ativos")).toBeVisible()
-  if ((await page.locator('[data-team-member="playwright-team-member@example.test"]').count()) === 0) {
+  if ((await page.getByRole("row", { name: /playwright-team-member@example.test/ }).count()) === 0) {
     await page.getByRole("button", { name: "Vincular conta existente" }).click()
     const dialog = page.getByRole("dialog", { name: "Adicionar à equipe" })
     await dialog.getByLabel("E-mail da conta existente").fill("playwright-team-member@example.test")
@@ -18,7 +18,7 @@ test("plataforma: owner concede leitura, viewer não altera empresas e revogaç�
     await dialog.getByRole("button", { name: "Confirmar alteração" }).click()
     await expect(dialog).not.toBeVisible()
   }
-  await expect(page.locator('[data-team-member="playwright-team-member@example.test"]')).toBeVisible()
+  await expect(page.getByRole("row", { name: /playwright-team-member@example.test/ })).toBeVisible()
 
   const viewerContext = await browser.newContext()
   try {
@@ -38,7 +38,7 @@ test("plataforma: owner concede leitura, viewer não altera empresas e revogaç�
     await expect(viewer.getByRole("button", { name: "Criar empresa" })).toHaveCount(0)
 
     await page.getByRole("button", { name: "Equipe administrativa" }).click()
-    const targetRow = page.locator('[data-team-member="playwright-team-member@example.test"]')
+    const targetRow = page.getByRole("row", { name: /playwright-team-member@example.test/ })
     await targetRow.getByRole("button", { name: "Revogar acesso de playwright-team-member@example.test" }).click()
     const revoke = page.getByRole("dialog", { name: "Revogar acesso" })
     await revoke.getByLabel("Confirme sua senha").fill("playwright-admin-password-123!")
@@ -86,8 +86,46 @@ test("equipe administrativa: painel compacto e diálogos shadcn sem alterações
   await expect(invitation).not.toBeVisible()
 })
 
-test("equipe administrativa: cards mobile, ações utilizáveis e sem overflow horizontal", async ({ page }) => {
+test("equipe administrativa: mobile 320/375/390 sem corte e com botões completos", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto("/")
+  await page.getByLabel("E-mail").fill("playwright-admin@example.test")
+  await page.getByLabel("Senha").fill("playwright-admin-password-123!")
+  await page.getByRole("button", { name: "Entrar" }).click()
+  await page.goto("/superadmin/team")
+  const section = page.locator("[data-planora-platform-team]")
+  await expect(section.getByRole("heading", { name: "Equipe administrativa" })).toBeVisible()
+
+  for (const width of [320, 375, 390]) {
+    await page.setViewportSize({ width, height: 812 })
+    await expect(section.getByRole("button", { name: "Convidar administrador" })).toBeVisible()
+    await expect(section.getByRole("button", { name: "Vincular conta existente" })).toBeVisible()
+    await expect(section.getByRole("button", { name: "Atualizar", exact: true })).toBeVisible()
+    await expect(section.locator("[data-team-mobile-list]")).toBeVisible()
+    await expect(section.locator("table").first()).not.toBeVisible()
+    await expect(section.locator("table").last()).not.toBeVisible()
+
+    const dimensions = await section.evaluate(element => ({
+      visibleWidth: element.clientWidth, contentWidth: element.scrollWidth,
+    }))
+    expect(dimensions.contentWidth, `Mobile ${width}px com overflow`).toBeLessThanOrEqual(dimensions.visibleWidth + 2)
+
+    const headerWidth = await section.locator("header").evaluate(element => element.getBoundingClientRect().width)
+    for (const label of ["Convidar administrador", "Vincular conta existente"]) {
+      const buttonWidth = await section.getByRole("button", { name: label }).evaluate(element => element.getBoundingClientRect().width)
+      expect(buttonWidth, `${label} deve preencher o espaço no mobile ${width}px`).toBeGreaterThanOrEqual(headerWidth - 3)
+    }
+  }
+
+  await section.getByRole("button", { name: "Convidar administrador" }).click()
+  const invitation = page.getByRole("dialog", { name: "Convidar administrador" })
+  await expect(invitation.getByLabel("E-mail da pessoa")).toBeVisible()
+  await invitation.getByRole("button", { name: "Cancelar" }).click()
+  await expect(invitation).not.toBeVisible()
+})
+
+test("equipe administrativa: desktop anterior mantém tabela e seções em largura total", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto("/")
   await page.getByLabel("E-mail").fill("playwright-admin@example.test")
   await page.getByLabel("Senha").fill("playwright-admin-password-123!")
@@ -95,42 +133,16 @@ test("equipe administrativa: cards mobile, ações utilizáveis e sem overflow h
   await page.goto("/superadmin/team")
 
   const section = page.locator("[data-planora-platform-team]")
-  await expect(page.getByRole("heading", { name: "Equipe administrativa" })).toBeVisible()
-  await expect(section.locator("[data-team-mobile-list]")).toBeVisible()
-  await expect(section.getByRole("button", { name: "Convidar administrador" })).toBeVisible()
-  await expect(section.getByRole("button", { name: "Vincular conta existente" })).toBeVisible()
-  await expect(section.getByRole("button", { name: "Atualizar", exact: true })).toBeVisible()
-  await expect(section.getByLabel("Buscar administrador por e-mail")).toBeVisible()
-  await expect(section.locator("[data-team-overview-row]")).toBeVisible()
-  await expect(section.locator("[data-team-sections]")).toBeVisible()
+  const memberTitle = section.getByRole("heading", { name: "Pessoas e cargos" })
+  const invitationTitle = section.getByRole("heading", { name: "Convites administrativos" })
+  await expect(memberTitle).toBeVisible()
+  await expect(invitationTitle).toBeVisible()
+  await expect(section.locator("table").first()).toBeVisible()
+  await expect(section.locator("[data-team-mobile-list]")).not.toBeVisible()
 
-  const dimensions = await section.evaluate(element => ({
-    visibleWidth: element.clientWidth, contentWidth: element.scrollWidth,
-  }))
-  expect(dimensions.contentWidth).toBeLessThanOrEqual(dimensions.visibleWidth + 2)
-
-  await section.getByRole("button", { name: "Convidar administrador" }).click()
-  const dialog = page.getByRole("dialog", { name: "Convidar administrador" })
-  await expect(dialog).toBeVisible()
-  await expect(dialog.getByLabel("E-mail da pessoa")).toBeVisible()
-  await dialog.getByRole("button", { name: "Cancelar" }).click()
-  await expect(dialog).not.toBeVisible()
-
-  await page.setViewportSize({ width: 1280, height: 800 })
-  await expect(section.locator("[data-team-mobile-list]")).toBeVisible()
-  const overview = section.locator("[data-team-overview-row] > div")
-  const metrics = await overview.nth(0).boundingBox()
-  const actions = await overview.nth(1).boundingBox()
-  expect(metrics).not.toBeNull()
-  expect(actions).not.toBeNull()
-  expect(Math.abs((metrics!.y + metrics!.height / 2) - (actions!.y + actions!.height / 2))).toBeLessThan(8)
-  expect(actions!.x).toBeGreaterThan(metrics!.x + metrics!.width - 2)
-
-  const panels = section.locator("[data-team-sections] > div")
-  const left = await panels.nth(0).boundingBox()
-  const right = await panels.nth(1).boundingBox()
-  expect(left).not.toBeNull()
-  expect(right).not.toBeNull()
-  expect(Math.abs(left!.y - right!.y)).toBeLessThan(4)
-  expect(right!.x).toBeGreaterThan(left!.x + left!.width - 2)
+  const members = await memberTitle.boundingBox()
+  const invites = await invitationTitle.boundingBox()
+  expect(members).not.toBeNull()
+  expect(invites).not.toBeNull()
+  expect(invites!.y).toBeGreaterThan(members!.y + members!.height)
 })

@@ -8,6 +8,7 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import {
   AuthApiError, platformInvitationClient,
   type AuthUser, type PlatformAdminRole, type PlatformInvitation,
@@ -177,11 +178,11 @@ export function PlatformInvitationsPanel({user,open,onOpenChange,onAccessRevoked
           <Skeleton className="h-10 w-full"/><Skeleton className="h-10 w-full"/>
         </div>}
         {data && !loading && (data.invitations.length === 0 ?
-          <div className="flex flex-col items-center justify-center px-5 py-7 text-center sm:py-9">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-muted/60 text-muted-foreground" aria-hidden="true">
+          <div className="flex flex-col items-center justify-center px-4 py-4 text-center sm:px-5 sm:py-9">
+            <span className="hidden size-10 items-center justify-center rounded-xl bg-muted/60 text-muted-foreground sm:flex" aria-hidden="true">
               <Send className="size-5"/>
             </span>
-            <p className="mt-3 text-[13px] font-medium">
+            <p className="text-[13px] font-medium sm:mt-3">
               {search || status !== "all" ? "Nenhum convite encontrado" : "Nenhum convite por enquanto"}
             </p>
             <p className="mt-1 max-w-xs text-[12px] leading-relaxed text-muted-foreground">
@@ -189,8 +190,8 @@ export function PlatformInvitationsPanel({user,open,onOpenChange,onAccessRevoked
                 "Use “Convidar administrador” para enviar o primeiro convite."}
             </p>
           </div> : <>
-          <div className="divide-y divide-border/70" data-invitations-mobile-list>
-            {data.invitations.map(item => <article key={item.id} data-invitation-recipient={item.email} className="min-w-0 space-y-3 px-4 py-4 sm:px-5">
+          <div className="divide-y divide-border/70 xl:hidden" data-invitations-mobile-list>
+            {data.invitations.map(item => <article key={item.id} className="min-w-0 space-y-3 px-3 py-3 sm:px-5 sm:py-4">
               <div className="flex min-w-0 items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="break-all text-[13px] font-semibold">{item.email}</p>
@@ -213,6 +214,37 @@ export function PlatformInvitationsPanel({user,open,onOpenChange,onAccessRevoked
               </div>}
             </article>)}
           </div>
+          <div className="hidden xl:block">
+            <Table>
+              <TableHeader><TableRow className="bg-muted/30 hover:bg-muted/30">
+                <TableHead>Destinatário</TableHead>
+                <TableHead>Cargo</TableHead>
+                <TableHead>Situação</TableHead>
+                <TableHead>Validade</TableHead>
+                <TableHead className="text-right">Ações</TableHead>
+              </TableRow></TableHeader>
+              <TableBody>
+                {data.invitations.map(item=><TableRow key={item.id}>
+                  <TableCell>
+                    <p className="max-w-[280px] truncate text-[13px] font-medium">{item.email}</p>
+                    {item.phone && <p className="mt-1 text-[12px] text-muted-foreground">WhatsApp {item.phone}</p>}
+                  </TableCell>
+                  <TableCell><Badge variant="outline">{labels[item.role]}</Badge></TableCell>
+                  <TableCell><Badge variant={item.status==="pending"?"outline":"muted"}>{statuses[item.status]}</Badge></TableCell>
+                  <TableCell className="text-[12px] text-muted-foreground">{date.format(new Date(item.expiresAt))}</TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex justify-end gap-2">
+                      {item.status!=="accepted" && <Button variant="ghost" size="sm" onClick={()=>reissue(item)}>Reemitir</Button>}
+                      {item.status==="pending" && <Button variant="outline" size="sm" disabled={busy}
+                        aria-label={"Revogar convite de "+item.email} onClick={()=>{setError("");setTarget(item)}}>
+                        Revogar
+                      </Button>}
+                    </div>
+                  </TableCell>
+                </TableRow>)}
+              </TableBody>
+            </Table>
+          </div>
         </>)}
         {data && data.total > 0 && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 px-4 py-3 sm:px-5">
           <span className="text-[12px] text-muted-foreground">{data.total} convite(s) · Página {data.page} de {data.pages}</span>
@@ -225,7 +257,7 @@ export function PlatformInvitationsPanel({user,open,onOpenChange,onAccessRevoked
     </Card>
 
     <Dialog open={open} onOpenChange={value=>{if(!value)closeCreate()}}>
-      <DialogContent className="max-h-[min(92dvh,800px)] w-[calc(100%-2rem)] max-w-[480px] gap-4 overflow-y-auto overscroll-contain rounded-2xl bg-white p-6 shadow-xl sm:p-7"
+      <DialogContent className="max-h-[min(92dvh,800px)] w-[calc(100%-2rem)] max-w-[480px] gap-4 overflow-y-auto overscroll-contain rounded-2xl bg-white p-4 shadow-xl sm:p-7"
         onEscapeKeyDown={event=>{if(busy)event.preventDefault()}}
         onPointerDownOutside={event=>{if(busy)event.preventDefault()}}>
         <div className="space-y-2">
@@ -297,7 +329,7 @@ export function PlatformInvitationsPanel({user,open,onOpenChange,onAccessRevoked
     </Dialog>
 
     <Dialog open={target!==null} onOpenChange={value=>{if(!value)closeRevoke()}}>
-      <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-[480px] gap-4 overflow-y-auto overscroll-contain rounded-2xl bg-white p-6 shadow-xl sm:p-7"
+      <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-[480px] gap-4 overflow-y-auto overscroll-contain rounded-2xl bg-white p-4 shadow-xl sm:p-7"
         onEscapeKeyDown={event=>{if(busy)event.preventDefault()}}
         onPointerDownOutside={event=>{if(busy)event.preventDefault()}}>
         <div className="space-y-2">
