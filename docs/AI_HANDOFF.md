@@ -1,3 +1,11 @@
+## Retomada: terceira auditoria adversarial • 19/11/2026
+
+Branch de correções `fix/planora-ultra-audit-20261119` baseada em `fix/planora-deep-audit-20261119` (PR #132). Revisão encontrou **três classes de falhas confirmadas**: (ULTRA-01) `acceptPlatformInvitation` podia **COMMITAR usuário superadmin/owner** criado antes de o convite expirar e depois devolver `INVITE_UNAVAILABLE`, sem rollback; remediado com exceção interna transacional; (ULTRA-02) endereços com caracteres invisíveis de controle passavam na normalização; (ULTRA-03) timestamp igual e UUID aleatório invertiam a cronologia de eventos do Superadmin. Os testes falharam antes e passaram depois: `tests/platform-invitation-atomicity.test.mjs`, `tests/email-boundaries.test.mjs`, `tests/platform-audit-order.test.mjs`.
+
+QA: **133/133 Node**, **47/47 E2E**, **4/4 browsers**, **9/9 produção**, **4/4 recovery**, **7/7 stress**, build/lint/npm audit PASS em sandbox. Não houve teste real com Meta, CircleCI no SHA exato não comprovado. Acesse [auditoria completa](SECURITY_AUDIT_ULTRA_2026-11-19.md) para raízes, provas e limites. Ordem de integração planejada #129 → #130 → #131 → #132 → PR nova desta auditoria. NÃO MERGE sem CI real verde, revisão, ambiente de homologação e requisitos operacionais. Planora Food continua congelado.
+
+---
+
 ## Retomada • auditoria adversarial de convites e segurança (19/11/2026)
 
 Branch `fix/planora-deep-audit-20261119`, derivada de `feat/platform-admin-invitations-shadcn-20261119` (**PR #131**, que depende de #130 e #129). Dez testes adversariais **falharam na implementação anterior e passaram após correção**: convites antigos reanimados após rebaixamento/restauração de owner, revogação/reconcessão do owner e promoção/revogação direta do destinatário; links ainda ativos após logout-all, troca de senha, ativação/desativação de MFA e rotação de recuperação; perda do e-mail da auditoria após retenção; apagamento prematuro de quota de envio de OTP por rotina WhatsApp.
