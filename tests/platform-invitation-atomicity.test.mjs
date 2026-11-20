@@ -49,5 +49,9 @@ test('atomicity: a platform invite expiring between SMS proof and consuming toke
     'A rejected invite may not commit an orphan Superadmin user even when it expired mid-transaction')
   const row=f.db.prepare('SELECT consumed_at FROM platform_admin_invitations WHERE token_hash=?').get(f.hash)
   assert.equal(row.consumed_at,null)
-  assert.equal(previewPlatformInvitation(f.db,f.token,f.config).error,'INVITE_UNAVAILABLE')
+  const after=Date.now
+  Date.now=()=>now+100
+  try {
+    assert.equal(previewPlatformInvitation(f.db,f.token,f.config).error,'INVITE_UNAVAILABLE')
+  } finally { Date.now=after }
 })
