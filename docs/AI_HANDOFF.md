@@ -2,7 +2,7 @@
 
 Foi criada a branch `fix/security-authz-race-audit-20261120` a partir da `main` `b1ed6029928355595787c27d818b6d9530bc64bf`. Descoberta reproduzida: janela TOCTOU entre `requireSuperadmin` e escrita SQLite em CRUD/admin/team/provisionamento. Correção: checagem de papel, estado ativo e MFA obrigatório (produção) dentro da transação. Também foram endurecidas verificações de owner de plataforma e permissões de arquivos SQLite (modo 0600 / O_NOFOLLOW). Regressões específicas em `tests/security-authz-race.test.mjs`, `tests/security-platform-mfa-tx.test.mjs`, `tests/sqlite-file-permissions.test.mjs`. Um fixture de migração que usava 'user' para simular admin foi ajustado em `tests/team.test.mjs`.
 
-Verificação isolada registrada: 148/148 Node, 3/3 FS, 9/9 produção, 7/7 stress, 4/4 backup, 53/53 E2E, 4/4 cross browser, build/lint/audit PASS; **não são certificação de uma execução única no SHA final** porque a repetição conjunta foi interrompida pelo tempo do sandbox. CircleCI SHA exato, Meta real, restore offsite e TLS publicado continuam pendentes. Leia `docs/SECURITY_DEEP_HOMOLOGATION_2026-11-20.md`. Abrir PR rascunho e **não mesclar** sem gates remotos.
+Verificação final conjunta em sandbox concluída após a correção SQLite: **151/151 Node** (incluindo 18 novos casos), **9/9 produção**, **7/7 stress**, **4/4 recovery**, **53/53 E2E**, **4/4 navegadores**, build/lint/audit PASS (zero vulnerabilidades reportadas). É evidência do código auditado em sandbox, **não** aprovação do CircleCI remoto nem certificação de implantação em produção. CircleCI SHA exato, Meta real, restore offsite e TLS publicado continuam pendentes. Leia `docs/SECURITY_DEEP_HOMOLOGATION_2026-11-20.md`. Abrir PR rascunho e **não mesclar** sem gates remotos.
 
 ---
 
