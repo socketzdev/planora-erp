@@ -1,3 +1,12 @@
+## 20/11/2026: detalhes e painel de empresa (draft)
+
+- Novo fluxo por empresa em `Empresas`: clique no nome → detalhes completos → `Abrir painel`, com URL direta, voltar/avançar e dados reais.
+- Painel administrativo de equipe, configurações de fuso, workspace e histórico; mantém os botões e o diálogo de estrutura anteriores.
+- Endpoints Superadmin por UUID com RBAC, proteção de sessão/Origin/MFA e auditoria; não concedem acesso às rotas privadas do proprietário.
+- Testes HTTP adversariais e E2E adicionados. **Execução integral do commit atual ainda pendente**; CI do PR anterior também tem uma falha E2E do refresh Financeiro. Manter como draft/NO-GO.
+
+---
+
 ## 2026-11-20 • Financeiro unificado (PR #138 em revisão)
 
 - Navegação e cabeçalho padronizados como **Financeiro**. Rota canônica `/superadmin/financeiro`, mantendo compatibilidade com `/superadmin/billing`.
