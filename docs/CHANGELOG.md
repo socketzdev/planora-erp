@@ -1,3 +1,14 @@
+## 2026-11-19 • Central de Segurança Superadmin (PR empilhada em revisão)
+
+- Página `/superadmin/security` reconstruída no design branco/verde com estado de MFA, resumo de códigos de recuperação, navegação para autenticação, WhatsApp, senha e sessões.
+- Estado de consulta de MFA **falha fechado**: indisponibilidade da API exibe erro/retry e impede alterações de credenciais ou vínculo WhatsApp enquanto o segundo fator não é conhecido.
+- Troca de senha exige confirmação correspondente no frontend, além da validação real do servidor; MFA desabilitado tem confirmação explícita.
+- Novo encerramento global de sessões usa a API protegida preexistente `POST /api/auth/logout-all`, que exige senha/MFA e já revoga convites pendentes de proprietários de plataforma.
+- Cinco testes E2E foram **escritos**, incluindo falha de API, senha inconsistente, logout global mockado e responsividade; **não executados nesta sessão** por falta de shell/checkout local do repositório privado. CircleCI no SHA da branch permanece sem confirmação (permissão GitHub 403).
+- QA pendente: executar suite completa CircleCI e checar testes visuais reais 390/768/1440, navegação, WhatsApp Meta, contas com MFA ativo e sem MFA. Não fazer merge sem evidências. Detalhes em [QA_SECURITY_CENTER_2026-11-19.md](QA_SECURITY_CENTER_2026-11-19.md).
+
+---
+
 ## 2026-11-19 • Auditoria ultra de Superadmin e convites (branch independente)
 
 - **Corrigido commit parcial de conta Superadmin/owner** quando convite expira durante a aceitação: rejeição provoca rollback, sem deixar conta privilegiada órfã. Teste adversarial reproduziu a falha antes de corrigir; novo teste percorre seis fronteiras temporais.
