@@ -23,7 +23,7 @@ export function teamActor(db, user, companyId, admin = false) {
   // authorization is not enough when an actor was captured before a role change.
   if (admin) {
     const permitted = db.prepare("SELECT 1 FROM users WHERE id=? AND role='superadmin' AND active=1").get(user.id)
-    return permitted ? { companyId, userId: user.id, role: 'superadmin' } : null
+    return permitted ? { companyId, userId: user.id, role: 'superadmin', requireMfa: Boolean(user.requireMfa) } : null
   }
   const tenant = tenantContext(db, user, companyId)
   if (!tenant || !['owner','manager'].includes(tenant.role)) return null
@@ -92,7 +92,7 @@ export function createInvitation(db, actor, body) {
   return inTransaction(db, () => {
     const fresh = teamActor(db, { id: actor.userId, role: actor.role }, actor.companyId, actor.role === 'superadmin')
     if (!fresh || fresh.role !== actor.role ||
-        (actor.role === 'superadmin' && !platformWriteAllowed(db, actor.userId))) return { error: 'TEAM_FORBIDDEN' }
+        (actor.role === 'superadmin' && !platformWriteAllowed(db, actor.userId, actor.requireMfa))) return { error: 'TEAM_FORBIDDEN' }
     // Opportunistic cleanup also works when the application has little login traffic.
     pruneExpiredInvitations(db, now)
     const count = db.prepare('SELECT COUNT(*) AS n FROM company_invitations WHERE company_id=? AND created_at >= ?')
@@ -279,7 +279,7 @@ export function changeMember(db, actor, userId, role) {
   return inTransaction(db, () => {
     const fresh = teamActor(db,{id:actor.userId,role:actor.role},actor.companyId,actor.role==='superadmin')
     if (!fresh || fresh.role!==actor.role ||
-        (actor.role==='superadmin' && !platformWriteAllowed(db,actor.userId))) return {error:'TEAM_FORBIDDEN'}
+        (actor.role==='superadmin' && !platformWriteAllowed(db,actor.userId,actor.requireMfa))) return {error:'TEAM_FORBIDDEN'}
     const previous = memberRow(db,actor.companyId,userId)
     if (!previous) return {error:'MEMBER_NOT_FOUND'}
     const oldRole = memberRole(previous)
@@ -308,7 +308,7 @@ export function cancelInvitation(db, actor, invitationId) {
   return inTransaction(db, () => {
     const fresh = teamActor(db,{id:actor.userId,role:actor.role},actor.companyId,actor.role==='superadmin')
     if (!fresh || fresh.role!==actor.role ||
-        (actor.role==='superadmin' && !platformWriteAllowed(db,actor.userId))) return {error:'TEAM_FORBIDDEN'}
+        (actor.role==='superadmin' && !platformWriteAllowed(db,actor.userId,actor.requireMfa))) return {error:'TEAM_FORBIDDEN'}
     const invite = db.prepare(`SELECT tenant_role,email FROM company_invitations
       WHERE token_hash=? AND company_id=? AND consumed_at IS NULL AND revoked_at IS NULL`)
       .get(invitationId,actor.companyId)
