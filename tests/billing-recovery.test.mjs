@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { openDatabase } from '../server/db.mjs'
-import { changeSubscription, accessForCompany, expireSubscriptions } from '../server/subscriptions.mjs'
+import { changeSubscription, accessForCompany, billingOverview, expireSubscriptions } from '../server/subscriptions.mjs'
 import { grantRecoveryGrace, queueRecoveryNotices } from '../server/billing-recovery.mjs'
 function fixture() {
   const db=openDatabase(':memory:')
@@ -37,7 +37,9 @@ test('owner can grant one seven-day recovery window; access expires at exact bou
   assert.equal(result.graceUntil,f.now+21*DAY)
   assert.deepEqual(grantRecoveryGrace(f.db,f.owner,body,null,at+3),result)
   assert.equal(accessForCompany(f.db,f.companyId,at).status,'grace')
+  assert.equal(billingOverview(f.db,{now:at}).summary.inRecovery,1)
   assert.equal(expireSubscriptions(f.db,at),0)
+  assert.equal(billingOverview(f.db,{now:f.now+21*DAY}).summary.inRecovery,0)
   assert.equal(accessForCompany(f.db,f.companyId,f.now+21*DAY).canWrite,false)
   assert.equal(expireSubscriptions(f.db,f.now+21*DAY),1)
   assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM billing_events WHERE event=?').get('subscription.grace_extended').n,1)
