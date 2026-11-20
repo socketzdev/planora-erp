@@ -11,12 +11,12 @@ import {
   normalizeWhatsappPhone, whatsappEnabled, startWhatsappOtp, finishWhatsappOtp, unlinkWhatsapp,
   dispatchWhatsappOutbox, sendViaMeta,
 } from './whatsapp.mjs'
-import { adminOverview, createCompany, listCompanies, listCompanyActivity, updateCompanyStatus } from './admin.mjs'
+import { adminOverview, createCompany, listCompanies, listCompanyActivity, updateCompanyStatus, getAdminCompanyDetails } from './admin.mjs'
 import { billingOverview, changeSubscription, expireSubscriptions } from './subscriptions.mjs'
 import { queueRecoveryNotices, grantRecoveryGrace } from './billing-recovery.mjs'
 import { saveBillingPlan, archiveBillingPlan } from './billing-plans.mjs'
 import { parseCompanyExportFilters, writeCompaniesCsv } from './integrations.mjs'
-import { tenantContext, listAccessibleCompanies, readTenantSettings, updateTenantSettings, adminTenantSummary } from './tenancy.mjs'
+import { tenantContext, listAccessibleCompanies, readTenantSettings, updateTenantSettings, updateAdminCompanyTimezone, adminTenantSummary } from './tenancy.mjs'
 import { teamActor, listTeam, createInvitation, invitationDetails, acceptInvitation, startOwnerEnrollment, invalidateOwnerEnrollment, preflightOwnerEnrollment, changeMember, cancelInvitation } from './team.mjs'
 import { provisionWorkspace, workspaceStatus } from './provisioning.mjs'
 import { listPlatformAdmins, grantPlatformAdmin, setPlatformAdminRole, revokePlatformAdmin } from './platform-team.mjs'
@@ -736,6 +736,31 @@ export function createApiServer({ config, db }) {
           throw new ApiError(status,result.error,'Não foi possível preparar o ambiente.')
         }
         respond(res,result.replayed ? 200 : 201,result)
+        return
+      }
+      // Explicit, scoped Superadmin inspection. A company UUID alone is never an
+      // authorization grant, and this route never creates a tenant session.
+      const companyDetailsPath = /^\/api\/admin\/companies\/([a-f0-9-]{36})\/details$/i.exec(path)
+      if (companyDetailsPath && req.method === 'GET') {
+        requireSuperadmin(db,req,config)
+        const details = getAdminCompanyDetails(db,companyDetailsPath[1])
+        if (!details) throw new ApiError(404,'COMPANY_NOT_FOUND','Empresa não encontrada.')
+        respond(res,200,{details})
+        return
+      }
+      const adminSettingsPath = /^\/api\/admin\/companies\/([a-f0-9-]{36})\/settings$/i.exec(path)
+      if (adminSettingsPath && req.method === 'PATCH') {
+        if (req.headers.origin !== config.origin)
+          throw new ApiError(403,'ORIGIN_REJECTED','Origem não permitida.')
+        const user=requireSuperadmin(db,req,config,'write')
+        const body=await readJson(req)
+        const result=updateAdminCompanyTimezone(db,user,adminSettingsPath[1],body,config)
+        if (result.error) {
+          const status=result.error==='UNAUTHENTICATED'?401:result.error==='ADMIN_READ_ONLY'?403:
+            result.error==='COMPANY_NOT_FOUND'?404:400
+          throw new ApiError(status,result.error,'Não foi possível atualizar o fuso horário.')
+        }
+        respond(res,200,result)
         return
       }
       const adminIsolationPath = /^\/api\/admin\/companies\/([a-f0-9-]{36})\/isolation$/i.exec(path)
