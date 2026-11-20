@@ -245,7 +245,7 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
 
       <Card id="security-mfa" className="scroll-mt-6 gap-0 overflow-hidden rounded-[22px] border-[#e5ebe7] bg-white py-0 shadow-none">
         <CardHeader className="border-b border-border/60 px-5 py-5 sm:px-6">
-          <CardTitle className="flex items-center gap-2 text-base"><ShieldCheck className="size-5 text-emerald-700" />Autenticação em duas etapas</CardTitle>
+          <CardTitle role="heading" aria-level={2} className="flex items-center gap-2 text-base"><ShieldCheck className="size-5 text-emerald-700" />Autenticação em duas etapas</CardTitle>
           <CardDescription>{mfaMandatory ? "Obrigatório para Superadmin em produção. Configure e guarde os códigos de recuperação." : "Opcional. Depois de ativada, a conta exigirá o código além da senha."}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
@@ -308,17 +308,26 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
           )}
         </CardContent>
       </Card>
-      <div id="security-whatsapp" className="scroll-mt-6"><WhatsappSecurity mfaEnabled={mfaActive} onAccessRevoked={onAccessRevoked}/></div>
+      <div id="security-whatsapp" className="scroll-mt-6">
+        {status ? <WhatsappSecurity mfaEnabled={mfaActive} onAccessRevoked={onAccessRevoked}/> :
+          <Card className="gap-0 rounded-[22px] border-[#e5ebe7] bg-white py-0 shadow-none">
+            <CardHeader className="p-5">
+              <CardTitle role="heading" aria-level={2} className="flex items-center gap-2 text-base"><Smartphone className="size-5" />Login por WhatsApp</CardTitle>
+              <CardDescription>Aguarde a verificação de segurança antes de alterar seu número de acesso.</CardDescription>
+            </CardHeader>
+            {loading && <CardContent className="pb-5"><Skeleton className="h-9 w-full" /></CardContent>}
+          </Card>}
+      </div>
       <Card id="security-password" className="scroll-mt-6 gap-0 overflow-hidden rounded-[22px] border-[#e5ebe7] bg-white py-0 shadow-none">
         <CardHeader className="border-b border-border/60 px-5 py-5 sm:px-6">
-          <CardTitle className="flex items-center gap-2 text-base"><LockKeyhole className="size-5" />Alterar senha</CardTitle>
+          <CardTitle role="heading" aria-level={2} className="flex items-center gap-2 text-base"><LockKeyhole className="size-5" />Alterar senha</CardTitle>
           <CardDescription>Ao alterar, todas as sessões serão encerradas. Use pelo menos 12 caracteres.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={changePassword} className="grid max-w-md gap-3">
             <label htmlFor="security-current-password" className="text-sm font-medium">Senha atual</label>
             <Input id="security-current-password" type="password" autoComplete="current-password" required value={currentPassword}
-              onChange={e => setCurrentPassword(e.target.value)} disabled={busy} />
+              onChange={e => setCurrentPassword(e.target.value)} disabled={busy || loading || !status} />
             <label htmlFor="security-new-password" className="text-sm font-medium">Nova senha</label>
             <Input id="security-new-password" type="password" autoComplete="new-password" required minLength={12} maxLength={128}
               value={newPassword} onChange={e => setNewPassword(e.target.value)} disabled={busy || loading || !status} />
@@ -328,7 +337,7 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
               aria-invalid={confirmPassword.length > 0 && newPassword !== confirmPassword} disabled={busy || loading || !status} />
             {confirmPassword && confirmPassword !== newPassword && <p role="status" className="text-xs text-amber-700">As senhas não coincidem.</p>}
             {mfaActive && <>
-              <label htmlFor="security-password-code" className="text-sm font-medium">Código do autenticador</label>
+              <label htmlFor="security-password-code" className="text-sm font-medium">Código do autenticador ou recuperação</label>
               <Input id="security-password-code" autoComplete="one-time-code" required value={passwordCode}
                 onChange={e => setPasswordCode(e.target.value)} disabled={busy} maxLength={32} />
             </>}
@@ -338,7 +347,7 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
       </Card>
       <Card id="security-sessions" className="scroll-mt-6 gap-0 overflow-hidden rounded-[22px] border-[#e5ebe7] bg-white py-0 shadow-none">
         <CardHeader className="border-b border-border/60 px-5 py-5 sm:px-6">
-          <CardTitle className="flex items-center gap-2 text-base"><Smartphone className="size-5" />Sessões e dispositivos</CardTitle>
+          <CardTitle role="heading" aria-level={2} className="flex items-center gap-2 text-base"><Smartphone className="size-5" />Sessões e dispositivos</CardTitle>
           <CardDescription>Encerre todas as sessões da conta após confirmar sua identidade.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col items-start gap-4 p-5 sm:p-6">
