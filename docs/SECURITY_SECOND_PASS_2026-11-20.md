@@ -39,6 +39,20 @@ O primeiro endurecimento aplicava `0600` ao arquivo principal `planora.sqlite`, 
 
 **Reprodução/validação:** nove cenários foram observados RED nas implementações correspondentes e GREEN após as correções (cinco HTTP lentos, quatro verificações diretas de plataforma e convites). A suíte versionada consolidada é `tests/security-session-revocation-regressions.test.mjs`.
 
+## SEC-06: convite de equipe sobrevive à remoção do emissor [ALTO]
+
+**Causa raiz:** `acceptInvitation` verificava expiração, revogação, e-mail do destinatário e escopo da empresa, mas **não confirmava se o membro que criou o convite ainda possuía o poder de conceder aquela função**. A remoção ou o rebaixamento de um gerente deixava um bearer token existente utilizável por 48 horas. A diferença foi observada contra o ciclo de vida mais estrito dos convites da plataforma.
+
+**Reprodução RED:** `tests/security-tenant-inviter-revocation.test.mjs` criou uma empresa, convidou uma conta para atuar como caixa enquanto o emissor era gerente, removeu o gerente e tentou aceitar o convite. Antes da correção, o convite foi aceito, produzindo associação indevida; o teste exigia `INVITE_UNAVAILABLE` e falhou.
+
+**Correções GREEN:**
+- `server/team.mjs` revalida dentro da transação de aceitação o emissor, a conta ativa, o cargo atual, a empresa específica e a capacidade atual de atribuir o cargo contido no convite. Para Superadmin, também exige cargo de plataforma apropriado e MFA em produção.
+- Qualquer alteração ou remoção de função no tenant revoga atomicamente os convites pendentes emitidos pelo membro afetado, impedindo que um convite seja reativado se ele recuperar a função posteriormente.
+- O cancelamento em lote gera evento de auditoria de equipe com quantidade de convites revogados, sem revelar tokens.
+- `tests/invite-production-guard.test.mjs` ganhou fixture fiel à exigência de MFA em produção. A primeira execução mostrou que a fixture antiga simulava administrador de produção sem MFA; com o contexto correto, as verificações de identidade continuam sendo testadas.
+
+**Validação:** cinco novos cenários passaram após falha do caso original: remoção, rebaixamento/recontratação, desativação do emissor, sucesso do convite legítimo e rebaixamento de emissor Superadmin. A bateria de backend selecionada passou **52/52** após o ajuste do fixture, contemplando convites de plataforma, owner onboarding, tenancy, RBAC e MFA. A conclusão é restrita a essas suítes; não substitui aprovação da execução integral no SHA final.
+
 ## Outras superfícies revisadas
 
 - MFA: TOTP, códigos de recuperação de uso único, configuração obrigatória para Superadmin na produção e verificação transacional.
