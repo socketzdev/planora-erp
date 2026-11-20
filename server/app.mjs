@@ -777,11 +777,11 @@ export function createApiServer({ config, db }) {
         } else {
           if (planPath && body.code !== undefined && body.code !== planPath[1])
             throw new ApiError(400,'INVALID_PLAN','Código do plano não corresponde à URL.')
+          if ((planPath && body.expectedVersion === undefined) ||
+            (!planPath && body.expectedVersion !== undefined)) {
+            throw new ApiError(400,'INVALID_PLAN','Informe a versão correta do plano.')
+          }
           result = saveBillingPlan(db,user,planPath ? {...body,code:planPath[1]} : body,config)
-          if (planPath && body.expectedVersion === undefined)
-            result = {error:'INVALID_PLAN'}
-          if (!planPath && body.expectedVersion !== undefined)
-            result = {error:'INVALID_PLAN'}
         }
         if (result.error) {
           const status = result.error === 'UNAUTHENTICATED' ? 401 :
