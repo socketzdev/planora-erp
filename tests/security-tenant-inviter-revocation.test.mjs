@@ -66,3 +66,20 @@ test('SEC-INVITE: demoted platform inviter cannot issue permanent owner membersh
   assert.equal(x.accept(token).error,'INVITE_UNAVAILABLE')
   assert.equal(x.enrolled(),0)
 })
+
+test('SEC-INVITE: failed invitation consumption rolls back newly registered account',t=>{
+  const x=fixture(t),recipient='rollback-candidate@qa.example'
+  const issued=createInvitation(x.db,teamActor(x.db,{id:x.manager},x.company.id),
+    {email:recipient,role:'cashier'})
+  assert.ok(issued.invitation)
+  const hash=createHash('sha256').update(issued.invitation.token).digest('hex')
+  // Deterministically reproduce a failed UPDATE after account insertion.
+  // Without throwing inside the transaction, the orphan account would commit.
+  x.db.exec(`CREATE TRIGGER reject_invite_consumption BEFORE UPDATE OF consumed_at
+    ON company_invitations WHEN NEW.token_hash='${hash}'
+    BEGIN SELECT RAISE(IGNORE); END`)
+  const result=acceptInvitation(x.db,issued.invitation.token,null,'test-hash',{})
+  assert.equal(result.error,'INVITE_UNAVAILABLE')
+  assert.equal(x.db.prepare('SELECT COUNT(*) AS n FROM users WHERE email=?').get(recipient).n,0)
+  assert.equal(x.db.prepare('SELECT consumed_at FROM company_invitations WHERE token_hash=?').get(hash).consumed_at,null)
+})
