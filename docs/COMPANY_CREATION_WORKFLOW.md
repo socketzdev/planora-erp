@@ -1,17 +1,19 @@
 # Novo fluxo de criação de empresa no Superadmin
 
-**Data:** 20/11/2026. **Branch:** `feat/company-creation-workflow-20261120`. Fonte da implementação: `src/components/superadmin/create-company-dialog.tsx`, `server/admin.mjs`, `server/app.mjs`, `server/billing-plans.mjs` e `src/lib/auth-client.ts`.
+**Revisão:** 20/11/2026. **Base:** PR #146 mesclada. **Atualização de layout:** `style/company-wizard-illustrated-steps-20261120`. Fonte da implementação: `src/components/superadmin/create-company-dialog.tsx`, `server/admin.mjs`, `server/app.mjs`, `server/billing-plans.mjs` e `src/lib/auth-client.ts`.
 
 ## O que mudou
 
-O antigo diálogo de largura ~475px foi substituído por um **Dialog shadcn/Radix quase de página inteira**, com largura máxima de 1120px, altura máxima de 840px/94dvh, cabeçalho e rodapé estáveis, área central rolável e composição responsiva. O estilo é branco, bordas discretas, cards e verde apenas como acento, conforme design system do Planora.
+O antigo diálogo de largura ~475px foi substituído por um **Dialog shadcn/Radix quase de página inteira**, agora com **até 1180px** de largura, altura máxima de 840px/94dvh e conteúdo dividido em **duas colunas no desktop**. À esquerda, um painel visual fixo com **ilustração grande do produto**. À direita, um assistente com cinco etapas, barra de progresso real de preenchimento, cabeçalho e rodapé fixos, campo focado após avançar e área central rolável. Em mobile, o painel de ilustração fica oculto para priorizar os campos e aparece uma miniatura no passo de seleção; os botões do rodapé se reorganizam sem overflow.
 
-A tela é dividida em seções bem definidas:
-1. **Tipo de empresa:** `RadioGroup` shadcn; **Planora Food** é a única opção habilitada atualmente (fundações técnicas existentes); **Planora Serviços**, **Planora Comércio** e **Planora Imóveis** aparecem claramente como *Em breve* e não podem ser provisionadas.
-2. **Dados:** nome obrigatório, telefone opcional, validação HTML e validação backend.
-3. **Proprietário inicial:** e-mail e WhatsApp internacionais opcionais, mas ambos obrigatórios quando iniciar convite. Convite de uso único segue o fluxo existente; não equivale a envio automático de WhatsApp.
-4. **Plano de acesso:** `Select` shadcn preenchido **somente pelo catálogo versionado existente** via `GET /api/admin/billing/plans`. Exibe nome, preço de referência e versão; planos arquivados não são selecionáveis.
-5. **Resumo lateral:** produto, nome, plano, responsável e o que será provisionado, sem alegar que mesas, comandas e PDV já estão operacionais.
+As etapas do formulário são:
+1. **Produto:** `RadioGroup` shadcn para **Planora Food**, única opção de cadastro disponível; **Planora Serviços, Comércio e Imóveis** permanecem desabilitados como *Em breve*, mas cada um tem um botão **Prévia** que troca a ilustração sem mudar o produto realmente selecionado.
+2. **Empresa:** nome obrigatório (3–100 caracteres) e telefone opcional, com validação ao avançar.
+3. **Responsável:** e-mail e WhatsApp opcionais, mas ambos obrigatórios se houver convite. O convite de uso único continua sendo entregue apenas para cópia manual.
+4. **Plano:** `Select` shadcn preenchido pelo catálogo real `GET /api/admin/billing/plans`, com valores de referência e avaliação técnica de 14 dias apenas para platform owner.
+5. **Revisão:** resumo final com confirmação dos dados antes de criar, sem sugerir que PDV, mesas ou pedidos estejam operacionais.
+
+As **quatro ilustrações originais e locais** foram adicionadas em `public/illustrations/planora-{food,services,commerce,real-estate}.svg` (SVG estático, sem recursos remotos ou bibliotecas novas). A imagem do painel é atualizada no passo 1, e volta para Food ao avançar. O progresso de etapas é estado local do formulário, não porcentagem inventada de provisionamento.
 
 ### Fluxo ao clicar em Criar empresa
 
@@ -30,7 +32,8 @@ O modal grande fecha **imediatamente**, uma janela menor controlada abre com **C
 ## Compatibilidade e QA
 
 - `tests/company-creation-workflow.test.mjs`: catálogo real, auth, role, Origin, planos arquivados/inexistentes, idempotência, convite, rollback atômico, retrocompatibilidade.
-- `tests/e2e/company-create-wizard.spec.ts`: dimensões do modal, cards/radios, seleção de plano, transição real in-flight -> sucesso, convite de uso único, viewport móvel.
+- `tests/e2e/company-create-wizard.spec.ts`: dimensões do modal, ilustração dinâmica, cartões/radios indisponíveis, cinco etapas, validações, seleção de plano, transição real in-flight -> sucesso, convite de uso único e viewport 320/375/390px.
+- `tests/company-wizard-layout.test.mjs`: regressão estática de layout, etapas, SVGs locais, regras de acesso e estados.
 - `tests/e2e/superadmin.spec.ts`, `tests/companies-ui.test.mjs` e `tests/superadmin-ui.test.mjs` adaptados à nova interação, com a única exceção intencional de branding.
 - Gates obrigatórios: `npm ci`, `npm test`, `npm run build`, `npm run lint`, `npm audit --omit=dev --audit-level=high`, `npm run test:e2e` e **CircleCI verde no SHA exato**, além de QA mobile. **Não afirmar execução sem prova.**
 
