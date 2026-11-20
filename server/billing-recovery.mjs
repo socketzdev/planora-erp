@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { inTransaction } from './db.mjs'
 import { requireBillingOwner } from './billing-authorization.mjs'
+import { notifyBillingEvent, notifyBillingRecovery } from './notifications.mjs'
 
 const DAY_MS = 86_400_000
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -28,7 +29,10 @@ export function queueRecoveryNotices(db, now = Date.now()) {
         row.period_end > now && row.period_end - now <= 3 * DAY_MS ? 'expiry_soon' :
         now >= row.period_end ? 'grace_period' : null
       if (!kind) continue
-      queued += insert.run(randomUUID(), row.company_id, kind, row.period_end, now).changes
+      const id = randomUUID()
+      const changes = insert.run(id, row.company_id, kind, row.period_end, now).changes
+      queued += changes
+      if (changes) notifyBillingRecovery(db, id, kind, now)
     }
     return queued
   })
@@ -62,10 +66,12 @@ export function grantRecoveryGrace(db, actor, body, config = null, now = Date.no
     db.prepare(
       "UPDATE billing_subscriptions SET grace_until=?,status=?,updated_at=?,updated_by=? WHERE company_id=?"
     ).run(until,row.status==='suspended'?'active':row.status,now,actor.id,body.companyId)
+    const eventId = randomUUID()
     db.prepare(
       'INSERT INTO billing_events(id,company_id,actor_id,event,details_json,created_at) VALUES(?,?,?,?,?,?)'
-    ).run(randomUUID(),body.companyId,actor.id,'subscription.grace_extended',
+    ).run(eventId,body.companyId,actor.id,'subscription.grace_extended',
       JSON.stringify({days:7,until,oldStatus:row.status}),now)
+    notifyBillingEvent(db, eventId, 'subscription.grace_extended', now)
     const response={graceUntil:until,companyId:body.companyId}
     db.prepare('INSERT INTO billing_actions(id,company_id,fingerprint,response_json,created_at) VALUES(?,?,?,?,?)')
       .run(body.idempotencyKey,body.companyId,fingerprint,JSON.stringify(response),now)
