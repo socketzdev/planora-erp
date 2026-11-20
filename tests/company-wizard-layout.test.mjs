@@ -33,7 +33,7 @@ test('cada produto tem uma ilustração SVG local original, sem URL externa',()=
     assert.match(svg,/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/)
     assert.match(svg,/<title>[^<]+<\/title>/)
     assert.match(svg,/<\/svg>\s*$/)
-    assert.doesNotMatch(svg,/<script|<foreignObject|<iframe|https?:\/\//i)
+    assert.doesNotMatch(svg,/<(?:script|foreignObject|iframe)\b|(?:href|src)=["\x27]https?:\/\//i)
   }
   assert.match(wizard,/setPreviewProduct\(value\)/)
   assert.match(wizard,/disabled=\{!available\}/)
