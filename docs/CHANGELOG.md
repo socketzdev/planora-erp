@@ -1,3 +1,37 @@
+## 20/11/2026 · Auditoria e correções de segurança, dados e UX no wizard (PR #147 em revisão)
+
+- Corrigido import `Check` ausente que poderia impedir o build; removida uma expectativa E2E de SVG que não existe mais.
+- Adicionado fallback acessível das ilustrações remotas, com testes simulando CDN fora do ar; imagens reais continuam externas DrawKit.
+- Corrigida validação de telefone: criação/edição agora recusam strings sem número real, e frontend usa a mesma regra de 8–15 dígitos. Nome normalizado e foco aplicado ao campo inválido.
+- Diálogo de processamento não mostra botão X e bloqueia Escape/clique externo enquanto a API trabalha; a confirmação somente aparece após sucesso.
+- Mensagens específicas para plano inválido, dados da empresa e convite; retorno à etapa correta. Conflito de chave idempotente não permite retry cego; revisão segura do cadastro.
+- Criar empresa tem timeout de 45s no cliente; o diálogo não pode ficar bloqueado indefinidamente e o retry preserva a mesma chave, admitindo resposta perdida após commit.
+- Replay idempotente recupera os detalhes da avaliação de 14 dias sem duplicar plano nem revelar novamente o convite. Plano anterior não fica selecionado automaticamente após concluir.
+- E2E com imagens externas simuladas para reduzir flutuação do CI, testes novos de falha de CDN, validação, replay e estados de erro. **Runtime, Playwright visual e CircleCI ainda pendentes.**
+
+---
+
+## 20/11/2026 · Criação de empresa em cinco etapas com ilustrações externas DrawKit (PR em revisão)
+
+- O Dialog de criação (agora até **1180 × 840px**) foi dividido em uma coluna ilustrada à esquerda e wizard de cinco etapas à direita, com progresso, Voltar/Continuar, validação e resumo final.
+- Substituídos os quatro SVGs originais caseiros por **imagens externas do CDN DrawKit**. A arte de **Food** vem do pacote específico *Food & Restaurant Illustrations*, para refletir restaurante, alimentação e atendimento. Direitos de uso comercial e limitações documentados em `docs/COMPANY_CREATION_WORKFLOW.md`. As outras imagens são prévias de coleções; produtos futuros continuam **desabilitados**. Os quatro URLs foram verificados HTTP 200 AVIF, mas são uma dependência de rede externa.
+- Em mobile, a ilustração grande dá lugar à miniatura e o rodapé fica responsivo, sem cortar ações.
+- Não foram alterados o backend, a segurança de convites, os planos, a transação de provisionamento nem os modais reais de Criando/Concluído.
+- Atualizados os testes E2E de cadastro Superadmin e criado `tests/company-wizard-layout.test.mjs`, com verificações de imagens, etapas e acessibilidade. **Build, Playwright e CircleCI aguardam execução/validação**.
+
+---
+
+## 20/11/2026 · Novo modal amplo de criação de empresa (PR em revisão)
+
+- Substituído modal de 475px por formulário amplo (1120px, até 840px/94dvh), responsivo e majoritariamente shadcn/Radix: RadioGroup de produto, Field/Input, Select de catálogo, cards e resumo.
+- **Planora Food** selecionável apenas neste modal; Serviços/Comércio/Imóveis aparecem Em breve desabilitados.
+- Criação para platform owner atribui Core/Pro/Prime reais em **avaliação 14 dias sem cobrança**, transacional com empresa, setup e convite (idempotência obrigatória); admin cria sem ativação de plano.
+- Envio fecha formulário e abre modal de processamento, exibe sucesso somente após API, check animado e tratamento de falha/retry.
+- Testes HTTP/Node, E2E e snapshots estáticos adaptados; documentação canônica: [COMPANY_CREATION_WORKFLOW.md](COMPANY_CREATION_WORKFLOW.md).
+- **Pendente:** execução de build, lint, testes Node/Playwright/CI exato no GitHub. Não mesclar sem o gate estabelecido em AGENTS.
+
+---
+
 ## 20/11/2026 · Central de notificações Superadmin com eventos reais (PR em revisão)
 
 - Migração **SQLite v16**: caixa de entrada persistida por destinatário e evento, deduplicação, estados de leitura/arquivamento e preferências individuais, sem alertas fabricados.
