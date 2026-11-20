@@ -107,7 +107,7 @@ export function revokePlatformAdmin(db, actorId, targetId, config = null, sessio
     if (sessionToken !== undefined && !sessionIsActive(db,sessionToken,actorId)) return {error:'UNAUTHENTICATED'}
     if (!authorizedOwner(db,actorId,config)) return {error:'PLATFORM_TEAM_FORBIDDEN'}
     if (actorId===targetId) return {error:'SELF_CHANGE_FORBIDDEN'}
-    const target=db.prepare('SELECT id,role,platform_role,active FROM users WHERE id=?').get(targetId)
+    const target=db.prepare('SELECT id,email,role,platform_role,active FROM users WHERE id=?').get(targetId)
     if (!target || target.role!=='superadmin') return {error:'ADMIN_NOT_FOUND'}
     if (target.platform_role==='owner' && target.active===1 && ownerCount(db)<=1)
       return {error:'LAST_PLATFORM_OWNER'}
