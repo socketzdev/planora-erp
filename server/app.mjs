@@ -416,6 +416,10 @@ export function createApiServer({ config, db }) {
             (kind !== null && kind !== 'count' && kind !== 'bulk' && kind !== 'preferences' && req.method === 'PATCH')) {
           if (req.headers.origin !== config.origin) throw new ApiError(403,'ORIGIN_REJECTED','Origem não permitida.')
           const body = await readJson(req)
+          // Revalidate after the async body read to prevent using a session
+          // revoked while a mutation was in flight.
+          const fresh = requireSuperadmin(db,req,config)
+          if (fresh.id !== user.id) throw new ApiError(401,'UNAUTHENTICATED','Faça login novamente.')
           let result
           if (kind === 'preferences') {
             result = updateNotificationPreferences(db,user.id,body)
