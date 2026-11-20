@@ -276,7 +276,7 @@ export function PlatformInvitationsPanel({user,open,onOpenChange,onAccessRevoked
             <FieldLabel htmlFor="platform-invite-phone">WhatsApp para verificação</FieldLabel>
             <Input id="platform-invite-phone" type="tel" autoComplete="off" disabled={busy}
               placeholder="+5516999999999" maxLength={40} value={phone} onChange={e=>setPhone(e.target.value)}
-              pattern="\\+[1-9][0-9]{9,14}" title="Use o formato internacional, por exemplo +5516999999999"/>
+              pattern="\+[1-9][0-9]{9,14}" title="Use o formato internacional, por exemplo +5516999999999"/>
             <FieldDescription className="text-[11px] leading-relaxed">
               Para contas novas, o código depende da integração oficial Meta. Contas existentes acessam com a própria senha.
             </FieldDescription>
@@ -284,7 +284,7 @@ export function PlatformInvitationsPanel({user,open,onOpenChange,onAccessRevoked
           <div className="flex items-center gap-2 rounded-lg border border-border/70 bg-muted/30 p-3 text-[11px] text-muted-foreground">
             <Clock3 className="size-4 shrink-0"/> Prazo de 48 horas · uso único · MFA obrigatório na produção.
           </div>
-          <div className="space-y-3 border-t border-border/70 pt-4">
+          <div className="space-y-4 border-t border-border/70 pt-4">
             <FieldLabel htmlFor="platform-invite-owner-password">Confirme sua senha de proprietário</FieldLabel>
             <Input id="platform-invite-owner-password" type="password" required autoComplete="current-password"
               disabled={busy} maxLength={1024} value={password} onChange={e=>setPassword(e.target.value)}/>
@@ -296,8 +296,7 @@ export function PlatformInvitationsPanel({user,open,onOpenChange,onAccessRevoked
           </div>
           <div className="flex flex-col-reverse gap-2 border-t border-border/70 pt-4 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" onClick={closeCreate} disabled={busy}>Cancelar</Button>
-            <Button type="submit" disabled={busy||!email.trim()||!password||(user.mfaEnabled&&!code.trim())}
-              >
+            <Button type="submit" disabled={busy||!email.trim()||!password||(user.mfaEnabled&&!code.trim())}>
               {busy?<Loader2 className="size-4 animate-spin"/>:<Link2 className="size-4"/>} Criar convite
             </Button>
           </div>
@@ -310,16 +309,16 @@ export function PlatformInvitationsPanel({user,open,onOpenChange,onAccessRevoked
         onEscapeKeyDown={event=>{if(busy)event.preventDefault()}}
         onPointerDownOutside={event=>{if(busy)event.preventDefault()}}>
         <div className="space-y-2">
-          <DialogTitle>Revogar convite?</DialogTitle>
-          <DialogDescription>O link de {target?.email} deixará de funcionar imediatamente. A conta da pessoa não será excluída.</DialogDescription>
+          <DialogTitle className="text-[17px] font-semibold tracking-tight">Revogar convite?</DialogTitle>
+          <DialogDescription className="text-[12px] leading-relaxed">O link de {target?.email} deixará de funcionar imediatamente. A conta da pessoa não será excluída.</DialogDescription>
         </div>
         {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-[11px] text-red-700">{error}</p>}
         <form onSubmit={e=>void revoke(e)} className="space-y-3">
-          <label htmlFor="platform-invite-revoke-password" className="text-[11px] font-semibold">Confirme sua senha</label>
+          <FieldLabel htmlFor="platform-invite-revoke-password">Confirme sua senha</FieldLabel>
           <Input id="platform-invite-revoke-password" type="password" autoComplete="current-password"
             value={password} required disabled={busy} onChange={e=>setPassword(e.target.value)}/>
           {user.mfaEnabled && <>
-            <label htmlFor="platform-invite-revoke-mfa" className="text-[11px] font-semibold">Autenticador</label>
+            <FieldLabel htmlFor="platform-invite-revoke-mfa">Autenticador</FieldLabel>
             <Input id="platform-invite-revoke-mfa" required autoComplete="one-time-code" disabled={busy}
               value={code} onChange={e=>setCode(e.target.value)}/>
           </>}
