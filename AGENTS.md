@@ -39,7 +39,7 @@ Login pelo número somente após vínculo verificado por OTP oficial Meta, senha
 - UI shadcn bem alinhada, tipografia limpa, glass **sutil**, bordas finas, espaçamento consistente, componentes com estado vazio e responsividade real.
 - Sidebar Efferd 3/shadcn, colapsável, layout próprio; não aumentar a sidebar quando ajustar escala do conteúdo (~105% solicitado historicamente).
 - Dashboard do **Superadmin** com saudação, ação "Criar empresa", KPIs de cadastros reais, tendências e lista; não inventar receitas, pagamentos, clientes ou transações.
-- **NÃO exibir "Planora Food" no Superadmin**. A ilustração da sidebar tem X para dispensa e é persistida por ID de usuário.
+- **Exceção autorizada pelo proprietário em 20/11/2026:** "Planora Food" e os produtos futuros podem aparecer somente no **seletor de tipo do modal Criar empresa**; módulos futuros ficam desabilitados. Não usar branding Food no dashboard, sidebar ou outras páginas enquanto não houver produto implementado. A ilustração da sidebar tem X para dispensa e é persistida por ID de usuário.
 - Priorizar design acessível e interface funcional a mosaicos genéricos. Referência concreta: [docs/FRONTEND.md](docs/FRONTEND.md) e [docs/DESIGN_SYSTEM_SUPERADMIN.md](docs/DESIGN_SYSTEM_SUPERADMIN.md).
 
 ## Regras de segurança, sem exceção

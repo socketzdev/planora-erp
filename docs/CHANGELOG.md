@@ -1,3 +1,14 @@
+## 20/11/2026 · Novo modal amplo de criação de empresa (PR em revisão)
+
+- Substituído modal de 475px por formulário amplo (1120px, até 840px/94dvh), responsivo e majoritariamente shadcn/Radix: RadioGroup de produto, Field/Input, Select de catálogo, cards e resumo.
+- **Planora Food** selecionável apenas neste modal; Serviços/Comércio/Imóveis aparecem Em breve desabilitados.
+- Criação para platform owner atribui Core/Pro/Prime reais em **avaliação 14 dias sem cobrança**, transacional com empresa, setup e convite (idempotência obrigatória); admin cria sem ativação de plano.
+- Envio fecha formulário e abre modal de processamento, exibe sucesso somente após API, check animado e tratamento de falha/retry.
+- Testes HTTP/Node, E2E e snapshots estáticos adaptados; documentação canônica: [COMPANY_CREATION_WORKFLOW.md](COMPANY_CREATION_WORKFLOW.md).
+- **Pendente:** execução de build, lint, testes Node/Playwright/CI exato no GitHub. Não mesclar sem o gate estabelecido em AGENTS.
+
+---
+
 ## 20/11/2026 · Correção exclusiva do mobile da Equipe administrativa (PR em revisão)
 
 - O proprietário esclareceu que os últimos pedidos de refinamento eram **para o celular, não para mudar a organização do PC**.

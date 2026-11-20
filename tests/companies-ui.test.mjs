@@ -21,16 +21,17 @@ test("real companies page has paginated API, search, status filter and status tr
   assert.match(client, /method: body === undefined \? 'GET' : mutationMethod/)
 })
 
-test("company dialog forgets cancelled input and restricted dashboard clears access", () => {
+test("company dialog forgets cancelled input, uses shadcn and handles retries safely", () => {
   const dialog = file("src/components/superadmin/create-company-dialog.tsx")
   const dashboard = file("src/components/superadmin/dashboard.tsx")
   const app = file("src/App.tsx")
-  assert.match(dialog, /if \(!next\) \{\s*setName\(""\)\s*setPhone\(""\)/)
+  for(const part of [
+    "function clearState()", 'setName("")', 'setPhone("")', 'created.replayed && ownerRequested',
+    "revogue o convite pendente e emita outro", 'phase === "creating"', 'phase === "success"',
+    "<RadioGroup", "<Select", "<Progress", "data-company-create-progress",
+    "requestKey.current", "onAccessRevoked()",
+  ]) assert.ok(dialog.includes(part), part)
   assert.match(dashboard, /reason.code==="FORBIDDEN"/)
-  assert.match(dialog, /onAccessRevoked\(\)/)
-  assert.match(dialog, /result\.replayed && owner/)
-  assert.match(dialog, /revogue o convite pendente e gere outro/)
-  assert.match(dialog, /replayNotice \? \(/)
   assert.match(app, /startupError/)
   assert.match(app, /React|lazy\(/)
 })

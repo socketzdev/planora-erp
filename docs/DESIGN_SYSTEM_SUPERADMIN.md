@@ -8,7 +8,7 @@
 - **Fundo da aplicação branco puro** (`--background: oklch(1 0 0)`, equivalente a `#FFF`). O verde é acento, destaque ou **gradiente dentro de alguns cards**, nunca um banho de verde por toda a tela.
 - Sidebar própria shadcn/Efferd 3, sutilmente distinta do conteúdo. Não aumentar/sidebar quando ajustar escala interna. Soluções visuais devem parecer integradas, não blocos genéricos acumulados.
 - Composição do Superadmin remete a dashboards financeiros modernos **sem inventar dados financeiros**. Dashboard registra empresas e tendências de cadastro, não receita.
-- Apenas Planora no Superadmin. **Não expor Planora Food, Restaurantes e delivery nem card de produto**. Backend mantém `platform=food` por compatibilidade.
+- Apenas Planora na navegação/visão geral do Superadmin. **Exceção específica autorizada em 20/11/2026:** o modal amplo **Criar empresa** apresenta "Planora Food" como produto técnico selecionável, e outros produtos futuros apenas como "Em breve" desabilitados. Fora desse seletor, não expor branding Food ou produtos sem implementação. Backend mantém `platform=food` como único tipo provisionável.
 
 ## Paleta e tokens reais
 

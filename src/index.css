@@ -106,3 +106,10 @@
 [data-planora-ui="efferd-dashboard-3-white"] [data-slot="card"] {
   box-shadow: 0 1px 2px rgb(22 32 27 / 0.02), 0 4px 14px rgb(22 32 27 / 0.008);
 }
+
+/* Only the successful company creation state draws this check.
+   Reduced-motion users see the final verified icon instantly. */
+@keyframes planora-company-check-draw {
+  from { stroke-dashoffset: 64; }
+  to { stroke-dashoffset: 0; }
+}

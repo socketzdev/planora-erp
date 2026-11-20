@@ -1,3 +1,9 @@
+## Retomada • Modal quase-página "Criar empresa" + seleção de plano (20/11/2026)
+
+Branch `feat/company-creation-workflow-20261120` sobre `main` `f6c2947`. Reescrito `src/components/superadmin/create-company-dialog.tsx` (Dialog shadcn 1120px, RadioGroup produtos, Field/Input, Select planos reais, resumo, etapa in-flight e sucesso/erro, convite único). Backend `server/admin.mjs` aceita opcional `planCode` para platform owner e inicia avaliação técnica 14 dias com snapshot de versão na **mesma transação** de empresa/workspace/convite. Criado GET `/api/admin/billing/plans` read-only, cliente tipado, `src/components/ui/radio-group.tsx`. Produtos futuros desabilitados por não existirem. Testes `tests/company-creation-workflow.test.mjs`, `tests/e2e/company-create-wizard.spec.ts`, `tests/e2e/superadmin.spec.ts`, `tests/companies-ui.test.mjs`, `tests/superadmin-ui.test.mjs` atualizados. Exceção de branding Food válida exclusivamente no seletor. **Não afirmar build/CI/Playwright/testes rodados até execução real.** Guia: [COMPANY_CREATION_WORKFLOW.md](COMPANY_CREATION_WORKFLOW.md).
+
+---
+
 ## Retomada • Corrigir SOMENTE o mobile de Equipe administrativa (20/11/2026)
 
 O usuário esclareceu após PR #143 que **não queria modificar o layout desktop**, e sim deixar a tela mobile utilizável. A branch `fix/team-mobile-only-layout-20261120` restaura os dois componentes TSX `platform-team-page` e `platform-invitations-panel` à base de layout da `main` anterior à PR #143 (`016cf37`), adicionando classes Tailwind **somente abaixo de sm**. No celular: ação convidar e vincular em largura total, atualizar ícone alinhado à direita, KPIs mais compactos, listas com padding menor, estado vazio/diálogos reduzidos. Em desktop: tabelas shadcn xl e organização histórica intactas. E2E de tabela restaurados + novos testes 320/375/390 e desktop. **Não alegar build/Playwright/CircleCI verde até execução real.**

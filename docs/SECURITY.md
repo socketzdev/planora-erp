@@ -1,3 +1,9 @@
+## Idempotência e autorização no novo fluxo de criação (20/11/2026, PR em revisão)
+
+Ao usar `planCode`, `POST /api/admin/companies` exige chave UUID e incorpora o plano ao fingerprint do cadastro; uma repetição com mesmo ID e diferentes dados gera conflito 409, nunca empresa duplicada. `requireBillingOwner` revalida sessão, cargo owner e MFA obrigatório **dentro da transação SQLite** antes de atribuir o plano. O catálogo versionado bloqueia planos arquivados/inexistentes. Empresa, workspace técnico, convite, contrato experimental e auditoria são atômicos. Admin pode criar sem plano; viewer não pode criar. O link de convite proprietário permanece de uso único e não recuperável em replay. O modal de progresso só confirma conclusão após a resposta da API. **Não declarar QA verde sem executar testes/CI no SHA.** Veja [COMPANY_CREATION_WORKFLOW.md](COMPANY_CREATION_WORKFLOW.md).
+
+---
+
 ## Auditoria adversarial de segurança — 20/11/2026 (PR em revisão)
 
 Branch `fix/security-authz-race-audit-20261120`, partindo da `main` em `b1ed6029`, corrigiu uma condição de corrida de autorização em operações administrativas de empresas, provisionamento e equipe: papel e MFA obrigatório são agora revalidados **dentro** da transação SQLite, não apenas antes da leitura do corpo HTTP. O endurecimento foi ampliado para proprietário em gestão de plataforma/convites. O SQLite em disco agora é aberto com `O_NOFOLLOW` e proteção `0600`, inclusive para arquivos legados permissivos.

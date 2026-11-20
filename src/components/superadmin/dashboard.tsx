@@ -169,7 +169,7 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
           </>
         )}
       </div>
-      {user.platformRole !== "viewer" && <CreateCompanyDialog open={dialogOpen} onOpenChange={setDialogOpen} onCreated={created} onAccessRevoked={onSessionExpired}/>}
+      {user.platformRole !== "viewer" && <CreateCompanyDialog open={dialogOpen} onOpenChange={setDialogOpen} onCreated={created} onAccessRevoked={onSessionExpired} canAssignPlan={user.platformRole === "owner"}/>}
     </DashboardShell>
   )
 }
