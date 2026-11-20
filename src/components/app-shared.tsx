@@ -37,7 +37,7 @@ export const navGroups: SidebarNavGroup[] = [
         { title: "Criar empresa", action: "create" },
       ],
     },
-    { title: "Financeiro", icon: <Wallet className="size-4" />, disabled: true },
+    { title: "Planos e assinaturas", section: "billing", icon: <Wallet className="size-4" /> },
     { title: "Relatórios", section: "reports", icon: <BarChart3 className="size-4" /> },
   ] },
   { label: "Organização", items: [

@@ -12,6 +12,7 @@ import {
   dispatchWhatsappOutbox, sendViaMeta,
 } from './whatsapp.mjs'
 import { adminOverview, createCompany, listCompanies, listCompanyActivity, updateCompanyStatus } from './admin.mjs'
+import { billingOverview, changeSubscription, expireSubscriptions } from './subscriptions.mjs'
 import { parseCompanyExportFilters, writeCompaniesCsv } from './integrations.mjs'
 import { tenantContext, listAccessibleCompanies, readTenantSettings, updateTenantSettings, adminTenantSummary } from './tenancy.mjs'
 import { teamActor, listTeam, createInvitation, invitationDetails, acceptInvitation, startOwnerEnrollment, invalidateOwnerEnrollment, preflightOwnerEnrollment, changeMember, cancelInvitation } from './team.mjs'
@@ -365,6 +366,13 @@ export function createApiServer({ config, db }) {
       .finally(() => { dispatching = false })
   }, config.mode === 'test' ? 10 : 400) : null
   outboxTimer?.unref()
+  // Licenses expire even without payment-provider webhooks. Access checks are
+  // time-derived too, so a paused worker never extends an expired license.
+  const billingTimer = setInterval(() => {
+    try { expireSubscriptions(db) }
+    catch { /* Retry on next tick; never grant access on worker failure. */ }
+  }, 60_000)
+  billingTimer.unref()
   const server = createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('X-Content-Type-Options', 'nosniff')
@@ -736,6 +744,37 @@ export function createApiServer({ config, db }) {
         respond(res, 200, { isolation: { ...details, workspace: workspaceStatus(db,details.companyId) } })
         return
       }
+      if (path === '/api/admin/billing' && req.method === 'GET') {
+        requireSuperadmin(db, req, config)
+        const numeric = (key, fallback) => {
+          const value = requestUrl.searchParams.get(key)
+          return value === null ? fallback : /^[1-9]\\d*$/.test(value) ? Number(value) : NaN
+        }
+        const result = billingOverview(db, {
+          page: numeric('page', 1),
+          limit: numeric('limit', 25),
+          search: requestUrl.searchParams.get('search') ?? '',
+        })
+        if (result.error) throw new ApiError(400, result.error, 'Filtros inválidos.')
+        respond(res, 200, result)
+        return
+      }
+      if (path === '/api/admin/billing/subscriptions' && req.method === 'POST') {
+        if (req.headers.origin !== config.origin)
+          throw new ApiError(403, 'ORIGIN_REJECTED', 'Origem não permitida.')
+        const user = requireSuperadmin(db, req, config, 'write')
+        const body = await readJson(req)
+        const result = changeSubscription(db, user, body, config)
+        if (result.error) {
+          const status = result.error === 'UNAUTHENTICATED' ? 401 :
+            ['FORBIDDEN', 'ADMIN_READ_ONLY', 'MFA_ENROLLMENT_REQUIRED'].includes(result.error) ? 403 :
+            result.error === 'COMPANY_NOT_FOUND' || result.error === 'SUBSCRIPTION_NOT_FOUND' ? 404 :
+            ['IDEMPOTENCY_CONFLICT', 'TRIAL_ALREADY_USED', 'GATEWAY_MANAGED'].includes(result.error) ? 409 : 400
+          throw new ApiError(status, result.error, 'Não foi possível alterar a assinatura.')
+        }
+        respond(res, 200, result)
+        return
+      }
       if (path === '/api/admin/overview' && req.method === 'GET') {
         requireSuperadmin(db, req, config)
         respond(res, 200, adminOverview(db))
@@ -934,6 +973,6 @@ export function createApiServer({ config, db }) {
   server.keepAliveTimeout = 5_000
   server.maxHeadersCount = 64
   server.maxRequestsPerSocket = 1_000
-  server.on('close', () => { if (outboxTimer) clearInterval(outboxTimer) })
+  server.on('close', () => { if (outboxTimer) clearInterval(outboxTimer); clearInterval(billingTimer) })
   return server
 }

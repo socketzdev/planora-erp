@@ -1,3 +1,14 @@
+## Módulo de assinaturas administrativas (schema v13, branch experimental)
+
+- **GET** `/api/admin/billing?page=1&limit=25&search=`: exige sessão Superadmin ativa; retorna planos Core/Pro/Prime, indicadores honestos, empresas e status da licença. Pesquisa paginada; até 50 resultados por página. `paidMrrCents=0` e `paymentsConfigured=false` enquanto não existir integração real de cobrança.
+- **POST** `/api/admin/billing/subscriptions`: exige Superadmin **platform owner** ativo, sessão atual verificada na transação SQLite, MFA em produção, origem exata e JSON `{companyId,planCode,action,idempotencyKey}`. `planCode` é `core|pro|prime`; `action` é `trial|courtesy|cancel`; UUIDs válidos. `trial` ativa 14 dias uma única vez na história da empresa, `courtesy` libera 30 dias sem cobrança e `cancel` suspende imediatamente. A tentativa de modificar licença `gateway` é recusada. Eventos e request keys permanecem auditáveis e idempotentes.
+
+**Sem checkout e sem webhook de provedor neste release.** As operações acima **não cobram dinheiro**. A expiração é temporal e revalidada na consulta `accessForCompany`, não depende de um job de precisão cronológica. As futuras APIs Food precisarão invocar `accessForCompany` em cada transação operacional; ainda não existem operações Food.
+
+Documento de arquitetura, fontes do benchmark e custos estimados: [BILLING_PLANS_2026-11-20.md](BILLING_PLANS_2026-11-20.md).
+
+---
+
 ## Segurança transacional das APIs administrativas (20/11/2026)
 
 A autorização **não fica congelada** quando o corpo HTTP começa a ser lido. Para `POST /api/admin/companies`, `PATCH /api/admin/companies/:id`, `POST /api/admin/companies/:id/provision` e mutações em `/api/admin/companies/:id/team`, o backend revalida `active=1`, `role=superadmin` e `platform_role IN ('owner','admin')` na mesma transação SQLite que atualiza os dados. Em produção também exige MFA atualmente configurado. Se a conta perder autorização durante a requisição, a alteração é negada com **403 `ADMIN_READ_ONLY`** (empresas/provisionamento) ou **403 `TEAM_FORBIDDEN`** (equipe).

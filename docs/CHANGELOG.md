@@ -1,3 +1,12 @@
+## 2026-11-20 • Catálogo comercial e central de assinaturas (branch em revisão)
+
+- Pesquisa de preços públicos Consumer, Goomer, Saipos, Anota AI e Foody Delivery, com propostas Core R$ 79,90, Pro R$ 149,90 e Prime R$ 249,90 mensais. Cenários de margem **estimados**, não lucro comprovado; documentação `BILLING_PLANS_2026-11-20.md`.
+- Nova migração SQLite v13 com licenças, eventos de faturamento e chaves de idempotência. Backend permite trial único de 14 dias, cortesias de 30 dias e cancelamento, exclusivo ao proprietário ativo da plataforma com MFA em produção e revalidação de sessão transacional.
+- Nova tela shadcn `/superadmin/billing`, catálogo e consulta de empresas com concessão manual auditada. Não gera pagamentos nem falsifica MRR; Food operacional e limites de recursos ainda não implementados.
+- Testes de serviço 11/11 e HTTP 4/4 em sandbox Node24. Sem build/E2E completo da HEAD, CI CircleCI, gateway e deploy verificados; **não mesclar ou cobrar clientes com base nesta branch**.
+
+---
+
 ## 2026-11-20 • Homologação adversarial de segurança (branch em revisão)
 
 - Reproduzida falha TOCTOU: requisição HTTP de criação de empresa terminava após perda de privilégio e podia criar empresa sem autorização atual. Correção transacional para CRUD, provisionamento e mutações de equipe.

@@ -1,0 +1,90 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { randomBytes, randomUUID } from 'node:crypto'
+import { createApiServer } from '../server/app.mjs'
+import { openDatabase } from '../server/db.mjs'
+import { createSession, revokeAllSessions } from '../server/store.mjs'
+import { accessForCompany } from '../server/subscriptions.mjs'
+
+async function fixture(t) {
+  const db = openDatabase(':memory:')
+  const now = Date.now()
+  const people = {owner:randomUUID(),admin:randomUUID(),viewer:randomUUID(),member:randomUUID()}
+  const insert = db.prepare('INSERT INTO users(id,email,password_hash,role,platform_role,created_at,password_changed_at) VALUES(?,?,?,?,?,?,?)')
+  for(const [role,id] of Object.entries(people)) {
+    insert.run(id,role+'@billing.test','unused',role==='member'?'user':'superadmin',
+      role==='member'?'viewer':role,now,now)
+  }
+  const companyId = randomUUID()
+  db.prepare('INSERT INTO companies(id,name,slug,created_at,created_by) VALUES(?,?,?,?,?)')
+    .run(companyId,'Restaurante HTTP','restaurante-http',now,people.owner)
+  const config={mode:'test',origin:'http://localhost:5173',encryptionKey:randomBytes(32),trustedProxyIp:''}
+  const server=createApiServer({config,db})
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+  t.after(async()=>{await new Promise(resolve=>server.close(resolve));db.close()})
+  const base='http://127.0.0.1:'+server.address().port
+  const sessions={}
+  for(const [name,id] of Object.entries(people)) sessions[name]=createSession(db,id)
+  function cookie(name) {return 'planora_session='+sessions[name]}
+  async function call(path,method='GET',body=null,who='owner',origin=config.origin) {
+    const response=await fetch(base+path,{method,headers:{
+      ...(who?{Cookie:cookie(who)}:{}),
+      ...(method!=='GET'?{Origin:origin,'Content-Type':'application/json'}:{}),
+    },body:body===null?undefined:JSON.stringify(body)})
+    return {status:response.status,body:await response.json().catch(()=>null)}
+  }
+  return {db,config,base,sessions,people,companyId,call,cookie}
+}
+
+test('billing HTTP is authenticated, owner-only for mutations and no fake MRR',async t=>{
+  const f=await fixture(t)
+  const noAuth=await f.call('/api/admin/billing','GET',null,null)
+  assert.equal(noAuth.status,401)
+  assert.equal((await f.call('/api/admin/billing','GET',null,'member')).status,403)
+  const viewer=await f.call('/api/admin/billing','GET',null,'viewer')
+  assert.equal(viewer.status,200)
+  assert.equal(viewer.body.summary.paidMrrCents,0)
+  assert.equal(viewer.body.companies[0].subscription.status,'unassigned')
+  const grant={companyId:f.companyId,planCode:'pro',action:'trial',idempotencyKey:randomUUID()}
+  assert.equal((await f.call('/api/admin/billing/subscriptions','POST',grant,'viewer')).status,403)
+  assert.equal((await f.call('/api/admin/billing/subscriptions','POST',grant,'admin')).status,403)
+  const created=await f.call('/api/admin/billing/subscriptions','POST',grant)
+  assert.equal(created.status,200)
+  assert.equal(created.body.subscription.status,'trialing')
+  assert.equal((await f.call('/api/admin/billing/subscriptions','POST',grant)).status,200)
+  assert.equal(f.db.prepare('SELECT COUNT(*) AS total FROM billing_events').get().total,1)
+  assert.equal(accessForCompany(f.db,f.companyId).canWrite,true)
+  assert.equal((await f.call('/api/admin/billing')).body.summary.paidMrrCents,0)
+})
+
+test('billing mutation rejects forged origin, unknown company and reused idempotency key',async t=>{
+  const f=await fixture(t)
+  const key=randomUUID()
+  const body={companyId:f.companyId,planCode:'core',action:'courtesy',idempotencyKey:key}
+  assert.equal((await f.call('/api/admin/billing/subscriptions','POST',body,'owner','https://evil.test')).status,403)
+  assert.equal((await f.call('/api/admin/billing/subscriptions','POST',{...body,companyId:randomUUID()})).status,404)
+  assert.equal((await f.call('/api/admin/billing/subscriptions','POST',body)).status,200)
+  assert.equal((await f.call('/api/admin/billing/subscriptions','POST',{...body,action:'trial'})).status,409)
+  assert.equal((await f.call('/api/admin/billing/subscriptions','POST',{...body,planCode:'not-a-plan',idempotencyKey:randomUUID()})).status,400)
+  assert.equal(f.db.prepare('SELECT COUNT(*) AS total FROM billing_events').get().total,1)
+})
+
+test('role demotion and logout-all invalidate billing writes using existing cookie',async t=>{
+  const f=await fixture(t)
+  f.db.prepare("UPDATE users SET platform_role='viewer' WHERE id=?").run(f.people.owner)
+  let body={companyId:f.companyId,planCode:'core',action:'trial',idempotencyKey:randomUUID()}
+  assert.equal((await f.call('/api/admin/billing/subscriptions','POST',body)).status,403)
+  f.db.prepare("UPDATE users SET platform_role='owner' WHERE id=?").run(f.people.owner)
+  revokeAllSessions(f.db,f.people.owner)
+  body={...body,idempotencyKey:randomUUID()}
+  assert.equal((await f.call('/api/admin/billing/subscriptions','POST',body)).status,401)
+  assert.equal(f.db.prepare('SELECT COUNT(*) AS total FROM billing_subscriptions').get().total,0)
+})
+
+test('read pagination and empty search reject unsafe filters',async t=>{
+  const f=await fixture(t)
+  assert.equal((await f.call('/api/admin/billing?page=0')).status,400)
+  assert.equal((await f.call('/api/admin/billing?limit=500')).status,400)
+  assert.equal((await f.call('/api/admin/billing?search=Restaurante')).body.total,1)
+  assert.equal((await f.call('/api/admin/billing?search=Inexistente')).body.total,0)
+})

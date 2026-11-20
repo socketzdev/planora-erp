@@ -18,6 +18,48 @@ export type Company = {
   createdAt: number
 }
 
+export type BillingPlanCode = 'core' | 'pro' | 'prime'
+export type BillingAction = 'trial' | 'courtesy' | 'cancel'
+export type BillingPlan = {
+  code: BillingPlanCode
+  name: string
+  monthlyCents: number
+  annualCents: number
+  maxUsers: number
+  maxTerminals: number
+  locations: number
+  features: string[]
+  releaseState: 'planned_food'
+}
+export type BillingSubscription = {
+  planCode: BillingPlanCode | null
+  source: 'trial' | 'courtesy' | 'gateway' | null
+  status: 'unassigned' | 'trialing' | 'active' | 'past_due' | 'grace' | 'suspended' | 'canceled' | 'company_inactive'
+  endsAt: number | null
+  canWrite: boolean
+}
+export type BillingOverview = {
+  plans: BillingPlan[]
+  summary: {
+    totalCompanies: number
+    accessibleCompanies: number
+    trialing: number
+    suspended: number
+    paidMrrCents: number
+    paymentsConfigured: boolean
+  }
+  companies: {
+    id: string
+    name: string
+    companyStatus: 'active' | 'inactive'
+    subscription: BillingSubscription
+  }[]
+  total: number
+  page: number
+  limit: number
+  pages: number
+}
+
 export type PlatformAdminRole = 'owner' | 'admin' | 'viewer'
 export type PlatformTeamMember = {
   userId: string
@@ -225,6 +267,17 @@ export const authClient = {
     request<{ mfaEnabled: boolean }>('/api/auth/mfa/disable', { password, code }),
   changePassword: (password: string, newPassword: string, code: string) =>
     request<void>('/api/auth/change-password', { password, newPassword, ...(code ? { code } : {}) }),
+}
+
+export const billingClient = {
+  overview: (search = '', page = 1) => {
+    const params = new URLSearchParams({ page: String(page), limit: '25' })
+    if (search.trim()) params.set('search', search.trim())
+    return request<BillingOverview>('/api/admin/billing?' + params.toString())
+  },
+  change: (companyId: string, planCode: BillingPlanCode, action: BillingAction, idempotencyKey: string) =>
+    request<{ subscription: BillingSubscription }>('/api/admin/billing/subscriptions',
+      { companyId, planCode, action, idempotencyKey }),
 }
 
 export const adminClient = {
