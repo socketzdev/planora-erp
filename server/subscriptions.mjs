@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { inTransaction } from './db.mjs'
-import { sessionIsActive } from './store.mjs'
+import { requireBillingOwner } from './billing-authorization.mjs'
 
 // Prices are integer centavos. Annual billing charges ten monthly installments
 // worth of service at once; displaying the annual equivalent must say so.
@@ -48,9 +48,8 @@ function effective(row, now) {
   const ended = Number.isFinite(endsAt) && now >= endsAt
   const canceled = row.status === 'canceled'
   const suspended = row.status === 'suspended'
-  const grace = row.source === 'gateway' && ended &&
-    Number.isFinite(row.grace_until) && now < row.grace_until &&
-    ['active', 'past_due'].includes(row.status)
+  const grace = ended && Number.isFinite(row.grace_until) && now < row.grace_until &&
+    ['trialing', 'active', 'past_due'].includes(row.status)
   const live = !canceled && !suspended && (!ended || grace) &&
     ['trialing', 'active', 'past_due'].includes(row.status)
   const status = canceled ? 'canceled'
@@ -61,6 +60,7 @@ function effective(row, now) {
     source: row.source,
     status,
     endsAt,
+    graceUntil: row.grace_until ?? null,
     canWrite: Boolean(live),
   }
 }
@@ -74,18 +74,6 @@ export function accessForCompany(db, companyId, now = Date.now()) {
   }
   const row = db.prepare('SELECT * FROM billing_subscriptions WHERE company_id=?').get(companyId)
   return effective(row, now)
-}
-
-function ensureOwner(db, actor, config, now) {
-  if (!actor || typeof actor.id !== 'string') return 'UNAUTHENTICATED'
-  const current = db.prepare('SELECT active,role,platform_role,mfa_secret_cipher FROM users WHERE id=?').get(actor.id)
-  if (!current || !current.active) return 'UNAUTHENTICATED'
-  if (actor.sessionToken && !sessionIsActive(db, actor.sessionToken, actor.id, now))
-    return 'UNAUTHENTICATED'
-  if (current.role !== 'superadmin' || current.platform_role !== 'owner') return 'FORBIDDEN'
-  if (config?.mode === 'production' && !current.mfa_secret_cipher)
-    return 'MFA_ENROLLMENT_REQUIRED'
-  return null
 }
 
 function rowForCompany(db, companyId) {
@@ -109,7 +97,7 @@ export function changeSubscription(db, actor, body, config = null, now = Date.no
   return inTransaction(db, () => {
     // Recheck role, MFA and session inside the same SQLite write transaction,
     // preventing stale authorization from an HTTP request whose body arrived late.
-    const denied = ensureOwner(db, actor, config, now)
+    const denied = requireBillingOwner(db, actor, config, now)
     if (denied) return {error:denied}
     const priorAction = db.prepare('SELECT fingerprint,response_json FROM billing_actions WHERE id=?')
       .get(body.idempotencyKey)
@@ -157,7 +145,7 @@ export function expireSubscriptions(db, now = Date.now()) {
     const expired = db.prepare(
       "SELECT company_id,plan_code FROM billing_subscriptions " +
       "WHERE status IN ('trialing','active','past_due') AND " +
-      "(period_end <= ? AND (source IN ('trial','courtesy') OR grace_until IS NULL OR grace_until <= ?))"
+      "(period_end <= ? AND (grace_until IS NULL OR grace_until <= ?))"
     ).all(now, now)
     const update = db.prepare(
       "UPDATE billing_subscriptions SET status='suspended',updated_at=? " +
