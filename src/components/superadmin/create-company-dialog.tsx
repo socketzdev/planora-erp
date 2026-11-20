@@ -46,13 +46,13 @@ const products = [
 ]
 
 export function CreateCompanyDialog({
-  open, onOpenChange, onCreated, onAccessRevoked, canAssignPlan = true,
+  open, onOpenChange, onCreated, onAccessRevoked, canAssignPlan,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   onCreated: (companyName: string) => void
   onAccessRevoked: () => void
-  canAssignPlan?: boolean
+  canAssignPlan: boolean
 }) {
   const [phase, setPhase] = useState<Phase>("editing")
   const [product, setProduct] = useState<Product>("food")
@@ -179,14 +179,14 @@ export function CreateCompanyDialog({
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!eligible || inFlight.current) return
-    if (!pending.current) {
-      const key = requestKey.current ?? crypto.randomUUID()
-      requestKey.current = key
-      pending.current = {
-        name: name.trim(), phone: phone.trim(), key,
-        ...(ownerRequested ? {owner: {ownerEmail: ownerEmail.trim(), ownerPhone: ownerPhone.trim()}} : {}),
-        ...(canAssignPlan && selectedPlan ? {planCode: selectedPlan.code} : {}),
-      }
+    const key = requestKey.current ?? crypto.randomUUID()
+    requestKey.current = key
+    // Retry uses the exact old payload. Returning to the form can revise it,
+    // but reuses the key to avoid duplicating an uncertain prior request.
+    pending.current = {
+      name: name.trim(), phone: phone.trim(), key,
+      ...(ownerRequested ? {owner: {ownerEmail: ownerEmail.trim(), ownerPhone: ownerPhone.trim()}} : {}),
+      ...(canAssignPlan && selectedPlan ? {planCode: selectedPlan.code} : {}),
     }
     void create(pending.current)
   }
