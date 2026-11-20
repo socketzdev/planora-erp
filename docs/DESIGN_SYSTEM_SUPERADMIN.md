@@ -80,3 +80,7 @@ Não adicionar produto Food visível no Superadmin; não colocar fundo verde, da
 **Referências visuais atuais:** Visão geral, Relatórios e Empresas. Nas páginas de Integrações, Segurança, Equipe e Financeiro: título principal 22 px, componentes shadcn em fundos brancos, `rounded-xl`, bordas `border-border/80` e tabelas/linhas para os dados operacionais. Use verde somente para estado disponível, ícones essenciais e ações primárias. Evite cartões independentes para cada indicador quando um `Card` dividido por separadores comunica melhor. Nenhuma regra de negócio ou autenticação deve ser alterada por retoques de apresentação.
 
 Detalhes em `docs/SUPERADMIN_UI_POLISH_2026-11-20.md`. **Não inferir QA visual concluído pela presença destes estilos em código.**
+
+## Padrão de wizard com ilustração (20/11/2026)
+
+O modal **Criar empresa** usa layout desktop 46/54 (ilustração original grande à esquerda, wizard shadcn/Radix à direita), barra de progresso de 5 etapas, rodapé fixo e campos validados. A ilustração adapta-se ao produto, mas opções futuras só permitem prévia visual; cadastro e plano continuam restritos às capacidades efetivas da plataforma. Em mobile, a ilustração principal desaparece e surge uma versão compacta somente na primeira etapa. Não replicar este branding nas demais telas do Superadmin. Os recursos `public/illustrations` são SVGs estáticos, originais, locais e sem terceiros.
