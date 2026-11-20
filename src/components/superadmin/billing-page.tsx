@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { PlanManager } from "./plan-manager"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   AuthApiError, billingClient,
@@ -27,7 +29,7 @@ type CompanyRow = BillingOverview["companies"][number]
 type PendingChange = {
   company: CompanyRow
   plan: BillingPlanCode
-  action: BillingAction
+  action: BillingAction | 'grace'
   key: string
 }
 
@@ -46,6 +48,7 @@ export function BillingPage({ readOnly, onAccessRevoked }: {
   const [pending, setPending] = useState<PendingChange | null>(null)
   const [saving, setSaving] = useState(false)
   const [actionError, setActionError] = useState("")
+  const [manageOpen, setManageOpen] = useState(false)
 
   useEffect(() => {
     const id = window.setTimeout(() => { setDebounced(search); setPage(1) }, 250)
@@ -73,7 +76,7 @@ export function BillingPage({ readOnly, onAccessRevoked }: {
     return () => { alive = false }
   }, [debounced, page, revision, onAccessRevoked])
 
-  function requestChange(company: CompanyRow, plan: BillingPlanCode, action: BillingAction) {
+  function requestChange(company: CompanyRow, plan: BillingPlanCode, action: BillingAction | 'grace') {
     if (readOnly || saving) return
     setActionError("")
     setPending({ company, plan, action, key: crypto.randomUUID() })
@@ -84,9 +87,14 @@ export function BillingPage({ readOnly, onAccessRevoked }: {
     setSaving(true)
     setActionError("")
     try {
-      await billingClient.change(pending.company.id, pending.plan, pending.action, pending.key)
+      if (pending.action === 'grace') {
+        await billingClient.extendGrace(pending.company.id, pending.key)
+      } else {
+        await billingClient.change(pending.company.id, pending.plan, pending.action, pending.key)
+      }
       const verb = pending.action === "trial" ? "Teste iniciado" :
-        pending.action === "courtesy" ? "Licença de cortesia concedida" : "Assinatura cancelada"
+        pending.action === "courtesy" ? "Licença de cortesia concedida" :
+        pending.action === "grace" ? "Prazo de recuperação prorrogado" : "Assinatura cancelada"
       setNotice(verb + " para " + pending.company.name + ".")
       setPending(null)
       setRevision(value => value + 1)
@@ -114,9 +122,14 @@ export function BillingPage({ readOnly, onAccessRevoked }: {
             Nenhuma cobrança é simulada ou registrada como paga.
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => setRevision(n => n + 1)} disabled={loading}>
-          <RefreshCw className={loading ? "size-4 animate-spin" : "size-4"} /> Atualizar
-        </Button>
+        <div className="flex items-center gap-2">
+          {!readOnly && <Button variant="outline" size="sm" onClick={()=>setManageOpen(true)}>
+            Gerenciar planos
+          </Button>}
+          <Button variant="outline" size="sm" onClick={() => setRevision(n => n + 1)} disabled={loading}>
+            <RefreshCw className={loading ? "size-4 animate-spin" : "size-4"} /> Atualizar
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -156,7 +169,7 @@ export function BillingPage({ readOnly, onAccessRevoked }: {
           <p className="text-[12px] text-muted-foreground">Preços mensais sugeridos, sujeitos à validação comercial.</p>
         </div>
         <div className="grid gap-3 lg:grid-cols-3">
-          {(data?.plans ?? []).map(plan => (
+          {(data?.plans ?? []).filter(plan=>!plan.archived).map(plan => (
             <Card key={plan.code} className={
               "relative gap-4 overflow-hidden rounded-2xl border py-5 shadow-none " +
               (plan.code === "pro" ? "border-[#9acba7] bg-gradient-to-br from-[#f4fbf6] via-white to-white" : "border-border/80 bg-white")
@@ -227,7 +240,7 @@ export function BillingPage({ readOnly, onAccessRevoked }: {
               {!readOnly && (
                 <div className="flex flex-wrap items-center gap-1.5">
                   {company.subscription.status === "unassigned" && (
-                    <Button size="sm" variant="outline" onClick={() => requestChange(company,"core","trial")}>
+                    <Button size="sm" variant="outline" onClick={() => requestChange(company,data?.plans.find(plan=>!plan.archived)?.code ?? "core","trial")}>
                       Teste grátis <ArrowRight className="size-3.5" />
                     </Button>
                   )}
@@ -237,13 +250,28 @@ export function BillingPage({ readOnly, onAccessRevoked }: {
                       Cancelar
                     </Button>
                   )}
-                  {(["core","pro","prime"] as const).map(code => (
-                    <Button key={code} size="sm" variant={company.subscription.planCode === code ? "secondary" : "outline"}
-                      onClick={() => requestChange(company,code,"courtesy")}
-                      title={"Cortesia por 30 dias: " + code}>
-                      {code === "core" ? "Core" : code === "pro" ? "Pro" : "Prime"}
+                  {company.subscription.endsAt !== null &&
+                    company.subscription.graceUntil === null &&
+                    company.subscription.source !== "gateway" &&
+                    company.subscription.status !== "canceled" &&
+                    Date.now() >= company.subscription.endsAt - 3 * 86400000 &&
+                    Date.now() < company.subscription.endsAt + 7 * 86400000 && (
+                    <Button size="sm" variant="outline"
+                      onClick={() => requestChange(company,company.subscription.planCode!,"grace")}>
+                      Prorrogar 7 dias
                     </Button>
-                  ))}
+                  )}
+                  <Select key={company.id + revision} onValueChange={code=>requestChange(company,code,"courtesy")}>
+                    <SelectTrigger aria-label={"Conceder plano à "+company.name}
+                      className="w-[145px] rounded-lg text-[11px]">
+                      <SelectValue placeholder="Conceder licença"/>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(data?.plans ?? []).filter(plan=>!plan.archived).map(plan=>(
+                        <SelectItem key={plan.code} value={plan.code}>{plan.name} · 30 dias</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               )}
             </div>
@@ -264,6 +292,8 @@ export function BillingPage({ readOnly, onAccessRevoked }: {
         )}
       </Card>
 
+      {!readOnly && <PlanManager open={manageOpen} onOpenChange={setManageOpen}
+        plans={data?.plans ?? []} onChanged={()=>setRevision(n=>n+1)} />}
       <Dialog open={Boolean(pending)} onOpenChange={open => { if (!open && !saving) setPending(null) }}>
         <DialogContent className="sm:max-w-md">
           <div className="space-y-2 pr-8">
@@ -278,6 +308,7 @@ export function BillingPage({ readOnly, onAccessRevoked }: {
               <p className="mt-1 text-[12px] text-muted-foreground">
                 {pending?.action === "trial" ? "Liberar por 14 dias, uma única vez por empresa." :
                   pending?.action === "courtesy" ? "Liberar 30 dias gratuitamente. Não gera cobrança nem receita." :
+                  pending?.action === "grace" ? "Prorrogar o acesso por 7 dias após o vencimento, uma única vez." :
                   "Interromper o acesso de licença imediatamente, preservando todos os dados."}
               </p>
             </div>
