@@ -98,3 +98,30 @@ test('SEC-TOCTOU: a platform viewer cannot revoke tenant invitations through a s
   assert.equal(createInvitation(f.db, actor, { email: 'viewer@example.test', role: 'manager' }).error, 'TEAM_FORBIDDEN')
   assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM company_invitations WHERE company_id=? AND revoked_at IS NULL').get(f.company.id).n, 1)
 })
+
+test('SEC-MFA: company creation requires a still-enrolled Superadmin MFA in production', t => {
+  const f = fixture(t)
+  const result = createCompany(f.db, f.actor, { name: 'MFA Revogado' }, { mode: 'production' })
+  assert.equal(result.error, 'ADMIN_READ_ONLY')
+  assert.equal(f.db.prepare("SELECT COUNT(*) AS n FROM companies WHERE name='MFA Revogado'").get().n, 0)
+})
+
+test('SEC-MFA: company update rejects a stale MFA enrollment in production', t => {
+  const f = fixture(t)
+  const result = updateCompanyStatus(f.db, f.actor, f.company.id, { name: 'Alteracao Sem MFA' }, { mode: 'production' })
+  assert.equal(result.error, 'ADMIN_READ_ONLY')
+})
+
+test('SEC-MFA: provisioning rejects a stale MFA enrollment in production', t => {
+  const f = fixture(t)
+  const result = provisionWorkspace(f.db, f.actor, f.company.id, { mode: 'production' })
+  assert.equal(result.error, 'ADMIN_READ_ONLY')
+})
+
+test('SEC-MFA: stale platform team actors require MFA while changing membership', t => {
+  const f = fixture(t)
+  const actor = teamActor(f.db, { ...f.actor, requireMfa: true }, f.company.id, true)
+  assert.ok(actor)
+  const result = createInvitation(f.db, actor, { email: 'no-mfa-team@example.test', role: 'manager' })
+  assert.equal(result.error, 'TEAM_FORBIDDEN')
+})
