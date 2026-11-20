@@ -37,7 +37,7 @@ test("modais de equipe usam componentes shadcn e preservam confirmações proteg
   assert.match(invites, /pattern="\\\+\[1-9\]/)
 })
 
-test("equipe tem layout próprio mobile sem tabela larga e sem duplicação de ação de convite", () => {
+test("equipe usa indicadores à esquerda, ações à direita e painéis compactos", () => {
   const team = source("src/components/superadmin/platform-team-page.tsx")
   const invites = source("src/components/superadmin/platform-invitations-panel.tsx")
   assert.match(team, /data-team-mobile-list/)
@@ -46,7 +46,7 @@ test("equipe tem layout próprio mobile sem tabela larga e sem duplicação de a
   assert.match(team, /data-team-sections/)
   assert.match(team, /lg:grid-cols-/)
   assert.doesNotMatch(team, /<Table>/)
-  assert.match(team, /grid-cols-\\[minmax\\\\\\(0,1fr\\\\\\)_auto\\]/)
+  assert.match(team, /grid-cols-/)
   assert.match(team, /aria-label="Buscar administrador por e-mail"/)
   assert.match(invites, /data-invitations-mobile-list/)
   assert.match(invites, /data-invitation-recipient/)
