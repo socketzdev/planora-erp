@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
 import { inTransaction } from './db.mjs'
-import { normalizeEmail, pruneExpiredInvitations, platformWriteAllowed } from './store.mjs'
+import { normalizeEmail, pruneExpiredInvitations, platformWriteAllowed, sessionIsActive } from './store.mjs'
 import { tenantContext, validCompanyId } from './tenancy.mjs'
 import { normalizeWhatsappPhone, whatsappEnabled } from './whatsapp.mjs'
 
@@ -23,11 +23,11 @@ export function teamActor(db, user, companyId, admin = false) {
   // authorization is not enough when an actor was captured before a role change.
   if (admin) {
     const permitted = db.prepare("SELECT 1 FROM users WHERE id=? AND role='superadmin' AND active=1").get(user.id)
-    return permitted ? { companyId, userId: user.id, role: 'superadmin', requireMfa: Boolean(user.requireMfa) } : null
+    return permitted ? { companyId, userId: user.id, role: 'superadmin', requireMfa: Boolean(user.requireMfa), sessionToken: user.sessionToken } : null
   }
   const tenant = tenantContext(db, user, companyId)
   if (!tenant || !['owner','manager'].includes(tenant.role)) return null
-  return { companyId, userId: user.id, role: tenant.role }
+  return { companyId, userId: user.id, role: tenant.role, sessionToken: user.sessionToken }
 }
 function manageable(actorRole, targetRole) {
   if (actorRole === 'superadmin') return TEAM_ROLES.includes(targetRole)
@@ -90,6 +90,7 @@ export function createInvitation(db, actor, body) {
   const token = randomBytes(32).toString('base64url')
   const hash = createHash('sha256').update(token).digest('hex')
   return inTransaction(db, () => {
+    if (actor.sessionToken !== undefined && !sessionIsActive(db, actor.sessionToken, actor.userId)) return { error: 'UNAUTHENTICATED' }
     const fresh = teamActor(db, { id: actor.userId, role: actor.role }, actor.companyId, actor.role === 'superadmin')
     if (!fresh || fresh.role !== actor.role ||
         (actor.role === 'superadmin' && !platformWriteAllowed(db, actor.userId, actor.requireMfa))) return { error: 'TEAM_FORBIDDEN' }
@@ -220,6 +221,7 @@ export function acceptInvitation(db, token, user, newPasswordHash, options = {})
   if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) return { error: 'INVITE_UNAVAILABLE' }
   const hash = createHash('sha256').update(token).digest('hex')
   return inTransaction(db, () => {
+    if (user?.sessionToken !== undefined && !sessionIsActive(db,user.sessionToken,user.id)) return {error:'UNAUTHENTICATED'}
     const now = Date.now()
     const invite = db.prepare(`
       SELECT i.*,c.status
@@ -277,6 +279,7 @@ export function changeMember(db, actor, userId, role) {
   if (!validCompanyId(userId)) return { error:'MEMBER_NOT_FOUND' }
   if (role !== null && !TEAM_ROLES.includes(role)) return { error:'INVALID_TEAM_ROLE' }
   return inTransaction(db, () => {
+    if (actor.sessionToken !== undefined && !sessionIsActive(db, actor.sessionToken, actor.userId)) return { error: 'UNAUTHENTICATED' }
     const fresh = teamActor(db,{id:actor.userId,role:actor.role},actor.companyId,actor.role==='superadmin')
     if (!fresh || fresh.role!==actor.role ||
         (actor.role==='superadmin' && !platformWriteAllowed(db,actor.userId,actor.requireMfa))) return {error:'TEAM_FORBIDDEN'}
@@ -306,6 +309,7 @@ export function changeMember(db, actor, userId, role) {
 export function cancelInvitation(db, actor, invitationId) {
   if (typeof invitationId!=='string' || !/^[a-f0-9]{64}$/i.test(invitationId)) return {error:'INVITE_UNAVAILABLE'}
   return inTransaction(db, () => {
+    if (actor.sessionToken !== undefined && !sessionIsActive(db, actor.sessionToken, actor.userId)) return { error: 'UNAUTHENTICATED' }
     const fresh = teamActor(db,{id:actor.userId,role:actor.role},actor.companyId,actor.role==='superadmin')
     if (!fresh || fresh.role!==actor.role ||
         (actor.role==='superadmin' && !platformWriteAllowed(db,actor.userId,actor.requireMfa))) return {error:'TEAM_FORBIDDEN'}
