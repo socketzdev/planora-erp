@@ -211,9 +211,9 @@ export function createCompany(db, user, body, config = null) {
         }
         // A retry after a lost HTTP response must show the existing trial
         // accurately, never issue another subscription or re-expose invite tokens.
-        const currentTrial = db.prepare(
+        const currentTrial = planCode ? db.prepare(
           "SELECT plan_code,status,source,period_end FROM billing_subscriptions WHERE company_id=?"
-        ).get(existing.id)
+        ).get(existing.id) : null
         const initialTrial = currentTrial?.status === 'trialing' && currentTrial?.source === 'trial'
           ? { planCode:currentTrial.plan_code,endsAt:currentTrial.period_end,status:'trialing' }
           : null
