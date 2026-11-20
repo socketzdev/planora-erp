@@ -113,17 +113,16 @@ export function BillingPage({ readOnly, onAccessRevoked, refreshKey = 0 }: {
   const pendingPlan = data?.plans.find(plan => plan.code === pending?.plan)
 
   return (
-    <section className="space-y-6 pb-10" aria-labelledby="billing-title">
+    <section className="space-y-5 pb-8" aria-labelledby="billing-title">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1.5">
-          <p className="text-[11px] font-semibold uppercase tracking-[.16em] text-[#278453]">Superadmin / Gestão comercial</p>
-          <h1 id="billing-title" className="text-[25px] font-semibold tracking-[-.045em] md:text-[30px]">Financeiro</h1>
-          <p className="max-w-2xl text-[13px] leading-relaxed text-muted-foreground">
-            Acompanhe licenças, prazos de recuperação e planos da plataforma em um só lugar.
+        <div>
+          <h1 id="billing-title" className="text-[22px] font-semibold tracking-tight">Financeiro</h1>
+          <p className="mt-1 max-w-2xl text-[12px] leading-relaxed text-muted-foreground">
+            Licenças, planos e prazos de recuperação das empresas.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          {!readOnly && <Button variant="outline" size="sm" onClick={()=>setManageOpen(true)}>
+        <div className="flex flex-wrap items-center gap-2">
+          {!readOnly && <Button size="sm" className="bg-[#137d4f] text-white hover:bg-[#0e6941]" onClick={()=>setManageOpen(true)}>
             Gerenciar planos
           </Button>}
           <Button variant="outline" size="sm" onClick={() => setRevision(n => n + 1)} disabled={loading}>
@@ -132,21 +131,21 @@ export function BillingPage({ readOnly, onAccessRevoked, refreshKey = 0 }: {
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
           {label:"Empresas cadastradas",value:data?.summary.totalCompanies,icon:CreditCard},
           {label:"Licenças com acesso",value:data?.summary.accessibleCompanies,icon:ShieldCheck},
           {label:"Em recuperação",value:data?.summary.inRecovery,icon:CircleAlert},
           {label:"Licenças suspensas",value:data?.summary.suspended,icon:XCircle},
         ].map(item => (
-          <Card key={item.label} className="gap-2 rounded-2xl border-border/70 bg-white py-4 shadow-none">
-            <CardContent className="flex items-start justify-between gap-3 px-5">
+          <Card key={item.label} className="gap-1 rounded-xl border-border/80 bg-white py-4 shadow-none">
+            <CardContent className="flex items-start justify-between gap-2 px-4">
               <div className="space-y-2">
                 <p className="text-[11px] text-muted-foreground">{item.label}</p>
                 {loading && !data ? <Skeleton className="h-8 w-16" /> :
-                  <p className="text-[28px] font-semibold tracking-[-.055em] tabular-nums">{item.value ?? 0}</p>}
+                  <p className="mt-2 text-[24px] font-semibold tracking-tight tabular-nums">{item.value ?? 0}</p>}
               </div>
-              <span className="rounded-xl border border-[#e8f2eb] bg-[#f6fbf7] p-2.5 text-[#277d4b]">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#edf7ef] text-[#207e4d]">
                 <item.icon className="size-4" />
               </span>
             </CardContent>
@@ -154,9 +153,9 @@ export function BillingPage({ readOnly, onAccessRevoked, refreshKey = 0 }: {
         ))}
       </div>
 
-      <div className="flex items-start gap-3 rounded-xl border border-[#e4ede6] bg-[#f8fcf9] px-4 py-3">
-        <CircleAlert className="mt-0.5 size-4 shrink-0 text-[#2b7950]" />
-        <p className="text-[12px] leading-relaxed text-[#355344]">
+      <div className="flex items-start gap-3 rounded-xl border border-border/80 bg-white px-4 py-3">
+        <CircleAlert className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+        <p className="text-[12px] leading-relaxed text-muted-foreground">
           <strong>Cobrança online não configurada.</strong> Os avisos de recuperação são preparados no servidor,
           mas não são enviados automaticamente. Este painel não confirma pagamentos nem apresenta receita fictícia.
         </p>
@@ -164,13 +163,13 @@ export function BillingPage({ readOnly, onAccessRevoked, refreshKey = 0 }: {
 
       <section aria-labelledby="financeiro-planos-title" className="space-y-3">
         <div>
-          <h2 id="financeiro-planos-title" className="text-[16px] font-semibold tracking-[-.025em]">Planos</h2>
+          <h2 id="financeiro-planos-title" className="text-[14px] font-semibold">Planos</h2>
           <p className="text-[12px] text-muted-foreground">Valores de catálogo. Não representam receita recebida.</p>
         </div>
-        <Card className="gap-0 overflow-hidden rounded-2xl border-border/75 bg-white py-0 shadow-none">
+        <Card className="gap-0 overflow-hidden rounded-xl border-border/80 bg-white py-0 shadow-none">
           <div className="divide-y divide-border/60">
             {(data?.plans ?? []).filter(plan => !plan.archived).map(plan => (
-              <div key={plan.code} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-5 py-3.5">
+              <div key={plan.code} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-5 py-3.5 transition-colors hover:bg-muted/20">
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#eff8f0] text-[12px] font-semibold text-[#278453]" aria-hidden="true">
                     {plan.name.slice(0, 1).toUpperCase()}
@@ -190,10 +189,10 @@ export function BillingPage({ readOnly, onAccessRevoked, refreshKey = 0 }: {
         </Card>
       </section>
 
-      <Card className="gap-0 rounded-2xl border-border/75 bg-white py-0 shadow-none">
+      <Card className="gap-0 rounded-xl border-border/80 bg-white py-0 shadow-none">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 p-5">
           <div className="space-y-1">
-            <h2 className="text-[16px] font-semibold tracking-[-.03em]">Licenças e recuperação</h2>
+            <h2 className="text-[14px] font-semibold">Licenças e recuperação</h2>
             <p className="text-[12px] text-muted-foreground">Acompanhe vencimentos, testes e suspensões. Prorrogue o prazo quando elegível.</p>
           </div>
           <div className="relative w-full sm:w-[250px]">
@@ -207,7 +206,7 @@ export function BillingPage({ readOnly, onAccessRevoked, refreshKey = 0 }: {
         {notice && <p role="status" className="mx-5 mt-4 rounded-lg border border-[#d0e9d7] bg-[#f5fbf6] p-3 text-[12px] text-[#237441]">{notice}</p>}
         <div className="divide-y divide-border/65">
           {(data?.companies ?? []).map(company => (
-            <div key={company.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+            <div key={company.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 transition-colors hover:bg-muted/20">
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="truncate text-[13px] font-semibold">{company.name}</p>
                 <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
