@@ -3,6 +3,8 @@ import { inTransaction } from './db.mjs'
 import { provisionWorkspaceTx, workspaceStatus } from './provisioning.mjs'
 import { adminTenantSummary, validCompanyId } from './tenancy.mjs'
 import { accessForCompany } from './subscriptions.mjs'
+import { findAssignablePlan } from './billing-plans.mjs'
+import { requireBillingOwner } from './billing-authorization.mjs'
 import { audit, normalizeEmail, platformWriteAllowed, sessionIsActive } from './store.mjs'
 import { normalizeWhatsappPhone } from './whatsapp.mjs'
 import { createFirstOwnerInvitationTx } from './team.mjs'
@@ -165,13 +167,25 @@ export function listCompanies(db, params) {
 }
 
 // A repeated request key yields the same company, including after an uncertain network response.
+// Reject placeholder punctuation and strings with no actual phone digits, both
+// when creating and when editing a company. 15 is the E.164 digit ceiling.
+function validCompanyPhone(phone) {
+  const digits = phone.replace(/\D/g, '').length
+  return phone.length <= 25 && /^\+?[\d()\s-]{8,25}$/.test(phone) &&
+    digits >= 8 && digits <= 15
+}
+
 export function createCompany(db, user, body, config = null) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return { error: 'INVALID_COMPANY' }
   const name = typeof body.name === 'string' ? body.name.trim().replace(/\s+/g, ' ') : ''
   const phone = typeof body.phone === 'string' ? body.phone.trim() : ''
   if (name.length < 3 || name.length > 100 || /[\x00-\x1f\x7f]/.test(name)) return { error: 'INVALID_COMPANY_NAME' }
-  if (phone && (phone.length > 25 || !/^[+\d()\s-]{8,25}$/.test(phone))) return { error: 'INVALID_PHONE' }
+  if (phone && !validCompanyPhone(phone)) return { error: 'INVALID_PHONE' }
   if (body.platform !== undefined && body.platform !== 'food') return { error: 'INVALID_PLATFORM' }
+  // Product types not built yet must never be provisioned as operational products.
+  const planCode = body.planCode ?? null
+  if (planCode !== null && (typeof planCode !== 'string' || !/^[a-z][a-z0-9-]{2,23}$/.test(planCode)))
+    return {error:'INVALID_PLAN'}
   const ownerRequested = body.ownerEmail !== undefined || body.ownerPhone !== undefined
   const ownerEmail = ownerRequested ? normalizeEmail(body.ownerEmail) : null
   const ownerPhone = ownerRequested ? normalizeWhatsappPhone(body.ownerPhone) : null
@@ -181,19 +195,39 @@ export function createCompany(db, user, body, config = null) {
   if (key !== null && (typeof key !== 'string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(key))) {
     return { error: 'INVALID_IDEMPOTENCY_KEY' }
   }
-  const fingerprint = createHash('sha256').update(JSON.stringify([name, phone, 'food', ...(ownerRequested ? [ownerEmail,ownerPhone] : [])])).digest('hex')
+  if (planCode && !key) return {error:'INVALID_IDEMPOTENCY_KEY'}
+  const fingerprint = createHash('sha256').update(JSON.stringify([name, phone, 'food', ...(ownerRequested ? [ownerEmail,ownerPhone] : []), ...(planCode ? [planCode,'trial-14d'] : [])])).digest('hex')
   return inTransaction(db, () => {
     if (user?.sessionToken !== undefined && !sessionIsActive(db, user.sessionToken, user.id)) return { error: 'UNAUTHENTICATED' }
     if (!platformWriteAllowed(db, user?.id, config?.mode === 'production')) return { error: 'ADMIN_READ_ONLY' }
+    // Only a platform owner can grant an initial 14-day license. Verify again
+    // *inside* the same write transaction, not just in the React interface.
+    if (planCode) {
+      const denied = requireBillingOwner(db, user, config)
+      if (denied) return {error:denied}
+    }
     if (key) {
       const existing = db.prepare('SELECT * FROM companies WHERE request_key = ?').get(key)
       if (existing) {
         if (existing.request_fingerprint !== fingerprint || existing.created_by !== user.id) {
           return { error: 'IDEMPOTENCY_CONFLICT' }
         }
-        return { company: publicCompany(existing), replayed: true }
+        // A retry after a lost HTTP response must show the existing trial
+        // accurately, never issue another subscription or re-expose invite tokens.
+        const currentTrial = planCode ? db.prepare(
+          "SELECT plan_code,status,source,period_end FROM billing_subscriptions WHERE company_id=?"
+        ).get(existing.id) : null
+        const initialTrial = currentTrial?.status === 'trialing' && currentTrial?.source === 'trial'
+          ? { planCode:currentTrial.plan_code,endsAt:currentTrial.period_end,status:'trialing' }
+          : null
+        return { company: publicCompany(existing), replayed: true,
+          ...(initialTrial ? {initialTrial} : {}) }
       }
     }
+    // Validate the live catalog before inserting a single company-related row.
+    // This prevents archived/unknown plans and partially provisioned companies.
+    const selectedPlan = planCode ? findAssignablePlan(db,planCode) : null
+    if (planCode && !selectedPlan) return {error:'INVALID_PLAN'}
     const id = randomUUID()
     const slug = name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
       .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'empresa'
@@ -210,8 +244,19 @@ export function createCompany(db, user, body, config = null) {
     const setup = provisionWorkspaceTx(db,user.id,id)
     if (setup.error) throw new Error('Company workspace bootstrap failed')
     const ownerInvitation = ownerRequested ? createFirstOwnerInvitationTx(db,user.id,id,ownerEmail,ownerPhone) : null
+    // Assigning a plan starts a clearly labeled 14-day evaluation. No invoice,
+    // gateway, paid subscription or fabricated Food operation is created.
+    let initialTrial = null
+    if (selectedPlan) {
+      const endsAt = now + 14 * 86_400_000
+      db.prepare('INSERT INTO billing_subscriptions(company_id,plan_code,plan_version_id,status,source,period_end,grace_until,created_at,updated_at,updated_by) VALUES(?,?,?,\'trialing\',\'trial\',?,NULL,?,?,?)')
+        .run(id,planCode,selectedPlan.id,endsAt,now,now,user.id)
+      db.prepare('INSERT INTO billing_events(id,company_id,actor_id,event,details_json,created_at) VALUES(?,?,?,?,?,?)')
+        .run(randomUUID(),id,user.id,'subscription.trial_started',JSON.stringify({planCode,source:'trial',endsAt}),now)
+      initialTrial = {planCode,endsAt,status:'trialing'}
+    }
     return { company: publicCompany({ id, name, phone, platform: 'food', status: 'active', setup_status: 'ready', created_at: now }),
-      replayed: false, ...(ownerInvitation ? {ownerInvitation} : {}) }
+      replayed: false, ...(ownerInvitation ? {ownerInvitation} : {}), ...(initialTrial ? {initialTrial} : {}) }
   })
 }
 
@@ -234,7 +279,7 @@ export function updateCompanyStatus(db, user, id, body, config = null) {
   if (Object.hasOwn(body, 'phone')) {
     if (typeof body.phone !== 'string') return { error: 'INVALID_PHONE' }
     phone = body.phone.trim()
-    if (phone && (phone.length > 25 || !/^[+\d()\s-]{8,25}$/.test(phone))) return { error: 'INVALID_PHONE' }
+    if (phone && !validCompanyPhone(phone)) return { error: 'INVALID_PHONE' }
   }
   if (Object.hasOwn(body, 'status') && !['active', 'inactive'].includes(body.status)) {
     return { error: 'INVALID_STATUS' }
