@@ -13,7 +13,7 @@ As etapas do formulário são:
 4. **Plano:** `Select` shadcn preenchido pelo catálogo real `GET /api/admin/billing/plans`, com valores de referência e avaliação técnica de 14 dias apenas para platform owner.
 5. **Revisão:** resumo final com confirmação dos dados antes de criar, sem sugerir que PDV, mesas ou pedidos estejam operacionais.
 
-As **quatro ilustrações originais e locais** foram adicionadas em `public/illustrations/planora-{food,services,commerce,real-estate}.svg` (SVG estático, sem recursos remotos ou bibliotecas novas). A imagem do painel é atualizada no passo 1, e volta para Food ao avançar. O progresso de etapas é estado local do formulário, não porcentagem inventada de provisionamento.
+Após feedback do proprietário, as ilustrações SVG caseiras foram **removidas** do PR: o wizard agora carrega **quatro imagens ilustrativas EXTERNAS do catálogo DrawKit**, diretamente do CDN público `cdn.prod.website-files.com`. Para **Planora Food**, foi selecionada a arte da coleção específica [Food & Restaurant Illustrations](https://www.drawkit.com/illustrations/restaurants-dining-illustrations), centrada em restaurante, comida, mesas e atendimento; Serviços utiliza [Small Business Owners & Artists](https://www.drawkit.com/illustrations/small-business-artists-illustrations), Comércio utiliza [Online Shopping Illustrations](https://www.drawkit.com/illustrations/online-shopping-illustrations) e Imóveis utiliza a coleção paisagística [Landscape & Scenery](https://www.drawkit.com/illustrations/landscape-scenery-illustrations) apenas como prévia conceitual. Estas são **imagens de prévia das coleções** (não ilustrações inéditas produzidas pelo Planora). Licença oficial [DrawKit License](https://www.drawkit.com/license): uso comercial permitido e atribuição não obrigatória, com limitações à redistribuição separada e treinamento de IA. As quatro URLs remotas foram verificadas com HTTP 200 e conteúdo `image/avif` no CDN. **Dependência externa explícita**: a imagem pode não aparecer offline ou se o provedor remover a URL; o cadastro permanece funcional. O progresso de etapas é estado local do formulário, não porcentagem inventada de provisionamento.
 
 ### Fluxo ao clicar em Criar empresa
 
@@ -33,7 +33,7 @@ O modal grande fecha **imediatamente**, uma janela menor controlada abre com **C
 
 - `tests/company-creation-workflow.test.mjs`: catálogo real, auth, role, Origin, planos arquivados/inexistentes, idempotência, convite, rollback atômico, retrocompatibilidade.
 - `tests/e2e/company-create-wizard.spec.ts`: dimensões do modal, ilustração dinâmica, cartões/radios indisponíveis, cinco etapas, validações, seleção de plano, transição real in-flight -> sucesso, convite de uso único e viewport 320/375/390px.
-- `tests/company-wizard-layout.test.mjs`: regressão estática de layout, etapas, SVGs locais, regras de acesso e estados.
+- `tests/company-wizard-layout.test.mjs`: regressão estática de layout, etapas, URLs externas de imagens, regras de acesso e estados.
 - `tests/e2e/superadmin.spec.ts`, `tests/companies-ui.test.mjs` e `tests/superadmin-ui.test.mjs` adaptados à nova interação, com a única exceção intencional de branding.
 - Gates obrigatórios: `npm ci`, `npm test`, `npm run build`, `npm run lint`, `npm audit --omit=dev --audit-level=high`, `npm run test:e2e` e **CircleCI verde no SHA exato**, além de QA mobile. **Não afirmar execução sem prova.**
 
