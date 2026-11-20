@@ -100,7 +100,7 @@ test("equipe administrativa: mobile 320/375/390 sem corte e com botões completo
     await page.setViewportSize({ width, height: 812 })
     await expect(section.getByRole("button", { name: "Convidar administrador" })).toBeVisible()
     await expect(section.getByRole("button", { name: "Vincular conta existente" })).toBeVisible()
-    await expect(section.getByRole("button", { name: "Atualizar" })).toBeVisible()
+    await expect(section.getByRole("button", { name: "Atualizar", exact: true })).toBeVisible()
     await expect(section.locator("[data-team-mobile-list]")).toBeVisible()
     await expect(section.locator("table")).not.toBeVisible()
 
