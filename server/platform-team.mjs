@@ -6,9 +6,10 @@ import { invalidateOwnerPlatformInvitations, invalidateRecipientPlatformInvitati
 export const PLATFORM_ROLES = Object.freeze(['owner', 'admin', 'viewer'])
 const VALID_ROLES = new Set(PLATFORM_ROLES)
 
-function authorizedOwner(db, actorId) {
-  const actor = db.prepare('SELECT role, platform_role, active FROM users WHERE id=?').get(actorId)
-  return actor?.active === 1 && actor.role === 'superadmin' && actor.platform_role === 'owner'
+function authorizedOwner(db, actorId, config = null) {
+  const actor = db.prepare('SELECT role, platform_role, active, mfa_secret_cipher FROM users WHERE id=?').get(actorId)
+  return actor?.active === 1 && actor.role === 'superadmin' && actor.platform_role === 'owner' &&
+    (config?.mode !== 'production' || actor.mfa_secret_cipher !== null)
 }
 
 function event(db, actorId, targetId, action, details) {
@@ -63,11 +64,11 @@ export function listPlatformAdmins(db, params = new URLSearchParams()) {
   return {members,total,page,pages,limit,summary:counts,activity}
 }
 
-export function grantPlatformAdmin(db, actorId, email, role) {
+export function grantPlatformAdmin(db, actorId, email, role, config = null) {
   const normalized = normalizeEmail(email)
   if (!normalized || !VALID_ROLES.has(role)) return {error:'INVALID_INPUT'}
   return inTransaction(db, () => {
-    if (!authorizedOwner(db,actorId)) return {error:'PLATFORM_TEAM_FORBIDDEN'}
+    if (!authorizedOwner(db,actorId,config)) return {error:'PLATFORM_TEAM_FORBIDDEN'}
     const target=db.prepare('SELECT id,role,active FROM users WHERE email=?').get(normalized)
     if (!target || target.active!==1) return {error:'ACCOUNT_NOT_FOUND'}
     if (target.role==='superadmin') return {error:'ALREADY_ADMIN'}
@@ -80,10 +81,10 @@ export function grantPlatformAdmin(db, actorId, email, role) {
   })
 }
 
-export function setPlatformAdminRole(db, actorId, targetId, role) {
+export function setPlatformAdminRole(db, actorId, targetId, role, config = null) {
   if (!VALID_ROLES.has(role)) return {error:'INVALID_INPUT'}
   return inTransaction(db, () => {
-    if (!authorizedOwner(db,actorId)) return {error:'PLATFORM_TEAM_FORBIDDEN'}
+    if (!authorizedOwner(db,actorId,config)) return {error:'PLATFORM_TEAM_FORBIDDEN'}
     if (actorId===targetId) return {error:'SELF_CHANGE_FORBIDDEN'}
     const target=db.prepare('SELECT id,email,role,platform_role,active FROM users WHERE id=?').get(targetId)
     if (!target || target.role!=='superadmin') return {error:'ADMIN_NOT_FOUND'}
@@ -99,9 +100,9 @@ export function setPlatformAdminRole(db, actorId, targetId, role) {
   })
 }
 
-export function revokePlatformAdmin(db, actorId, targetId) {
+export function revokePlatformAdmin(db, actorId, targetId, config = null) {
   return inTransaction(db, () => {
-    if (!authorizedOwner(db,actorId)) return {error:'PLATFORM_TEAM_FORBIDDEN'}
+    if (!authorizedOwner(db,actorId,config)) return {error:'PLATFORM_TEAM_FORBIDDEN'}
     if (actorId===targetId) return {error:'SELF_CHANGE_FORBIDDEN'}
     const target=db.prepare('SELECT id,role,platform_role,active FROM users WHERE id=?').get(targetId)
     if (!target || target.role!=='superadmin') return {error:'ADMIN_NOT_FOUND'}
