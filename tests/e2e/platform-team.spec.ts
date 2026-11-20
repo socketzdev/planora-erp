@@ -123,7 +123,7 @@ test("equipe administrativa: cards mobile, ações utilizáveis e sem overflow h
   const actions = await overview.nth(1).boundingBox()
   expect(metrics).not.toBeNull()
   expect(actions).not.toBeNull()
-  expect(Math.abs(metrics!.y - actions!.y)).toBeLessThan(40)
+  expect(Math.abs((metrics!.y + metrics!.height / 2) - (actions!.y + actions!.height / 2))).toBeLessThan(8)
   expect(actions!.x).toBeGreaterThan(metrics!.x + metrics!.width - 2)
 
   const panels = section.locator("[data-team-sections] > div")
