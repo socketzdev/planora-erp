@@ -1,33 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { inTransaction } from './db.mjs'
 import { requireBillingOwner } from './billing-authorization.mjs'
+import { PLAN_CATALOG } from './plan-catalog.mjs'
+export { PLAN_CATALOG } from './plan-catalog.mjs'
 
 // Prices are integer centavos. Annual billing charges ten monthly installments
 // worth of service at once; displaying the annual equivalent must say so.
-export const PLAN_CATALOG = Object.freeze([
-  Object.freeze({
-    code: 'core', name: 'Core', monthlyCents: 7990, annualCents: 79900,
-    maxUsers: 4, maxTerminals: 1, locations: 1,
-    features: ['Mesas e comandas', 'PDV e caixa', 'Impressão de comandas',
-      'Equipe com permissões', 'Relatórios essenciais', 'Pedidos sem comissão da plataforma'],
-    releaseState: 'planned_food',
-  }),
-  Object.freeze({
-    code: 'pro', name: 'Pro', monthlyCents: 14990, annualCents: 149900,
-    maxUsers: 15, maxTerminals: 3, locations: 1,
-    features: ['Tudo do Core', 'Gestão de estoque', 'Relatórios avançados',
-      'Clientes e CRM', 'Automação de rotinas', 'Suporte prioritário'],
-    releaseState: 'planned_food',
-  }),
-  Object.freeze({
-    code: 'prime', name: 'Prime', monthlyCents: 24990, annualCents: 249900,
-    maxUsers: 40, maxTerminals: 8, locations: 1,
-    features: ['Tudo do Pro', 'Análises gerenciais ampliadas',
-      'Automação avançada', 'Integrações sob disponibilidade',
-      'Auditoria estendida', 'Atendimento prioritário ampliado'],
-    releaseState: 'planned_food',
-  }),
-])
 
 const DAY = 86_400_000
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
