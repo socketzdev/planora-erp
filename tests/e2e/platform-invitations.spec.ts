@@ -43,6 +43,6 @@ test("convite administrativo shadcn: proprietário cria, conta existente confirm
     const bearer=new URL(link).hash.slice(1)
     expect(requests.every(url=>!url.includes(bearer))).toBe(true)
   }finally{await context.close()}
-  await page.getByRole("button",{name:"Atualizar"}).last().click()
+  await page.getByRole("button",{name:"Atualizar convites"}).click()
   await expect(page.getByRole("row",{name:/playwright-invite-recipient@example.test/}).last()).toBeVisible()
 })
