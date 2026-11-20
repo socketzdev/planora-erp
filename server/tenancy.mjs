@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { inTransaction } from './db.mjs'
 import { sessionIsActive, platformWriteAllowed, nextAdminAuditStamp } from './store.mjs'
+import { notifyCompanyAudit } from './notifications.mjs'
 
 // A route parameter is never an authorization grant. Only an active user explicitly
 // assigned to an active company may enter that tenant. Superadmins have NO bypass.
@@ -128,10 +129,12 @@ export function updateAdminCompanyTimezone(db, user, companyId, body, config = n
     db.prepare('INSERT INTO tenant_audit(id,company_id,actor_id,event,details_json,created_at) VALUES(?,?,?,?,?,?)')
       .run(randomUUID(),companyId,user.id,'tenant.admin_timezone_changed',
         JSON.stringify({previousTimezone:row.timezone,timezone:body.timezone}),now)
+    const auditId = randomUUID(),stamp = nextAdminAuditStamp(db,now)
     db.prepare("INSERT INTO admin_audit(id,actor_id,entity_type,entity_id,event,details_json,created_at) " +
       "VALUES(?,?,'company',?,?,?,?)")
-      .run(randomUUID(),user.id,companyId,'admin.company_timezone_updated',
-        JSON.stringify({previousTimezone:row.timezone,timezone:body.timezone}),nextAdminAuditStamp(db,now))
+      .run(auditId,user.id,companyId,'admin.company_timezone_updated',
+        JSON.stringify({previousTimezone:row.timezone,timezone:body.timezone}),stamp)
+    notifyCompanyAudit(db, auditId, 'admin.company_timezone_updated', companyId, stamp)
     return {settings:{companyId,timezone:body.timezone},changed:true}
   })
 }
