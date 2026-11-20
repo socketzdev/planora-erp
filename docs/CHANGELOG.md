@@ -8,6 +8,8 @@
 - Testes dedicados HTTP e Playwright; documentação API/Frontend/Security e handoff atualizados. Testes locais não substituem o gate CircleCI no SHA final; nenhum merge.
 - [Relatório de implementação e limites](SECURITY_CENTER_2026-11-19.md).
 
+- **Verificação final:** instalação limpa `npm ci`, **135/135 Node**, **52/52 E2E completos sem retries**, **4/4 navegadores**, **9/9 produção simulada**, **4/4 recuperação**, **7/7 estresse (1,3 milhão de verificações)**, build, lint e npm audit aprovados em sandbox. Corrigido adicionalmente o sumiço da sessão atual quando havia mais de 20 sessões ativas; reproduzido RED e corrigido GREEN.
+
 ---
 
 ## 2026-11-19 • Auditoria ultra de Superadmin e convites (branch independente)
