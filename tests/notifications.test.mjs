@@ -169,7 +169,6 @@ test('pagination and retention cap old records without removing new alerts',asyn
   assert.equal(first.body.pages,3)
   assert.equal((await f.call(base+'?limit=10&page=3','GET',undefined,f.owner)).body.notifications.length,7)
   assert.equal((await f.call(base+'?limit=10&page=9000','GET',undefined,f.owner)).body.page,3)
-  f.db.prepare('UPDATE platform_notifications SET created_at=? WHERE recipient_id=? LIMIT 1')
   // Old rows are deleted, while recent notifications remain.
   const old=Date.now()-200*86400000
   const id=first.body.notifications[0].id
