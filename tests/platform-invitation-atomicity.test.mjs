@@ -55,3 +55,33 @@ test('atomicity: a platform invite expiring between SMS proof and consuming toke
     assert.equal(previewPlatformInvitation(f.db,f.token,f.config).error,'INVITE_UNAVAILABLE')
   } finally { Date.now=after }
 })
+
+
+test('property: invite acceptance never commits a privileged account when reporting any rejection at six clock boundaries', t=>{
+  for(const boundary of [1,2,3,4,5,6]){
+    const f=fixture(t)
+    const now=Date.now()
+    f.db.prepare('UPDATE platform_admin_invitations SET expires_at=? WHERE token_hash=?')
+      .run(now+40,f.hash)
+    const original=Date.now
+    let reads=0,outcome
+    Date.now=()=>{
+      reads++
+      return reads>=boundary ? now+90 : now
+    }
+    try{
+      outcome=acceptPlatformInvitation(f.db,f.token,null,'encoded-password',f.config,f.code)
+    }finally{Date.now=original}
+    assert.ok(reads>=1, 'Must test a real clock transition at boundary '+boundary)
+    const user=f.db.prepare('SELECT role,platform_role FROM users WHERE email=?').get(f.email)
+    const invitation=f.db.prepare('SELECT consumed_at FROM platform_admin_invitations WHERE token_hash=?').get(f.hash)
+    if(outcome.error){
+      assert.equal(user,undefined,'No Superadmin row on a reported failure (boundary '+boundary+')')
+      assert.equal(invitation.consumed_at,null,'Token must be unconsumed on rejection')
+    }else{
+      assert.equal(outcome.role,'owner')
+      assert.equal(user.role,'superadmin')
+      assert.ok(invitation.consumed_at!==null)
+    }
+  }
+})
