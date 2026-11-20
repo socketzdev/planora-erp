@@ -1,3 +1,27 @@
+## Centro de segurança da conta: sessões e atividade (branch de desenvolvimento, 19/11/2026)
+
+**GET `/api/auth/security/overview`**: requer sessão autenticada (cookie HttpOnly/SameSite, sem query tokens); responde com `Cache-Control: no-store`, sem acesso de outros usuários. Os dados são exclusivamente da identidade de `requireUser()`. Resposta:
+
+```json
+{
+  "email": "owner@example.test",
+  "mfaEnabled": true,
+  "remainingRecoveryCodes": 8,
+  "whatsapp": { "enabled": false, "phone": null },
+  "sessionCount": 2,
+  "sessions": [{ "current": true, "createdAt": 1700000000000, "lastSeenAt": 1700000000000, "expiresAt": 1700600000000 }],
+  "activity": [{ "event": "auth.login_success", "createdAt": 1700000000000 }]
+}
+```
+
+`sessions`: lista até **20 sessões válidas**, filtradas por `user_id`, `idle_until` e `expires_at`, sem hashes dos tokens, IP ou user agent (não armazenados). `sessionCount`: contagem exata de sessões válidas. `current` é comparado pelo servidor com o hash do cookie apresentado, nunca retornado. `activity`: até **12 eventos de autenticação permitidos explicitamente**, atribuídos ao mesmo `user_id`. Não inclui segredos, OTP, senhas, session bearer, nem eventos de outros usuários.
+
+**POST `/api/auth/logout-all`**: operação preexistente, agora acessível pelo modal da nova UI. Corpo `{password,code?}` com senha atual e TOTP ou código de recuperação quando configurado. Exige Origin exata; revoga todas as sessões, invalida convites pendentes quando exigido pela política do owner e retorna HTTP 204. Usuário deve autenticar novamente.
+
+**POST `/api/auth/mfa/start`, `/confirm`, `/recovery/rotate`, `/disable`** e **`/api/auth/change-password`** continuam com as mesmas verificações de credenciais, MFA e revogação de sessões; não houve alteração silenciosa no contrato. O fluxo de configuração obrigatório preserva os códigos recém-gerados na UI até o reconhecimento explícito antes de redirecionar.
+
+---
+
 ## Convites de administradores da plataforma (schema v12, branch de desenvolvimento)
 
 **Proprietário ativo e autenticado** gerencia convites em `GET/POST /api/admin/team/invitations` e `DELETE /api/admin/team/invitations/:tokenHash`. POST exige `{email,role,phone?,password,code?}`, Origin exata, confirmação da senha do owner e MFA quando existente. O token retornado só pode ser copiado uma vez, expira após 48 horas e é armazenado somente em SHA-256. `GET` lista estado, datas e destinatário, sem revelar token ou telefone completo. Reemissão significa criar novo convite; o anterior é revogado.
