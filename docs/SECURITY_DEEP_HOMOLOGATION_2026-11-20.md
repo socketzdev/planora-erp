@@ -64,7 +64,7 @@ Node.js 24.22.3, sandbox temporária sem banco de produção:
 | `CI=true npx playwright test --workers=2` | PASS, 53/53 (antes da última alteração isolada de permissão de arquivo) |
 | `CI=true npm run test:compat` | PASS, 4/4 (Chromium, Firefox, WebKit, mobile) |
 
-**Nota sobre o browser:** a primeira suíte Playwright teve 28 testes bloqueados por binário Chromium ainda não instalado; após concluir a instalação, a repetição integral foi 53/53. Não confundir falha de provisionamento do ambiente com defeito do código. A matriz completa está sendo repetida sobre o SHA final da branch para confirmar ausência de regressões após todos os patches.
+**Nota sobre o browser:** a primeira suíte Playwright teve 28 testes bloqueados por binário Chromium ainda não instalado; após concluir a instalação, a repetição integral foi 53/53. Não confundir falha de provisionamento do ambiente com defeito do código. Uma última repetição integral de todos os gates sobre a árvore com o endurecimento do SQLite foi iniciada, porém o sandbox atingiu o limite de duração e foi encerrado antes de retornar o resultado; por isso não há certificado de PASS conjunto no SHA final. Os 148 testes Node executados antes desse último ajuste, os 3 testes isolados de filesystem, 53 Playwright e 4 de compatibilidade são evidências válidas **de execuções distintas**. Uma execução única e completa no SHA final segue pendente no CircleCI.
 
 ## Gates de liberação ainda não comprovados
 
