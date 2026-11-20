@@ -1,3 +1,11 @@
+## Central de segurança do Superadmin • redesign 19/11/2026 (branch isolada)
+
+Novo endpoint autenticado `GET /api/auth/security/overview`, com consulta somente ao `user_id` da sessão, descartando sessões expiradas e retornando lista de sessões sem bearer tokens ou hashes. O histórico permite apenas eventos de segurança conhecidos, também filtrados por usuário, e o HTTP impede cache. A UI não simula localização, dispositivo ou integração Meta, e não calcula "score" falso de proteção. Revogação global reutiliza `POST /api/auth/logout-all` com Origin, senha atual, MFA quando habilitada, transação SQLite e invalidação de convites sensíveis. O MFA obrigatório preserva os códigos de recuperação recém-gerados até o reconhecimento explícito antes do redirecionamento. No QR e na cópia, o segredo só transita no fluxo em memória do navegador, sem localStorage, URL de imagem externa ou logs do app.
+
+Os fluxos de WhatsApp continuam exigindo Meta real e número validado por OTP. O painel não implementa reconhecimento real de dispositivo ou IP porque não há captura desses metadados. Esta mudança, por si só, não comprova homologação Meta, TLS real, auditoria de terceiros nem CircleCI verde no SHA final. Testes e escopo em [SECURITY_CENTER_2026-11-19.md](SECURITY_CENTER_2026-11-19.md).
+
+---
+
 ## Auditoria adversarial adicional • 19/11/2026 (branch de revisão)
 
 Auditoria em nível de transações e privilégios reproduziu **3 classes novas de defeitos confirmados**, com **5 testes direcionados de regressão**: (1) uma conta `superadmin/owner` criada na mesma transação de um convite que expirava durante o consumo permanecia no SQLite porque o serviço retornava erro sem provocar rollback; corrigido lançando um conflito interno que desfaz a transação inteira; (2) `normalizeEmail` aceitava caracteres de controle invisíveis, permitindo identidades inválidas em convites; agora os rejeita; (3) eventos de convite e concessão de papel no mesmo milissegundo podiam aparecer em ordem invertida, por empate de timestamp e UUID aleatório; timestamps administrativos monotônicos corrigem a cronologia.
