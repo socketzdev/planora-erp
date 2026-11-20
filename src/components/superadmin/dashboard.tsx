@@ -14,10 +14,11 @@ const SecurityPage = lazy(() => import("./security-page").then(module => ({ defa
 const IntegrationsPage = lazy(() => import("./integrations-page").then(module => ({ default: module.IntegrationsPage })))
 const PlatformTeamPage = lazy(() => import("./platform-team-page").then(module => ({ default: module.PlatformTeamPage })))
 const ReportsPage = lazy(() => import("./reports-page").then(module => ({ default: module.ReportsPage })))
+const BillingPage = lazy(() => import("./billing-page").then(module => ({ default: module.BillingPage })))
 
 function sectionFromLocation(): Section {
   const path = window.location.pathname
-  return path === "/superadmin/companies" ? "companies" : path === "/superadmin/reports" ? "reports" : path === "/superadmin/security" ? "security" : path === "/superadmin/integrations" ? "integrations" : path === "/superadmin/team" ? "team" : "overview"
+  return path === "/superadmin/companies" ? "companies" : path === "/superadmin/reports" ? "reports" : path === "/superadmin/security" ? "security" : path === "/superadmin/integrations" ? "integrations" : path === "/superadmin/team" ? "team" : path === "/superadmin/billing" ? "billing" : "overview"
 }
 type Props = {
   user: AuthUser
@@ -101,6 +102,10 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
         ) : activeSection === "team" ? (
           <Suspense fallback={<DashboardSkeleton />}>
             <PlatformTeamPage user={user} onAccessRevoked={onSessionExpired} />
+          </Suspense>
+        ) : activeSection === "billing" ? (
+          <Suspense fallback={<DashboardSkeleton />}>
+            <BillingPage readOnly={user.platformRole !== "owner"} onAccessRevoked={onSessionExpired} />
           </Suspense>
         ) : activeSection === "security" ? (
           <Suspense fallback={<DashboardSkeleton />}>
