@@ -641,7 +641,7 @@ export function createApiServer({ config, db }) {
       if (teamRoute && ['GET','POST','PATCH','DELETE'].includes(req.method)) {
         const adminRoute = teamRoute[1]==='admin/companies'
         const user = adminRoute ? requireSuperadmin(db,req,config,req.method==='GET'?'read':'write') : requireUser(db,req,config)
-        const actor = teamActor(db,user,teamRoute[2],adminRoute)
+        const actor = teamActor(db, adminRoute ? { ...user, requireMfa: config.mode === 'production' } : user, teamRoute[2], adminRoute)
         if (!actor) throw new ApiError(404,'TEAM_NOT_FOUND','Equipe não encontrada.')
         const action = teamRoute[3] ?? null, targetId = teamRoute[4] ?? null
         if (req.method === 'GET' && !action) {
@@ -718,7 +718,7 @@ export function createApiServer({ config, db }) {
         const user = requireSuperadmin(db,req,config,'write')
         const body = await readJson(req)
         if (Object.keys(body).length !== 0) badInput()
-        const result = provisionWorkspace(db,user,provisionPath[1])
+        const result = provisionWorkspace(db,user,provisionPath[1],config)
         if (result.error) {
           const status = result.error === 'ADMIN_READ_ONLY' ? 403 : result.error === 'COMPANY_NOT_FOUND' ? 404 : 409
           throw new ApiError(status,result.error,'Não foi possível preparar o ambiente.')
@@ -758,7 +758,7 @@ export function createApiServer({ config, db }) {
         if (req.headers.origin !== config.origin) throw new ApiError(403, 'ORIGIN_REJECTED', 'Origem não permitida.')
         const user = requireSuperadmin(db, req, config, 'write')
         const body = await readJson(req)
-        const result = createCompany(db, user, body)
+        const result = createCompany(db, user, body, config)
         if (result.error) throw new ApiError(result.error === 'ADMIN_READ_ONLY' ? 403 : result.error === 'IDEMPOTENCY_CONFLICT' ? 409 : 400, result.error, 'Verifique os dados da empresa.')
         respond(res, result.replayed ? 200 : 201, { company: result.company, replayed: Boolean(result.replayed), ...(result.ownerInvitation ? {ownerInvitation:result.ownerInvitation} : {}) })
         return
@@ -779,7 +779,7 @@ export function createApiServer({ config, db }) {
         if (req.headers.origin !== config.origin) throw new ApiError(403, 'ORIGIN_REJECTED', 'Origem não permitida.')
         const user = requireSuperadmin(db, req, config, 'write')
         const body = await readJson(req)
-        const result = updateCompanyStatus(db, user, companyStatusPath[1], body)
+        const result = updateCompanyStatus(db, user, companyStatusPath[1], body, config)
         if (result.error) {
           throw new ApiError(result.error === 'ADMIN_READ_ONLY' ? 403 : result.error === 'COMPANY_NOT_FOUND' ? 404 : 400, result.error, 'Não foi possível atualizar a empresa.')
         }
