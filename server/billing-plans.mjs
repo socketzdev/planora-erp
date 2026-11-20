@@ -47,7 +47,7 @@ export function listBillingPlans(db) {
     'SELECT p.code,p.name,p.archived_at,v.version,v.monthly_cents,v.annual_cents,' +
     'v.max_users,v.max_terminals,v.locations,v.features_json ' +
     'FROM billing_plans p JOIN billing_plan_versions v ON v.code=p.code AND v.version=p.current_version ' +
-    'ORDER BY p.created_at,p.code'
+    "ORDER BY CASE p.code WHEN 'core' THEN 0 WHEN 'pro' THEN 1 WHEN 'prime' THEN 2 ELSE 3 END, p.created_at,p.code"
   ).all()
   return rows.map(present)
 }
