@@ -120,6 +120,17 @@ test('self-modification and last active owner removal are forbidden',async t=>{
   assert.equal(f.db.prepare("SELECT COUNT(*) AS n FROM users WHERE role='superadmin' AND platform_role='owner' AND active=1").get().n,1)
 })
 
+test('revoking a platform admin also revokes pending invitations addressed to that account',async t=>{
+  const f=await fixture(t)
+  const now=Date.now(),hash=randomBytes(32).toString('hex')
+  // Model a pending/stale invitation that survived an earlier membership transition.
+  f.db.prepare(
+    'INSERT INTO platform_admin_invitations(token_hash,email,platform_role,invited_by,created_at,expires_at) VALUES(?,?,?,?,?,?)'
+  ).run(hash,'owner2@example.test','viewer',f.ids.owner,now,now+86400000)
+  assert.equal(revokePlatformAdmin(f.db,f.ids.owner,f.ids.otherOwner).changed,true)
+  const record=f.db.prepare('SELECT revoked_at FROM platform_admin_invitations WHERE token_hash=?').get(hash)
+  assert.ok(record.revoked_at!==null)
+})
 test('revoke only platform access, preserve tenant membership and avoid exposing secrets in audit',async t=>{
   const f=await fixture(t),root=await f.login('root@example.test')
   const created=await f.call('/api/admin/team','POST',{email:'member@example.test',role:'admin',password:f.password},root.cookie)
