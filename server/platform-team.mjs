@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { inTransaction } from './db.mjs'
 import { normalizeEmail, revokeAllSessions, nextAdminAuditStamp, sessionIsActive } from './store.mjs'
 import { invalidateOwnerPlatformInvitations, invalidateRecipientPlatformInvitations } from './platform-invitations.mjs'
+import { notifyPlatformAudit } from './notifications.mjs'
 
 export const PLATFORM_ROLES = Object.freeze(['owner', 'admin', 'viewer'])
 const VALID_ROLES = new Set(PLATFORM_ROLES)
@@ -13,9 +14,11 @@ function authorizedOwner(db, actorId, config = null) {
 }
 
 function event(db, actorId, targetId, action, details) {
+  const id = randomUUID(), stamp = nextAdminAuditStamp(db)
   db.prepare(`INSERT INTO admin_audit(id,actor_id,entity_type,entity_id,event,details_json,created_at)
     VALUES(?,?,'platform_user',?,?,?,?)`)
-    .run(randomUUID(), actorId, targetId, action, JSON.stringify(details), nextAdminAuditStamp(db))
+    .run(id, actorId, targetId, action, JSON.stringify(details), stamp)
+  notifyPlatformAudit(db, id, action, stamp)
 }
 
 function ownerCount(db) {
