@@ -85,3 +85,37 @@ test("equipe administrativa: painel compacto e diálogos shadcn sem alterações
   await invitation.getByRole("button", { name: "Cancelar" }).click()
   await expect(invitation).not.toBeVisible()
 })
+
+test("equipe administrativa: cards mobile, ações utilizáveis e sem overflow horizontal", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto("/")
+  await page.getByLabel("E-mail").fill("playwright-admin@example.test")
+  await page.getByLabel("Senha").fill("playwright-admin-password-123!")
+  await page.getByRole("button", { name: "Entrar" }).click()
+  await page.goto("/superadmin/team")
+
+  const section = page.locator("[data-planora-platform-team]")
+  await expect(page.getByRole("heading", { name: "Equipe administrativa" })).toBeVisible()
+  await expect(section.locator("[data-team-mobile-list]")).toBeVisible()
+  await expect(section.getByRole("button", { name: "Convidar administrador" })).toBeVisible()
+  await expect(section.getByRole("button", { name: "Vincular conta existente" })).toBeVisible()
+  await expect(section.getByRole("button", { name: "Atualizar", exact: true })).toBeVisible()
+  await expect(section.getByLabel("Buscar administrador por e-mail")).toBeVisible()
+  await expect(section.locator("table")).not.toBeVisible()
+
+  const dimensions = await section.evaluate(element => ({
+    visibleWidth: element.clientWidth, contentWidth: element.scrollWidth,
+  }))
+  expect(dimensions.contentWidth).toBeLessThanOrEqual(dimensions.visibleWidth + 2)
+
+  await section.getByRole("button", { name: "Convidar administrador" }).click()
+  const dialog = page.getByRole("dialog", { name: "Convidar administrador" })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByLabel("E-mail da pessoa")).toBeVisible()
+  await dialog.getByRole("button", { name: "Cancelar" }).click()
+  await expect(dialog).not.toBeVisible()
+
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(section.locator("table").first()).toBeVisible()
+  await expect(section.locator("[data-team-mobile-list]")).not.toBeVisible()
+})
