@@ -249,17 +249,22 @@ export class AuthApiError extends Error {
   }
 }
 
-async function request<T>(path: string, body?: Record<string, unknown>, mutationMethod: 'POST' | 'PATCH' = 'POST'): Promise<T> {
+async function request<T>(path: string, body?: Record<string, unknown>, mutationMethod: 'POST' | 'PATCH' = 'POST',
+  signal?: AbortSignal): Promise<T> {
   let response: Response
   try {
     response = await fetch(path, {
       method: body === undefined ? 'GET' : mutationMethod,
       credentials: 'same-origin',
       cache: 'no-store',
+      signal,
       headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
-  } catch {
+  } catch (reason) {
+    if (reason instanceof Error && ['TimeoutError', 'AbortError'].includes(reason.name)) {
+      throw new AuthApiError('TIMEOUT', 'O servidor demorou a responder. A empresa pode ter sido criada; repita a solicitação usando a mesma chave.')
+    }
     throw new AuthApiError('NETWORK', 'Não foi possível acessar o servidor. Verifique se a API está ligada.')
   }
   if (response.status === 204) return undefined as T
@@ -310,6 +315,7 @@ export const authClient = {
 }
 
 export const billingClient = {
+  listPlans: () => request<{plans:BillingPlan[]}>('/api/admin/billing/plans'),
   overview: (search = '', page = 1) => {
     const params = new URLSearchParams({ page: String(page), limit: '25' })
     if (search.trim()) params.set('search', search.trim())
@@ -336,9 +342,10 @@ export const billingClient = {
 export const adminClient = {
   overview: () => request<AdminOverview>('/api/admin/overview'),
   createCompany: (name: string, phone: string, idempotencyKey: string,
-    owner?: { ownerEmail: string; ownerPhone: string }) =>
-    request<{ company: Company; replayed: boolean; ownerInvitation?: { token: string; email: string; role: TeamRole; expiresAt: number } }>(
-      '/api/admin/companies', { name, phone, platform: 'food', idempotencyKey, ...(owner ?? {}) }),
+    owner?: { ownerEmail: string; ownerPhone: string }, planCode?: string) =>
+    request<{ company: Company; replayed: boolean; ownerInvitation?: { token: string; email: string; role: TeamRole; expiresAt: number }; initialTrial?: {planCode:string;endsAt:number;status:'trialing'} }>(
+      '/api/admin/companies', { name, phone, platform: 'food', idempotencyKey, ...(owner ?? {}), ...(planCode ? {planCode} : {}) },
+      'POST', AbortSignal.timeout(45_000)),
   listCompanies: (filters: CompanyFilters = {}) => {
     const params = new URLSearchParams()
     if (filters.search) params.set('search', filters.search)
