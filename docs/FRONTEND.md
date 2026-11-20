@@ -1,3 +1,15 @@
+## Redesign da central de segurança do Superadmin • 19/11/2026
+
+`/superadmin/security` foi reconstruída em `src/components/superadmin/security-page.tsx` e `whatsapp-security.tsx` com componentes shadcn, design branco Apple-inspired com gradiente verde apenas no card de destaque, acessibilidade semântica e layouts responsivos (inclusive 390 px). A página apresenta **estado real** do autenticador, quantidade de códigos de recuperação, integração e telefone WhatsApp, número e datas das sessões válidas, e até 12 eventos de auditoria de autenticação da própria conta. Não exibe supostos IPs/dispositivos ou pontuação artificial.
+
+**Fluxos reais de ponta a ponta:** configuração QR TOTP local (sem gerar imagens externas); confirmação de seis dígitos; apresentação única de códigos para salvar/copiar; reconhecimento explícito antes de sair da tela obrigatória de MFA; rotação de códigos com senha+fator; desativação com confirmação apenas quando não obrigatória; vínculo/troca/desvinculação de WhatsApp via OTP real quando a Meta Cloud API está configurada; mudança de senha com confirmação da nova e redirecionamento para autenticação; modal para encerramento de todas as sessões com senha+fator. Painéis possuem estados carregando, indisponível, erro, sucesso e vazio. A central usa o novo endpoint de leitura `GET /api/auth/security/overview` (ver API.md); dados são validados no servidor.
+
+A área `src/App.tsx` que obriga MFA no Superadmin passa a invocar `onMfaEnabled` **somente depois** que o usuário confirmar que guardou os códigos de recuperação, prevenindo destruição prematura da única cópia visível. `WhatsappSecurity` atualiza a visão da central ao vincular ou remover número.
+
+Novos testes: `tests/security-overview.test.mjs` (autorização, isolamento entre contas, nenhuma exposição de token, expiração, revogação global, Origin e credenciais); `tests/e2e/superadmin-security-redesign.spec.ts` (UI responsiva, QR local, sessões/auditoria, MFA de ponta a ponta e logout global). Ver [SECURITY_CENTER_2026-11-19.md](SECURITY_CENTER_2026-11-19.md).
+
+---
+
 # Frontend e experiência do Superadmin (estado atual)
 
 **Fonte:** `src/App.tsx`, `src/lib/auth-client.ts`, `src/components/`, `src/index.css`. Esta página é a descrição **como o código está**, não proposta de redesign.
