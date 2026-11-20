@@ -50,3 +50,38 @@ test("plataforma: owner concede leitura, viewer não altera empresas e revogaç�
     await viewerContext.close()
   }
 })
+
+test("equipe administrativa: painel compacto e diálogos shadcn sem alterações ao cancelar", async ({ page }) => {
+  await page.goto("/")
+  await page.getByLabel("E-mail").fill("playwright-admin@example.test")
+  await page.getByLabel("Senha").fill("playwright-admin-password-123!")
+  await page.getByRole("button", { name: "Entrar" }).click()
+  await page.getByRole("button", { name: "Equipe administrativa" }).click()
+
+  await expect(page.getByRole("heading", { name: "Equipe administrativa" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Pessoas e cargos" })).toBeVisible()
+  await expect(page.getByText("Permissões da plataforma", { exact: true })).toHaveCount(0)
+  await expect(page.getByText("Últimas alterações", { exact: true })).toHaveCount(0)
+
+  await page.getByRole("button", { name: "Vincular conta existente" }).click()
+  let dialog = page.getByRole("dialog", { name: "Adicionar à equipe" })
+  await expect(dialog.getByLabel("E-mail da conta existente")).toBeVisible()
+  await expect(dialog.getByRole("combobox", { name: "Cargo inicial" })).toBeVisible()
+  await expect(dialog.getByLabel("Confirme sua senha")).toBeVisible()
+  await dialog.getByLabel("E-mail da conta existente").fill("cancelar@exemplo.com")
+  await dialog.getByRole("button", { name: "Cancelar" }).click()
+  await expect(dialog).not.toBeVisible()
+
+  await page.getByRole("button", { name: "Vincular conta existente" }).click()
+  dialog = page.getByRole("dialog", { name: "Adicionar à equipe" })
+  await expect(dialog.getByLabel("E-mail da conta existente")).toHaveValue("")
+  await dialog.getByRole("button", { name: "Cancelar" }).click()
+
+  await page.getByRole("button", { name: "Convidar administrador" }).click()
+  const invitation = page.getByRole("dialog", { name: "Convidar administrador" })
+  await expect(invitation.getByLabel("E-mail da pessoa")).toBeVisible()
+  await expect(invitation.getByRole("combobox", { name: "Cargo do novo convite" })).toBeVisible()
+  await expect(invitation.getByLabel("Confirme sua senha de proprietário")).toBeVisible()
+  await invitation.getByRole("button", { name: "Cancelar" }).click()
+  await expect(invitation).not.toBeVisible()
+})
