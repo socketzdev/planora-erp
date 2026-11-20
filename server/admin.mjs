@@ -1,7 +1,7 @@
 import { randomUUID, createHash } from 'node:crypto'
 import { inTransaction } from './db.mjs'
 import { provisionWorkspaceTx } from './provisioning.mjs'
-import { audit, normalizeEmail, platformWriteAllowed } from './store.mjs'
+import { audit, normalizeEmail, platformWriteAllowed, sessionIsActive } from './store.mjs'
 import { normalizeWhatsappPhone } from './whatsapp.mjs'
 import { createFirstOwnerInvitationTx } from './team.mjs'
 
@@ -158,6 +158,7 @@ export function createCompany(db, user, body, config = null) {
   }
   const fingerprint = createHash('sha256').update(JSON.stringify([name, phone, 'food', ...(ownerRequested ? [ownerEmail,ownerPhone] : [])])).digest('hex')
   return inTransaction(db, () => {
+    if (user?.sessionToken !== undefined && !sessionIsActive(db, user.sessionToken, user.id)) return { error: 'UNAUTHENTICATED' }
     if (!platformWriteAllowed(db, user?.id, config?.mode === 'production')) return { error: 'ADMIN_READ_ONLY' }
     if (key) {
       const existing = db.prepare('SELECT * FROM companies WHERE request_key = ?').get(key)
@@ -214,6 +215,7 @@ export function updateCompanyStatus(db, user, id, body, config = null) {
     return { error: 'INVALID_STATUS' }
   }
   return inTransaction(db, () => {
+    if (user?.sessionToken !== undefined && !sessionIsActive(db, user.sessionToken, user.id)) return { error: 'UNAUTHENTICATED' }
     if (!platformWriteAllowed(db, user?.id, config?.mode === 'production')) return { error: 'ADMIN_READ_ONLY' }
     const current = db.prepare('SELECT * FROM companies WHERE id = ?').get(id)
     if (!current) return { error: 'COMPANY_NOT_FOUND' }
