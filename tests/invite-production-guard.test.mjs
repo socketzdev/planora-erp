@@ -6,17 +6,20 @@ import { createApiServer } from '../server/app.mjs'
 import { createCompany } from '../server/admin.mjs'
 import { createInvitation, teamActor } from '../server/team.mjs'
 import { hashPassword } from '../server/password.mjs'
+import { createTotpSecret, encryptSecret } from '../server/mfa.mjs'
 
 async function fixture(t, mode) {
   const db=openDatabase(':memory:')
   const pass='test-safely-created-password-123!', hash=await hashPassword(pass)
   const now=Date.now(), id=randomUUID()
-  db.prepare('INSERT INTO users(id,email,password_hash,role,created_at,password_changed_at) VALUES(?,?,?,?,?,?)')
-    .run(id,'admin@example.test',hash,'superadmin',now,now)
+  const key=randomBytes(32)
+  db.prepare('INSERT INTO users(id,email,password_hash,role,created_at,password_changed_at,mfa_secret_cipher) VALUES(?,?,?,?,?,?,?)')
+    .run(id,'admin@example.test',hash,'superadmin',now,now,
+      mode==='production' ? encryptSecret(createTotpSecret(),key) : null)
   const company=createCompany(db,{id},{name:'Empresa de identidade'}).company.id
   const invite=createInvitation(db,teamActor(db,{id},company,true),{email:'recipient@example.test',role:'owner'}).invitation
   const origin=mode==='production'?'https://planora.example.test':'http://localhost:5173'
-  const server=createApiServer({db,config:{mode,origin,encryptionKey:randomBytes(32),trustedProxyIp:'127.0.0.1'}})
+  const server=createApiServer({db,config:{mode,origin,encryptionKey:key,trustedProxyIp:'127.0.0.1'}})
   await new Promise(r=>server.listen(0,'127.0.0.1',r))
   t.after(async()=>{await new Promise(r=>server.close(r));db.close()})
   async function post(path,body,cookie) {
