@@ -96,3 +96,27 @@ As suítes existentes de empresas, RBAC, listas, atividades, backups, estresse, 
 - OWASP Multifactor Authentication Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
 - OWASP Authentication Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html
 - Superpowers test-driven development: https://github.com/obra/superpowers
+
+## 7. Homologação técnica desta branch (sandbox, 19/11/2026)
+
+Ambiente descartável Vercel Sandbox, **Node.js v24.22.3**, dependências reinstaladas com `npm ci`. Os arquivos de implementação e testes da branch foram sincronizados para o ambiente temporário. O resultado é um teste local controlado, não o CircleCI oficial nem um deploy de produção.
+
+| Comando ou teste | Saída observada |
+|---|---|
+| `npm ci` | **PASS**, 291 pacotes instalados e 0 vulnerabilidades relatadas pelo npm |
+| `npm test` | **135/135 PASS**, zero falhas, após a correção de truncamento de sessões |
+| `CI=true npx playwright test --workers=2 --retries=0` | **52/52 PASS**, zero falhas, execução completa após a última correção |
+| `CI=true npm run test:compat` | **4/4 PASS**: Chromium desktop, Firefox desktop, WebKit desktop, Chromium mobile |
+| `npm run test:production` | **9/9 PASS** em ambiente simulado, incluindo headers, cookies seguros e configuração |
+| `npm run test:recovery` | **4/4 PASS**, backup cifrado/WAL, restauração e concorrência entre processos |
+| `npm run test:stress` | **7/7 PASS**, 1.300.000 verificações determinísticas |
+| `npm run build` | **PASS**, TypeScript e Vite; repetido depois de `npm ci` |
+| `npm run lint` | **PASS**, repetido depois de `npm ci` |
+| `npm audit --audit-level=moderate` | **PASS**, 0 vulnerabilidades detectadas na árvore do npm |
+| `node --test tests/security-overview.test.mjs` | **2/2 PASS**, incluindo autenticação, isolamento entre usuários e lista de 20+ sessões |
+| `tests/e2e/superadmin-security-redesign.spec.ts` | **5/5 PASS**, incluindo QR TOTP real, códigos de recuperação, rotação e revogação de sessão |
+
+**Testes que foram observados falhando antes de corrigir:** API ausente retornava HTTP 404 em vez de 401 para visitante; console antigo não atendia os seletores de estrutura/semântica exigidos; listagem de mais de 20 sessões perdia a sessão atual. Após implementação/fix, os cenários de regressão passaram. Dois testes de fluxo destrutivo tinham um erro de sincronização no próprio teste (navegavam antes de confirmar login), corrigido exigindo o dashboard visível antes da navegação.
+
+**Não testado como integração real:** Meta Cloud API com credenciais e template aprovado, TLS/edge/WAF de produção, restauração offsite e CircleCI **verde no SHA final**. E2E de navegador não prova que esses sistemas externos estejam homologados. **Não executar merge na main** sem confirmação do gate remoto e revisão.
+
