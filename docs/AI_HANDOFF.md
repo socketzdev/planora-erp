@@ -252,3 +252,8 @@ Os testes e build acima valem para o snapshot do sandbox **antes das duas últim
 5. Após isso, iniciar **Planora Food operacional**: contrato de categorias/produtos, mesas, comandas, PDV e impressão com isolamento `company_id` e permissões de owner/manager/waiter/cashier em cada endpoint. Nenhum recurso é criado por mera aparência de UI.
 
 **Leitura obrigatória:** [../AGENTS.md](../AGENTS.md), [README.md](README.md), [TEAM.md](TEAM.md), [TENANCY.md](TENANCY.md), [WORKSPACE_PROVISIONING.md](WORKSPACE_PROVISIONING.md), [TESTING.md](TESTING.md) e [SECURITY.md](SECURITY.md).
+
+
+## Retomada • página de detalhes e painel de empresa (20/11/2026)
+
+Branch `feat/superadmin-company-details-panel-20261120`, baseada na PR #138 (`feat/billing-recovery-plan-management-20261120`), sem alterar `main`. Ao clicar no nome na tabela Empresas, abre página própria `/superadmin/companies/:id` com CTA `Abrir painel`. O painel é administrativo, por empresa, com metadados, equipe existente via admin APIs, fuso editável e auditoria, **sem impersonação de usuário** e sem Food operacional. Endpoints novos `GET /api/admin/companies/:id/details` e `PATCH /api/admin/companies/:id/settings` com proteção RBAC/sessão/MFA e auditoria. Frontend `src/components/superadmin/company-details-page.tsx`; testes novos `tests/company-admin-panel.test.mjs` e E2E em `tests/e2e/superadmin.spec.ts`. Leia `docs/COMPANY_DETAILS_PANEL_2026-11-20.md` para limites e estado da validação. Não declarar E2E verde ou release até executar no SHA final.
