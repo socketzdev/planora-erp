@@ -249,3 +249,11 @@ Histórico **da empresa especificada** obtido de \`admin_audit\`, separado de qu
 ## Proteção de convites no modo de produção (17/11/2026)
 
 `POST /api/team/invitations/preview` retorna agora `invitation.selfRegistrationAllowed: boolean`; o valor é `false` no modo de produção. `POST /api/team/invitations/accept` sem uma sessão válida de conta existente, para um convite válido a e-mail ainda não registrado, retorna 403 `INVITE_IDENTITY_VERIFICATION_REQUIRED`, sem registrar usuário ou consumir o convite. Para aceitação em produção, criar e autenticar a conta por procedimento administrativo de identidade; a API confere a igualdade do e-mail. Dev/test mantém cadastro via link. Consulte [TEAM.md](TEAM.md).
+
+
+### Perfil e painel administrativo por empresa
+
+- `GET /api/admin/companies/:id/details`: requer Superadmin autenticado (`owner`, `admin`, `viewer` com leitura). Responde `{details:{company,slug,createdByEmail,isolation,subscription}}`. `company` contém os dados reais do cadastro; `isolation` resume preferências, quantidades de membros e estado técnico do workspace; `subscription` descreve a licença efetiva. Retorna 401/403 sem autorização e 404 para UUID inexistente/inválido. **Não retorna dados operacionais privados do tenant nem cria um contexto de impersonação.**
+- `PATCH /api/admin/companies/:id/settings` com JSON exato `{ "timezone": "America/Sao_Paulo" }`: requer Origin exata, sessão ativa, Superadmin com poder de escrita e MFA em produção. Fuso IANA é validado com Intl; a operação revalida autorização e status ativo dentro do `BEGIN IMMEDIATE`, atualiza apenas `company_settings.timezone` da empresa selecionada e grava `tenant_audit` e `admin_audit`. Resposta `{settings:{companyId,timezone},changed}`. Repetição idêntica é no-op (sem auditoria duplicada), status inativo/empresa ausente retorna 404, viewer 403, corpo inválido 400. A API nunca altera papéis nem concessões de acesso.
+
+A navegação `/superadmin/companies/:id` e `.../:id/painel` é SPA, não endpoint de autenticação. Não substituir uma sessão de proprietário por sessão administrativa.
