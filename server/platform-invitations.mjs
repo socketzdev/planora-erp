@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
 import { inTransaction } from './db.mjs'
-import { normalizeEmail, revokeAllSessions } from './store.mjs'
+import { normalizeEmail, revokeAllSessions, nextAdminAuditStamp } from './store.mjs'
 import { normalizeWhatsappPhone, whatsappEnabled } from './whatsapp.mjs'
 
 const INVITE_MS = 48 * 60 * 60 * 1000
@@ -24,7 +24,7 @@ function ownerAuthorized(db, actorId) {
 function record(db, actorId, id, event, details) {
   db.prepare("INSERT INTO admin_audit(id,actor_id,entity_type,entity_id,event,details_json,created_at) " +
     "VALUES(?,?,'platform_invitation',?,?,?,?)")
-    .run(randomUUID(),actorId,id,event,JSON.stringify(details),Date.now())
+    .run(randomUUID(),actorId,id,event,JSON.stringify(details),nextAdminAuditStamp(db))
 }
 function validInvite(db, token, now = Date.now()) {
   if (typeof token !== 'string' || !TOKEN_RE.test(token)) return null
