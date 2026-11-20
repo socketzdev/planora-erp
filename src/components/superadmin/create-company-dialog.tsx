@@ -77,7 +77,7 @@ function ProductArtwork({ visual, compact = false }: { visual: ProductVisual; co
 }
 
 const steps = ["Produto", "Empresa", "Responsável", "Plano", "Revisão"] as const
-const phonePattern = /^[+\d()\s-]{8,25}$/
+const phonePattern = /^\+?[\d()\s-]{8,25}$/
 const whatsappPattern = /^\+[1-9][0-9]{9,14}$/
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -116,7 +116,10 @@ export function CreateCompanyDialog({
   const availablePlans = plans.filter(plan => !plan.archived)
   const selectedPlan = availablePlans.find(plan => plan.code === planCode)
   const nameValid = name.trim().length >= 3 && name.trim().length <= 100
-  const companyPhoneValid = !phone.trim() || phonePattern.test(phone.trim())
+  const companyPhoneDigits = phone.replace(/\D/g, "").length
+  const companyPhoneValid = !phone.trim() ||
+    (phone.trim().length <= 25 && phonePattern.test(phone.trim()) &&
+      companyPhoneDigits >= 8 && companyPhoneDigits <= 15)
   const ownerValid = !ownerRequested ||
     (emailPattern.test(ownerEmail.trim()) && whatsappPattern.test(ownerPhone.trim()))
   const planValid = !canAssignPlan || (!plansLoading && !plansError && Boolean(selectedPlan))
@@ -134,7 +137,7 @@ export function CreateCompanyDialog({
   function validationMessage(index: number) {
     if (index === 2) return !nameValid
       ? "Informe um nome entre 3 e 100 caracteres."
-      : "Informe um telefone válido ou deixe o campo vazio."
+      : "Informe um telefone com 8 a 15 dígitos ou deixe o campo vazio."
     if (index === 3) return "Para convidar o proprietário, informe e-mail e WhatsApp no formato internacional (+55...). Ou deixe ambos vazios."
     if (index === 4) return plansError || "Selecione um plano disponível para continuar."
     return "Revise os dados antes de continuar."
