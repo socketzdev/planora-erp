@@ -13,7 +13,7 @@ Base: `fix/planora-ultra-audit-20261119` (PR #133); depende da cadeia #129 → #
 - `src/components/superadmin/whatsapp-security.tsx`: alinhamento visual ao restante da Central, sem alteração do contrato real de OTP/Meta.
 - **Não** há lista de sessões por dispositivo, detecção automática de anomalias, painel de incidentes ou suposta homologação de segurança. Nenhuma destas funções deve ser anunciada como pronta. Planora Food operacional não foi alterado.
 
-## Cobertura escrita nesta alteração (não executada nesta sessão)
+## Cobertura escrita e executada na homologação isolada
 
 Novo `tests/e2e/security-center.spec.ts` com 6 casos:
 1. Acesso à rota e componentes centrais, sem rótulo Food e sem overflow horizontal.
@@ -29,11 +29,29 @@ Regressões existentes no repositório (não modificadas):
 - `tests/e2e/whatsapp-login.spec.ts`: indisponibilidade segura da Meta e desvinculação quando número já está vinculado;
 - `tests/e2e/platform-team.spec.ts`, `tests/e2e/platform-invitations.spec.ts`, `tests/e2e/superadmin.spec.ts`, `tests/e2e/api-superadmin-hardening.spec.ts`, `tests/e2e/responsive-and-resilience.spec.ts`: áreas do Superadmin a revisar no CI.
 
-## Execução nesta sessão: LIMITAÇÕES
+## Evidências de execução — homologação isolada de 19/11/2026
 
-**Nenhum** dos 6 testes novos, build TypeScript/Vite, ESLint, Node/SQLite, browser E2E ou npm audit foi executado nesta sessão. O ambiente de ferramentas atual dispõe de leitura/escrita do GitHub privado mas não de um checkout com `node_modules` nem de shell capaz de acessar o localhost do usuário. Não reinterpretar os testes de branches anteriores como validação desta implementação.
+Cópia isolada do **commit 46368e2a3e9fb4344e45178b2a564a0d019789d3**, em sandbox Vercel Node.js **24.22.3**, sem banco de produção:
 
-A leitura do status combinado remoto pelo conector GitHub respondeu **403 Resource not accessible by integration**. Logo, a execução CircleCI do HEAD atual **não é comprovadamente verde**. Não fazer merge nem publicar até homologar.
+| Gate | Resultado observado |
+|---|---|
+| `npm ci --no-audit --no-fund` | PASS, 291 pacotes |
+| `npm run build` | PASS, TypeScript e Vite, 2.101 módulos |
+| `npm run lint` | PASS |
+| `npm test` | **133/133 PASS** |
+| `npm run test:production` | **9/9 PASS** |
+| `npm run test:stress` | **7/7 PASS** |
+| `npm run test:recovery` | **4/4 PASS** |
+| `npm audit --audit-level=moderate` | PASS, zero vulnerabilidades reportadas |
+| `CI=true npx playwright test tests/e2e/security-center.spec.ts --workers=1` | **6/6 PASS** |
+| `CI=true npx playwright test --workers=2` | **53/53 PASS** |
+| `CI=true npm run test:compat` | **4/4 PASS**, Chromium, Firefox, WebKit, Chromium mobile |
+
+**Incidente do ambiente de homologação:** a montagem inicial omitiu o asset binário `public/illustrations/sidebar-highlight.webp`; a primeira execução Node teve 132/133 e falhou apenas por `ENOENT` desse arquivo. O asset original foi restaurado e a repetição integral passou 133/133. A primeira execução não deve ser registrada como resultado do código.
+
+Os testes de logout global na nova suíte interceptam a API; a revogação real entre dois dispositivos é coberta pela suíte existente `tests/e2e/session-revocation.spec.ts`, executada como parte dos 53/53.
+
+**Limites:** o ambiente de homologação não é o localhost do usuário nem produção. Não houve confirmação de infraestrutura HTTPS real, credenciais Meta reais, backup offsite de produção, inspeção manual visual 390/768/1440 ou pentest independente. A leitura do status do commit remoto pelo conector GitHub respondeu **403 Resource not accessible by integration**; portanto, **CircleCI `planora-ci/planora-quality` do SHA exato não está confirmado**. O usuário solicitou explicitamente integrar o trabalho à `main` após esta homologação isolada; esse pedido não equivale à liberação de produção.
 
 ## Gate de validação local/CI (executar no HEAD exato)
 
@@ -53,7 +71,7 @@ CI=true npm run test:compat
 
 Revisar o CircleCI `planora-ci / planora-quality` no commit exato da branch, sem confiar apenas no estado de PRs anteriores. Revisar falhas e registrar evidências de resultados, inclusive navegador Firefox, WebKit, Chromium desktop e mobile.
 
-## QA funcional e visual obrigatório antes do merge
+## QA funcional e visual adicional para liberação em produção
 
 - 390, 768 e 1440 pixels: alinhamentos, cards, QR, navegação por âncoras, foco teclado, erro/retry, dark mode do sistema (UI clara).
 - Contas com MFA desligado, ativo, obrigatório em produção, recuperação com 0/1/10 códigos e OTP expirado/errado.
@@ -65,4 +83,4 @@ Revisar o CircleCI `planora-ci / planora-quality` no commit exato da branch, sem
 - Navegação/permissões da equipe administrativa, convites, empresas, estrutura, isolamento, dashboard, relatórios e integrações sem regressão, usando a suite E2E completa.
 - Backup offsite, restauração real e ambiente HTTPS permanecem gates operacionais separados, não realizados aqui.
 
-**Status: implementação em branch para revisão; NO-GO para merge/produção até testes reais e CI exato aprovados.**
+**Status de QA isolado: APROVADO nos gates executados. CircleCI remoto e homologação de produção não confirmados. Não apresentar como homologação de infraestrutura comercial.**
