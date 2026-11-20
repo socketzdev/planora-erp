@@ -14,6 +14,7 @@ import {
 import { adminOverview, createCompany, listCompanies, listCompanyActivity, updateCompanyStatus } from './admin.mjs'
 import { billingOverview, changeSubscription, expireSubscriptions } from './subscriptions.mjs'
 import { queueRecoveryNotices, grantRecoveryGrace } from './billing-recovery.mjs'
+import { saveBillingPlan, archiveBillingPlan } from './billing-plans.mjs'
 import { parseCompanyExportFilters, writeCompaniesCsv } from './integrations.mjs'
 import { tenantContext, listAccessibleCompanies, readTenantSettings, updateTenantSettings, adminTenantSummary } from './tenancy.mjs'
 import { teamActor, listTeam, createInvitation, invitationDetails, acceptInvitation, startOwnerEnrollment, invalidateOwnerEnrollment, preflightOwnerEnrollment, changeMember, cancelInvitation } from './team.mjs'
@@ -758,6 +759,38 @@ export function createApiServer({ config, db }) {
         })
         if (result.error) throw new ApiError(400, result.error, 'Filtros inválidos.')
         respond(res, 200, result)
+        return
+      }
+      const planPath = /^\\/api\\/admin\\/billing\\/plans\\/([a-z][a-z0-9-]{2,23})(?:\\/(archive))?$/.exec(path)
+      if ((path === '/api/admin/billing/plans' && req.method === 'POST') ||
+        (planPath && ((req.method === 'PATCH' && !planPath[2]) ||
+          (req.method === 'POST' && planPath[2] === 'archive')))) {
+        if (req.headers.origin !== config.origin)
+          throw new ApiError(403, 'ORIGIN_REJECTED', 'Origem não permitida.')
+        const user = requireSuperadmin(db, req, config, 'write')
+        const body = await readJson(req)
+        let result
+        if (planPath?.[2] === 'archive') {
+          result = Object.keys(body).length === 1 ?
+            archiveBillingPlan(db,user,planPath[1],body.expectedVersion,config) :
+            {error:'INVALID_PLAN'}
+        } else {
+          if (planPath && body.code !== undefined && body.code !== planPath[1])
+            throw new ApiError(400,'INVALID_PLAN','Código do plano não corresponde à URL.')
+          result = saveBillingPlan(db,user,planPath ? {...body,code:planPath[1]} : body,config)
+          if (planPath && body.expectedVersion === undefined)
+            result = {error:'INVALID_PLAN'}
+          if (!planPath && body.expectedVersion !== undefined)
+            result = {error:'INVALID_PLAN'}
+        }
+        if (result.error) {
+          const status = result.error === 'UNAUTHENTICATED' ? 401 :
+            ['FORBIDDEN','MFA_ENROLLMENT_REQUIRED'].includes(result.error) ? 403 :
+            result.error === 'PLAN_NOT_FOUND' ? 404 :
+            ['PLAN_EXISTS','PLAN_ARCHIVED','PLAN_VERSION_CONFLICT','LAST_PLAN'].includes(result.error) ? 409 : 400
+          throw new ApiError(status,result.error,'Não foi possível alterar o catálogo.')
+        }
+        respond(res,planPath?200:201,result)
         return
       }
       if (path === '/api/admin/billing/recovery/grace' && req.method === 'POST') {
