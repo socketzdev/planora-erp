@@ -170,12 +170,14 @@ export function billingOverview(db, {now=Date.now(),page=1,limit=25,search=''}={
   const accessibleCompanies = active.filter(row =>
     row.company_status === 'active' && effective(row,now).canWrite).length
   const trialing = active.filter(row => effective(row,now).status === 'trialing').length
+  const inRecovery = active.filter(row => row.company_status === 'active' &&
+    ['past_due','grace'].includes(effective(row,now).status)).length
   const suspended = active.filter(row => effective(row,now).status === 'suspended').length
   return {
     plans: listBillingPlans(db),
     summary: {
       totalCompanies: db.prepare('SELECT COUNT(*) AS total FROM companies').get().total,
-      accessibleCompanies, trialing, suspended,
+      accessibleCompanies, trialing, inRecovery, suspended,
       // Only settled provider invoices can contribute to financial KPIs.
       // Provider billing has not been connected, so no invented MRR.
       paidMrrCents: 0, paymentsConfigured: false,
