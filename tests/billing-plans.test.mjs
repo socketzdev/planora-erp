@@ -39,6 +39,21 @@ test('creating a plan safely supports a new commercial code and assignment',()=>
   assert.equal(accessForCompany(f.db,f.companyId,f.now).canWrite,true)
   f.db.close()
 })
+test('license action and its idempotent replay return the complete versioned contract',()=>{
+  const f=fixture(), idempotencyKey=randomUUID()
+  const body={companyId:f.companyId,planCode:'pro',action:'courtesy',idempotencyKey}
+  const first=changeSubscription(f.db,f.owner,body,null,f.now)
+  const replay=changeSubscription(f.db,f.owner,body,null,f.now+1000)
+  assert.deepEqual(replay,first)
+  assert.deepEqual(first.subscription.contract,{
+    versionId:first.subscription.contract.versionId,
+    monthlyCents:14990,annualCents:149900,
+    maxUsers:15,maxTerminals:3,locations:1,
+  })
+  assert.deepEqual(first.subscription.contract,
+    accessForCompany(f.db,f.companyId,f.now).contract)
+  f.db.close()
+})
 test('edits create new versions while existing subscription retains price and limits',()=>{
   const f=fixture()
   changeSubscription(f.db,f.owner,{companyId:f.companyId,planCode:'pro',action:'courtesy',idempotencyKey:randomUUID()},null,f.now)
