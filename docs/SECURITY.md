@@ -2,7 +2,7 @@
 
 A interface de segurança agora fornece estados de MFA confiáveis, bloqueia mutações sensíveis quando `GET /api/auth/mfa/status` está indisponível, oferece validação de confirmação de senha, diálogos de confirmação para desativar MFA e encerrar sessões globais e aciona a rota protegida preexistente `POST /api/auth/logout-all`. A autorização continua no backend, com senha, segundo fator quando aplicável, revogação transacional de sessões e convites pendentes do owner, e auditoria. Nenhum mecanismo de listagem de dispositivos individuais foi criado.
 
-**Atenção:** testes E2E de regressão foram adicionados, mas sua execução e a execução completa do CircleCI ainda não foram verificadas nesta branch. Documento: [QA_SECURITY_CENTER_2026-11-19.md](QA_SECURITY_CENTER_2026-11-19.md).
+**Homologação isolada realizada:** 133/133 Node, 9/9 produção simulada, 7/7 estresse, 4/4 recuperação SQLite, 53/53 E2E e 4/4 cross-browser, além de TypeScript/Vite, lint e npm audit aprovados (zero vulnerabilidades no nível moderado). O CircleCI exato permanece não verificado (403); credenciais Meta reais e infraestrutura HTTPS/backup offsite não foram homologadas. Documento: [QA_SECURITY_CENTER_2026-11-19.md](QA_SECURITY_CENTER_2026-11-19.md).
 
 ---
 
