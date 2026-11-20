@@ -12,7 +12,6 @@ async function enterSuperadmin(page: import("@playwright/test").Page) {
 test("notificações reais: evento, contador, leitura, arquivamento e restauração", async ({page}) => {
   await enterSuperadmin(page)
   const bell=page.getByRole("button",{name:/^Notificações/})
-  const name="Notificação E2E "+randomUUID().slice(0,8)
   const created=await page.request.post("/api/admin/companies",{
     data:{name,idempotencyKey:randomUUID()},
     headers:{Origin:new URL(page.url()).origin},
