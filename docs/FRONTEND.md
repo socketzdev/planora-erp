@@ -102,3 +102,12 @@ Os nomes `ConversationVolume`, `CsatResponses` e `RecentConversations` vieram da
 - Empresas → Estrutura consulta `isolation.workspace` real. Se o cadastro legado não tiver workspace, mostra **Preparar ambiente** e retry; se pronto, informa versão e contagens reais, sem habilitar ações de Food.
 - Área **Minha empresa** usa `GET /api/tenants/:id/workspace` para confirmar no servidor o estado do ambiente selecionado. Alternar empresa descarta o estado anterior; acesso inválido não retorna dados de outro tenant.
 - O visual permanece fundo branco puro, bordas sutis, acentos verdes e shadcn. Veja [WORKSPACE_PROVISIONING.md](WORKSPACE_PROVISIONING.md).
+
+
+## Detalhes e painel de cada empresa (20/11/2026)
+
+No diretório `/superadmin/companies`, o nome de cada empresa é um botão acessível que abre `/superadmin/companies/:id`. A página mostra dados do cadastro, criador, fuso/idioma/moeda, status, vínculos, workspace preparado, plano/licença e auditoria. O botão **Abrir painel** leva a `/superadmin/companies/:id/painel`, que concentra equipe e permissões existentes, edição administrativa de fuso, estado do workspace e histórico. Os botões anteriores do diretório, incluindo **Estrutura**, permanecem.
+
+As URLs suportam acesso direto, botão voltar/avançar e atualização de página. A navegação é mantida em `src/components/superadmin/dashboard.tsx` sem introduzir React Router. A API `GET /api/admin/companies/:id/details` é exclusiva do Superadmin e não autentica o administrador como proprietário nem desbloqueia `/api/tenants/*`. `PATCH /api/admin/companies/:id/settings` altera somente um fuso IANA válido, exige papel de escrita, sessão e MFA quando obrigatório, com auditoria por empresa.
+
+**Limite de escopo:** o painel da empresa é administrativo e usa recursos implementados. Não representa o PDV ou a operação Food, que seguem indisponíveis. A liberação precisa de gates E2E, CircleCI e homologação operacional; consulte `docs/COMPANY_DETAILS_PANEL_2026-11-20.md`.

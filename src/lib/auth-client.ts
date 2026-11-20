@@ -168,6 +168,14 @@ export type CompanyIsolation = {
   workspace: WorkspaceStatus
 }
 
+export type AdminCompanyDetails = {
+  company: Company
+  slug: string
+  createdByEmail: string
+  isolation: CompanyIsolation
+  subscription: BillingSubscription
+}
+
 export type AdminOverview = {
   summary: {
     totalCompanies: number
@@ -315,6 +323,11 @@ export const adminClient = {
     params.set('limit', String(filters.limit ?? 20))
     return request<CompanyList>('/api/admin/companies?' + params.toString())
   },
+  companyDetails: (id: string) =>
+    request<{ details: AdminCompanyDetails }>('/api/admin/companies/' + encodeURIComponent(id) + '/details'),
+  updateCompanyTimezone: (id: string, timezone: string) =>
+    request<{ settings: { companyId: string; timezone: string }; changed: boolean }>(
+      '/api/admin/companies/' + encodeURIComponent(id) + '/settings', { timezone }, 'PATCH'),
   companyIsolation: (id: string) =>
     request<{ isolation: CompanyIsolation }>('/api/admin/companies/' + encodeURIComponent(id) + '/isolation'),
   provisionCompany: (id: string) =>

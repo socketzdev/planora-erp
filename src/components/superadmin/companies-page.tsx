@@ -19,12 +19,14 @@ const formatDate = new Intl.DateTimeFormat("pt-BR", {
 
 export function CompaniesPage({
   onCreate,
+  onOpenDetails,
   onAccessRevoked,
   onUpdated,
   refreshKey,
   readOnly = false,
 }: {
   onCreate: () => void
+  onOpenDetails: (companyId: string) => void
   onAccessRevoked: () => void
   onUpdated: () => void
   refreshKey: number
@@ -176,7 +178,11 @@ export function CompaniesPage({
                       <span className="flex size-8 items-center justify-center rounded-md bg-[#e5f3e8] text-[#147b4a]">
                         <Building2 className="size-4" />
                       </span>
-                      <span className="max-w-[230px] truncate font-medium">{company.name}</span>
+                      <button type="button" onClick={() => onOpenDetails(company.id)}
+                          aria-label={"Abrir detalhes de " + company.name}
+                          className="max-w-[230px] truncate text-left font-medium text-foreground underline-offset-4 transition-colors hover:text-[#13804e] hover:underline focus-visible:rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b9a67]">
+                          {company.name}
+                        </button>
                     </div>
                   </TableCell>
                   <TableCell className="text-[12px] text-muted-foreground">{company.phone || "Não informado"}</TableCell>

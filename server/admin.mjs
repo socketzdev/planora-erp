@@ -1,6 +1,8 @@
 import { randomUUID, createHash } from 'node:crypto'
 import { inTransaction } from './db.mjs'
-import { provisionWorkspaceTx } from './provisioning.mjs'
+import { provisionWorkspaceTx, workspaceStatus } from './provisioning.mjs'
+import { adminTenantSummary, validCompanyId } from './tenancy.mjs'
+import { accessForCompany } from './subscriptions.mjs'
 import { audit, normalizeEmail, platformWriteAllowed, sessionIsActive } from './store.mjs'
 import { normalizeWhatsappPhone } from './whatsapp.mjs'
 import { createFirstOwnerInvitationTx } from './team.mjs'
@@ -101,6 +103,26 @@ export function adminOverview(db, now = Date.now()) {
     platforms: [{ id: 'food', name: 'Planora Food', companies: stats.food_count }],
     companies: recent.map(publicCompany),
     activity,
+  }
+}
+
+// Administrative company metadata only. Does not authorize tenant-private APIs or
+// impersonate an owner. Every field is scoped to one validated company UUID.
+export function getAdminCompanyDetails(db, companyId, now = Date.now()) {
+  if (!validCompanyId(companyId)) return null
+  const row = db.prepare(
+    'SELECT c.id,c.name,c.slug,c.phone,c.platform,c.status,c.setup_status,c.created_at,' +
+    'u.email AS created_by_email FROM companies c ' +
+    'JOIN users u ON u.id=c.created_by WHERE c.id=?'
+  ).get(companyId)
+  if (!row) return null
+  const summary = adminTenantSummary(db, companyId)
+  return {
+    company: publicCompany(row),
+    slug: row.slug,
+    createdByEmail: row.created_by_email,
+    isolation: { ...summary, workspace: workspaceStatus(db, companyId) },
+    subscription: accessForCompany(db, companyId, now),
   }
 }
 

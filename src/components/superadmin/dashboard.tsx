@@ -15,10 +15,19 @@ const IntegrationsPage = lazy(() => import("./integrations-page").then(module =>
 const PlatformTeamPage = lazy(() => import("./platform-team-page").then(module => ({ default: module.PlatformTeamPage })))
 const ReportsPage = lazy(() => import("./reports-page").then(module => ({ default: module.ReportsPage })))
 const BillingPage = lazy(() => import("./billing-page").then(module => ({ default: module.BillingPage })))
+const CompanyDetailsPage = lazy(() => import("./company-details-page").then(module => ({ default: module.CompanyDetailsPage })))
+
+type CompanyRoute = { companyId: string; view: "details" | "panel" }
+
+function companyRouteFromLocation(): CompanyRoute | null {
+  const path = window.location.pathname.replace(/\/+$/, "")
+  const match = /^\/superadmin\/companies\/([^/]+)(?:\/(painel))?$/.exec(path)
+  return match ? { companyId: match[1], view: match[2] ? "panel" : "details" } : null
+}
 
 function sectionFromLocation(): Section {
   const path = window.location.pathname.replace(/\/+$/, "") || "/"
-  return path === "/superadmin/companies" ? "companies" : path === "/superadmin/reports" ? "reports" : path === "/superadmin/security" ? "security" : path === "/superadmin/integrations" ? "integrations" : path === "/superadmin/team" ? "team" : (path === "/superadmin/financeiro" || path === "/superadmin/billing") ? "billing" : "overview"
+  return (path === "/superadmin/companies" || path.startsWith("/superadmin/companies/")) ? "companies" : path === "/superadmin/reports" ? "reports" : path === "/superadmin/security" ? "security" : path === "/superadmin/integrations" ? "integrations" : path === "/superadmin/team" ? "team" : (path === "/superadmin/financeiro" || path === "/superadmin/billing") ? "billing" : "overview"
 }
 type Props = {
   user: AuthUser
@@ -34,6 +43,7 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
   const [error,setError]=useState("")
   const [revision,setRevision]=useState(0)
   const [activeSection,setActiveSection]=useState<Section>(sectionFromLocation)
+  const [companyRoute,setCompanyRoute]=useState<CompanyRoute | null>(companyRouteFromLocation)
   const [dialogOpen,setDialogOpen]=useState(false)
   const [notice,setNotice]=useState("")
 
@@ -54,7 +64,7 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
   },[revision,onSessionExpired])
 
   useEffect(() => {
-    const handlePopState = () => setActiveSection(sectionFromLocation())
+    const handlePopState = () => { setActiveSection(sectionFromLocation()); setCompanyRoute(companyRouteFromLocation()) }
     window.addEventListener("popstate", handlePopState)
     return () => window.removeEventListener("popstate", handlePopState)
   }, [])
@@ -68,8 +78,18 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
     const destination = section === "overview" ? "/superadmin" : section === "billing" ? "/superadmin/financeiro" : "/superadmin/" + section
     if (window.location.pathname !== destination) window.history.pushState(null, "", destination)
     setActiveSection(section)
+    setCompanyRoute(null)
     document.getElementById("planora-main-scroll")?.scrollTo({top:0,behavior:"smooth"})
   },[])
+
+  const openCompany = useCallback((companyId: string, view: "details" | "panel" = "details") => {
+    const destination = "/superadmin/companies/" + encodeURIComponent(companyId) +
+      (view === "panel" ? "/painel" : "")
+    if (window.location.pathname !== destination) window.history.pushState(null, "", destination)
+    setActiveSection("companies")
+    setCompanyRoute({ companyId, view })
+    document.getElementById("planora-main-scroll")?.scrollTo({top:0,behavior:"smooth"})
+  }, [])
 
   function created(name:string){
     setNotice('Empresa “'+name+'” criada com sucesso.')
@@ -92,8 +112,20 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
         )}
         {logoutError&&<p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-700">{logoutError}</p>}
         {activeSection === "companies" ? (
-          <CompaniesPage onCreate={() => setDialogOpen(true)} readOnly={user.platformRole === "viewer"}
-            onAccessRevoked={onSessionExpired} onUpdated={refresh} refreshKey={revision} />
+          companyRoute ? (
+            <Suspense fallback={<DashboardSkeleton />}>
+              <CompanyDetailsPage key={companyRoute.companyId} companyId={companyRoute.companyId}
+                view={companyRoute.view} readOnly={user.platformRole === "viewer"} refreshKey={revision}
+                onBack={() => navigate("companies")}
+                onDetails={() => openCompany(companyRoute.companyId,"details")}
+                onOpenPanel={() => openCompany(companyRoute.companyId,"panel")}
+                onUpdated={refresh} onAccessRevoked={onSessionExpired} />
+            </Suspense>
+          ) : (
+            <CompaniesPage onCreate={() => setDialogOpen(true)} readOnly={user.platformRole === "viewer"}
+              onOpenDetails={id => openCompany(id)}
+              onAccessRevoked={onSessionExpired} onUpdated={refresh} refreshKey={revision} />
+          )
         ) : activeSection === "reports" ? (
           <Suspense fallback={<DashboardSkeleton />}>
             <ReportsPage data={overview} loading={loading} error={error}
