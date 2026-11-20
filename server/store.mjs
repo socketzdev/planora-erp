@@ -58,7 +58,20 @@ export function currentUser(db, token, now = Date.now()) {
 
 // A request-level authorization snapshot must not authorize a later mutation.
 // Call while holding the same SQLite write transaction as the operation.
-export function platformWriteAllowed(db, userId, requireMfa = false) {
+// The caller must revalidate a session while holding the same write lock as
+// the privileged mutation. An HTTP request may outlive logout-all while its
+// JSON body is still in flight.
+export function sessionIsActive(db, token, userId, now = Date.now()) {
+  if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token) ||
+      typeof userId !== 'string') return false
+  return Boolean(db.prepare(
+    'SELECT 1 FROM sessions s JOIN users u ON u.id=s.user_id ' +
+    'WHERE s.token_hash=? AND s.user_id=? AND s.idle_until>? AND s.expires_at>? AND u.active=1'
+  ).get(digestToken(token), userId, now, now))
+}
+
+export function platformWriteAllowed(db, userId, requireMfa = false, sessionToken = undefined) {
+  if (sessionToken !== undefined && !sessionIsActive(db, sessionToken, userId)) return false
   if (typeof userId !== 'string') return false
   return Boolean(db.prepare("SELECT 1 FROM users WHERE id=? AND active=1 AND role='superadmin' AND platform_role IN ('owner','admin') AND (?=0 OR mfa_secret_cipher IS NOT NULL)")
     .get(userId, requireMfa ? 1 : 0))
