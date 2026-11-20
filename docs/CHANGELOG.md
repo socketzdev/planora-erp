@@ -1,7 +1,7 @@
-## 20/11/2026 · Criação de empresa em cinco etapas com ilustrações próprias (PR em revisão)
+## 20/11/2026 · Criação de empresa em cinco etapas com ilustrações externas DrawKit (PR em revisão)
 
 - O Dialog de criação (agora até **1180 × 840px**) foi dividido em uma coluna ilustrada à esquerda e wizard de cinco etapas à direita, com progresso, Voltar/Continuar, validação e resumo final.
-- Quatro SVGs exclusivos (Food, Serviços, Comércio, Imóveis) são recursos locais de `public/illustrations`. Opções futuras continuam **desabilitadas** para cadastro e oferecem somente prévia visual; Food permanece o único tipo real.
+- Substituídos os quatro SVGs originais caseiros por **imagens externas do CDN DrawKit**. A arte de **Food** vem do pacote específico *Food & Restaurant Illustrations*, para refletir restaurante, alimentação e atendimento. Direitos de uso comercial e limitações documentados em `docs/COMPANY_CREATION_WORKFLOW.md`. As outras imagens são prévias de coleções; produtos futuros continuam **desabilitados**. Os quatro URLs foram verificados HTTP 200 AVIF, mas são uma dependência de rede externa.
 - Em mobile, a ilustração grande dá lugar à miniatura e o rodapé fica responsivo, sem cortar ações.
 - Não foram alterados o backend, a segurança de convites, os planos, a transação de provisionamento nem os modais reais de Criando/Concluído.
 - Atualizados os testes E2E de cadastro Superadmin e criado `tests/company-wizard-layout.test.mjs`, com verificações de imagens, etapas e acessibilidade. **Build, Playwright e CircleCI aguardam execução/validação**.
