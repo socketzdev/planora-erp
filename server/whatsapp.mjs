@@ -65,7 +65,10 @@ function allowAttempt(db, config, kind, phone, ip, now, limits) {
 
 function purge(db, now) {
   db.prepare('DELETE FROM whatsapp_challenges WHERE expires_at < ?').run(now)
-  db.prepare('DELETE FROM whatsapp_limits WHERE window_start < ?').run(now - WINDOW)
+  // The platform-admin invitation flow shares this bucket store but enforces
+  // a one-hour per-phone window. Retain buckets for the longest consumer window;
+  // the 15-minute login limits still reset based on WINDOW above.
+  db.prepare('DELETE FROM whatsapp_limits WHERE window_start < ?').run(now - 60 * 60 * 1000)
 }
 
 export async function sendViaMeta(config, phone, code) {

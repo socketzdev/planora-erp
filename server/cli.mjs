@@ -6,6 +6,7 @@ import { openDatabase } from './db.mjs'
 import { hashPassword, validatePassword } from './password.mjs'
 import { normalizeEmail, audit, revokeAllSessions } from './store.mjs'
 import { inTransaction } from './db.mjs'
+import { invalidateOwnerPlatformInvitations, invalidateRecipientPlatformInvitations } from './platform-invitations.mjs'
 
 function usage() {
   console.log(`Planora login administration
@@ -99,6 +100,11 @@ async function main() {
           throw new Error('Não é permitido revogar o último proprietário administrativo ativo.')
         db.prepare("UPDATE users SET role=?, platform_role=CASE WHEN ?='superadmin' THEN 'owner' ELSE 'viewer' END WHERE id=?")
           .run(role,role,existing.id)
+        const count=(command === 'revoke-superadmin'
+          ? invalidateOwnerPlatformInvitations(db,existing.id,null,'operator_revoke') : 0) +
+          invalidateRecipientPlatformInvitations(db,email,null,'operator_role_change')
+        if (count > 0)
+          audit(db,'auth.platform_invites_invalidated_by_operator',existing.id)
         revokeAllSessions(db, existing.id)
         audit(db, command === 'grant-superadmin' ? 'auth.role_granted' : 'auth.role_revoked', existing.id)
       })
@@ -112,6 +118,10 @@ async function main() {
         db.prepare('UPDATE users SET password_hash = ?, password_changed_at = ? WHERE id = ?')
           .run(encoded, Date.now(), existing.id)
         revokeAllSessions(db, existing.id)
+        const target=db.prepare('SELECT role,platform_role FROM users WHERE id=?').get(existing.id)
+        if (target?.role === 'superadmin' && target.platform_role === 'owner' &&
+            invalidateOwnerPlatformInvitations(db,existing.id,null,'operator_password_reset') > 0)
+          audit(db,'auth.platform_invites_invalidated_by_operator',existing.id)
         audit(db, 'auth.password_reset_by_operator', existing.id)
       })
       console.log('Senha alterada; todas as sessões foram encerradas.')
@@ -123,6 +133,10 @@ async function main() {
         mfa_pending_until = NULL, mfa_last_step = -1 WHERE id = ?`).run(existing.id)
       db.prepare('DELETE FROM recovery_codes WHERE user_id = ?').run(existing.id)
       revokeAllSessions(db, existing.id)
+      const target=db.prepare('SELECT role,platform_role FROM users WHERE id=?').get(existing.id)
+      if (target?.role === 'superadmin' && target.platform_role === 'owner' &&
+          invalidateOwnerPlatformInvitations(db,existing.id,null,'operator_mfa_reset') > 0)
+        audit(db,'auth.platform_invites_invalidated_by_operator',existing.id)
       audit(db, 'auth.mfa_disabled_by_operator', existing.id)
     })
     console.log('Autenticador desativado e sessões revogadas pelo operador local.')

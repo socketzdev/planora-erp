@@ -21,6 +21,7 @@ import {
   listPlatformInvitations, createPlatformInvitation, revokePlatformInvitation,
   previewPlatformInvitation, startPlatformInviteOtp, invalidatePlatformInviteOtp,
   preflightPlatformInviteOtp, acceptPlatformInvitation,
+  invalidateOwnerPlatformInvitations,
 } from './platform-invitations.mjs'
 
 const DUMMY_PASSWORD_HASH = 'scrypt$v1$4707d8065d23fc6a27a316931e40e8e8$a9884adecf1024a46e9efeb990fc8b2900eaacd4bf6a26fdae1bc2a609ebb9281a3f8786c9c6450ac943528cf09927d20e4bdb27f09bb4ffc67aaaf9c0ebe87e'
@@ -221,6 +222,8 @@ async function changePassword(db, req, res, config, body) {
       .run(newHash, Date.now(), user.id, user.password_hash)
     if (updated.changes !== 1) throw new ApiError(401, 'UNAUTHENTICATED', 'A segurança da conta mudou. Entre novamente.')
     revokeAllSessions(db, user.id)
+    if (user.role === 'superadmin' && user.platform_role === 'owner')
+      invalidateOwnerPlatformInvitations(db,user.id,user.id,'owner_password_changed')
     audit(db, 'auth.password_changed', user.id)
   })
   clearSessionCookie(res, config)
@@ -281,6 +284,8 @@ function confirmMfa(db, req, res, config, body) {
     const insert = db.prepare('INSERT INTO recovery_codes(user_id, code_hash) VALUES (?, ?)')
     for (const code of codes) insert.run(user.id, recoveryCodeHash(code, config.encryptionKey))
     revokeAllSessions(db, user.id)
+    if (user.role === 'superadmin' && user.platform_role === 'owner')
+      invalidateOwnerPlatformInvitations(db,user.id,user.id,'owner_mfa_enabled')
     audit(db, 'auth.mfa_enabled', user.id)
     return createSession(db, user.id)
   })
@@ -302,6 +307,8 @@ async function disableMfa(db, req, res, config, body) {
       mfa_pending_until = NULL, mfa_last_step = -1 WHERE id = ?`).run(user.id)
     db.prepare('DELETE FROM recovery_codes WHERE user_id = ?').run(user.id)
     revokeAllSessions(db, user.id)
+    if (user.role === 'superadmin' && user.platform_role === 'owner')
+      invalidateOwnerPlatformInvitations(db,user.id,user.id,'owner_mfa_disabled')
     audit(db, 'auth.mfa_disabled', user.id)
     return createSession(db, user.id)
   })
@@ -321,6 +328,8 @@ async function rotateRecoveryCodes(db, req, res, config, body) {
     db.prepare('DELETE FROM recovery_codes WHERE user_id = ?').run(user.id)
     const insert = db.prepare('INSERT INTO recovery_codes(user_id, code_hash) VALUES (?, ?)')
     for (const code of codes) insert.run(user.id, recoveryCodeHash(code, config.encryptionKey))
+    if (user.role === 'superadmin' && user.platform_role === 'owner')
+      invalidateOwnerPlatformInvitations(db,user.id,user.id,'owner_recovery_rotated')
     audit(db, 'auth.mfa_recovery_rotated', user.id)
   })
   respond(res, 200, { recoveryCodes: codes })
@@ -334,6 +343,8 @@ async function logoutAll(db, req, res, config, body) {
   inTransaction(db, () => {
     requireFreshSensitiveUser(db, req, config, user)
     revokeAllSessions(db, user.id)
+    if (user.role === 'superadmin' && user.platform_role === 'owner')
+      invalidateOwnerPlatformInvitations(db,user.id,user.id,'owner_logout_all')
     audit(db, 'auth.sessions_revoked', user.id)
   })
   clearSessionCookie(res, config)

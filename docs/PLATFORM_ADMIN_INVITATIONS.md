@@ -1,3 +1,9 @@
+## Atualização de segurança • auditoria adversarial
+
+Antes de aprovar em produção, aplicar os ajustes em [SECURITY_AUDIT_COSMIC_2026-11-19.md](SECURITY_AUDIT_COSMIC_2026-11-19.md): links de convites agora são *permanentemente* revogados quando seus emissores perdem acesso `owner`, quando suas credenciais/sessões/MFA são recuperados, e quando a conta destinatária é diretamente promovida ou revogada. O bloqueio ocorre na mesma transação SQLite que a alteração de estado; convites antigos não renascem após uma reatribuição de cargo. Limites de envio de OTP persistem por 60 minutos mesmo quando a limpeza do login WhatsApp (15 minutos) é acionada. A auditoria de convites preserva o destinatário após retenção temporária. **A correção está em branch separada, não na main.**
+
+---
+
 # Convites da equipe administrativa • schema v12
 
 **Estado:** implementado na branch `feat/platform-admin-invitations-shadcn-20261119`, empilhada sobre a equipe administrativa da **PR #130**, ainda não integrada à `main`. O módulo Food operacional continua fora do escopo.
