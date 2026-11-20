@@ -131,7 +131,7 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
         setDisableOpen(false)
         setNotice("Autenticador desativado. Você continua conectado nesta sessão.")
       }
-    } catch (reason) { failed(reason) }
+    } catch (reason) { failed(reason); if (action === "disable") setDisableOpen(false) }
     finally { setActionPassword(""); setActionCode(""); setBusy(false) }
   }
 
@@ -257,7 +257,7 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
           ) : status.mfaEnabled ? (
             <>
               <div className="flex items-center gap-2 text-sm text-emerald-800"><CheckCircle2 className="size-4" />Autenticador ativado</div>
-              <p className="text-sm text-muted-foreground">Códigos de recuperação restantes: {status.remainingRecoveryCodes}</p>
+              <p className="text-sm text-muted-foreground">Códigos de recuperação restantes: <strong className={lowRecovery ? "text-amber-700" : "text-foreground"}>{status.remainingRecoveryCodes}</strong>. {lowRecovery && "Recomendamos gerar novos códigos."}</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <label htmlFor="mfa-action-password" className="text-sm font-medium">Senha atual</label>
@@ -352,7 +352,7 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
         </CardHeader>
         <CardContent className="flex flex-col items-start gap-4 p-5 sm:p-6">
           <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">Esta ação revoga todas as conexões, inclusive a atual. Para proprietários da plataforma, também cancela convites administrativos pendentes emitidos pela conta.</p>
-          <Button variant="outline" disabled={busy || loading || !status} onClick={() => setLogoutOpen(true)}><LogOut className="size-4" /> Encerrar todas as sessões</Button>
+          <Button variant="outline" disabled={busy || loading || !status} onClick={() => { setError(""); setLogoutOpen(true) }}><LogOut className="size-4" /> Encerrar todas as sessões</Button>
           <p className="text-xs text-muted-foreground">Não há listagem individual de dispositivos nesta versão. A revogação é global.</p>
         </CardContent>
       </Card>
@@ -374,6 +374,7 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
         <DialogContent>
           <DialogTitle>Encerrar todas as sessões?</DialogTitle>
           <DialogDescription>Todos os dispositivos precisarão entrar novamente. Confirme sua identidade para continuar.</DialogDescription>
+          {error && <p role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
           <form onSubmit={logoutEverywhere} className="flex flex-col gap-4">
             <label htmlFor="security-logout-password" className="text-sm font-medium">Senha atual</label>
             <Input id="security-logout-password" type="password" autoComplete="current-password" required value={logoutPassword} onChange={event => setLogoutPassword(event.target.value)} disabled={busy} />
