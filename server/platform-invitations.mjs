@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
 import { inTransaction } from './db.mjs'
-import { normalizeEmail, revokeAllSessions, nextAdminAuditStamp } from './store.mjs'
+import { normalizeEmail, revokeAllSessions, nextAdminAuditStamp, sessionIsActive } from './store.mjs'
 import { normalizeWhatsappPhone, whatsappEnabled } from './whatsapp.mjs'
 
 const INVITE_MS = 48 * 60 * 60 * 1000
@@ -80,11 +80,12 @@ export function listPlatformInvitations(db, actorId, params = new URLSearchParam
   return {invitations,total,page,pages:Math.max(1,Math.ceil(total/20)),pending}
 }
 
-export function createPlatformInvitation(db, actorId, body, config) {
+export function createPlatformInvitation(db, actorId, body, config, sessionToken = undefined) {
   const email=normalizeEmail(body?.email),role=body?.role
   const phone=body?.phone ? normalizeWhatsappPhone(body.phone) : null
   if(!email || !VALID_ROLES.has(role) || (body.phone && !phone)) return {error:'INVALID_INPUT'}
   return inTransaction(db,()=>{
+    if(sessionToken !== undefined && !sessionIsActive(db,sessionToken,actorId)) return {error:'UNAUTHENTICATED'}
     if(!ownerAuthorized(db,actorId,config)) return {error:'PLATFORM_TEAM_FORBIDDEN'}
     const account=existingAccount(db,email)
     if(account?.role==='superadmin') return {error:'ALREADY_ADMIN'}
@@ -110,9 +111,10 @@ export function createPlatformInvitation(db, actorId, body, config) {
   })
 }
 
-export function revokePlatformInvitation(db, actorId, hash, config = null) {
+export function revokePlatformInvitation(db, actorId, hash, config = null, sessionToken = undefined) {
   if(typeof hash!=='string' || !/^[a-f0-9]{64}$/i.test(hash)) return {error:'INVITE_UNAVAILABLE'}
   return inTransaction(db,()=>{
+    if(sessionToken !== undefined && !sessionIsActive(db,sessionToken,actorId)) return {error:'UNAUTHENTICATED'}
     if(!ownerAuthorized(db,actorId,config)) return {error:'PLATFORM_TEAM_FORBIDDEN'}
     const item=db.prepare('SELECT * FROM platform_admin_invitations WHERE token_hash=?').get(hash)
     if(!item || item.revoked_at!==null || item.consumed_at!==null || item.expires_at<=Date.now())
@@ -193,6 +195,7 @@ class InviteConsumptionConflict extends Error {}
 export function acceptPlatformInvitation(db,token,user,newPasswordHash,config,code=null) {
   try {
     return inTransaction(db,()=>{
+    if(user?.sessionToken !== undefined && !sessionIsActive(db,user.sessionToken,user.id)) return {error:'UNAUTHENTICATED'}
     const item=validInvite(db,token)
     if(!item) return {error:'INVITE_UNAVAILABLE'}
     let account=existingAccount(db,item.email)
