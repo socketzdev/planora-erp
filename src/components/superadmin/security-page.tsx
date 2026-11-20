@@ -189,7 +189,7 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
               <Fingerprint className="size-5" aria-hidden="true" />
             </span>
             <div className="min-w-0 space-y-1">
-              <p className="text-[11px] font-medium text-[#278257]">Proteção da conta</p>
+              <p className="text-[11px] font-medium text-[#278257]">CENTRAL DE PROTEÇÃO</p>
               <h2 className="text-[15px] font-semibold tracking-tight">
                 {loading ? "Verificando proteção..." : !status ? "Status indisponível" : mfaActive ? "Autenticador configurado" : "Configure a autenticação adicional"}
               </h2>
