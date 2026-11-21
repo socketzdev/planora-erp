@@ -2,10 +2,11 @@ import { useEffect, useState } from "react"
 import { Building2, CheckCircle2, ChevronLeft, ChevronRight, CirclePause, Download, Layers3, Plus, RefreshCw, Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card"
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { adminClient, AuthApiError, type AdminOverview, type Company, type CompanyList } from "@/lib/auth-client"
+import { CompanyActionDialog } from "./company-action-dialog"
+import type { CompanyAction } from "./company-actions-menu"
 import { CompanyDirectory } from "./company-directory"
 import { CompanyIsolationDialog } from "./company-isolation-dialog"
 import { EditCompanyDialog } from "./edit-company-dialog"
@@ -21,6 +22,7 @@ export function CompaniesPage({
   onUpdated,
   refreshKey,
   readOnly = false,
+  isPlatformOwner = false,
 }: {
   onCreate: () => void
   onOpenDetails: (companyId: string) => void
@@ -29,6 +31,7 @@ export function CompaniesPage({
   onUpdated: () => void
   refreshKey: number
   readOnly?: boolean
+  isPlatformOwner?: boolean
 }) {
   const [query, setQuery] = useState("")
   const [debouncedQuery, setDebouncedQuery] = useState("")
@@ -38,10 +41,10 @@ export function CompaniesPage({
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [reload, setReload] = useState(0)
-  const [pending, setPending] = useState<Company | null>(null)
+  const [pending, setPending] = useState<{ company: Company; action: CompanyAction } | null>(null)
+  const [actionMessage, setActionMessage] = useState("")
   const [detailsCompany, setDetailsCompany] = useState<Company | null>(null)
   const [editing, setEditing] = useState<Company | null>(null)
-  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     const id = window.setTimeout(() => setDebouncedQuery(query.trim()), 250)
@@ -79,26 +82,6 @@ export function CompaniesPage({
   function changeStatus(value: CompanyStatusFilter) {
     setStatus(value)
     setPage(1)
-  }
-
-  async function confirmStatus() {
-    if (!pending || saving) return
-    setSaving(true)
-    setError("")
-    try {
-      await adminClient.setCompanyStatus(pending.id, pending.status === "active" ? "inactive" : "active")
-      setPending(null)
-      onUpdated()
-    } catch (reason) {
-      if (reason instanceof AuthApiError && ["UNAUTHENTICATED", "FORBIDDEN"].includes(reason.code)) {
-        onAccessRevoked()
-      } else {
-        setError(reason instanceof Error ? reason.message : "Não foi possível atualizar o status.")
-      }
-      setPending(null)
-    } finally {
-      setSaving(false)
-    }
   }
 
   const first = data && data.total ? (data.page - 1) * data.limit + 1 : 0
@@ -230,9 +213,10 @@ export function CompaniesPage({
 
           {error && <p role="alert" className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-[12px] text-destructive">{error}</p>}
 
-          <CompanyDirectory companies={data?.companies ?? []} readOnly={readOnly} saving={saving}
-            onOpenDetails={onOpenDetails} onEdit={setEditing}
-            onInspect={setDetailsCompany} onStatusChange={setPending} />
+          {actionMessage && <p role="status" className="rounded-lg bg-[#eff8f1] px-3 py-2 text-sm text-[#16804d]">{actionMessage}</p>}
+          <CompanyDirectory companies={data?.companies ?? []} readOnly={readOnly} isPlatformOwner={isPlatformOwner}
+            onOpenDetails={onOpenDetails} onEdit={setEditing} onInspect={setDetailsCompany}
+            onAction={(company, action) => { setActionMessage(""); setPending({ company, action }) }} />
 
           {!loading && data?.companies.length === 0 && (
             <div data-planora-company-empty="true"
@@ -286,21 +270,13 @@ export function CompaniesPage({
         onAccessRevoked={onAccessRevoked} onUpdated={() => { setReload(value => value + 1); onUpdated() }} />}
       <CompanyIsolationDialog company={detailsCompany} readOnly={readOnly} onClose={() => setDetailsCompany(null)} onAccessRevoked={onAccessRevoked} onUpdated={() => { setReload(value => value + 1); onUpdated() }} />
 
-      {!readOnly && <Dialog open={!!pending} onOpenChange={open => { if (!open && !saving) setPending(null) }}>
-        <DialogContent className="max-w-md">
-          <DialogTitle>{pending?.status === "active" ? "Desativar empresa?" : "Ativar empresa?"}</DialogTitle>
-          <DialogDescription>
-            {pending?.name} ficará {pending?.status === "active" ? "inativa" : "ativa"}.
-            O histórico de cadastro será mantido.
-          </DialogDescription>
-          <div className="flex justify-end gap-2 pt-3">
-            <Button variant="outline" onClick={() => setPending(null)} disabled={saving}>Cancelar</Button>
-            <Button onClick={() => void confirmStatus()} disabled={saving}>
-              {saving ? "Salvando..." : "Confirmar"}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>}
+      {!readOnly && pending && <CompanyActionDialog key={pending.company.id + ":" + pending.action}
+        company={pending.company} action={pending.action} onClose={() => setPending(null)}
+        onAccessRevoked={onAccessRevoked} onCompleted={message => {
+          setPending(null)
+          setActionMessage(message)
+          onUpdated()
+        }} />}
     </section>
   )
 }

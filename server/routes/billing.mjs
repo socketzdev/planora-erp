@@ -81,6 +81,8 @@ export async function handleBillingRoutes({ req, res, config, db, path, requestU
         throw new ApiError(409, result.error, 'A empresa já tem uma licença vigente.')
       if (result.error === 'SUBSCRIPTION_CANCELED')
         throw new ApiError(409, result.error, 'A licença já foi cancelada.')
+      if (result.error === 'SUBSCRIPTION_NOT_SUSPENDABLE')
+        throw new ApiError(409, result.error, 'A empresa precisa estar ativa e ter uma licença vigente para suspender.')
       const status = result.error === 'UNAUTHENTICATED' ? 401 :
         ['FORBIDDEN', 'ADMIN_READ_ONLY', 'MFA_ENROLLMENT_REQUIRED'].includes(result.error) ? 403 :
         result.error === 'COMPANY_NOT_FOUND' || result.error === 'SUBSCRIPTION_NOT_FOUND' ? 404 :

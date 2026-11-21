@@ -1,3 +1,7 @@
+## Menu de ações de empresas (21/11/2026)
+
+As linhas do diretório usam o mesmo grupo de atalhos no desktop e no mobile. `CompanyActionsMenu` e `CompanyActionDialog` também são usados nos detalhes. Ativar e desativar altera o status cadastral. O proprietário da plataforma pode solicitar `suspend` em `POST /api/admin/billing/subscriptions` para uma licença vigente e não gerenciada pelo gateway. A ação impede operações sujeitas à licença, preserva os prazos e registra `subscription.suspended_manually`. A exclusão usa a rota existente e exige empresa desativada, confirmação exata do nome e ausência de vínculos financeiros protegidos.
+
 ## Refinamento visual do Planora mobile (21/11/2026)
 
 A branch `style/iphone-mobile-visual-20261121` parte do PR #172. Os estilos em `src/styles/ios-mobile-*.css` atualizam os títulos, a barra inferior, o menu Mais, o login, os menus portaled e as folhas Radix somente até 767 px. Os atributos adicionados nos componentes servem para aplicar esses estilos. A cobertura Playwright inclui a cápsula ativa, o seletor de login e a geometria da folha Mais. Ver [IOS_MOBILE_VISUAL_2026-11-21.md](IOS_MOBILE_VISUAL_2026-11-21.md).

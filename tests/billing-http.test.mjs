@@ -156,3 +156,21 @@ test('billing accepts explicit numeric pagination used by the Superadmin', async
   assert.equal((await f.call('/api/admin/billing?page=1&limit=2e1')).status, 400)
 })
 
+
+test('manual suspension verifies owner and origin, and returns a conflict for an ineligible license', async t => {
+  const f = await fixture(t)
+  const path = '/api/admin/billing/subscriptions'
+  const body = {companyId:f.companyId, planCode:'pro', action:'suspend', idempotencyKey:randomUUID()}
+  const license = await f.call(path, 'POST', {...body, action:'courtesy', idempotencyKey:randomUUID()})
+  assert.equal(license.status, 200)
+  assert.equal((await f.call(path, 'POST', body, 'admin')).status, 403)
+  assert.equal((await f.call(path, 'POST', body, 'owner', 'https://other.test')).status, 403)
+  const result = await f.call(path, 'POST', body)
+  assert.equal(result.status, 200)
+  assert.deepEqual(result.body.subscription, {...license.body.subscription, status:'suspended', canWrite:false})
+  assert.deepEqual(await f.call(path, 'POST', body), result)
+  const repeat = await f.call(path, 'POST', {...body, idempotencyKey:randomUUID()})
+  assert.equal(repeat.status, 409)
+  assert.equal(repeat.body.code, 'SUBSCRIPTION_NOT_SUSPENDABLE')
+  assert.equal(f.db.prepare("SELECT COUNT(*) AS n FROM platform_notifications WHERE title='Licença suspensa manualmente'").get().n, 1)
+})

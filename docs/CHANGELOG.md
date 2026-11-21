@@ -1,3 +1,9 @@
+## 21/11/2026 · Menu de ações de empresas
+
+- Lista mobile e tabela desktop usam os mesmos atalhos de edição, estrutura e menu de três pontos.
+- O menu da lista e dos detalhes permite ativar ou desativar o cadastro. O proprietário da plataforma também pode suspender uma licença vigente ou confirmar a exclusão de uma empresa desativada digitando seu nome exato.
+- A suspensão registra um evento auditável e preserva o plano, o prazo e os dados da empresa.
+
 ## 21/11/2026 · Refinamento visual do Planora mobile
 
 - Barra inferior translúcida com cápsula na aba ativa, menu Mais em folha inferior e áreas seguras no cabeçalho e nas folhas.

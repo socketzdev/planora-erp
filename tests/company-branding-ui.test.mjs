@@ -88,10 +88,15 @@ test('detalhes exibem lápis para troca rápida de banner/logo e ações em menu
     'onEditBanner','onEditLogo','aria-label="Alterar banner da empresa"','aria-label="Alterar logo da empresa"']) {
     assert.ok(media.includes(key),key)
   }
-  for(const key of ['data-company-actions-menu','DropdownMenuTrigger','DropdownMenuItem',
-    'Excluir empresa','data-company-delete-dialog','confirmName !== data.company.name',
-    'adminClient.deleteCompany(companyId, confirmName)','prepareCompanyImage(file, kind)']) {
-    assert.ok(details.includes(key),key)
+  const menu = source('src/components/superadmin/company-actions-menu.tsx')
+  const dialog = source('src/components/superadmin/company-action-dialog.tsx')
+  for (const key of ['data-company-actions-menu','DropdownMenuTrigger','DropdownMenuItem',
+    'Suspender licença','Excluir empresa']) assert.ok(menu.includes(key), key)
+  for (const key of ['data-company-delete-dialog','name === company.name','adminClient.deleteCompany(company.id, name)']) {
+    assert.ok(dialog.includes(key), key)
+  }
+  for (const key of ['CompanyActionsMenu','CompanyActionDialog','prepareCompanyImage(file, kind)']) {
+    assert.ok(details.includes(key), key)
   }
   assert.ok(!details.includes('>Cadastro ativo</Badge>'))
   assert.match(dashboard,/canDelete=\{user\.platformRole === "owner"\}/)

@@ -11,7 +11,7 @@ export { PLAN_CATALOG } from './plan-catalog.mjs'
 const DAY = 86_400_000
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const PLAN_CODE = /^[a-z][a-z0-9-]{2,23}$/
-const ACTIONS = new Set(['trial', 'courtesy', 'cancel'])
+const ACTIONS = new Set(['trial', 'courtesy', 'cancel', 'suspend'])
 
 function recordEvent(db, companyId, actorId, event, details, now) {
   const id = randomUUID()
@@ -76,6 +76,13 @@ function validBody(body) {
       ['companyId', 'planCode', 'action', 'idempotencyKey'].includes(key))
 }
 
+function saveAction(db, body, fingerprint, now) {
+  const response = {subscription: effective(rowForCompany(db, body.companyId), now)}
+  db.prepare('INSERT INTO billing_actions(id,company_id,fingerprint,response_json,created_at) VALUES (?,?,?,?,?)')
+    .run(body.idempotencyKey, body.companyId, fingerprint, JSON.stringify(response), now)
+  return response
+}
+
 export function changeSubscription(db, actor, body, config = null, now = Date.now()) {
   if (!validBody(body)) return {error:'INVALID_BILLING_ACTION'}
   const fingerprint = createHash('sha256')
@@ -90,10 +97,21 @@ export function changeSubscription(db, actor, body, config = null, now = Date.no
     if (priorAction) return priorAction.fingerprint === fingerprint
       ? JSON.parse(priorAction.response_json)
       : {error:'IDEMPOTENCY_CONFLICT'}
-    const company = db.prepare('SELECT id FROM companies WHERE id=?').get(body.companyId)
+    const company = db.prepare('SELECT id,status FROM companies WHERE id=?').get(body.companyId)
     if (!company) return {error:'COMPANY_NOT_FOUND'}
     const previous = rowForCompany(db, body.companyId)
     if (previous?.source === 'gateway') return {error:'GATEWAY_MANAGED'}
+    if (body.action === 'suspend') {
+      if (!previous || previous.plan_code !== body.planCode) return {error:'SUBSCRIPTION_NOT_FOUND'}
+      if (company.status !== 'active' || !effective(previous, now).canWrite)
+        return {error:'SUBSCRIPTION_NOT_SUSPENDABLE'}
+      db.prepare("UPDATE billing_subscriptions SET status='suspended',updated_at=?,updated_by=? WHERE company_id=?")
+        .run(now, actor.id, body.companyId)
+      recordEvent(db, body.companyId, actor.id, 'subscription.suspended_manually', {
+        planCode: previous.plan_code, previousStatus: previous.status, endsAt: previous.period_end,
+      }, now)
+      return saveAction(db, body, fingerprint, now)
+    }
     if (body.action === 'trial' && db.prepare(
       "SELECT 1 FROM billing_events WHERE company_id=? AND event='subscription.trial_started' LIMIT 1"
     ).get(body.companyId)) return {error:'TRIAL_ALREADY_USED'}
@@ -124,10 +142,7 @@ export function changeSubscription(db, actor, body, config = null, now = Date.no
     recordEvent(db, body.companyId, actor.id, event, {
       planCode: body.planCode, source, endsAt: expires,
     }, now)
-    const response = {subscription: effective(rowForCompany(db,body.companyId),now)}
-    db.prepare('INSERT INTO billing_actions(id,company_id,fingerprint,response_json,created_at) VALUES (?,?,?,?,?)')
-      .run(body.idempotencyKey, body.companyId, fingerprint, JSON.stringify(response), now)
-    return response
+    return saveAction(db, body, fingerprint, now)
   })
 }
 

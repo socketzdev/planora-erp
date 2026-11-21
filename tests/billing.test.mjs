@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { openDatabase } from '../server/db.mjs'
+import { queueRecoveryNotices } from '../server/billing-recovery.mjs'
 import {
   PLAN_CATALOG, accessForCompany, billingOverview, changeSubscription, expireSubscriptions,
 } from '../server/subscriptions.mjs'
@@ -151,4 +152,37 @@ test('billing listing reports subscriptions and missing licenses without imagina
   assert.equal(overview.companies.find(c=>c.id===f.companyB).subscription.status,'unassigned')
   assert.equal(overview.summary.paidMrrCents,0)
   f.db.close()
+})
+
+test('manual suspension preserves license terms, prevents writes and is idempotent', t => {
+  const {db, now, owner, viewer, companyId, companyB} = fixture()
+  t.after(() => db.close())
+  const body = {companyId, planCode:'pro', action:'suspend', idempotencyKey:randomUUID()}
+  const initial = changeSubscription(db, owner, {...body, action:'trial', idempotencyKey:randomUUID()}, null, now).subscription
+  assert.equal(changeSubscription(db, viewer, body, null, now + 1).error, 'FORBIDDEN')
+  assert.equal(changeSubscription(db, owner, {...body, companyId:companyB}, null, now + 1).error, 'SUBSCRIPTION_NOT_FOUND')
+  assert.equal(changeSubscription(db, owner, {...body, planCode:'core'}, null, now + 1).error, 'SUBSCRIPTION_NOT_FOUND')
+  const suspended = changeSubscription(db, owner, body, null, now + 2)
+  assert.deepEqual(suspended.subscription, {...initial, status:'suspended', canWrite:false})
+  assert.deepEqual(changeSubscription(db, owner, body, null, now + 3), suspended)
+  assert.equal(changeSubscription(db, owner, {...body, idempotencyKey:randomUUID()}, null, now + 3).error,
+    'SUBSCRIPTION_NOT_SUSPENDABLE')
+  assert.equal(accessForCompany(db, companyId, now + 3).canWrite, false)
+  assert.equal(db.prepare('SELECT status FROM companies WHERE id=?').get(companyId).status, 'active')
+  assert.equal(db.prepare("SELECT COUNT(*) AS total FROM billing_events WHERE event='subscription.suspended_manually'").get().total, 1)
+  assert.equal(queueRecoveryNotices(db, now + 3), 0)
+})
+
+test('manual suspension respects company status, expiry and payment provider ownership', t => {
+  const {db, now, owner, companyId} = fixture()
+  t.after(() => db.close())
+  const body = {companyId, planCode:'core', action:'suspend', idempotencyKey:randomUUID()}
+  const trial = changeSubscription(db, owner, {...body, action:'trial', idempotencyKey:randomUUID()}, null, now)
+  db.prepare("UPDATE companies SET status='inactive' WHERE id=?").run(companyId)
+  assert.equal(changeSubscription(db, owner, body, null, now + 1).error, 'SUBSCRIPTION_NOT_SUSPENDABLE')
+  db.prepare("UPDATE companies SET status='active' WHERE id=?").run(companyId)
+  assert.equal(changeSubscription(db, owner, body, null, trial.subscription.endsAt).error, 'SUBSCRIPTION_NOT_SUSPENDABLE')
+  db.prepare("UPDATE billing_subscriptions SET source='gateway' WHERE company_id=?").run(companyId)
+  assert.equal(changeSubscription(db, owner, body, null, now + 2).error, 'GATEWAY_MANAGED')
+  assert.equal(db.prepare("SELECT COUNT(*) AS total FROM billing_events WHERE event='subscription.suspended_manually'").get().total, 0)
 })

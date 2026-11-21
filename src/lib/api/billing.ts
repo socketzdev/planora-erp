@@ -1,7 +1,7 @@
 import { request } from "./request"
 
 export type BillingPlanCode = string
-export type BillingAction = 'trial' | 'courtesy' | 'cancel'
+export type BillingAction = 'trial' | 'courtesy' | 'cancel' | 'suspend'
 export type BillingPlan = {
   code: BillingPlanCode
   name: string
