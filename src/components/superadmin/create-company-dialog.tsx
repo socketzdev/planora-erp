@@ -468,112 +468,83 @@ export function CreateCompanyDialog({
                      </Field>
                    </FieldGroup>}
 
-                  {step === 4 && <div className="flex flex-col gap-4">
-                    {plansLoading ? <Skeleton className="h-12 w-full" /> : <>
-                      <Field>
-                        <FieldLabel htmlFor="company-plan">Plano da empresa</FieldLabel>
-                        <Select value={canAssignPlan ? planCode : ""} onValueChange={value => {
-                          setPlanCode(value)
-                          setValidationError("")
-                        }} disabled={!canAssignPlan || availablePlans.length === 0}>
-                          <SelectTrigger id="company-plan" aria-label="Plano da empresa"
-                            className="h-11 w-full text-[13px]">
-                            <SelectValue placeholder={canAssignPlan ? "Selecione um plano" : "Sem plano"}/>
-                          </SelectTrigger>
-                          <SelectContent>
-                            {availablePlans.map(plan => (
-                              <SelectItem key={plan.code} value={plan.code}>
-                                {plan.name} · {money.format(plan.monthlyCents / 100)}/mês
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FieldDescription className="text-[11px]">
-                          Os planos disponíveis são carregados do catálogo administrativo atual.
-                        </FieldDescription>
-                      </Field>
-                    </>}
-                    {plansError && <div role="alert" className="flex flex-col gap-2 rounded-xl border border-destructive/20 p-4">
-                      <p className="text-[12px] text-destructive">{plansError}</p>
-                      <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => {
-                        setPlansLoading(true); setPlansError("")
-                        billingClient.listPlans().then(result => {
-                          setPlans(result.plans)
-                          const active = result.plans.filter(p => !p.archived)
-                          setPlanCode(active.find(p => p.code === "core")?.code ?? active[0]?.code ?? "")
-                        }).catch(reason => setPlansError(reason instanceof Error ? reason.message : "Erro ao carregar planos."))
-                          .finally(() => setPlansLoading(false))
-                      }}>Tentar novamente</Button>
-                    </div>}
-                    {canAssignPlan && !plansLoading && !plansError && availablePlans.length === 0 &&
-                      <p role="alert" className="text-[12px] text-destructive">
-                        Não há planos ativos. Cadastre um plano no Financeiro para continuar.
-                      </p>}
-                    {!canAssignPlan ? <div className="flex items-start gap-3 rounded-xl border border-border/80 bg-muted/20 p-4 text-[12px] leading-relaxed text-muted-foreground">
-                      <Info className="mt-0.5 size-4 shrink-0 text-primary"/>
-                      Somente proprietários da plataforma podem atribuir um plano inicial. A empresa será cadastrada sem licença.
-                    </div> : selectedPlan ? (
-                      <Card className="gap-0 border-primary/15 bg-muted/20 py-0 shadow-none">
-                        <CardHeader className="gap-2 px-4 pb-3 pt-4">
-                          <div className="flex items-center justify-between gap-2">
-                            <CardTitle className="text-[15px]">{selectedPlan.name}</CardTitle>
-                            <Badge variant="outline">Versão {selectedPlan.version}</Badge>
-                          </div>
-                          <CardDescription className="text-[11px]">Plano selecionado para o cadastro</CardDescription>
-                        </CardHeader>
-                        <CardContent className="flex flex-col gap-3 px-4 pb-4">
-                          <p className="text-[25px] font-semibold tracking-tight tabular-nums">
-                            {money.format(selectedPlan.monthlyCents / 100)}
-                            <span className="ml-1 text-[12px] font-normal text-muted-foreground">/mês (referência)</span>
-                          </p>
-                          <Separator/>
-                          <div className="flex items-start gap-2 text-[12px] leading-relaxed text-muted-foreground">
-                            <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary"/>
-                            Avaliação técnica por 14 dias, sem cobrança ou renovação automática.
-                          </div>
-                          <p className="text-[11px] leading-relaxed text-muted-foreground">
-                            O plano não libera funcionalidades operacionais que ainda não foram implementadas.
-                          </p>
-                        </CardContent>
-                      </Card>
-                    ) : null}
-                  </div>}
+                   {step === 3 && <div className="flex flex-col gap-4" data-company-plan-step>
+                     {plansLoading ? <Skeleton className="h-12 w-full rounded-xl" /> : <Field>
+                       <FieldLabel htmlFor="company-plan">Plano da empresa</FieldLabel>
+                       <Select value={canAssignPlan ? planCode : ""} onValueChange={value => {
+                         setPlanCode(value)
+                         setValidationError("")
+                       }} disabled={!canAssignPlan || availablePlans.length === 0}>
+                         <SelectTrigger id="company-plan" aria-label="Plano da empresa"
+                           className="h-11 w-full rounded-xl border-zinc-200 bg-white text-[13px] shadow-none">
+                           <SelectValue placeholder={canAssignPlan ? "Selecione um plano" : "Sem plano inicial"}/>
+                         </SelectTrigger>
+                         <SelectContent>
+                           {availablePlans.map(plan => (
+                             <SelectItem key={plan.code} value={plan.code}>
+                               {plan.name} · {money.format(plan.monthlyCents / 100)}/mês
+                             </SelectItem>
+                           ))}
+                         </SelectContent>
+                       </Select>
+                     </Field>}
+                     {plansError && <div role="alert" className="flex flex-col gap-2 rounded-xl border border-destructive/20 p-4">
+                       <p className="text-[12px] text-destructive">{plansError}</p>
+                       <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => {
+                         setPlansLoading(true); setPlansError("")
+                         billingClient.listPlans().then(result => {
+                           setPlans(result.plans)
+                           const active = result.plans.filter(p => !p.archived)
+                           setPlanCode(active.find(p => p.code === "core")?.code ?? active[0]?.code ?? "")
+                         }).catch(reason => setPlansError(reason instanceof Error ? reason.message : "Erro ao carregar planos."))
+                           .finally(() => setPlansLoading(false))
+                       }}>Tentar novamente</Button>
+                     </div>}
+                     {canAssignPlan && !plansLoading && !plansError && availablePlans.length === 0 &&
+                       <p role="alert" className="text-[12px] text-destructive">
+                         Não há planos ativos. Cadastre um plano no Financeiro para continuar.
+                       </p>}
+                     {!canAssignPlan ? <p className="text-[12px] leading-relaxed text-zinc-500">
+                       A empresa será cadastrada sem licença inicial. Somente proprietários da plataforma podem atribuir planos.
+                     </p> : selectedPlan && !plansLoading && !plansError ? (
+                       <div data-company-plan-overview className="rounded-2xl border border-zinc-200 bg-white px-5 py-5">
+                         <div className="flex flex-wrap items-start justify-between gap-3">
+                           <div>
+                             <p className="text-[12px] text-zinc-500">Plano selecionado</p>
+                             <p className="mt-1 text-[16px] font-semibold tracking-tight text-zinc-900">{selectedPlan.name}</p>
+                           </div>
+                           <p className="text-right text-[20px] font-semibold tracking-tight text-zinc-900 tabular-nums">
+                             {money.format(selectedPlan.monthlyCents / 100)}
+                             <span className="block text-[11px] font-normal text-zinc-500">por mês (referência)</span>
+                           </p>
+                         </div>
+                         <div className="mt-4 border-t border-zinc-100 pt-3 text-[12px] leading-relaxed text-zinc-500">
+                           14 dias de avaliação técnica, sem cobrança ou renovação automática.
+                         </div>
+                       </div>
+                     ) : null}
+                   </div>}
 
-                  {step === 5 && <div className="flex flex-col gap-4">
-                    <Card className="gap-0 border-border/80 bg-white py-0 shadow-none">
-                      <CardHeader className="gap-1 px-4 pb-3 pt-4">
-                        <div className="flex items-center gap-2">
-                          <Sparkles className="size-4 text-primary" aria-hidden="true"/>
-                          <CardTitle className="text-[14px]">Resumo do cadastro</CardTitle>
-                        </div>
-                        <CardDescription className="text-xs">
-                          Confira as escolhas antes de confirmar.
-                        </CardDescription>
-                      </CardHeader>
-                      <CardContent className="flex flex-col gap-3 px-4 pb-5 text-[12px]">
-                        <div className="flex justify-between gap-3"><span className="text-muted-foreground">Empresa</span><strong className="min-w-0 break-words text-right">{name.trim()}</strong></div>
-                        <Separator/>
-                        <div className="flex justify-between gap-3"><span className="text-muted-foreground">Produto</span><strong>Planora Food</strong></div>
-                        <Separator/>
-                        <div className="flex justify-between gap-3"><span className="text-muted-foreground">Telefone</span><strong className="text-right">{phone.trim() || "Não informado"}</strong></div>
-                        <Separator/>
-                        <div className="flex justify-between gap-3"><span className="text-muted-foreground">Proprietário</span><strong className="max-w-[65%] break-all text-right">{ownerRequested ? ownerEmail.trim() : "Convidar depois"}</strong></div>
-                        <Separator/>
-                        <div className="flex justify-between gap-3"><span className="text-muted-foreground">Plano</span><strong className="text-right">{canAssignPlan ? (selectedPlan?.name ?? "A selecionar") : "Sem licença inicial"}</strong></div>
-                      </CardContent>
-                    </Card>
-                    <div className="flex items-start gap-3 rounded-xl border border-primary/15 bg-primary/[0.035] p-4">
-                      <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary"/>
-                      <div className="flex flex-col gap-1">
-                        <p className="text-[12px] font-semibold">Provisionamento automático e seguro</p>
-                        <p className="text-[11px] leading-relaxed text-muted-foreground">
-                          Após confirmar, será criado um workspace técnico isolado e vazio.
-                          {canAssignPlan ? " O plano selecionado iniciará uma avaliação de 14 dias, sem cobrança." :
-                            " A licença poderá ser atribuída posteriormente por um proprietário da plataforma."}
-                        </p>
-                      </div>
-                    </div>
-                  </div>}
+                   {step === 4 && <div className="flex flex-col gap-4" data-company-review-step>
+                     <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white px-4 sm:px-5">
+                       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-100 py-4 text-[13px]">
+                         <span className="text-zinc-500">Empresa</span>
+                         <span className="max-w-[65%] break-words text-right font-semibold text-zinc-900">{normalizedName}</span>
+                       </div>
+                       <div className="flex items-center justify-between gap-3 border-b border-zinc-100 py-4 text-[13px]">
+                         <span className="text-zinc-500">Segmento</span><span className="font-medium text-zinc-900">Planora Food</span>
+                       </div>
+                       <div className="flex items-center justify-between gap-3 border-b border-zinc-100 py-4 text-[13px]">
+                         <span className="text-zinc-500">Telefone</span><span className="font-medium text-zinc-900">{phone.trim() ? "+55 " + phone.trim() : "Não informado"}</span>
+                       </div>
+                       <div className="flex items-center justify-between gap-3 py-4 text-[13px]">
+                         <span className="text-zinc-500">Plano</span><span className="max-w-[65%] text-right font-medium text-zinc-900">{canAssignPlan ? (selectedPlan?.name ?? "A selecionar") : "Sem licença inicial"}</span>
+                       </div>
+                     </div>
+                     <p className="px-1 text-[11px] leading-relaxed text-zinc-500">
+                       Ao confirmar, o Planora cria um ambiente técnico isolado. Recursos ainda não disponíveis permanecem desativados.
+                     </p>
+                   </div>}
 
                   {validationError && <p role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-[12px] text-destructive">
                     {validationError}
@@ -658,21 +629,6 @@ export function CreateCompanyDialog({
             </div>
             {created.replayed && <p className="text-[11px] leading-relaxed text-muted-foreground">
               A tentativa anterior já tinha criado esta empresa. Nenhum cadastro duplicado foi realizado.
-            </p>}
-            {inviteLink ? <div className="flex w-full flex-col gap-2 rounded-xl border border-primary/20 bg-primary/[0.025] p-4 text-left">
-              <p className="text-[12px] font-semibold">Convite do primeiro proprietário</p>
-              <p className="text-[11px] leading-relaxed text-muted-foreground">
-                Copie e envie ao responsável. Este link contém um token de uso único e não poderá ser recuperado depois.
-              </p>
-              <Input aria-label="Link de acesso do proprietário" readOnly value={inviteLink}
-                onFocus={event => event.target.select()} className="h-9 text-[11px]"/>
-              <Button type="button" variant="outline" className="w-full" onClick={() => void copyInvite()}>
-                {copied ? <Check className="size-4"/> : <Copy className="size-4"/>}
-                {copied ? "Link copiado" : "Copiar convite"}
-              </Button>
-            </div> : created.replayed && ownerRequested && <p className="text-[12px] leading-relaxed text-muted-foreground">
-              O convite da tentativa anterior não pode ser exibido novamente. Em Empresas, acesse a equipe,
-              revogue o convite pendente e emita outro com segurança.
             </p>}
             <Progress value={100} aria-label="Cadastro concluído" className="w-full"/>
             {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
