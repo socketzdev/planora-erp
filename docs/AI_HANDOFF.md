@@ -1,3 +1,9 @@
+## Retomada • Visual iPhone apenas no mobile (21/11/2026)
+
+Branch `style/ios-mobile-only-superadmin-20261121`: pedido de visual mobile inspirado em Apple iOS sem qualquer alteração de desktop. Barra de 5 destinos (incluindo Mais → sidebar original), CSS escopado até 767px, cabeçalho responsivo **único** (evita notificações duplicadas), login/tenant/wizard/notification sheet adaptados, safe areas. PC mantém sidebar Efferd, cor branca e zoom 1.05. Detalhes e fontes: `docs/IOS_MOBILE_VISUAL_2026-11-21.md`. Testes adicionados, npm/Playwright/CircleCI ainda não comprovados verdes. Não promover a `main` sem gate.
+
+---
+
 ## Retomada · Revisão do Superadmin e operação local (21/11/2026)
 
 Branch `fix/superadmin-e2e-maintenance-20261121` baseada no PR #154. Reproduzidos seis defeitos. O formulário envia somente na revisão final. O contador de notificações descarta resultados anteriores ao último aplicado. A rota Financeiro aceita `page` e `limit` numéricos explícitos. Cancelamentos já aplicados preservam histórico e prazo. A API executa a retenção a cada 15 minutos sem depender de logins. O backup offsite confirma a correspondência do arquivo específico com o Rclone. Testes de navegador foram executados em Chromium 153 headless com configuração local temporária, com reexecuções direcionadas após os ajustes. A prova de backup usou dois diretórios locais e restauração com dados sintéticos. Compatibilidade Firefox/WebKit, provedor de backup real e CircleCI remoto seguem pendentes.
