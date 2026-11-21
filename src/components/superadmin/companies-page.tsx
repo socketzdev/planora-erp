@@ -306,9 +306,13 @@ export function CompaniesPage({
                   </Button>
                   {!readOnly && (
                     <Button type="button" variant="outline" size="sm"
-                      className={"h-11 w-full min-w-0 gap-1.5 rounded-xl border-[#eddfdf] bg-[#fffafa] text-[11px] font-medium text-[#aa4c4c] shadow-none hover:bg-[#fff3f3] " +
+                      className={"h-11 w-full min-w-0 gap-1.5 rounded-xl text-[11px] font-medium shadow-none " +
+                        (company.status === "active"
+                          ? "border-[#eddfdf] bg-[#fffafa] text-[#aa4c4c] hover:bg-[#fff3f3] "
+                          : "border-[#d4ecda] bg-[#f4fbf5] text-[#167a49] hover:bg-[#e9f7ed] ") +
                         (!whatsappChatUrl(company.phone) ? "col-span-2 min-[390px]:col-span-1" : "")}
                       data-planora-company-status-action="true"
+                      data-company-action={company.status === "active" ? "deactivate" : "activate"}
                       disabled={saving} onClick={() => setPending(company)}
                       aria-label={(company.status === "active" ? "Desativar " : "Ativar ") + company.name}>
                       <Power className="size-3.5" aria-hidden="true" />
@@ -404,7 +408,9 @@ export function CompaniesPage({
                         </Button>
                         {!readOnly && (
                           <Button type="button" variant="outline" size="icon-sm"
-                            className="size-9 rounded-[10px] border-[#f3e4e4] bg-[#fff7f7] text-[#b24b4b] shadow-none hover:bg-[#ffeded]"
+                            className={"size-9 rounded-[10px] shadow-none " + (company.status === "active"
+                              ? "border-[#f3e4e4] bg-[#fff7f7] text-[#b24b4b] hover:bg-[#ffeded]"
+                              : "border-[#d4ecda] bg-[#f4fbf5] text-[#16804d] hover:bg-[#e9f7ed]")}
                             disabled={saving} onClick={() => setPending(company)}
                             title={company.status === "active" ? "Desativar" : "Ativar"}
                             aria-label={(company.status === "active" ? "Desativar " : "Ativar ") + company.name}>
