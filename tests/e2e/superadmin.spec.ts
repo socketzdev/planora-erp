@@ -178,7 +178,7 @@ test("editar empresa e consultar histórico real no Superadmin", async ({ page }
   const originalRow = page.getByRole("row", { name: new RegExp(original) })
   await expect(originalRow).toBeVisible()
   await originalRow.getByRole("button", { name: "Editar " + original }).click()
-  const editor = page.getByRole("dialog", { name: "Editar empresa" })
+  const editor = page.getByRole("dialog", { name: "Editar perfil da empresa" })
   await expect(editor).toBeVisible()
   await editor.getByLabel("Nome da empresa").fill(updated)
   await editor.getByLabel("Telefone (opcional)").fill("")
