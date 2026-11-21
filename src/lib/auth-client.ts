@@ -257,7 +257,7 @@ export class AuthApiError extends Error {
   }
 }
 
-async function request<T>(path: string, body?: Record<string, unknown>, mutationMethod: 'POST' | 'PATCH' = 'POST',
+async function request<T>(path: string, body?: Record<string, unknown>, mutationMethod: 'POST' | 'PATCH' | 'DELETE' = 'POST',
   signal?: AbortSignal): Promise<T> {
   let response: Response
   try {
@@ -375,6 +375,10 @@ export const adminClient = {
     request<{ company: Company }>('/api/admin/companies/' + encodeURIComponent(id), changes, 'PATCH'),
   companyActivity: (id: string, page = 1) =>
     request<CompanyActivity>('/api/admin/companies/' + encodeURIComponent(id) + '/activity?page=' + encodeURIComponent(String(page)) + '&limit=6'),
+  deleteCompany: (id: string, confirmName: string) =>
+    request<{ deleted: true; companyId: string }>(
+      '/api/admin/companies/' + encodeURIComponent(id),
+      { confirmName }, 'DELETE'),
   setCompanyStatus: (id: string, status: 'active' | 'inactive') =>
     request<{ company: Company }>('/api/admin/companies/' + encodeURIComponent(id), { status }, 'PATCH'),
 }
