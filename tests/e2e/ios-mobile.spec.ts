@@ -147,3 +147,42 @@ test("iOS login form keeps native-sized inputs without Safari focus zoom", async
   const font = await input.evaluate(el => getComputedStyle(el).fontSize)
   expect(Number.parseFloat(font)).toBeGreaterThanOrEqual(16)
 })
+
+/**
+ * Captures actual rendered UI from the test-fixture database. CircleCI stores
+ * Playwright reports and test-results, so a reviewer can inspect pixels instead
+ * of treating static CSS inspection as visual approval.
+ */
+test("visual QA artifacts: iPhone 390px and unchanged desktop 1440px", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page)
+
+  async function capture(label: string) {
+    await testInfo.attach(label + ".png", {
+      body: await page.screenshot({ animations: "disabled", fullPage: false }),
+      contentType: "image/png",
+    })
+  }
+
+  await capture("iphone-390-overview")
+  await page.goto("/superadmin/companies")
+  await expect(page.getByRole("heading", { name: "Todas as empresas" })).toBeVisible()
+  await capture("iphone-390-companies")
+  await page.goto("/superadmin/security")
+  await expect(page.getByRole("navigation", { name: "Navegação das configurações de segurança" })).toBeVisible()
+  await capture("iphone-390-security")
+  await page.goto("/superadmin/companies")
+  await page.getByRole("button", { name: "Criar empresa", exact: true }).last().click()
+  await expect(page.locator("[data-company-create-wizard]")).toBeVisible()
+  await capture("iphone-390-company-wizard")
+  await page.keyboard.press("Escape")
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/superadmin")
+  await expect(page.getByText("Empresas cadastradas", { exact: true })).toBeVisible()
+  await capture("desktop-1440-overview")
+  await page.goto("/superadmin/companies")
+  await expect(page.locator("[data-planora-company-desktop-table]")).toBeVisible()
+  await capture("desktop-1440-companies")
+})
+
