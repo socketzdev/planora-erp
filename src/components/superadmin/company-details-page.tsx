@@ -14,6 +14,7 @@ import { TeamManagement } from "@/components/tenant/team-management"
 import { adminClient, AuthApiError, type AdminCompanyDetails } from "@/lib/auth-client"
 import { CompanyActivityHistory } from "./company-activity-history"
 import { EditCompanyDialog } from "./edit-company-dialog"
+import { CompanyProfileMedia } from "./company-profile-media"
 
 type Props = {
   companyId: string
@@ -192,24 +193,26 @@ export function CompanyDetailsPage({
       </Card>}
 
       {data && !loading && <div className="space-y-5">
-        <div className="relative overflow-hidden rounded-[22px] border border-[#e2eae4] bg-white p-5 sm:p-7">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#effaf0] to-transparent" />
-          <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        <div data-company-details-profile className="overflow-hidden rounded-[22px] border border-[#e2eae4] bg-white">
+          <CompanyProfileMedia name={data.company.name}
+            logo={data.branding?.logo} banner={data.branding?.banner}/>
+          <div className="flex flex-col gap-5 px-5 pb-6 pt-2 sm:px-7 lg:flex-row lg:items-end lg:justify-between">
             <div className="min-w-0">
               <div className="mb-3 flex flex-wrap items-center gap-2">
-                <span className="flex size-11 items-center justify-center rounded-2xl border border-[#d5ebdc] bg-white text-[#187a4b]">
-                  <Building2 className="size-5" aria-hidden="true" />
-                </span>
                 <Badge variant={active ? "success" : "muted"}>{active ? "Cadastro ativo" : "Cadastro inativo"}</Badge>
                 {panel && <Badge variant="outline">Visão administrativa</Badge>}
               </div>
               <h1 className="max-w-full break-words text-[26px] font-semibold tracking-[-.055em] sm:text-[30px]">
                 {data.company.name}
               </h1>
-              <p className="mt-1 text-[12px] text-muted-foreground">
-                {panel ? "Acompanhamento e gestão administrativa desta empresa." :
-                  "Informações registradas, permissões, licença e ambiente da empresa."}
+              <p className="mt-1 max-w-xl whitespace-pre-wrap break-words text-[12px] leading-relaxed text-muted-foreground">
+                {data.branding?.description || (panel ? "Acompanhamento e gestão administrativa desta empresa." :
+                  "Informações registradas, permissões, licença e ambiente da empresa.")}
               </p>
+              {data.branding?.website && <a href={data.branding.website} target="_blank" rel="noopener noreferrer"
+                className="mt-2 inline-flex max-w-full items-center gap-1.5 break-all text-[12px] font-medium text-[#3f8c56] underline-offset-4 hover:underline">
+                <Globe2 className="size-3.5 shrink-0" aria-hidden="true" />{data.branding.website}
+              </a>}
               <p className="mt-3 break-all font-mono text-[10px] text-muted-foreground">ID {data.company.id}</p>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2">
