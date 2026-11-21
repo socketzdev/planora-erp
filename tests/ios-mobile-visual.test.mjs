@@ -117,3 +117,41 @@ test("visual-only scope keeps API, authorization and provisioning outside the di
   assert.doesNotMatch(mobile, /fetch\(|localStorage|Bearer|api\/admin/)
   assert.doesNotMatch(nav, /fetch\(|localStorage|adminClient|tenantClient/)
 })
+
+
+test("iPhone notification trigger has same glass surface as refresh, not a transparent Radix slot", () => {
+  const notifications = read("src/components/notification-center.tsx")
+  assert.match(notifications, /data-planora-notification-bell/)
+  assert.match(notifications, /max-md:bg-white\/90/)
+  assert.match(notifications, /max-md:size-11/)
+  assert.match(header, /data-planora-header-actions/)
+  assert.match(header, /data-planora-header-title/)
+  assert.match(header, /max-md:size-11/)
+  assert.match(mobile, /:is\(\[data-slot="button"\], \[data-planora-notification-bell\]\)/)
+  // The first mobile header container must be valid JSX, not a missing > after an edit.
+  assert.match(header, /max-md:flex-1 max-md:gap-2">/)
+})
+
+test("320–767px responsive contract prevents hard-coded wide page and pagination layouts", () => {
+  const dashboard = read("src/components/dashboard.tsx")
+  const reports = read("src/components/superadmin/reports-page.tsx")
+  const billing = read("src/components/superadmin/billing-page.tsx")
+  const companies = read("src/components/superadmin/companies-page.tsx")
+  const user = read("src/components/nav-user.tsx")
+  for (const page of [dashboard, reports, billing]) {
+    assert.match(page, /data-planora-ios-kpis="true"/)
+  }
+  assert.match(billing, /data-planora-billing-pagination="true"/)
+  assert.match(companies, /data-planora-company-pagination="true"/)
+  assert.match(mobile, /@media \(max-width: 480px\)/)
+  assert.match(mobile, /@media \(max-width: 400px\)/)
+  assert.match(mobile, /@media \(max-width: 359px\)/)
+  assert.match(mobile, /\[data-planora-ios-kpis\] > \*/)
+  assert.match(mobile, /grid-template-columns: minmax\(0, 1fr\)/)
+  assert.match(mobile, /\[data-planora-ios-tenant\] > header > div > div:last-child/)
+  assert.match(user, /data-planora-header-user-label="true"/)
+  assert.match(mobile, /\[data-planora-header-user-label\]/)
+  assert.match(mobile, /-webkit-line-clamp: 2/)
+  assert.match(mobile, /overflow-wrap: anywhere/)
+  assert.doesNotMatch(mobile, /@media \(min-width:/)
+})
