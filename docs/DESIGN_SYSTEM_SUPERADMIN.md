@@ -2,6 +2,12 @@
 
 > Especificação **do que existe hoje** e direção aprovada para melhorias. Para estrutura real dos componentes leia [FRONTEND.md](FRONTEND.md). Snapshot inicial: 2026-11-16, `fd9dff4`.
 
+## Modal de criação de empresas, versão limpa (21/11/2026)
+
+A etapa Produto mostra **Planora Food** como único produto efetivamente selecionável. Segmentos futuros são exibidos apenas ao expandir o grupo “Outros segmentos”, com rótulos `Em breve`, sem falsas prévias ou botões de cadastro. A coluna esquerda contém foto editorial de restaurante com legenda discreta de preparação do workspace técnico vazio. Em celulares, a mesma foto aparece num banner compacto. Evitar colagens de pequenos desenhos, 4 grandes cartões simultâneos e redundâncias entre card, badge e texto.
+
+A imagem utiliza URL do CDN Unsplash licenciada para uso comercial (sem fonte de imagens local adicionada), com fallback visual quando indisponível. Fases de criação, autenticação, proteção de replay e planos reais continuam preservados. O modo operacional Planora Food ainda não está implementado.
+
 ## Direção inegociável
 
 - Visual **Apple-inspired**: calmo, preciso, limpo, moderno, minimalista e com detalhes deliberados. Não copiar marca Apple ou interfaces proprietárias literalmente.
