@@ -24,7 +24,7 @@ export function MobileTabBar({ activeSection, onNavigate }: Pick<ShellProps, "ac
 
   return (
     <nav
-      data-planora-ios-tabbar
+      data-planora-ios-tabbar="true"
       aria-label="Navegação principal do celular"
       className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 md:hidden"
     >
