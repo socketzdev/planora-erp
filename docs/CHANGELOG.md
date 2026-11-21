@@ -1,3 +1,8 @@
+## 21/11/2026 · Correção dos testes de migração v16
+
+- Atualizados os testes de migração de banco legado e restauração criptografada para incluir a migração 16 da central de notificações.
+- O teste de recuperação também verifica a preservação de notificações e preferências após backup/restauração. As duas suítes específicas passaram: 8/8 testes. Suíte completa e CircleCI ainda não verificados nesta revisão.
+
 ## 20/11/2026 · Auditoria e correções de segurança, dados e UX no wizard (PR #147 em revisão)
 
 - Corrigido import `Check` ausente que poderia impedir o build; removida uma expectativa E2E de SVG que não existe mais.
