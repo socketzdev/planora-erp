@@ -40,6 +40,12 @@ Regressões adicionadas: prova de escopo mobile e ausência de `@font-face` em `
 
 Referência: [Apple Human Interface Guidelines · Typography](https://developer.apple.com/design/human-interface-guidelines/typography).
 
+## Refinamento dos cartões de Empresas (21/11/2026)
+
+A mesma tela Empresas agora usa toolbar consistente nas larguras mobile, filtros e exportação acessíveis, metadados de cadastro/ambiente em duas colunas a partir de 360px (uma em telas menores), quatro ações em grade com redistribuição quando WhatsApp não está disponível e um cabeçalho de empresa totalmente clicável para entrar nos detalhes. O desktop apresenta uma tabela refinada, sem substituir as colunas por cards, com scroll local quando necessário. Paginação tem próprio container sem ultrapassar a viewport. Os marcadores `data-planora-company-mobile-list`, `data-company-mobile-row` e `data-planora-company-desktop-table` foram mantidos para testes.
+
+Regressões Playwright incluem 320/390/767/1024/1440px; as capturas só estarão disponíveis quando a suíte efetivamente executar na CircleCI. Não há alegação de homologação visual em iPhone físico.
+
 ## Decisão do produto
 
 Pedido do proprietário: **somente visual de celular, com linguagem semelhante à do iOS/iPhone; não modificar o visual de PC**. O Planora continua um aplicativo web React, não um app nativo da Apple. O uso de referências iOS não declara associação, certificação ou produto oficial Apple.
