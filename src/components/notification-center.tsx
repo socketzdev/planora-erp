@@ -209,7 +209,7 @@ export function NotificationCenter({ user, onNavigate, onOpenCompany }: {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="outline" size="icon-sm" className="relative shrink-0 shadow-none"
+        <Button variant="outline" size="icon-sm" className="relative shrink-0 shadow-none max-md:size-10 max-md:rounded-full max-md:border-transparent max-md:bg-transparent"
           aria-label={unread ? `Notificações, ${unread} não lidas` : "Notificações"}
           title="Notificações" data-planora-notification-bell>
           <Bell className="size-4" aria-hidden="true" />
