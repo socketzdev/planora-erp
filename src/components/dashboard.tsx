@@ -35,7 +35,7 @@ export function Dashboard({ data, user, onCompanies, onCreate }: {
           </Button>}
         </div>
       </section>
-      <section className="grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Indicadores do Superadmin">
+      <section data-planora-ios-kpis="true" className="grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Indicadores do Superadmin">
         <DashboardStats summary={data.summary} />
       </section>
       <section className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(275px,1fr)]" aria-label="Crescimento e situação das empresas">
