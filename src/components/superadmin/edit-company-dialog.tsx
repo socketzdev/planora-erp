@@ -150,8 +150,8 @@ export function EditCompanyDialog({ company, onClose, onUpdated, onAccessRevoked
           <DialogTitle className="text-[21px] font-semibold tracking-tight text-zinc-900 sm:text-[23px]">
             Editar perfil da empresa
           </DialogTitle>
-          <DialogDescription className="mt-1 text-[12px] text-zinc-500">
-            Personalize a aparência e as informações do negócio.
+          <DialogDescription className="sr-only">
+            Edite as informações e imagens do perfil da empresa.
           </DialogDescription>
         </header>
         <form onSubmit={event => void submit(event)} className="flex min-h-0 flex-1 flex-col">
@@ -159,19 +159,16 @@ export function EditCompanyDialog({ company, onClose, onUpdated, onAccessRevoked
             className="grid min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:#d9e4db_transparent] lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)]">
             <section data-company-profile-preview aria-label="Prévia do perfil da empresa"
               className="min-w-0 border-b border-zinc-100 bg-[#fafcfb] px-5 py-5 sm:px-7 lg:border-b-0 lg:border-r">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <p className="text-[13px] font-semibold text-zinc-800">Identidade visual</p>
-                <span className="text-[11px] text-zinc-400">Prévia</span>
-              </div>
+              <p className="mb-3 text-[13px] font-semibold text-zinc-800">Identidade visual</p>
               <div className="overflow-hidden rounded-[18px] border border-zinc-200 bg-white shadow-[0_4px_16px_rgba(29,56,35,.045)]">
                 <CompanyProfileMedia name={name || company?.name || "Empresa"} logo={logo} banner={banner} compact />
                 <div className="px-5 pb-4 pt-1 sm:px-6">
                   <p className="break-words text-[16px] font-semibold tracking-tight text-zinc-900">
                     {name || "Nome da empresa"}
                   </p>
-                  <p className="mt-1 line-clamp-2 break-words text-[12px] leading-relaxed text-zinc-500">
-                    {description || "A descrição do negócio aparecerá aqui."}
-                  </p>
+                  {description && <p className="mt-1 line-clamp-2 break-words text-[12px] leading-relaxed text-zinc-500">
+                    {description}
+                  </p>}
                 </div>
               </div>
               <div className="mt-4 grid grid-cols-2 gap-2.5">
@@ -204,9 +201,6 @@ export function EditCompanyDialog({ company, onClose, onUpdated, onAccessRevoked
                 tabIndex={-1} aria-label="Selecionar logo" onChange={event => void handleImage(event, "logo")} />
               <input ref={bannerInput} type="file" accept="image/png,image/jpeg,image/webp" className="hidden"
                 tabIndex={-1} aria-label="Selecionar banner" onChange={event => void handleImage(event, "banner")} />
-              <p className="mt-3 text-[11px] leading-relaxed text-zinc-500">
-                PNG, JPG ou WebP. Recorte e otimização automáticos.
-              </p>
             </section>
             <section aria-label="Dados do perfil"
               className="min-w-0 space-y-4 bg-white px-5 py-5 sm:px-7">
@@ -247,9 +241,6 @@ export function EditCompanyDialog({ company, onClose, onUpdated, onAccessRevoked
                     className="h-10 rounded-xl border-zinc-200 shadow-none focus-visible:border-[#96caa3] focus-visible:ring-[#e1f1e5]"/>
                 </div>
               </div>
-              <p className="border-t border-zinc-100 pt-3 text-[11px] leading-relaxed text-zinc-500">
-                Essas informações aparecem na página de detalhes da empresa.
-              </p>
             </section>
           </div>
           {error && <p role="alert" className="mx-5 mt-3 rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-[12px] text-destructive sm:mx-7">{error}</p>}
