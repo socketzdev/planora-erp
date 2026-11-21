@@ -1,0 +1,34 @@
+# Planora · Aparência iPhone exclusivamente no mobile (21/11/2026)
+
+## Decisão do produto
+
+Pedido do proprietário: **somente visual de celular, com linguagem semelhante à do iOS/iPhone; não modificar o visual de PC**. O Planora continua um aplicativo web React, não um app nativo da Apple. O uso de referências iOS não declara associação, certificação ou produto oficial Apple.
+
+## Limites técnicos
+
+- Ativado **somente até 767px**. A detecção mobile do shadcn usa o mesmo breakpoint de 768px. Acima de 767px mantém sidebar desktop, header, fundo branco, zoom interno de 105%, densidade, funcionalidades e layout originais.
+- Código mobile em `src/styles/ios-mobile.css`, importado por `src/index.css`; classes `max-md:`/ `md:hidden` nos componentes existentes. Nenhuma mudança em `server/`, banco, permissões, billing ou provisionamento.
+- `src/components/mobile-tab-bar.tsx`: barra inferior flutuante, quatro destinos existentes (Início, Empresas, Relatórios, Financeiro) e **Mais** para abrir o menu original. As páginas Segurança, Equipe e Integrações continuam acessíveis pela sidebar original. Não são criadas rotas ou endpoints novos.
+- Cabeçalho único responsivo: mesma instância do centro de notificações e do menu de usuário. Não duplicar polling ao esconder componentes.
+- Tipografia do sistema (-apple-system e fallback), cards grouped, cinza iOS `#f5f5f7` no celular, acento verde do Planora, bordas suaves, entradas com 16px (evita zoom do Safari), alvos de toque >=44px nos controles de navegação, foco visível e respeito a `prefers-reduced-motion`.
+- Safe areas do iPhone: `viewport-fit=cover`, `env(safe-area-inset-top)` e `env(safe-area-inset-bottom)`. Sem inventar relógio, notch, Dynamic Island ou elementos do sistema iOS.
+- Login, acesso inicial às empresas, wizard e central de notificações recebem retoques somente no CSS mobile. Estados, dados reais, autenticação, permissões e fluxo de criação não mudam.
+
+## Referências de design e skills pesquisadas
+
+- [Apple Human Interface Guidelines: Designing for iOS](https://developer.apple.com/design/human-interface-guidelines/designing-for-ios/)
+- [Apple HIG: Layout e safe areas](https://developer.apple.com/design/human-interface-guidelines/layout)
+- [Apple HIG: Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars)
+- [Apple HIG: Accessibility e controles de toque](https://developer.apple.com/design/human-interface-guidelines/accessibility)
+- [Apple HIG: Liquid Glass e materiais](https://developer.apple.com/design/human-interface-guidelines/materials)
+- [Apple UI Designer, skill de referência](https://github.com/heyman333/atelier-ui/blob/main/skills/apple-ui-designer/SKILL.md)
+- [Apple Design para web, skill de referência](https://github.com/bowen31337/apple-design/blob/main/SKILL.md)
+- [Vercel React e Web Design Guidelines](https://github.com/vercel-labs/agent-skills)
+
+Essas skills servem como padrões de design, **não** como dependências instaladas no projeto.
+
+## Verificação e aprovação
+
+Novo teste estático em `tests/ios-mobile-visual.test.mjs` e Playwright em `tests/e2e/ios-mobile.spec.ts` para 320, 375, 390, 430 e 1440px. Verificam navegação por teclado/toque, safe area, largura sem overflow, menu More, acessibilidade e zoom inalterado no desktop.
+
+**Os testes foram escritos, não alegados verdes.** Ainda faltam `npm ci`, `npm test`, `npm run lint`, `npm run build`, `npm run test:e2e`, comparações visuais por screenshots e CircleCI `planora-ci` no HEAD exato. Não declarar homologação nem produção sem isso. Proteger o desktop com comparação visual a 1440px e testar em Safari iPhone real quando possível.
