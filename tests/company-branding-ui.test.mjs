@@ -8,7 +8,7 @@ test('modal de edição é amplo, acessível e possui edição de marca persiste
   const media = source('src/components/superadmin/company-profile-media.tsx')
   const converter = source('src/lib/company-branding-image.ts')
   assert.match(editor,/data-company-edit-profile/)
-  assert.match(editor,/max-w-\[1050px\]/)
+  assert.match(editor,/max-w-\[990px\]/)
   assert.match(editor,/CompanyProfileMedia/)
   assert.match(editor,/adminClient\.companyDetails\(company\.id\)/)
   assert.match(editor,/adminClient\.updateCompany\(company\.id, changes\)/)
