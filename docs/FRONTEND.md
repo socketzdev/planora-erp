@@ -2,6 +2,14 @@
 
 **Fonte:** `src/App.tsx`, `src/lib/auth-client.ts`, `src/components/`, `src/index.css`. Esta página é a descrição **como o código está**, não proposta de redesign.
 
+## Empresas: tabela e cartões responsivos (21/11/2026)
+
+A tela `src/components/superadmin/companies-page.tsx` foi refinada mantendo a arquitetura shadcn/React existente, sem modificar rotas nem operações. O cabeçalho agrupa título, descrição e CTA Criar empresa; o card agora exibe total real de empresas e uma toolbar única com busca, filtro de status, CSV e atualização. A tabela desktop tem divisórias, densidade e hierarquia de ações refinadas, com rolagem local quando a largura for insuficiente. O rodapé de paginação tem uma área própria e rótulo acessível.
+
+No celular, os cartões agrupados de empresas apresentam nome/status/contato, informações de cadastro e ambiente, ações em grade de 2 colunas e **cabeçalho inteiro clicável** para abrir os detalhes, com alvo de toque amplo. Em 320px, as informações secundárias ficam em uma coluna, e a toolbar empilha sem overflow. Nada foi alterado nos clientes HTTP, filtros debounced, permissões, estados de gravação ou backend.
+
+Testes em `tests/ios-mobile-visual.test.mjs` e `tests/e2e/ios-mobile.spec.ts` cobrem seletores, handlers, filtros e responsividade a 320, 390, 767, 1024 e 1440px, além de capturas quando Playwright rodar. **Execução real de build, navegador e CircleCI não confirmada neste ambiente.** A implementação é uma PR em revisão, não uma mudança já homologada na `main`.
+
 ## Revisão visual iPhone · PR #157 (apenas mobile)
 
 A experiência do Superadmin até 767px foi harmonizada com padrões de navegação e conteúdo do iPhone: tab bar flutuante com estado ativo no símbolo, navegação secundária “Mais”, páginas em cartões agrupados sobre o canvas cinza-claro, campos de 16px, controles de toque, modais Radix em bottom sheet, notificações em formato inbox, estilos nos convites e no tenant.
