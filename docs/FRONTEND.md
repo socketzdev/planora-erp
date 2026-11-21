@@ -8,6 +8,14 @@ Na página `/superadmin/companies`, os **quatro cards de indicadores** agora usa
 
 Sem mudanças em valores/endereços de API, lógica de KPIs, Financeiro, outros componentes, login ou permissões. Regressões estáticas conferem o contrato de classes com o Financeiro e Playwright foi ampliado para 390, 1024 e 1440px; execução real de `npm test`, build, navegador e CircleCI depende de CI externo.
 
+## Modal Criar empresa: seleção limpa e imagem editorial (21/11/2026)
+
+O primeiro passo do wizard de 5 etapas foi simplificado em `src/components/superadmin/create-company-dialog.tsx`. A coluna ilustrativa não utiliza mais a folha de thumbnails de mini-ilustrações: passa a exibir **uma única fotografia externa de restaurante** (Unsplash, licenciada para uso comercial) com `object-cover`, cantos suaves e legenda de provisionamento técnico sobreposta. Sem imagem local adicionada ao repositório; indisponibilidade do CDN gera fallback elegante em gradiente, sem bloquear o cadastro. O banner móvel reaproveita a mesma imagem e fallback.
+
+A escolha principal ficou reduzida a **um único cartão Planora Food selecionado**. Os três produtos planejados (Serviços, Comércio, Imóveis) aparecem somente ao expandir `Outros segmentos`, como informação **não selecionável**, sem botões Prévia nem imagens trocadas dinamicamente. O backend continua criando apenas `platform=food`. Mantidos a validação, as cinco etapas, catálogo de planos real, proteção de idempotência, MFA, convites e UX de erro/progresso.
+
+Testes `tests/company-wizard-layout.test.mjs` e `tests/e2e/company-create-wizard.spec.ts` foram atualizados para a foto única, seção recolhível e fluxo completo. **A execução real de Node/Playwright/CircleCI ainda precisa ser comprovada no HEAD da PR.**
+
 ## Empresas: implementação baseada no mockup aprovado (21/11/2026)
 
 A interface `/superadmin/companies` foi **reconstruída em React no repositório**, em vez de gerar outra imagem. A referência visual escolhida apresenta quatro cartões de indicadores reais na parte superior, um diretório de empresas com busca/filtro e ações compactas no desktop, e cartões agrupados no iPhone. Nosso tema permanece branco e verde com vidro discreto, sem alterar a sidebar nem a tabbar compartilhadas.
