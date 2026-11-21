@@ -37,6 +37,7 @@ Login pelo número somente após vínculo verificado por OTP oficial Meta, senha
 
 - Estética Apple-inspired **minimalista, muito moderna, detalhada e organizada**, com **fundo branco puro**. O verde é **acento** ou gradiente suave dentro de cards, não plano de fundo da página.
 - UI shadcn bem alinhada, tipografia limpa, glass **sutil**, bordas finas, espaçamento consistente, componentes com estado vazio e responsividade real.
+- **Exceção posterior de 21/11/2026:** em telas **até 767px apenas**, visual inspirado no iPhone/iOS (fundo grouped cinza-claro, tabbar, safe areas e superfícies Apple-like) é autorizado. **No PC (>=768px), não alterar nada**: permanece fundo branco puro, sidebar Efferd, densidade e zoom 105%. Documento: [docs/IOS_MOBILE_VISUAL_2026-11-21.md](docs/IOS_MOBILE_VISUAL_2026-11-21.md).
 - Sidebar Efferd 3/shadcn, colapsável, layout próprio; não aumentar a sidebar quando ajustar escala do conteúdo (~105% solicitado historicamente).
 - Dashboard do **Superadmin** com saudação, ação "Criar empresa", KPIs de cadastros reais, tendências e lista; não inventar receitas, pagamentos, clientes ou transações.
 - **Exceção autorizada pelo proprietário em 20/11/2026:** "Planora Food" e os produtos futuros podem aparecer somente no **seletor de tipo do modal Criar empresa**; módulos futuros ficam desabilitados. Não usar branding Food no dashboard, sidebar ou outras páginas enquanto não houver produto implementado. A ilustração da sidebar tem X para dispensa e é persistida por ID de usuário.
