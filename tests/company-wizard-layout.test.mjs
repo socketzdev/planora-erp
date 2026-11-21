@@ -41,6 +41,19 @@ test('hero usa uma foto de restaurante e segmentos futuros ficam recolhidos',()=
   assert.doesNotMatch(wizard, /cdn\.prod\.website-files\.com/)
 })
 
+test('painel da fotografia fica limpo, sem títulos ou avisos sobrepostos',()=>{
+  const hero = wizard.match(/<aside className="relative hidden[\s\S]*?<\/aside>/)?.[0]
+  assert.ok(hero,'painel ilustrativo do desktop existe')
+  assert.match(hero, /<ProductArtwork\/>/)
+  assert.match(hero, /className="relative m-7 min-h-\[250px\] flex-1/)
+  for(const content of [
+    'Tudo começa com uma boa estrutura.',
+    'O essencial para preparar sua empresa com organização e segurança.',
+    'Provisionamento automático',
+    'Ambiente técnico isolado e vazio',
+  ]) assert.ok(!hero.includes(content),content)
+})
+
 test('validação das etapas impede avançar com campos incompletos e mantém segurança real',()=>{
   for(const token of [
     'validForStep(step)','nameValid && companyPhoneValid',
