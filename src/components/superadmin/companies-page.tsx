@@ -128,52 +128,107 @@ export function CompaniesPage({
   ]
 
   return (
-    <section className="min-w-0 space-y-5" aria-label="Gerenciamento de empresas" data-planora-ios-page="companies">
-      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <section className="min-w-0 space-y-5 sm:space-y-6"
+      aria-label="Gerenciamento de empresas" data-planora-ios-page="companies">
+      <header data-planora-company-hero="true"
+        className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-[24px] font-semibold tracking-[-.035em]">Empresas</h1>
-          <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-muted-foreground">
-            Gerencie cadastros e acompanhe a configuração de cada empresa.
+          <p className="mb-2 hidden text-[11px] font-semibold uppercase tracking-[.13em] text-[#88958c] md:block">
+            Superadmin / Gestão
+          </p>
+          <h1 className="text-[28px] font-bold tracking-[-.05em] text-[#17251c] sm:text-[30px]">Empresas</h1>
+          <p className="mt-1.5 max-w-2xl text-[13px] leading-relaxed text-[#68776c]">
+            Gerencie cadastros, acompanhe os status e configure cada empresa.
           </p>
         </div>
         {!readOnly && (
-          <Button size="sm" onClick={onCreate}
-            className="h-10 w-full gap-2 rounded-xl px-4 text-[12px] font-semibold sm:w-auto">
+          <Button type="button" size="sm" onClick={onCreate}
+            className="h-11 w-full shrink-0 gap-2 rounded-[13px] bg-[#087d45] px-5 text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(4,115,60,.13)] hover:bg-[#076c3c] sm:w-auto">
             <Plus className="size-4" aria-hidden="true" />
             Criar empresa
           </Button>
         )}
-      </div>
+      </header>
 
-      <Card className="min-w-0 gap-0 overflow-hidden rounded-[20px] border-[#e6ece8] bg-white py-0 shadow-none">
-        <CardHeader className="flex flex-col gap-3 border-b border-[#edf1ed] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-5">
-          <div className="min-w-0">
-            <h2 className="text-[15px] font-semibold tracking-[-.02em]">Todas as empresas</h2>
-            <CardDescription className="mt-1 text-[12px] leading-relaxed">
-              Encontre e gerencie as empresas cadastradas.
-            </CardDescription>
-          </div>
-          {data && (
-            <span data-planora-company-count="true"
-              className="w-fit shrink-0 rounded-full border border-[#e0e9e2] bg-[#f4faf5] px-3 py-1 text-[11px] font-semibold tabular-nums text-[#277046]">
-              {data.total} {data.total === 1 ? "empresa" : "empresas"}
+      <section data-planora-company-metrics="true" aria-label="Indicadores de empresas"
+        className="grid min-w-0 grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+        {companyMetrics.map(metric => (
+          <article key={metric.key} data-planora-company-stat={metric.key}
+            className="flex min-w-0 items-start gap-2.5 rounded-[18px] border border-[#e7eee8] bg-white p-3 shadow-[0_3px_16px_rgba(34,56,39,.035)] sm:gap-3 sm:rounded-[19px] sm:p-4">
+            <span className={"flex size-9 shrink-0 items-center justify-center rounded-xl sm:size-11 " + metric.iconClass}>
+              <metric.icon className="size-[18px] sm:size-5" aria-hidden="true" />
             </span>
-          )}
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] font-medium leading-4 text-[#748078] sm:text-[12px]">
+                {metric.label}
+              </p>
+              <p className="mt-1 text-[23px] font-bold leading-none tracking-[-.05em] tabular-nums text-[#1d3024] sm:text-[29px]"
+                aria-label={metric.value === null ? metric.label + ": dados indisponíveis" : metric.label + ": " + formatNumber.format(metric.value)}>
+                {metric.value === null ? "—" : formatNumber.format(metric.value)}
+              </p>
+            </div>
+          </article>
+        ))}
+      </section>
+
+      <Card data-planora-company-directory="true"
+        className="min-w-0 gap-0 overflow-hidden rounded-[21px] border-[#e5ebe6] bg-white py-0 shadow-[0_6px_28px_rgba(25,46,30,.045)]">
+        <CardHeader className="flex min-w-0 flex-row flex-wrap items-center justify-between gap-3 border-b border-[#edf1ed] px-3.5 py-4 sm:px-5 sm:py-5">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <span className="hidden size-11 shrink-0 items-center justify-center rounded-[14px] bg-[#eaf7ed] text-[#13804c] sm:flex">
+              <Building2 className="size-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-[16px] font-semibold tracking-[-.03em] text-[#1d2b21]">
+                Todas as empresas
+              </h2>
+              <CardDescription className="mt-0.5 hidden text-[12px] leading-5 sm:block">
+                Encontre, filtre e gerencie seus cadastros.
+              </CardDescription>
+              {data && (
+                <p data-planora-company-count="true"
+                  className="mt-0.5 text-[11px] text-[#7b867d] sm:hidden">
+                  {data.total} {data.total === 1 ? "empresa encontrada" : "empresas encontradas"}
+                </p>
+              )}
+            </div>
+            {data && (
+              <span data-planora-company-count-desktop="true"
+                className="hidden shrink-0 rounded-full bg-[#edf8f0] px-2.5 py-1 text-[11px] font-semibold tabular-nums text-[#207a49] sm:inline-flex">
+                {data.total} {data.total === 1 ? "empresa" : "empresas"}
+              </span>
+            )}
+          </div>
+          <div data-planora-company-tools="true" className="flex shrink-0 items-center gap-2">
+            <Button asChild variant="outline" size="sm"
+              className="h-10 min-w-10 gap-2 rounded-[11px] border-[#e2e8e3] bg-white px-2.5 text-[12px] font-medium shadow-none sm:px-3">
+              <a href={exportUrl} download="planora-empresas.csv" aria-label="Exportar empresas em CSV">
+                <Download className="size-4" aria-hidden="true" />
+                <span className="hidden sm:inline">Exportar CSV</span>
+              </a>
+            </Button>
+            <Button type="button" variant="outline" size="icon-sm"
+              onClick={() => { setReload(value => value + 1); onUpdated() }}
+              className="size-10 rounded-[11px] border-[#e2e8e3] bg-white shadow-none"
+              disabled={loading} aria-label="Atualizar empresas">
+              <RefreshCw className={loading ? "size-4 animate-spin" : "size-4"} aria-hidden="true" />
+            </Button>
+          </div>
         </CardHeader>
 
-        <CardContent className="min-w-0 space-y-4 px-3 pb-4 pt-4 sm:px-5 sm:pb-5">
+        <CardContent className="min-w-0 space-y-4 px-3.5 pb-4 pt-4 sm:px-5 sm:pb-5">
           <div data-planora-company-toolbar="true"
-            className="grid min-w-0 grid-cols-1 gap-2 rounded-[16px] border border-[#e7ede9] bg-[#f8faf9] p-2.5 sm:grid-cols-[minmax(0,1fr)_170px] xl:grid-cols-[minmax(0,1fr)_170px_auto] xl:items-center">
+            className="grid min-w-0 grid-cols-1 gap-2.5 md:grid-cols-[minmax(0,1fr)_190px]">
             <div className="relative min-w-0">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#849087]" aria-hidden="true" />
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#79867c]" aria-hidden="true" />
               <Input value={query} onChange={event => changeQuery(event.target.value)}
                 placeholder="Buscar empresas pelo nome..." aria-label="Buscar empresas"
                 maxLength={100}
-                className="h-10 w-full rounded-[11px] border-[#dfe7e0] bg-white pl-10 pr-3 text-[13px] shadow-none" />
+                className="h-11 w-full rounded-xl border-[#e0e8e1] bg-[#fbfcfb] pl-10 pr-3 text-[13px] shadow-none focus-visible:bg-white" />
             </div>
             <Select value={status} onValueChange={value => changeStatus(value as CompanyStatusFilter)}>
               <SelectTrigger aria-label="Filtrar por status"
-                className="h-10 w-full min-w-0 rounded-[11px] border-[#dfe7e0] bg-white text-[12px] shadow-none">
+                className="h-11 w-full min-w-0 rounded-xl border-[#e0e8e1] bg-[#fbfcfb] px-3 text-[12px] shadow-none">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -182,20 +237,6 @@ export function CompaniesPage({
                 <SelectItem value="inactive">Inativas</SelectItem>
               </SelectContent>
             </Select>
-            <div className="flex min-w-0 items-center gap-2 sm:col-span-2 sm:justify-end xl:col-span-1">
-              <Button asChild variant="outline" size="sm"
-                className="h-10 min-w-0 flex-1 rounded-[11px] border-[#dfe7e0] bg-white px-3 text-[12px] font-medium shadow-none sm:flex-none">
-                <a href={exportUrl} download="planora-empresas.csv" aria-label="Exportar empresas em CSV">
-                  <Download className="size-4" aria-hidden="true" />
-                  Exportar CSV
-                </a>
-              </Button>
-              <Button variant="outline" size="icon-sm" onClick={() => setReload(value => value + 1)}
-                className="size-10 shrink-0 rounded-[11px] border-[#dfe7e0] bg-white shadow-none"
-                disabled={loading} aria-label="Atualizar empresas">
-                <RefreshCw className={loading ? "size-4 animate-spin" : "size-4"} aria-hidden="true" />
-              </Button>
-            </div>
           </div>
 
           {error && <p role="alert" className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-[12px] text-destructive">{error}</p>}
