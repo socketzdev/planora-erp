@@ -808,13 +808,13 @@
   }
 
   /* Distinguish activating a company from destructive deactivation. */
-  [data-planora-company-mobile-list] [data-planora-company-status-action="true"][data-company-action="deactivate"] {
+  [data-planora-company-mobile-list] [data-company-mobile-row] > div:last-child [data-slot="button"][data-planora-company-status-action="true"][data-company-action="deactivate"] {
     border-color: #f0dcdc;
     background: #fff4f4;
     color: #a64646;
   }
 
-  [data-planora-company-mobile-list] [data-planora-company-status-action="true"][data-company-action="activate"] {
+  [data-planora-company-mobile-list] [data-company-mobile-row] > div:last-child [data-slot="button"][data-planora-company-status-action="true"][data-company-action="activate"] {
     border-color: #d4ecda;
     background: #f0faf2;
     color: #167a49;
