@@ -33,6 +33,10 @@ test("login, dashboard, businesses and account security are compatible", async (
         items.map(el => ({ width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height }))
       )
       expect(tapSizes.every(item => item.width >= 44 && item.height >= 44)).toBe(true)
+      await expect(tabbar.locator('button[data-ios-tab="companies"][aria-current="page"] [data-ios-tab-icon]'))
+        .toHaveCSS("background-image", /linear-gradient/)
+      await expect(page.locator('[data-planora-ios-page="companies"] [data-slot="card"]').first())
+        .toHaveCSS("border-radius", "22px")
     }
   } else {
     await expect(page.locator("[data-planora-company-desktop-table]")).toBeVisible()
@@ -59,5 +63,17 @@ test("login, dashboard, businesses and account security are compatible", async (
       body: await page.screenshot({ animations: "disabled", fullPage: false }),
       contentType: "image/png",
     })
+    await page.goto("/superadmin/companies")
+    await page.getByRole("button", { name: "Criar empresa", exact: true }).last().click()
+    const wizard = page.locator('[data-planora-ios-dialog][data-company-create-wizard]')
+    await expect(wizard).toBeVisible()
+    const bottom = await wizard.evaluate(el => el.getBoundingClientRect().bottom)
+    expect(bottom).toBeGreaterThanOrEqual(page.viewportSize()!.height - 2)
+    expect(bottom).toBeLessThanOrEqual(page.viewportSize()!.height + 2)
+    await testInfo.attach("webkit-iphone-company-sheet.png", {
+      body: await page.screenshot({ animations: "disabled", fullPage: false }),
+      contentType: "image/png",
+    })
+    await page.keyboard.press("Escape")
   }
 })
