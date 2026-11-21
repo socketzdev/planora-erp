@@ -187,7 +187,7 @@ test("iPhone 390px: real company card actions work end-to-end", async ({ page })
   await expect(card.getByText("Inativa", { exact: true })).toBeVisible()
   await card.getByRole("button", { name: "Abrir detalhes de " + name }).click()
   await expect(page.getByRole("heading", { name })).toBeVisible()
-  await expect(page).toHaveURL(/\\/superadmin\\/companies\\/[a-f0-9-]{36}$/)
+  await expect(page).toHaveURL(/\/superadmin\/companies\/[a-f0-9-]{36}$/)
 })
 
 test("iPhone 390px: notification sheet has a 44px close button", async ({ page }) => {
