@@ -123,8 +123,16 @@ export function getAdminCompanyDetails(db, companyId, now = Date.now()) {
   ).get(companyId)
   if (!row) return null
   const summary = adminTenantSummary(db, companyId)
+  const storedBrand = db.prepare('SELECT logo_data,banner_data,description,website FROM company_branding WHERE company_id=?').get(companyId)
+  const branding = {
+    logo: storedBrand?.logo_data ?? null,
+    banner: storedBrand?.banner_data ?? null,
+    description: storedBrand?.description ?? '',
+    website: storedBrand?.website ?? '',
+  }
   return {
     company: publicCompany(row),
+    branding,
     slug: row.slug,
     createdByEmail: row.created_by_email,
     isolation: { ...summary, workspace: workspaceStatus(db, companyId) },
@@ -261,6 +269,29 @@ export function createCompany(db, user, body, config = null) {
   })
 }
 
+// Only raster bytes, never SVG/HTML or arbitrary external image URLs.
+function validBrandImage(value, maxBytes) {
+  if (value === null) return true // Explicitly remove a previous image.
+  if (typeof value !== 'string' || value.length > Math.ceil(maxBytes * 4 / 3) + 80) return false
+  const match = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(value)
+  if (!match || match[2].length % 4 !== 0) return false
+  const bytes = Buffer.from(match[2], 'base64')
+  if (bytes.length < 16 || bytes.length > maxBytes || bytes.toString('base64') !== match[2]) return false
+  if (match[1] === 'png') return bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))
+  if (match[1] === 'jpeg') return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
+  return bytes.toString('ascii',0,4) === 'RIFF' && bytes.toString('ascii',8,12) === 'WEBP'
+}
+function validBrandWebsite(raw) {
+  if (typeof raw !== 'string' || raw.length > 2048 || /[\x00-\x1f\x7f]/.test(raw)) return null
+  const value = raw.trim()
+  if (!value) return ''
+  try {
+    const url = new URL(value)
+    if (url.protocol !== 'https:' || url.username || url.password || !url.hostname.includes('.')) return null
+    return url.href
+  } catch { return null }
+}
+
 const COMPANY_ID = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i
 
 // Strict, atomic updates; never allow the client to change tenant IDs, roles,
@@ -269,7 +300,7 @@ export function updateCompanyStatus(db, user, id, body, config = null) {
   if (!COMPANY_ID.test(id)) return { error: 'COMPANY_NOT_FOUND' }
   if (!body || typeof body !== 'object' || Array.isArray(body)) return { error: 'INVALID_INPUT' }
   const keys = Object.keys(body)
-  if (!keys.length || keys.some(key => !['name', 'phone', 'status'].includes(key))) return { error: 'INVALID_INPUT' }
+  if (!keys.length || keys.some(key => !['name', 'phone', 'status', 'logo', 'banner', 'description', 'website'].includes(key))) return { error: 'INVALID_INPUT' }
   let name
   let phone
   if (Object.hasOwn(body, 'name')) {
@@ -282,7 +313,15 @@ export function updateCompanyStatus(db, user, id, body, config = null) {
     phone = body.phone.trim()
     if (phone && !validCompanyPhone(phone)) return { error: 'INVALID_PHONE' }
   }
-  if (Object.hasOwn(body, 'status') && !['active', 'inactive'].includes(body.status)) {
+  if (Object.hasOwn(body, 'logo') && !validBrandImage(body.logo, 256_000)) return { error: 'INVALID_LOGO' }
+  if (Object.hasOwn(body, 'banner') && !validBrandImage(body.banner, 768_000)) return { error: 'INVALID_BANNER' }
+  if (Object.hasOwn(body, 'description') && (
+    typeof body.description !== 'string' || body.description.length > 280 ||
+    /[\x00-\x1f\x7f]/.test(body.description) || /<\/?[a-z!]/i.test(body.description)
+  )) return { error: 'INVALID_DESCRIPTION' }
+  const website = Object.hasOwn(body, 'website') ? validBrandWebsite(body.website) : undefined
+  if (website === null) return { error: 'INVALID_WEBSITE' }
+    if (Object.hasOwn(body, 'status') && !['active', 'inactive'].includes(body.status)) {
     return { error: 'INVALID_STATUS' }
   }
   return inTransaction(db, () => {
@@ -297,11 +336,31 @@ export function updateCompanyStatus(db, user, id, body, config = null) {
     if (nextName !== current.name) changedFields.push('name')
     if (nextPhone !== current.phone) changedFields.push('phone')
     if (nextStatus !== current.status) changedFields.push('status')
+    const stored = db.prepare('SELECT * FROM company_branding WHERE company_id=?').get(id)
+    const nextBrand = {
+      logo: Object.hasOwn(body,'logo') ? body.logo : (stored?.logo_data ?? null),
+      banner: Object.hasOwn(body,'banner') ? body.banner : (stored?.banner_data ?? null),
+      description: Object.hasOwn(body,'description') ? body.description.trim() : (stored?.description ?? ''),
+      website: website === undefined ? (stored?.website ?? '') : website,
+    }
+    if (nextBrand.logo !== (stored?.logo_data ?? null)) changedFields.push('logo')
+    if (nextBrand.banner !== (stored?.banner_data ?? null)) changedFields.push('banner')
+    if (nextBrand.description !== (stored?.description ?? '')) changedFields.push('description')
+    if (nextBrand.website !== (stored?.website ?? '')) changedFields.push('website')
     if (changedFields.length) {
-      db.prepare('UPDATE companies SET name = ?, phone = ?, status = ? WHERE id = ?')
-        .run(nextName, nextPhone, nextStatus, id)
-      if (changedFields.includes('name') || changedFields.includes('phone')) {
-        // Do not copy contact numbers to append-only audit logs.
+      if (changedFields.some(field => ['name','phone','status'].includes(field))) {
+        db.prepare('UPDATE companies SET name = ?, phone = ?, status = ? WHERE id = ?')
+          .run(nextName, nextPhone, nextStatus, id)
+      }
+      if (changedFields.some(field => ['logo','banner','description','website'].includes(field))) {
+        db.prepare(
+          'INSERT INTO company_branding(company_id,logo_data,banner_data,description,website,updated_at) VALUES(?,?,?,?,?,?) ' +
+          'ON CONFLICT(company_id) DO UPDATE SET logo_data=excluded.logo_data,banner_data=excluded.banner_data,' +
+          'description=excluded.description,website=excluded.website,updated_at=excluded.updated_at'
+        ).run(id, nextBrand.logo, nextBrand.banner, nextBrand.description, nextBrand.website, Date.now())
+      }
+      if (changedFields.some(field => field !== 'status')) {
+        // Never log private image bytes or contact data.
         auditCompany(db, 'admin.company_updated', user.id, id, { fields: changedFields.filter(field => field !== 'status') })
       }
       if (changedFields.includes('status')) {
