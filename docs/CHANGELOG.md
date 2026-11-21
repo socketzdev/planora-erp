@@ -1,5 +1,6 @@
 ## 21/11/2026 · Aparência iPhone exclusivamente no mobile (PR em revisão)
 
+- Homologação: adicionada em `test:compat` a matriz WebKit iPhone 15, com verificação da barra Liquid Glass, toque e layout mobile; capturas Playwright de 8 telas anexadas aos artefatos da CircleCI quando executada. Execução e status remoto seguem não comprovados neste ambiente.
 - Revisão de fidelidade às HIG do iOS 27: Liquid Glass concentrado nas barras, menus/modais em portais Radix adaptados, seções agrupadas de Segurança e menu Mais, switches e controles segmentados com dimensões iPhone. Desktop mantém navegação original.
 - Empresas: nova listagem por cartões iOS no celular com todos os controles originais; tabela do PC inalterada. Barra inferior respeita teclado e preferências de alto contraste/transparência reduzida, com alvos de toque maiores.
 - Superadmin, login e acesso às empresas com apresentação mobile inspirada nas Human Interface Guidelines: grupos, tipografia, vidro sutil, safe areas, controles de toque e barra de navegação inferior com rotas existentes.
