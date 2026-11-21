@@ -1,0 +1,151 @@
+/**
+ * Planora iPhone-sized UI (Superadmin only).
+ *
+ * Every rule is restricted to max-width: 767px. The desktop/sidebar layouts,
+ * colors, densities and the existing 105% zoom stay unchanged.
+ * Apple HIG reference: safe areas, grouped content, touch, translucency.
+ */
+@media (max-width: 767px) {
+  [data-planora-ios-mobile] {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", ui-sans-serif, system-ui, sans-serif;
+    background: #f5f5f7;
+    color: #1c1c1e;
+    border-left: 0;
+    -webkit-font-smoothing: antialiased;
+    font-synthesis: none;
+  }
+
+  [data-planora-ios-mobile] #planora-main-scroll {
+    scroll-padding-top: 16px;
+    padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+    -webkit-overflow-scrolling: touch;
+  }
+
+  [data-planora-ios-mobile] [data-planora-design="efferd-dashboard-3-white"] {
+    min-width: 0;
+  }
+
+  /* Large iOS-style page titles, with system-gray subtitles below. */
+  [data-planora-ios-mobile] [data-planora-design] h1:not(.sr-only) {
+    font-size: clamp(25px, 7vw, 32px);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -0.043em;
+    color: #1c1c1e;
+    text-wrap: balance;
+  }
+
+  [data-planora-ios-mobile] [data-planora-design] h2 {
+    letter-spacing: -0.024em;
+  }
+
+  [data-planora-ios-mobile] [data-slot="card"] {
+    border-radius: 21px;
+    border-color: rgba(60, 60, 67, 0.085);
+    box-shadow: 0 2px 10px rgba(20, 20, 28, 0.025), 0 10px 28px rgba(20, 20, 28, 0.025);
+  }
+
+  [data-planora-ios-mobile] [data-slot="card-header"] {
+    min-width: 0;
+  }
+
+  [data-planora-ios-mobile] [data-slot="card-title"] {
+    letter-spacing: -0.025em;
+  }
+
+  [data-planora-ios-mobile] :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]) {
+    min-height: 44px;
+    border-radius: 13px;
+    border-color: #e5e5ea;
+    background-color: rgba(250, 250, 252, 0.94);
+    font-size: 16px; /* prevents Safari's focus zoom */
+    box-shadow: none;
+    -webkit-appearance: none;
+  }
+
+  [data-planora-ios-mobile] [data-slot="button"] {
+    border-radius: 13px;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  [data-planora-ios-mobile] [data-slot="button"]:focus-visible,
+  [data-planora-ios-mobile] :is(input, select, textarea, button, a):focus-visible {
+    outline-offset: 3px;
+  }
+
+  [data-planora-ios-mobile] :is([data-slot="tabs-list"], [role="tablist"]) {
+    border-radius: 15px;
+  }
+
+  [data-planora-ios-mobile] [data-slot="tabs-trigger"] {
+    border-radius: 11px;
+    min-height: 40px;
+  }
+
+  [data-planora-ios-mobile] [data-slot="badge"] {
+    border-radius: 999px;
+  }
+
+  /* Preserve data tables without widening the iPhone viewport. */
+  [data-planora-ios-mobile] [data-slot="table-container"] {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  [data-planora-ios-mobile] [data-planora-design] :is(p, h1, h2, h3, span) {
+    overflow-wrap: break-word;
+  }
+
+  [data-planora-ios-header] {
+    padding-top: env(safe-area-inset-top, 0px);
+    height: calc(66px + env(safe-area-inset-top, 0px));
+  }
+
+  [data-planora-ios-header] button {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  /* Floating iOS-style toolbar: safe-area aware, without a fake status bar. */
+  [data-planora-ios-tabbar] {
+    padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+    filter: drop-shadow(0 1px 1px rgba(255,255,255,.3));
+  }
+
+  [data-planora-ios-tabbar] button {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  /* Reuse the real navigation menu as an iPhone-style drawer. */
+  [data-sidebar="sidebar"][data-mobile="true"] {
+    width: min(88vw, 340px);
+    max-width: 340px;
+    padding-top: env(safe-area-inset-top, 0px);
+    border-top-right-radius: 26px;
+    border-bottom-right-radius: 26px;
+    border-right: 1px solid rgba(60, 60, 67, .09);
+    background: #f5f5f7;
+    box-shadow: 15px 0 38px rgba(0, 0, 0, .1);
+    overflow: hidden;
+  }
+
+  [data-sidebar="sidebar"][data-mobile="true"] [data-sidebar="menu-button"] {
+    min-height: 42px;
+    border-radius: 13px;
+  }
+
+  [data-sidebar="sidebar"][data-mobile="true"] [data-sidebar="group-label"] {
+    color: #8e8e93;
+    letter-spacing: .015em;
+  }
+}
+
+/* No movement for people who request reduced motion. */
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  [data-planora-ios-tabbar] button {
+    transition: none;
+  }
+}
