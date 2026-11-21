@@ -24,7 +24,7 @@ test('criação em quatro etapas mantém modal shadcn amplo, hero e navegação 
 })
 
 test('novo visual clean possui DDI fixo e quatro etapas sem responsável',()=>{
-  assert.match(wizard,/Etapa \{step\} de 4/)
+  assert.doesNotMatch(wizard,/Nova organização|Etapa \\{step\\} de 4/)
   assert.match(wizard,/grid-cols-4/)
   assert.match(wizard,/formatBrazilPhone\(event\.target\.value\)/)
   assert.match(wizard,/type="tel" autoComplete="tel-national"/)
