@@ -31,6 +31,13 @@ Essas skills servem como padrões de design, **não** como dependências instala
 
 ## Verificação e aprovação
 
-Novo teste estático em `tests/ios-mobile-visual.test.mjs` e Playwright em `tests/e2e/ios-mobile.spec.ts` para 320, 375, 390, 430 e 1440px. Verificam navegação por teclado/toque, safe area, largura sem overflow, menu More, acessibilidade e zoom inalterado no desktop.
+Verificação suplementar no conector: **27/27 contratos de código passaram** (leitura e comparação estática, não execução de runtime), incluindo igualdade byte a byte do markup da tabela desktop anterior e nova. Novo teste estático em `tests/ios-mobile-visual.test.mjs` e Playwright em `tests/e2e/ios-mobile.spec.ts` para 320, 375, 390, 430, 768, 1024 e 1440px. Verificam navegação por teclado/toque, safe area, largura sem overflow, menu More, acessibilidade e zoom inalterado no desktop.
 
 **Os testes foram escritos, não alegados verdes.** Ainda faltam `npm ci`, `npm test`, `npm run lint`, `npm run build`, `npm run test:e2e`, comparações visuais por screenshots e CircleCI `planora-ci` no HEAD exato. Não declarar homologação nem produção sem isso. Proteger o desktop com comparação visual a 1440px e testar em Safari iPhone real quando possível.
+
+### Refinamento da revisão
+
+- Células da listagem de empresas no celular substituídas visualmente por grupos, mantendo nome, telefone, data, status, ambiente, acesso a detalhes, WhatsApp, editar, estrutura e ativar/desativar. Desktop permanece com sua tabela original.
+- Ocultação visual da tabbar quando o teclado está ativado por foco; tocabilidade de 44px em controles principais, respeito a transparência reduzida/contraste ampliado e remoção de um filtro GPU redundante.
+- Cor da barra do navegador configurada com metatags `theme-color` por media query (branco para 768px+, cinza-claro para até 767px).
+- Testes de rotas corrigidos na auditoria. Sem browser/compilação da PR disponíveis neste ambiente: **não confundir verificação estática com homologação**.
