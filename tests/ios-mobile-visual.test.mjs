@@ -73,6 +73,11 @@ test("iPhone company list is native-sized while desktop table stays available", 
   assert.match(mobile, /min-height: 44px/)
   assert.match(mobile, /input:focus/)
   assert.match(mobile, /prefers-reduced-transparency/)
+  assert.match(mobile, /-webkit-backdrop-filter: none/)
+  assert.match(mobile, /background: #f5f5f7/)
+  assert.match(mobile, /\[data-sidebar="sidebar"\]\[data-mobile="true"\] \[data-sidebar="menu"\]/)
+  assert.match(mobile, /\[data-slot="switch"\]\[data-state="checked"\]/)
+  assert.match(mobile, /\[data-slot="switch-thumb"\]\[data-state="checked"\]/)
   assert.match(mobile, /prefers-contrast: more/)
 })
 
