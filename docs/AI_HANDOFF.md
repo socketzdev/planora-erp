@@ -1,3 +1,7 @@
+## Retomada · Correção dos testes de migração v16 (21/11/2026)
+
+Na branch `fix/verify-v16-backup-tests-20261121`, dois testes falhavam porque esperavam apenas as migrações 1–15, embora a main inclua a v16. Atualizados para incluir a v16; o teste de backup criptografado também verifica notificações e preferências restauradas. `node --test tests/admin-hardening.test.mjs tests/stress/recovery-concurrency.test.mjs`: 8/8 passaram em Node 24.22.3 com cópia parcial das fontes do HEAD `d0f6bab5`. Suíte completa, build, E2E e CircleCI do HEAD final não verificados.
+
 ## Complemento da auditoria: timeout e reprocessamento seguro (20/11/2026)
 
 `src/lib/auth-client.ts` agora aceita sinal de aborto opcional em `request()` e usa `AbortSignal.timeout(45_000)` apenas na criação de empresas. Erro de timeout vira `AuthApiError('TIMEOUT')`; a API pode ter concluído o cadastro apesar da perda de resposta. O wizard mantém exatamente o mesmo payload/idempotencyKey no retry, e o backend no replay devolve os dados de avaliação existentes sem duplicar assinatura nem reexpor convite. Não confundir timeout da requisição com prova de falha no backend. Build/CI runtime pendentes.
