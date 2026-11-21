@@ -1,5 +1,33 @@
 # Planora · Aparência iPhone exclusivamente no mobile (21/11/2026)
 
+## Atualização de responsividade e sino de notificações (PR #157)
+
+A PR #156 foi integrada à `main` no commit `f557a8999e2edec89113adcc84f5381dbc145698`. A nova PR [#157](https://github.com/socketzdev/planora-erp/pull/157) parte desse commit, trabalha **somente em mobile** e permanece em revisão, sem merge.
+
+**Problema observado no print:** o botão Atualizar tinha fundo redondo de vidro, enquanto o sino de notificações aparecia sem fundo. O sino utiliza `SheetTrigger asChild` (Radix), cujo `data-slot="sheet-trigger"` não era abrangido pelo seletor de estilo `[data-slot="button"]`. Adicionado seletor explícito `[data-planora-notification-bell]` ao mesmo gradiente do cabeçalho, com dimensões 44x44 px, borda fina e contorno no contador de não lidas.
+
+**Ajustes responsivos feitos:** cabeçalho flexível e título de duas linhas em <=400px, marcação do nome da conta para não aparecer no avatar mobile na faixa 640–767px; indicadores do Superadmin/Relatórios/Financeiro em uma coluna <=359px; paginação de Empresas em três colunas e Financeiro com quebra apenas em <=480px; texto comprido e campos com min-width 0; cabeçalho de funcionários em duas linhas <=480px; conteúdo de cartões sem mínimo intrínseco que force scroll.
+
+**Escopo e validação:** testes Playwright adicionados para sete rotas em 320/375/390/430/767px, incluindo largura do conteúdo e cabeçalho, estilo do sino e tenant em 320px. Testes estáticos reforçados. Não foi possível rodar npm/Playwright/CircleCI neste ambiente por falta de checkout e DNS; nenhuma homologação real em iPhone/Safari foi alegada. Não muda banco, segurança, módulos ou código servidor. O desktop >=768px mantém exatamente o visual anterior.
+
+## Reformulação iPhone mais profunda · PR #157 (21/11/2026)
+
+Ajustes adicionais realizados **somente até 767px**, mantendo o React/shadcn, rotas e operações de produção existentes:
+
+- `MobileTabBar`: ícones com área de seleção própria, labels curtos, cinco destinos reais (incluindo “Mais”) e fundo flutuante translúcido, sem mosaico verde em cada tab.
+- `src/styles/ios-mobile.css`: tokens de superfícies agrupadas (#f2f2f7 com cartões brancos), títulos de página maiores, separadores sutis, campos e segmentos com ergonomia iPhone. **Liquid Glass exclusivo de navegação/controles** e não aplicado indiscriminadamente em cartões.
+- Páginas com escopo explícito `data-planora-ios-page`: Visão Geral, Empresas, Relatórios, Financeiro, Segurança, Integrações, Equipe e Detalhes da empresa. Login, convites administrativos, convites de empresa, gestão de equipe e tenant usam os mesmos padrões sem alterar a lógica de permissões.
+- Dialogs Radix portaled passam a **bottom sheets** no celular; wizard de empresa tem altura fluida, largura total, cabeçalho/rodapé existentes e proteção de safe-area inferior. Ações e validação de formulário não foram modificadas.
+- Notificações usam layout de caixa de entrada, seleção segmentada e sino com fundo igual ao refresh; “Mais” conserva a sidebar existente em grupos.
+- Suporte a alvos de toque, foco visível, contraste ampliado, redução de transparência e animação; nenhum breakpoint desktop >=768px ganha estilos novos.
+
+Referências consultadas (direção visual e técnica, sem novos pacotes instalados):
+- Apple HIG [Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars), [Materials](https://developer.apple.com/design/human-interface-guidelines/materials), [Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets), [Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons).
+- shadcn/ui [Drawer responsivo](https://ui.shadcn.com/docs/components/radix/drawer).
+- Skill público [Vercel Labs frontend-design](https://github.com/vercel-labs/agent-eval/blob/main/packages/playground/.agents/skills/frontend-design/SKILL.md) usado como checklist de acabamento e consistência, **não instalado no projeto**.
+
+**Validação:** adicionados testes E2E de navegação agrupada, item selecionado na tab bar, dialog bottom sheet e inbox, incluindo verificações e screenshot no WebKit iPhone 15; regressões estáticas por página e acessibilidade. Verificações adicionais de código foram executadas na revisão, mas `npm ci`, build, Playwright e CircleCI **ainda não estão comprovados** por execução no SHA exato, pois o checkout do GitHub não tem DNS no runtime desta conversa. PR #157 permanece **DRAFT**, sem merge até gate válido.
+
 ## Decisão do produto
 
 Pedido do proprietário: **somente visual de celular, com linguagem semelhante à do iOS/iPhone; não modificar o visual de PC**. O Planora continua um aplicativo web React, não um app nativo da Apple. O uso de referências iOS não declara associação, certificação ou produto oficial Apple.

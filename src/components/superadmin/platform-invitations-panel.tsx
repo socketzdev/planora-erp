@@ -137,7 +137,7 @@ export function PlatformInvitationsPanel({user,open,onOpenChange,onAccessRevoked
     }finally{setBusy(false)}
   }
 
-  return <section id="platform-invitations" aria-label="Convites administrativos" className="space-y-4" data-planora-platform-invitations>
+  return <section id="platform-invitations" aria-label="Convites administrativos" className="space-y-4" data-planora-platform-invitations data-planora-ios-group="invitations">
     <Card className="gap-0 overflow-hidden rounded-xl border-border/80 bg-white py-0 shadow-none">
       <div className="flex min-w-0 items-center justify-between gap-3 border-b border-border/70 px-4 py-4 sm:px-5">
         <div className="min-w-0">

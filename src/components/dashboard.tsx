@@ -19,7 +19,7 @@ export function Dashboard({ data, user, onCompanies, onCreate }: {
   const greeting = hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite"
   const displayName = user.email.split("@")[0].replace(/[._-]+/g, " ").trim()
   return (
-    <div className="space-y-4" data-planora-ui="efferd-dashboard-3-white">
+    <div className="space-y-4" data-planora-ui="efferd-dashboard-3-white" data-planora-ios-page="overview">
       <section className="flex flex-col justify-between gap-4 overflow-hidden rounded-2xl border border-[#e4eee6] bg-gradient-to-r from-[#effaf2] via-white to-white p-5 sm:flex-row sm:items-center sm:p-7" aria-label="Boas-vindas ao Superadmin">
         <div className="space-y-2">
           <p className="text-xs font-medium text-[#278257]">Seu espaço de gestão</p>
@@ -35,7 +35,7 @@ export function Dashboard({ data, user, onCompanies, onCreate }: {
           </Button>}
         </div>
       </section>
-      <section className="grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Indicadores do Superadmin">
+      <section data-planora-ios-kpis="true" className="grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Indicadores do Superadmin">
         <DashboardStats summary={data.summary} />
       </section>
       <section className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(275px,1fr)]" aria-label="Crescimento e situação das empresas">

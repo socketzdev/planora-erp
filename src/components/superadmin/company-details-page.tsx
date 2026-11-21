@@ -157,7 +157,7 @@ export function CompanyDetailsPage({
   const canManage = Boolean(active && !readOnly)
 
   return (
-    <section className="space-y-5" aria-label={panel ? "Painel administrativo da empresa" : "Detalhes da empresa"}
+    <section data-planora-ios-page="company-details" className="space-y-5" aria-label={panel ? "Painel administrativo da empresa" : "Detalhes da empresa"}
       data-company-page={view} data-company-id={companyId}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2 text-[12px] text-muted-foreground">

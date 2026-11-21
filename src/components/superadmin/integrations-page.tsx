@@ -11,7 +11,7 @@ const planned = [
 
 export function IntegrationsPage({ onCompanies }: { onCompanies: () => void }) {
   return (
-    <section className="space-y-5" aria-labelledby="integrations-heading" data-planora-integrations>
+    <section className="space-y-5" aria-labelledby="integrations-heading" data-planora-integrations data-planora-ios-page="integrations">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 id="integrations-heading" className="text-[22px] font-semibold tracking-tight">Integrações</h1>

@@ -2,9 +2,25 @@
 
 **Fonte:** `src/App.tsx`, `src/lib/auth-client.ts`, `src/components/`, `src/index.css`. Esta página é a descrição **como o código está**, não proposta de redesign.
 
+## Revisão visual iPhone · PR #157 (apenas mobile)
+
+A experiência do Superadmin até 767px foi harmonizada com padrões de navegação e conteúdo do iPhone: tab bar flutuante com estado ativo no símbolo, navegação secundária “Mais”, páginas em cartões agrupados sobre o canvas cinza-claro, campos de 16px, controles de toque, modais Radix em bottom sheet, notificações em formato inbox, estilos nos convites e no tenant.
+
+Os seletores novos estão em `src/styles/ios-mobile.css`, todos sob `@media (max-width: 767px)` ou subfaixas. O marcador `data-planora-ios-page` foi aplicado aos oito destinos de Superadmin para manter o design organizado por página. Marcações extras em convites e equipe permitem regras mobile sem modificar rotas ou permissões. O desktop >=768px mantém o estilo Efferd branco, com zoom 105% e tabela original.
+
+Os testes em `tests/e2e/ios-mobile.spec.ts`, `tests/e2e/browser-compat.spec.ts` e `tests/ios-mobile-visual.test.mjs` cobrem a estrutura e os efeitos. **Execução de build, WebKit/Safari e CircleCI ainda não confirmada no SHA desta PR.** Ver detalhes em `docs/IOS_MOBILE_VISUAL_2026-11-21.md`.
+
 ## Stack e restrições
 
 React 19 + TS + Vite 8, Tailwind 4 + shadcn/ui `radix-nova`/Radix, Lucide icons, Recharts, preset `b2pjIZwOW`. Registro visual Efferd Dashboard 3 adaptado à Planora. Layout claro permanentemente, corpo branco puro, verde como acento, **sem tela em dark mode automático**.
+
+## Ajustes mobile responsivos, sem alterar desktop (PR #157)
+
+Até **767px** o visual Apple-like é mantido em `src/styles/ios-mobile.css`. O `AppHeader` reserva espaço para três ícones com áreas de toque 44x44 px e adapta títulos longos em telas <=400px. O sino de notificações é um `SheetTrigger` portaled, portanto seu Liquid Glass precisa de um seletor explícito `[data-planora-notification-bell]` além de `[data-slot="button"]`.
+
+A grade de KPIs da Visão Geral, Relatórios e Financeiro passa a uma coluna em largura <=359px. Em <=480px, a paginação e o cabeçalho do `TenantWorkspace` permitem distribuição em múltiplas linhas. Textos longos e containers internos possuem largura mínima zero para reduzir overflow, sem ocultar tabelas que precisam de rolagem própria. O nome do usuário não fica exposto ao lado do avatar entre 640 e 767px.
+
+Testes de `tests/e2e/ios-mobile.spec.ts` verificam a largura da página e do container de conteúdo nas sete rotas do Superadmin em 320, 375, 390, 430 e 767px, assim como sino, cabeçalho e botões do tenant. **Criados, mas não executados neste ambiente**. Cores, densidade, sidebar e zoom desktop (>=768px) permanecem os mesmos.
 
 ## Navegação e rotas
 

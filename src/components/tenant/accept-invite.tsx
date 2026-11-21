@@ -96,7 +96,7 @@ export function AcceptInvite({ token, user, onAuthenticated, onComplete, onLogou
   }
 
   return (
-    <main className="flex min-h-svh items-center justify-center bg-white px-4 py-10">
+    <main data-planora-ios-invite="true" className="flex min-h-svh items-center justify-center bg-white px-4 py-10">
       <div className="w-full max-w-md space-y-4">
         <Button variant="ghost" size="sm" onClick={onComplete} className="text-muted-foreground">
           <ArrowLeft className="size-4" /> Voltar ao Planora

@@ -10,6 +10,27 @@ const mobile = read("src/styles/ios-mobile.css")
 const index = read("src/index.css")
 const viewport = read("index.html")
 
+test("all iOS stylesheet rules are truly contained in mobile-only media blocks", () => {
+  // Merely finding one mobile @media doesn't prove later rules are mobile-only.
+  // Check every top-level block and its balanced braces independently.
+  let rest = mobile.replace(/\/\*[\s\S]*?\*\//g, "").trim()
+  let blocks = 0
+  while (rest) {
+    const header = /^@media \(max-width: (?:767|480|400|359)px\)(?: and \([^)]*\))?\s*\{/.exec(rest)
+    assert.ok(header, "Unexpected unscoped CSS: " + rest.slice(0, 90))
+    let depth = 1
+    let cursor = header[0].length
+    for (; cursor < rest.length && depth > 0; cursor++) {
+      if (rest[cursor] === "{") depth++
+      if (rest[cursor] === "}") depth--
+    }
+    assert.equal(depth, 0, "Unbalanced mobile CSS block")
+    rest = rest.slice(cursor).trim()
+    blocks++
+  }
+  assert.ok(blocks >= 7)
+})
+
 test("all iPhone visual CSS is gated below the unchanged desktop breakpoint", () => {
   assert.match(mobile, /@media \(max-width: 767px\) \{/)
   assert.match(mobile, /@media \(max-width: 767px\) and \(prefers-reduced-motion: reduce\)/)
@@ -116,4 +137,107 @@ test("typing, More drawer and notifications keep all iPhone controls reachable",
 test("visual-only scope keeps API, authorization and provisioning outside the diff", () => {
   assert.doesNotMatch(mobile, /fetch\(|localStorage|Bearer|api\/admin/)
   assert.doesNotMatch(nav, /fetch\(|localStorage|adminClient|tenantClient/)
+})
+
+
+test("iPhone notification trigger has same glass surface as refresh, not a transparent Radix slot", () => {
+  const notifications = read("src/components/notification-center.tsx")
+  assert.match(notifications, /data-planora-notification-bell/)
+  assert.match(notifications, /max-md:bg-white\/90/)
+  assert.match(notifications, /max-md:size-11/)
+  assert.match(header, /data-planora-header-actions/)
+  assert.match(header, /data-planora-header-title/)
+  assert.match(header, /max-md:size-11/)
+  assert.match(mobile, /:is\(\[data-slot="button"\], \[data-planora-notification-bell\]\)/)
+  // The first mobile header container must be valid JSX, not a missing > after an edit.
+  assert.match(header, /max-md:flex-1 max-md:gap-2">/)
+})
+
+test("320–767px responsive contract prevents hard-coded wide page and pagination layouts", () => {
+  const dashboard = read("src/components/dashboard.tsx")
+  const reports = read("src/components/superadmin/reports-page.tsx")
+  const billing = read("src/components/superadmin/billing-page.tsx")
+  const companies = read("src/components/superadmin/companies-page.tsx")
+  const user = read("src/components/nav-user.tsx")
+  for (const page of [dashboard, reports, billing]) {
+    assert.match(page, /data-planora-ios-kpis="true"/)
+  }
+  assert.match(billing, /data-planora-billing-pagination="true"/)
+  assert.match(companies, /data-planora-company-pagination="true"/)
+  assert.match(mobile, /@media \(max-width: 480px\)/)
+  assert.match(mobile, /@media \(max-width: 400px\)/)
+  assert.match(mobile, /@media \(max-width: 359px\)/)
+  assert.match(mobile, /\[data-planora-ios-kpis\] > \*/)
+  assert.match(mobile, /grid-template-columns: minmax\(0, 1fr\)/)
+  assert.match(mobile, /\[data-planora-ios-tenant\] > header > div > div:last-child/)
+  assert.match(user, /data-planora-header-user-label="true"/)
+  assert.match(mobile, /\[data-planora-header-user-label\]/)
+  assert.match(mobile, /-webkit-line-clamp: 2/)
+  assert.match(mobile, /overflow-wrap: anywhere/)
+  assert.doesNotMatch(mobile, /@media \(min-width:/)
+})
+
+
+test("native iOS content material is grouped, while Liquid Glass belongs to navigation", () => {
+  const pages = new Map([
+    ["src/components/dashboard.tsx", "overview"],
+    ["src/components/superadmin/companies-page.tsx", "companies"],
+    ["src/components/superadmin/reports-page.tsx", "reports"],
+    ["src/components/superadmin/billing-page.tsx", "billing"],
+    ["src/components/superadmin/security-page.tsx", "security"],
+    ["src/components/superadmin/platform-team-page.tsx", "team"],
+    ["src/components/superadmin/integrations-page.tsx", "integrations"],
+    ["src/components/superadmin/company-details-page.tsx", "company-details"],
+  ])
+  for (const [path, key] of pages) {
+    assert.ok(read(path).includes('data-planora-ios-page="' + key + '"'), path)
+  }
+  assert.match(mobile, /--planora-ios-canvas: #f2f2f7/)
+  assert.match(mobile, /--planora-ios-surface: #ffffff/)
+  assert.match(mobile, /\[data-planora-ios-mobile\] \[data-planora-ios-page\] \[data-slot="card"\]/)
+  assert.match(mobile, /background: var\(--planora-ios-surface\)/)
+  assert.match(mobile, /\[data-planora-ios-tabbar\] button\[aria-current="page"\] \[data-ios-tab-icon\]/)
+  assert.match(nav, /data-ios-tab-icon="true"/)
+  assert.match(nav, /aria-current=\{moreSelected \? "page" : undefined\}/)
+})
+
+test("iPhone dialogs and real invitation routes use mobile sheets and grouped content", () => {
+  const invited = read("src/components/superadmin/accept-platform-invitation.tsx")
+  const teamInvite = read("src/components/tenant/accept-invite.tsx")
+  const details = read("src/components/superadmin/company-details-page.tsx")
+  const invitations = read("src/components/superadmin/platform-invitations-panel.tsx")
+  const team = read("src/components/tenant/team-management.tsx")
+  assert.match(invited, /data-planora-ios-invite="true"/)
+  assert.match(teamInvite, /data-planora-ios-invite="true"/)
+  assert.match(details, /data-planora-ios-page="company-details"/)
+  assert.match(invitations, /data-planora-ios-group="invitations"/)
+  assert.match(team, /data-planora-ios-group="tenant-team"/)
+  assert.match(mobile, /\[data-planora-ios-dialog\]:not\(\[data-company-create-wizard\]\)/)
+  assert.match(mobile, /\[data-planora-ios-dialog\]\[data-company-create-wizard\]/)
+  assert.match(mobile, /translate: -50% 0/)
+  assert.match(mobile, /padding-bottom: calc\(12px \+ env\(safe-area-inset-bottom, 0px\)\)/)
+  assert.match(mobile, /max-height: calc\(100dvh - env\(safe-area-inset-top, 0px\)\)/)
+})
+
+test("iOS touch targets retain real-sized controls and native switch proportions", () => {
+  assert.match(mobile, /\[data-slot="button"\]\[data-size="icon-xs"\]/)
+  assert.match(mobile, /\[data-sidebar="menu-action"\]/)
+  assert.match(mobile, /width: 44px/)
+  assert.match(mobile, /height: 44px/)
+  assert.match(mobile, /\[data-slot="switch"\]::after/)
+  assert.match(mobile, /inset: -7px 0/)
+  assert.match(mobile, /width: 51px/)
+  assert.match(mobile, /height: 31px/)
+})
+
+test("Apple accessibility preferences remain respected for glass, animation and touch", () => {
+  assert.match(mobile, /prefers-reduced-transparency: reduce/)
+  assert.match(mobile, /prefers-reduced-motion: reduce/)
+  assert.match(mobile, /\[data-planora-notifications\] \[data-slot="sheet-header"\]/)
+  assert.match(mobile, /\[data-slot="dropdown-menu-content"\]/)
+  assert.match(mobile, /-webkit-backdrop-filter: none/)
+  assert.match(mobile, /animation: none/)
+  assert.match(mobile, /min-height: 44px/)
+  assert.match(mobile, /visibility: hidden/)
+  assert.match(mobile, /\[data-planora-ios-header\] \[data-planora-notification-bell\]:focus-visible/)
 })

@@ -23,7 +23,7 @@ export function NavUser({ user, onLogout, loggingOut }: {
               {name.slice(0, 2).toUpperCase()}
             </AvatarFallback>
           </Avatar>
-          <span className="hidden max-w-24 truncate text-[12px] font-medium sm:block">{name}</span>
+          <span data-planora-header-user-label="true" className="hidden max-w-24 truncate text-[12px] font-medium sm:block">{name}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">

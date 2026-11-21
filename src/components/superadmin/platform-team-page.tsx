@@ -128,7 +128,7 @@ export function PlatformTeamPage({ user, onAccessRevoked }: {
   }
 
   return (
-    <section className="min-w-0 space-y-5 pb-8" aria-label="Equipe administrativa" data-planora-platform-team>
+    <section className="min-w-0 space-y-5 pb-8" aria-label="Equipe administrativa" data-planora-platform-team data-planora-ios-page="team">
       <header className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0 space-y-1.5">
           <h1 className="text-[21px] font-semibold tracking-tight sm:text-[22px]">Equipe administrativa</h1>

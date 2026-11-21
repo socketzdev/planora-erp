@@ -168,7 +168,7 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
   const lowRecovery = mfaActive && (status?.remainingRecoveryCodes ?? 0) <= 2
 
   return (
-    <section className="space-y-4 pb-8" aria-label="Segurança da conta">
+    <section className="space-y-4 pb-8" aria-label="Segurança da conta" data-planora-ios-page="security">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-semibold tracking-tight">Segurança da conta</h1>

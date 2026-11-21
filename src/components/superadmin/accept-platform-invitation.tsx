@@ -78,7 +78,7 @@ export function AcceptPlatformInvitation({token,user,onAuthenticated,onComplete,
   const wrongUser=Boolean(user && details && user.email.toLowerCase()!==details.email.toLowerCase())
   const newAccount=Boolean(details && !details.existingAccount)
 
-  return <main className="flex min-h-svh items-center justify-center bg-white px-4 py-8 sm:px-6" aria-label="Aceitar convite administrativo">
+  return <main data-planora-ios-invite="true" className="flex min-h-svh items-center justify-center bg-white px-4 py-8 sm:px-6" aria-label="Aceitar convite administrativo">
     <div className="w-full max-w-[520px] space-y-5">
       <header className="flex items-center justify-between">
         <div className="flex items-center gap-2 text-[18px] font-bold tracking-[-.065em]">
