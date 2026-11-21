@@ -206,7 +206,7 @@ export function CompanyDetailsPage({
   const canManage = Boolean(active && !readOnly)
 
   return (
-    <section data-planora-ios-page="company-details" className="min-w-0 max-w-full space-y-3 sm:space-y-5" aria-label={panel ? "Painel administrativo da empresa" : "Detalhes da empresa"}
+    <section data-planora-ios-page="company-details" className="min-w-0 max-w-full space-y-3 pb-24 sm:space-y-5 md:pb-0" aria-label={panel ? "Painel administrativo da empresa" : "Detalhes da empresa"}
       data-company-page={view} data-company-id={companyId}>
       <div data-company-details-toolbar className="flex min-w-0 items-center justify-between gap-2 sm:gap-3">
         <div className="flex min-w-0 items-center gap-1 text-[12px] text-muted-foreground sm:gap-2">
@@ -348,7 +348,7 @@ export function CompanyDetailsPage({
               </CardContent>
             </Card>
             <div className="min-w-0 space-y-3 sm:space-y-4">
-              <Card className="rounded-2xl border-border/80 bg-white py-5 shadow-none">
+              <Card className="min-w-0 rounded-2xl border-border/80 bg-white py-4 shadow-none sm:py-5">
                 <CardContent className="space-y-3 px-4 sm:px-5">
                   <h2 className="flex items-center gap-2 text-sm font-semibold"><Database className="size-4 text-[#16804f]" /> Ambiente</h2>
                   <p className="text-xs text-muted-foreground">O espaço técnico da empresa é isolado por identificador.</p>
@@ -372,8 +372,8 @@ export function CompanyDetailsPage({
                   </Button>}
                 </CardContent>
               </Card>
-              <Card className="rounded-2xl border-border/80 bg-white py-5 shadow-none">
-                <CardContent className="space-y-3 px-5">
+              <Card className="min-w-0 rounded-2xl border-border/80 bg-white py-4 shadow-none sm:py-5">
+                <CardContent className="space-y-3 px-4 sm:px-5">
                   <h2 className="flex items-center gap-2 text-sm font-semibold"><Globe2 className="size-4 text-[#16804f]" /> Licença</h2>
                   <p className="text-xs text-muted-foreground">Contrato de acesso, sem pagamentos fictícios.</p>
                   <dl className="grid min-w-0 grid-cols-1 gap-3 min-[370px]:grid-cols-2">
@@ -395,10 +395,10 @@ export function CompanyDetailsPage({
           </div>
         ) : (
           <>
-            <div className="rounded-2xl border border-[#dcebe1] bg-[#fbfdfb] p-4">
-              <div className="flex items-start gap-3">
+            <div className="min-w-0 rounded-2xl border border-[#dcebe1] bg-[#fbfdfb] p-3.5 sm:p-4">
+              <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
                 <ShieldCheck className="mt-0.5 size-5 shrink-0 text-[#188250]" />
-                <div>
+                <div className="min-w-0">
                   <h2 className="text-[13px] font-semibold">Acesso administrativo à empresa</h2>
                   <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
                     Você está visualizando a gestão desta empresa como Superadmin, sem assumir a identidade
@@ -411,10 +411,10 @@ export function CompanyDetailsPage({
                 </div>
               </div>
             </div>
-            <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,1fr)]">
-              <div className="min-w-0 space-y-4">
+            <div className="grid min-w-0 gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,1fr)]">
+              <div className="min-w-0 space-y-3 sm:space-y-4">
                 <Card className="min-w-0 rounded-2xl border-border/80 bg-white py-5 shadow-none">
-                  <CardContent className="px-5">
+                  <CardContent className="px-4 sm:px-5">
                     {active
                       ? <TeamManagement key={companyId} companyId={companyId} scope="admin"
                           actorRole={readOnly ? "viewer" : "superadmin"}
@@ -426,28 +426,28 @@ export function CompanyDetailsPage({
                   </CardContent>
                 </Card>
               </div>
-              <div className="min-w-0 space-y-4">
+              <div className="min-w-0 space-y-3 sm:space-y-4">
                 <Card className="min-w-0 rounded-2xl border-border/80 bg-white py-5 shadow-none">
-                  <CardContent className="space-y-4 px-5">
+                  <CardContent className="space-y-4 px-4 sm:px-5">
                     <div className="flex items-center gap-2">
                       <Settings2 className="size-4 text-[#188250]" />
                       <h2 className="text-sm font-semibold">Configurações da empresa</h2>
                     </div>
-                    <dl className="grid grid-cols-2 gap-3">
+                    <dl className="grid min-w-0 grid-cols-2 gap-3">
                       <Info label="Idioma">{settings?.locale ?? "—"}</Info>
                       <Info label="Moeda">{settings?.currency ?? "—"}</Info>
                     </dl>
                     <form className="space-y-2" onSubmit={event => void saveTimezone(event)}>
                       <label htmlFor="company-admin-timezone" className="text-xs font-medium">Fuso horário</label>
-                      <Input id="company-admin-timezone" value={timezone}
+                      <Input id="company-admin-timezone" className="h-11 min-w-0 text-base sm:h-9 sm:text-sm" value={timezone}
                         onChange={event => setTimezone(event.target.value)}
                         disabled={!canManage || busy} maxLength={64}
                         placeholder="America/Sao_Paulo" autoComplete="off" />
                       <p className="text-[11px] text-muted-foreground">Utilize um fuso válido, por exemplo America/Sao_Paulo ou UTC.</p>
-                      {canManage && <div className="flex justify-end gap-2">
-                        <Button type="button" variant="ghost" size="sm" disabled={busy}
+                      {canManage && <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
+                        <Button type="button" variant="ghost" size="sm" className="h-11 sm:h-8" disabled={busy}
                           onClick={() => setTimezone(settings?.timezone ?? "")}>Cancelar</Button>
-                        <Button type="submit" size="sm" disabled={busy || !timezone.trim() ||
+                        <Button type="submit" size="sm" className="h-11 sm:h-8" disabled={busy || !timezone.trim() ||
                           timezone.trim() === settings?.timezone}>
                           <CheckCircle2 className="size-3.5" /> {busy ? "Salvando..." : "Salvar fuso"}
                         </Button>
@@ -455,8 +455,8 @@ export function CompanyDetailsPage({
                     </form>
                   </CardContent>
                 </Card>
-                <Card className="rounded-2xl border-border/80 bg-white py-5 shadow-none">
-                  <CardContent className="space-y-3 px-5">
+                <Card className="min-w-0 rounded-2xl border-border/80 bg-white py-4 shadow-none sm:py-5">
+                  <CardContent className="space-y-3 px-4 sm:px-5">
                     <h2 className="flex items-center gap-2 text-sm font-semibold">
                       <CalendarDays className="size-4 text-[#188250]" /> Estrutura e licença
                     </h2>
@@ -482,7 +482,7 @@ export function CompanyDetailsPage({
       <Dialog open={deleteDialog} onOpenChange={open => {
         if (!busy) { setDeleteDialog(open); if (!open) { setConfirmName(""); setDeleteError("") } }
       }}>
-        <DialogContent className="max-w-md rounded-2xl" data-company-delete-dialog>
+        <DialogContent className="w-[calc(100vw-1.5rem)] max-w-md rounded-2xl p-5 sm:p-6" data-company-delete-dialog>
           <DialogTitle className="text-[18px] font-semibold">Excluir empresa definitivamente?</DialogTitle>
           <DialogDescription className="text-[12px] leading-relaxed">
             Esta ação apaga o cadastro e os dados vinculados de maneira irreversível.
@@ -498,12 +498,12 @@ export function CompanyDetailsPage({
             <Input id="confirm-delete-company-name" value={confirmName} autoComplete="off" autoCapitalize="off"
               spellCheck={false} placeholder="Nome exato da empresa" disabled={busy}
               onChange={event => {setConfirmName(event.target.value);setDeleteError("")}}
-              className="h-11 rounded-xl border-zinc-200" />
+              className="h-11 rounded-xl border-zinc-200 text-base sm:text-sm" />
           </>}
           {deleteError && <p role="alert" className="text-[12px] text-destructive">{deleteError}</p>}
-          <div className="flex justify-end gap-2 pt-3">
-            <Button variant="outline" disabled={busy} onClick={() => setDeleteDialog(false)}>Cancelar</Button>
-            <Button variant="destructive" disabled={busy || !data || active || confirmName !== data.company.name}
+          <div className="grid grid-cols-2 gap-2 pt-3 sm:flex sm:justify-end">
+            <Button variant="outline" className="min-h-11 sm:min-h-9" disabled={busy} onClick={() => setDeleteDialog(false)}>Cancelar</Button>
+            <Button variant="destructive" className="min-h-11 min-w-0 whitespace-normal text-[12px] sm:min-h-9" disabled={busy || !data || active || confirmName !== data.company.name}
               onClick={() => void confirmDelete()}>
               {busy ? "Excluindo..." : "Excluir definitivamente"}
             </Button>
@@ -512,15 +512,15 @@ export function CompanyDetailsPage({
       </Dialog>
 
       <Dialog open={statusDialog} onOpenChange={open => { if (!busy) setStatusDialog(open) }}>
-        <DialogContent className="max-w-sm rounded-2xl">
+        <DialogContent className="w-[calc(100vw-1.5rem)] max-w-sm rounded-2xl p-5 sm:p-6">
           <DialogTitle>{active ? "Desativar empresa?" : "Ativar empresa?"}</DialogTitle>
           <DialogDescription>
             {active ? "O cadastro ficará inativo e o acesso dos membros será bloqueado." :
               "O cadastro será reativado. Os vínculos existentes não serão recriados ou alterados."}
           </DialogDescription>
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" disabled={busy} onClick={() => setStatusDialog(false)}>Cancelar</Button>
-            <Button disabled={busy} onClick={() => void toggleStatus()}>
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
+            <Button variant="outline" className="h-11 sm:h-9" disabled={busy} onClick={() => setStatusDialog(false)}>Cancelar</Button>
+            <Button className="h-11 sm:h-9" disabled={busy} onClick={() => void toggleStatus()}>
               {busy ? "Salvando..." : "Confirmar"}
             </Button>
           </div>
