@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Building2, ChevronLeft, ChevronRight, Download, MessageCircle, Pencil, Plus, RefreshCw, Search } from "lucide-react"
+import { Building2, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CirclePause, Download, Layers3, MessageCircle, Pencil, Plus, Power, RefreshCw, Search } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card"
@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { adminClient, AuthApiError, type Company, type CompanyList } from "@/lib/auth-client"
+import { adminClient, AuthApiError, type AdminOverview, type Company, type CompanyList } from "@/lib/auth-client"
 import { whatsappChatUrl } from "@/lib/integration-links"
 import { CompanyIsolationDialog } from "./company-isolation-dialog"
 import { EditCompanyDialog } from "./edit-company-dialog"
@@ -16,10 +16,12 @@ type CompanyStatusFilter = "all" | "active" | "inactive"
 const formatDate = new Intl.DateTimeFormat("pt-BR", {
   day: "2-digit", month: "short", year: "numeric", timeZone: "UTC",
 })
+const formatNumber = new Intl.NumberFormat("pt-BR")
 
 export function CompaniesPage({
   onCreate,
   onOpenDetails,
+  summary,
   onAccessRevoked,
   onUpdated,
   refreshKey,
@@ -27,6 +29,7 @@ export function CompaniesPage({
 }: {
   onCreate: () => void
   onOpenDetails: (companyId: string) => void
+  summary: AdminOverview["summary"] | null
   onAccessRevoked: () => void
   onUpdated: () => void
   refreshKey: number
@@ -109,6 +112,20 @@ export function CompaniesPage({
   if (debouncedQuery) exportParams.set("search", debouncedQuery)
   if (status !== "all") exportParams.set("status", status)
   const exportUrl = "/api/admin/companies/export.csv" + (exportParams.size ? "?" + exportParams.toString() : "")
+
+  // Global figures come from the authenticated overview, not the paginated
+  // company list. Never present a partial page or filtered count as a KPI.
+  const companyMetrics = [
+    { key: "total", label: "Total de empresas", value: summary?.totalCompanies ?? null,
+      icon: Building2, iconClass: "bg-[#e6f4e9] text-[#167a4b]" },
+    { key: "active", label: "Ativas", value: summary?.activeCompanies ?? null,
+      icon: CheckCircle2, iconClass: "bg-[#e4f7e9] text-[#16814e]" },
+    { key: "inactive", label: "Inativas", value: summary?.inactiveCompanies ?? null,
+      icon: CirclePause, iconClass: "bg-[#f1f2f3] text-[#66716b]" },
+    { key: "ready", label: "Estruturas prontas",
+      value: summary ? Math.max(0, summary.totalCompanies - summary.notConfiguredCompanies) : null,
+      icon: Layers3, iconClass: "bg-[#edf6ed] text-[#348455]" },
+  ]
 
   return (
     <section className="min-w-0 space-y-5" aria-label="Gerenciamento de empresas" data-planora-ios-page="companies">
