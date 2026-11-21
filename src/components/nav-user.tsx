@@ -17,7 +17,7 @@ export function NavUser({ user, onLogout, loggingOut }: {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-9 gap-2 px-1.5 hover:bg-accent" aria-label="Abrir menu da conta">
+        <Button variant="ghost" className="h-9 gap-2 px-1.5 hover:bg-accent max-md:size-10 max-md:rounded-full max-md:px-1" aria-label="Abrir menu da conta">
           <Avatar className="size-8">
             <AvatarFallback className="bg-[#e6f4ec] text-[11px] font-semibold text-[#137a4f]">
               {name.slice(0, 2).toUpperCase()}
