@@ -83,6 +83,22 @@ test('selected Pro plan creates an atomic 14-day evaluation, idempotent across r
   assert.equal((await create(f,{planCode:'prime',idempotencyKey:key})).status,409)
 })
 
+test('initial trial notifies eligible platform owners exactly once on creation and replay',async t=>{
+  const f=await fixture(t), now=Date.now(), owner2=randomUUID(), muted=randomUUID()
+  const add=f.db.prepare("INSERT INTO users(id,email,password_hash,role,platform_role,created_at,password_changed_at) VALUES(?,?,?,'superadmin','owner',?,?)")
+  add.run(owner2,'owner2@companyflow.test','unused',now,now)
+  add.run(muted,'muted@companyflow.test','unused',now,now)
+  f.db.prepare('INSERT INTO platform_notification_preferences(user_id,billing_enabled,updated_at) VALUES(?,0,?)').run(muted,now)
+  const key=randomUUID()
+  const first=await create(f,{planCode:'pro',idempotencyKey:key})
+  assert.equal(first.status,201)
+  const event=f.db.prepare("SELECT id FROM billing_events WHERE company_id=? AND event='subscription.trial_started'").get(first.body.company.id)
+  const recipients=()=>f.db.prepare("SELECT recipient_id FROM platform_notifications WHERE event_key=? ORDER BY recipient_id").all('billing:'+event.id).map(row=>row.recipient_id)
+  assert.deepEqual(recipients(),[f.ids.owner,owner2].sort())
+  assert.equal((await create(f,{planCode:'pro',idempotencyKey:key})).status,200)
+  assert.deepEqual(recipients(),[f.ids.owner,owner2].sort())
+})
+
 test('invitation bearer token is never exposed again on safe replay',async t=>{
   const f=await fixture(t),key=randomUUID()
   const body={name:'Restaurante Convite',platform:'food',idempotencyKey:key,
@@ -132,6 +148,16 @@ test('SQL failure during plan enrollment rolls back company, settings and worksp
   }
 })
 
+test('a failure publishing the initial trial notification rolls back the whole company',async t=>{
+  const f=await fixture(t)
+  f.db.exec("CREATE TRIGGER fail_billing_notice BEFORE INSERT ON platform_notifications WHEN NEW.category='billing' BEGIN SELECT RAISE(ABORT,'simulated failure'); END;")
+  const result=await create(f,{name:'Falha na notificação',planCode:'core'})
+  assert.equal(result.status,500)
+  for(const table of ['companies','company_settings','food_workspaces','billing_subscriptions','billing_events','platform_notifications']){
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM '+table).get().n,0,table)
+  }
+})
+
 test('service requires request key for initial plan assignment',async t=>{
   const f=await fixture(t)
   const result=createCompany(f.db,{id:f.ids.owner},
@@ -155,3 +181,4 @@ test('creation and edits reject punctuation-only phone values while accepting re
   assert.equal((await f.call('/api/admin/companies/'+id,'PATCH',{phone:'+5516999999999'},f.owner)).status,200)
   assert.equal(f.db.prepare('SELECT phone FROM companies WHERE id=?').get(id).phone,'+5516999999999')
 })
+
