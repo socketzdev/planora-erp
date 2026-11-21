@@ -79,7 +79,7 @@
     min-height: 44px;
   }
 
-  [data-planora-ios-mobile] [data-slot="button"]:is([data-size="icon"], [data-size="icon-sm"]) {
+  [data-planora-ios-mobile] [data-slot="button"]:is([data-size="icon"], [data-size="icon-sm"], [data-size="icon-lg"]) {
     min-width: 44px;
   }
 
