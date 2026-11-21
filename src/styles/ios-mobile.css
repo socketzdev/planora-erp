@@ -1159,8 +1159,13 @@
 
 /* No movement for people who request reduced motion. */
 @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
-  [data-planora-ios-tabbar] button {
+  [data-planora-ios-tabbar] button,
+  [data-planora-ios-tabbar] [data-ios-tab-icon],
+  [data-planora-ios-dialog],
+  [data-planora-notifications],
+  [data-sidebar="sidebar"][data-mobile="true"] {
     transition: none;
+    animation: none;
     transform: none;
   }
 }
@@ -1168,7 +1173,11 @@
 /* Respect accessibility settings without changing the desktop visual system. */
 @media (max-width: 767px) and (prefers-reduced-transparency: reduce) {
   [data-planora-ios-tabbar] > div,
-  [data-planora-ios-header] {
+  [data-planora-ios-header],
+  [data-planora-ios-header] :is([data-slot="button"], [data-planora-notification-bell]),
+  [data-slot="dropdown-menu-content"],
+  [data-slot="select-content"],
+  [data-planora-notifications] [data-slot="sheet-header"] {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     background: #f5f5f7;
