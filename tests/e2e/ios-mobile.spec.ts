@@ -153,6 +153,24 @@ test("iPhone 390px: portaled creation dialog and select menus follow mobile styl
   await expect(wizard).toBeHidden()
 })
 
+test("iPhone 390px: notification sheet has a 44px close button", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page)
+  await page.locator("[data-planora-notification-bell]").click()
+  const sheet = page.locator("[data-planora-notifications]")
+  await expect(sheet).toBeVisible()
+  const close = sheet.locator(":scope > button")
+  await expect(close).toBeVisible()
+  const hit = await close.evaluate(el => {
+    const rect = el.getBoundingClientRect()
+    return { width: rect.width, height: rect.height }
+  })
+  expect(hit.width).toBeGreaterThanOrEqual(44)
+  expect(hit.height).toBeGreaterThanOrEqual(44)
+  await close.click()
+  await expect(sheet).not.toBeVisible()
+})
+
 test("iOS login form keeps native-sized inputs without Safari focus zoom", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto("/")
