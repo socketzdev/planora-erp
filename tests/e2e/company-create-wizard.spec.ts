@@ -25,9 +25,9 @@ async function goToStep4(wizard: import("@playwright/test").Locator, name: strin
   await expect(wizard.getByLabel("Plano da empresa")).toBeEnabled()
 }
 
-test("wizard amplo: cinco etapas, ilustração dinâmica, plano real e conclusão confirmada", async ({page}) => {
+test("wizard amplo: cinco etapas, foto elegante, seleção simples e conclusão confirmada", async ({page}) => {
   await page.setViewportSize({width:1440,height:900})
-  await page.route("https://cdn.prod.website-files.com/**", route => route.fulfill({
+  await page.route("https://images.unsplash.com/**", route => route.fulfill({
     status:200, contentType:"image/svg+xml",
     body:'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="#8ab99a"/></svg>',
   }))
@@ -39,26 +39,24 @@ test("wizard amplo: cinco etapas, ilustração dinâmica, plano real e conclusã
   expect(bounds!.height).toBeGreaterThan(700)
 
   const illustration = wizard.locator("[data-company-product-hero] img")
-  await expect(illustration).toHaveAttribute("src",/restaurants-main-image_copy\.avif$/)
+  await expect(illustration).toHaveAttribute("src",/photo-1713195959066-8698d2aa817e/)
   await expect(wizard.getByRole("radio",{name:"Planora Food"})).toBeChecked()
-  for (const product of ["Planora Serviços","Planora Comércio","Planora Imóveis"]) {
-    await expect(wizard.getByRole("radio",{name:product})).toBeDisabled()
-  }
+  const future = wizard.locator("[data-company-future-products]")
+  await expect(future).not.toHaveAttribute("open", "")
+  await expect(wizard.getByRole("radio", {name:"Planora Food"})).toBeChecked()
   await expect.poll(() => illustration.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
-  for(const [product, file] of [
-    ["Planora Serviços",/Small_Business_.*\.avif$/],
-    ["Planora Comércio",/Online_Shopping_.*\.avif$/],
-    ["Planora Imóveis",/Landscape_Scenery_.*\.avif$/],
-  ] as const){
-    await wizard.getByRole("button",{name:"Ver ilustração de "+product}).click()
-    await expect(illustration).toHaveAttribute("src",file)
-    await expect.poll(() => illustration.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+  await future.locator("summary").click()
+  await expect(future).toHaveAttribute("open", "")
+  for (const product of ["Planora Serviços", "Planora Comércio", "Planora Imóveis"]) {
+    await expect(future.getByText(product, {exact:true})).toBeVisible()
+    await expect(wizard.getByRole("radio", {name:product})).toHaveCount(0)
   }
-  await expect(wizard.getByRole("radio",{name:"Planora Food"})).toBeChecked()
-  await expect(wizard.getByText("Esta é apenas uma prévia visual.",{exact:false})).toBeVisible()
+  await future.locator("summary").click()
+  await expect(future).not.toHaveAttribute("open", "")
+  await expect(wizard.getByRole("radio", {name:"Planora Food"})).toBeChecked()
   const companyName="Wizard E2E "+Date.now()
   await goToStep4(wizard,companyName)
-  await expect(illustration).toHaveAttribute("src",/restaurants-main-image_copy\.avif$/)
+  await expect(illustration).toHaveAttribute("src",/photo-1713195959066-8698d2aa817e/)
   await wizard.getByLabel("Plano da empresa").click()
   await page.getByRole("option",{name:/Pro/}).click()
   await wizard.getByRole("button",{name:"Continuar"}).click()
@@ -110,6 +108,10 @@ test("wizard mobile: 320/375/390px, barra de progresso e navegação sem overflo
   await signIn(page)
   const wizard=await openWizard(page)
   await expect(wizard.locator("[data-company-mobile-illustration]")).toBeVisible()
+  await expect(wizard.locator("[data-company-selected-product]")).toBeVisible()
+  await expect(wizard.getByRole("radio", {name:"Planora Food"})).toBeChecked()
+  await expect(wizard.getByRole("radio")).toHaveCount(1)
+  await expect(wizard.locator("[data-company-future-products]")).not.toHaveAttribute("open", "")
   for(const width of [320,375,390]){
     await page.setViewportSize({width,height:812})
     const bounds=await wizard.boundingBox()
@@ -155,13 +157,13 @@ test("wizard mantém etapas e campos preenchidos ao voltar",async({page})=>{
   await expect(wizard.getByLabel("Plano da empresa")).toBeEnabled()
 })
 
-test("wizard funciona mesmo se CDN de ilustrações estiver indisponível", async ({page}) => {
+test("wizard continua funcionando quando a fotografia externa está indisponível", async ({page}) => {
   await page.setViewportSize({width:1440,height:900})
-  await page.route("https://cdn.prod.website-files.com/**", route => route.abort("failed"))
+  await page.route("https://images.unsplash.com/**", route => route.abort("failed"))
   await signIn(page)
   const wizard=await openWizard(page)
   await expect(wizard.locator("[data-company-product-hero] [data-company-image-fallback]")).toBeVisible()
-  await expect(wizard.locator("[data-company-product-hero]").getByText("Ilustração indisponível")).toBeVisible()
+  await expect(wizard.locator("[data-company-product-hero]").getByText("Um novo espaço para o seu negócio.")).toBeVisible()
   await wizard.getByRole("button", {name:"Continuar"}).click()
   await wizard.locator("#company-name").fill("Restaurante sem CDN")
   await wizard.getByRole("button", {name:"Continuar"}).click()

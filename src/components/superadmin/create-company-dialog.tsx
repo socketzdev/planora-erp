@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import {
-  ArrowLeft, ArrowRight, Building2, Check, CheckCircle2, ChevronRight, Copy, Eye, House, ImageOff,
+  ArrowLeft, ArrowRight, Building2, Check, CheckCircle2, ChevronDown, ChevronRight, Copy, House,
   Info, LoaderCircle, LockKeyhole, Mail, Phone, Scissors, ShieldCheck,
   ShoppingBag, Sparkles, UtensilsCrossed, XCircle,
 } from "lucide-react"
@@ -39,39 +39,38 @@ type CreationResult = {
 const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" })
 const date = new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeZone: "America/Sao_Paulo" })
 const products = [
-  { value: "food" as const, name: "Planora Food", summary: "Restaurantes, cafés e alimentação", headline: "Seu negócio começa com uma boa estrutura.", description: "Uma base organizada para sua futura operação de alimentação.", image: "https://cdn.prod.website-files.com/682d1c6b3c16bb956eafd6aa/682d1c6b3c16bb956eafda69_restaurants-main-image_copy.avif", Icon: UtensilsCrossed, available: true },
-  { value: "services" as const, name: "Planora Serviços", summary: "Barbearias e agendamentos", headline: "Tudo começa por um bom atendimento.", description: "Uma prévia de como queremos conectar atendimento e organização.", image: "https://cdn.prod.website-files.com/682d1c6b3c16bb956eafd6aa/682d1c6b3c16bb956eafdb4d_6334537865d80e1f8b09cac2_tb_DrawKit0067_Small_Business_%2526_Artists_Illustrations_Thumbnail.avif", Icon: Scissors, available: false },
-  { value: "commerce" as const, name: "Planora Comércio", summary: "Lojas e vendas", headline: "Mais clareza para o seu comércio.", description: "Uma prévia visual para futuras operações de vendas e lojas.", image: "https://cdn.prod.website-files.com/682d1c6b3c16bb956eafd6aa/68df750a1e299ef1e7f5658e_DrawKit0027_Online_Shopping_Thumbnail.avif", Icon: ShoppingBag, available: false },
-  { value: "real-estate" as const, name: "Planora Imóveis", summary: "Gestão imobiliária", headline: "Uma nova visão para cada imóvel.", description: "Uma prévia visual de um futuro produto de gestão imobiliária.", image: "https://cdn.prod.website-files.com/682d1c6b3c16bb956eafd6aa/68dfa03ef7330aa38fc277e6_DrawKit0070_Landscape_Scenery_Illustrations_Thumbnail.avif", Icon: House, available: false },
+  { value: "food" as const, name: "Planora Food", summary: "Restaurantes, cafés e alimentação", Icon: UtensilsCrossed, available: true },
+  { value: "services" as const, name: "Planora Serviços", summary: "Barbearias e agendamentos", Icon: Scissors, available: false },
+  { value: "commerce" as const, name: "Planora Comércio", summary: "Lojas e vendas", Icon: ShoppingBag, available: false },
+  { value: "real-estate" as const, name: "Planora Imóveis", summary: "Gestão imobiliária", Icon: House, available: false },
 ]
-type ProductVisual = (typeof products)[number]
 
-function ProductArtwork({ visual, compact = false }: { visual: ProductVisual; compact?: boolean }) {
+// Foto editorial licenciada do Unsplash, usada diretamente do CDN (sem imagens
+// ou fontes proprietárias incorporadas no repositório). A seleção é Food até
+// que outros produtos estejam realmente implementados.
+const foodPhoto = "https://images.unsplash.com/photo-1713195959066-8698d2aa817e?auto=format&fit=crop&w=1200&q=85"
+
+function ProductArtwork({ compact = false }: { compact?: boolean }) {
   const [failed, setFailed] = useState(false)
-  // The user chose an EXTERNAL illustration; keep the upload out of the
-  // repository. A missing CDN image must never block the company wizard.
+
   if (failed) return (
-    <div data-company-image-fallback role="img"
-      aria-label={"Ilustração de " + visual.name + " indisponível"}
-      className={"flex flex-col items-center justify-center gap-2 rounded-xl text-center text-[#617a69] " +
-        (compact ? "h-full w-full px-3" : "absolute inset-0 px-8")}>
-      <ImageOff className={compact ? "size-5" : "size-9"} aria-hidden="true"/>
-      <span className={compact ? "text-[11px]" : "text-[13px]"}>
-        Ilustração indisponível
+    <div data-company-image-fallback role="img" aria-label="Imagem de restaurante indisponível"
+      className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-[#d9e9dc] via-[#eff6ef] to-[#cadfce] text-[#2e6446]">
+      <span className="flex size-14 items-center justify-center rounded-2xl bg-white/75 shadow-sm">
+        <UtensilsCrossed className="size-7" aria-hidden="true"/>
       </span>
-      {!compact && <span className="max-w-[250px] text-[11px] leading-relaxed">
-        Você pode continuar o cadastro normalmente.
-      </span>}
+      <span className="max-w-[240px] px-4 text-center text-[12px] font-medium">
+        Um novo espaço para o seu negócio.
+      </span>
     </div>
   )
+
   return (
-    <img src={visual.image} alt={"Ilustração externa de " + visual.summary.toLowerCase()}
+    <img src={foodPhoto} alt="Fotografia de um restaurante moderno com mesas e luz natural"
       loading={compact ? "lazy" : "eager"} decoding="async"
       referrerPolicy="no-referrer" draggable={false}
       onError={() => setFailed(true)}
-      className={compact
-        ? "h-full w-full object-contain object-center"
-        : "pointer-events-none absolute inset-x-[-7%] bottom-[-2%] h-[100%] w-[114%] object-contain object-bottom motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"}
+      className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
     />
   )
 }
@@ -92,7 +91,6 @@ export function CreateCompanyDialog({
 }) {
   const [phase, setPhase] = useState<Phase>("editing")
   const [product, setProduct] = useState<Product>("food")
-  const [previewProduct, setPreviewProduct] = useState<Product>("food")
   const [step, setStep] = useState(1)
   const [validationError, setValidationError] = useState("")
   const scrollRef = useRef<HTMLDivElement | null>(null)
@@ -127,7 +125,6 @@ export function CreateCompanyDialog({
     (emailPattern.test(ownerEmail.trim()) && whatsappPattern.test(ownerPhone.trim()))
   const planValid = !canAssignPlan || (!plansLoading && !plansError && Boolean(selectedPlan))
   const eligible = nameValid && companyPhoneValid && ownerValid && planValid && product === "food"
-  const visual = products.find(item => item.value === previewProduct) ?? products[0]
 
   function validForStep(index: number) {
     if (index === 1) return product === "food"
@@ -156,7 +153,6 @@ export function CreateCompanyDialog({
       return
     }
     setValidationError("")
-    setPreviewProduct(product)
     setStep(current => Math.min(5, current + 1))
   }
 
@@ -201,7 +197,6 @@ export function CreateCompanyDialog({
   function clearState() {
     setPhase("editing")
     setProduct("food")
-    setPreviewProduct("food")
     setStep(1)
     setValidationError("")
     setName("")
@@ -230,7 +225,6 @@ export function CreateCompanyDialog({
     const completedName = created?.company.name
     setPhase("editing")
     setStep(1)
-    setPreviewProduct("food")
     setValidationError("")
     setCreated(null)
     setInviteLink("")
@@ -336,42 +330,31 @@ export function CreateCompanyDialog({
         <DialogContent data-company-create-wizard
           className="flex h-[min(94dvh,840px)] w-[calc(100vw-1rem)] max-w-[1180px] flex-col gap-0 overflow-hidden rounded-2xl border-border/80 bg-white p-0 shadow-2xl sm:w-[calc(100vw-2rem)] sm:rounded-[26px]">
           <div className="flex min-h-0 flex-1">
-            <aside className="relative hidden w-[46%] shrink-0 flex-col overflow-hidden border-r border-border/70 bg-[#f4f9f3] lg:flex"
-              data-company-product-hero aria-label={"Ilustração de " + visual.name}>
-              <div className="pointer-events-none absolute -left-40 bottom-0 size-[450px] rounded-full bg-white/65 blur-[100px]"/>
-              <div className="pointer-events-none absolute -right-28 -top-32 size-[430px] rounded-full bg-[#e1eedf]/70 blur-[85px]"/>
-              <div className="relative z-10 flex flex-col gap-3 px-9 pt-11">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="outline" className="border-primary/15 bg-white/85 px-3 py-1 text-[11px]">
-                    <Sparkles className="size-3 text-primary"/> {visual.name}
-                  </Badge>
-                  {!visual.available && <Badge variant="secondary">Em breve</Badge>}
-                </div>
-                <h2 className="max-w-[390px] text-[29px] font-semibold leading-[1.18] tracking-[-0.04em] text-[#213d2d]">
-                  {visual.headline}
+            <aside className="relative hidden w-[40%] shrink-0 flex-col overflow-hidden border-r border-[#e9efe9] bg-[#f5faf5] lg:flex"
+              data-company-product-hero aria-label="Apresentação visual do Planora Food">
+              <div className="relative z-10 space-y-3 px-8 pt-10">
+                <Badge variant="outline"
+                  className="w-fit border-[#d9e8de] bg-white px-3 py-1 text-[11px] text-[#236b43]">
+                  <UtensilsCrossed className="size-3.5" aria-hidden="true"/> Planora Food
+                </Badge>
+                <h2 className="max-w-[350px] text-[28px] font-semibold leading-[1.15] tracking-[-.045em] text-[#21422e]">
+                  Tudo começa com uma boa estrutura.
                 </h2>
-                <p className="max-w-[340px] text-[13px] leading-relaxed text-[#6d8374]">
-                  {visual.description}
+                <p className="max-w-[335px] text-[13px] leading-relaxed text-[#6d8273]">
+                  O essencial para preparar sua empresa com organização e segurança.
                 </p>
               </div>
-              <div className="relative min-h-0 flex-1" aria-live="polite">
-                <ProductArtwork key={visual.value} visual={visual}/>
-              </div>
-              <div className="relative z-10 mx-7 mb-7 flex items-center justify-between gap-3 rounded-2xl border border-white/90 bg-white/90 px-4 py-3 shadow-[0_8px_30px_rgba(44,75,57,0.08)] backdrop-blur-xl">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                    <ShieldCheck className="size-4" aria-hidden="true"/>
-                  </div>
+              <div className="relative mx-7 mb-7 mt-7 min-h-[250px] flex-1 overflow-hidden rounded-[23px] bg-[#dce9df] shadow-[0_10px_30px_rgba(32,65,43,.09)]">
+                <ProductArtwork/>
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-start gap-2.5 bg-gradient-to-t from-black/75 via-black/45 to-transparent px-5 pb-5 pt-14 text-white">
+                  <ShieldCheck className="mt-0.5 size-[19px] shrink-0" aria-hidden="true"/>
                   <div className="min-w-0">
-                    <p className="truncate text-[12px] font-semibold text-foreground">
-                      {visual.available ? "Provisionamento automático" : "Prévia de produto"}
-                    </p>
-                    <p className="text-[10px] text-muted-foreground">
-                      {visual.available ? "Workspace técnico isolado e vazio" : "Ainda não disponível para cadastro"}
+                    <p className="text-[13px] font-semibold">Provisionamento automático</p>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-white/85">
+                      Ambiente técnico isolado e vazio
                     </p>
                   </div>
                 </div>
-                <CheckCircle2 className="size-4 shrink-0 text-primary" aria-hidden="true"/>
               </div>
             </aside>
 
@@ -404,7 +387,6 @@ export function CreateCompanyDialog({
                             if (number >= step) return
                             setStep(number)
                             setValidationError("")
-                            setPreviewProduct(product)
                           }}
                           className={"flex w-full items-center justify-center gap-1.5 rounded-md px-1 py-1.5 text-[10px] font-medium transition-colors sm:text-[11px] " +
                             (number === step ? "bg-primary/10 text-primary" :
@@ -426,12 +408,13 @@ export function CreateCompanyDialog({
                 <section key={step} className="flex min-h-0 flex-col gap-5 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-2 motion-safe:duration-200"
                   aria-labelledby="company-step-title">
                   <div className="flex flex-col gap-1.5">
-                    <div className="flex items-center gap-2">
-                      <Badge variant="secondary" className="text-[10px]">{String(step).padStart(2, "0")}</Badge>
-                      <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
-                        {steps[step - 1]}
-                      </span>
-                    </div>
+                    {step > 1 && (
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
+                          {steps[step - 1]}
+                        </span>
+                      </div>
+                    )}
                     <h3 id="company-step-title" tabIndex={-1} ref={stepTitleRef}
                       className="text-[19px] font-semibold tracking-tight outline-none">
                       {step === 1 ? "Qual é o tipo de empresa?" :
@@ -440,7 +423,7 @@ export function CreateCompanyDialog({
                         step === 4 ? "Escolha o plano ideal." : "Tudo pronto para criar?"}
                     </h3>
                     <p className="text-[12px] leading-relaxed text-muted-foreground">
-                      {step === 1 ? "Selecione o produto correspondente ao seu negócio. Novos produtos estão a caminho." :
+                      {step === 1 ? "Escolha o produto disponível para o seu cadastro." :
                         step === 2 ? "Cadastre o nome que aparecerá no painel administrativo." :
                         step === 3 ? "Você pode convidar o primeiro proprietário agora ou deixar para depois." :
                         step === 4 ? "Planos são carregados do catálogo real do Planora, sem digitação manual." :
@@ -449,48 +432,67 @@ export function CreateCompanyDialog({
                   </div>
 
                   {step === 1 && <>
-                    <div className="relative flex h-32 items-center justify-center overflow-hidden rounded-xl bg-[#f4f9f3] lg:hidden"
+                    <div className="relative h-32 overflow-hidden rounded-2xl bg-[#e0ece1] lg:hidden"
                       data-company-mobile-illustration>
-                      <ProductArtwork key={visual.value} visual={visual} compact/>
+                      <ProductArtwork compact/>
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-4 pb-3 pt-7 text-[12px] font-semibold text-white">
+                        Planora Food
+                      </div>
                     </div>
+
                     <RadioGroup value={product} onValueChange={value => {
                       setProduct(value as Product)
-                      setPreviewProduct(value as Product)
                       setValidationError("")
-                    }} aria-label="Tipo de empresa" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      {products.map(({value, name: productName, summary, Icon, available}) => (
-                        <div key={value} className={"relative flex min-h-28 flex-col rounded-xl border p-3.5 transition-colors " +
-                          (product === value && available ? "border-primary/50 bg-primary/[0.035]" :
-                            previewProduct === value && !available ? "border-border bg-muted/30" :
-                            "border-border/80 bg-white hover:border-primary/20")}>
-                          <div className="flex min-w-0 items-start gap-2.5">
-                            <RadioGroupItem id={"company-product-"+value} value={value} disabled={!available}
-                              aria-label={productName} className="mt-1"/>
-                            <label htmlFor={"company-product-"+value}
-                              className={"flex min-w-0 flex-1 flex-col gap-1 " + (available ? "cursor-pointer" : "cursor-not-allowed")}>
-                              <span className="flex items-center gap-2 text-[13px] font-semibold">
-                                <Icon className="size-4 shrink-0 text-primary" aria-hidden="true"/>
-                                {productName}
+                    }} aria-label="Tipo de empresa" className="flex flex-col gap-3">
+                      <div data-company-selected-product="true"
+                        className="overflow-hidden rounded-[18px] border border-[#9ecfb0] bg-[#f5fbf7] shadow-[0_2px_10px_rgba(21,109,59,.035)]">
+                        <div className="flex min-w-0 items-center gap-3 p-4">
+                          <span className="flex size-11 shrink-0 items-center justify-center rounded-[13px] bg-[#e1f3e6] text-[#167947]">
+                            <UtensilsCrossed className="size-5" aria-hidden="true"/>
+                          </span>
+                          <label htmlFor="company-product-food" className="min-w-0 flex-1 cursor-pointer">
+                            <span className="flex flex-wrap items-center gap-2">
+                              <span className="text-[14px] font-semibold text-[#203c2a]">Planora Food</span>
+                              <span className="rounded-full bg-[#e0f2e6] px-2 py-0.5 text-[10px] font-medium text-[#237c4d]">
+                                Disponível
                               </span>
-                              <span className="text-[11px] leading-relaxed text-muted-foreground">{summary}</span>
-                            </label>
-                          </div>
-                          {available ? <Badge variant="success" className="mt-3 self-start text-[10px]">Disponível</Badge> :
-                            <div className="mt-3 flex items-center justify-between gap-2">
-                              <Badge variant="outline" className="text-[10px]">Em breve</Badge>
-                              <Button type="button" size="sm" variant="ghost" className="h-7 gap-1 px-2 text-[11px]"
-                                aria-label={"Ver ilustração de " + productName}
-                                onClick={() => setPreviewProduct(value)}>
-                                <Eye className="size-3.5" aria-hidden="true"/> Prévia
-                              </Button>
-                            </div>}
+                            </span>
+                            <span className="mt-1 block text-[12px] leading-relaxed text-[#6a7f70]">
+                              Restaurantes, cafés e alimentação
+                            </span>
+                          </label>
+                          <RadioGroupItem id="company-product-food" value="food"
+                            aria-label="Planora Food" className="shrink-0 border-[#2f9b64]"/>
                         </div>
-                      ))}
+                      </div>
+
+                      <details data-company-future-products="true"
+                        className="group min-w-0 overflow-hidden rounded-[15px] border border-[#e7ebe7] bg-white">
+                        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-left marker:hidden focus-visible:outline-2 focus-visible:outline-[#16814e] [&::-webkit-details-marker]:hidden">
+                          <span className="min-w-0">
+                            <span className="block text-[12px] font-semibold text-[#4e6154]">Outros segmentos</span>
+                            <span className="mt-0.5 block text-[11px] text-[#87948a]">Serviços, comércio e imóveis · em breve</span>
+                          </span>
+                          <ChevronDown className="size-4 shrink-0 text-[#8b9890] transition-transform duration-200 group-open:rotate-180" aria-hidden="true"/>
+                        </summary>
+                        <div className="divide-y divide-[#edf0ed] border-t border-[#edf0ed] px-4">
+                          {products.filter(item => !item.available).map(({value, name: productName, summary, Icon}) => (
+                            <div key={value} className="flex min-w-0 items-center gap-3 py-3.5">
+                              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#f3f5f3] text-[#798b80]">
+                                <Icon className="size-[18px]" aria-hidden="true"/>
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <p className="text-[12px] font-medium text-[#516156]">{productName}</p>
+                                <p className="mt-0.5 text-[11px] text-[#94a096]">{summary}</p>
+                              </div>
+                              <Badge variant="outline" className="shrink-0 border-[#e7eae7] bg-[#fafbfa] text-[10px] font-normal text-[#87948a]">
+                                Em breve
+                              </Badge>
+                            </div>
+                          ))}
+                        </div>
+                      </details>
                     </RadioGroup>
-                    {previewProduct !== product && <p className="flex items-start gap-2 text-[11px] leading-relaxed text-muted-foreground" role="status">
-                      <Info className="mt-0.5 size-3.5 shrink-0"/>
-                      Esta é apenas uma prévia visual. O cadastro continua selecionado para Planora Food.
-                    </p>}
                   </>}
 
                   {step === 2 && <FieldGroup className="gap-5">

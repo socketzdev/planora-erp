@@ -1,3 +1,11 @@
+## Simplificação do modal Criar empresa (21/11/2026)
+
+O usuário mostrou screenshot de `Criar empresa` e pediu corrigir a ilustração feia (thumbnail com mosaico de minidesenhos) e a seleção de segmento poluída por 4 cards e prévias. Na branch `style/simplify-create-company-product-step-20261121`, o componente `src/components/superadmin/create-company-dialog.tsx` foi refinado: fotografia Unsplash externa e em formato cover na coluna esquerda, fallback de gradiente local sem CDN, banner mobile com mesma imagem, apenas Planora Food selecionado, e futuros produtos somente em `<details>` recolhido sem possibilidade de seleção. Removidos `previewProduct` e imagens/previews de nichos futuros, mantendo todas as cinco etapas, criação/convites/MFA/planos/idempotência.
+
+Testes atualizados em `tests/company-wizard-layout.test.mjs` e `tests/e2e/company-create-wizard.spec.ts`; testar no WebKit/Chromium, mobile 320px e validar no CI antes de merge. Nenhuma mudança em servidor/contratos/backend ou dependências. Imagem externa licenciada pelo Unsplash, com tratamento de falha.
+
+---
+
 ## Pedido posterior: cards de Empresas iguais aos do Financeiro só no PC (21/11/2026)
 
 O usuário pediu especificamente a apresentação dos **quatro cards KPI** na tela Empresas igual à do Financeiro no desktop, mantendo o design Apple do celular, e autorizou merge imediato na main. Na branch `style/companies-desktop-kpis-match-financeiro-20261121` foram adicionadas exclusivamente classes Tailwind `md:` (>=768px) ao bloco `companyMetrics.map` em `src/components/superadmin/companies-page.tsx`, replicando o Financeiro (`billing-page.tsx`): contorno arredondado 12px, sombra nenhuma, rótulo em 11px, número em 24px, ícone verde 32px à direita. As classes de mobile existentes não foram removidas e os dados reais permanecem intactos. Testes em `tests/ios-mobile-visual.test.mjs` e `tests/e2e/ios-mobile.spec.ts` cobrem comparação de estilo e geometria em 390,1024,1440px.
