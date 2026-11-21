@@ -1,3 +1,10 @@
+## 21/11/2026 · Modal Criar empresa mais limpo e foto Food melhor (PR em revisão)
+
+- Substituída a colagem externa de ilustrações por foto real de restaurante (Unsplash), recortada com `object-cover` e fallback local em gradiente.
+- Escolha do tipo de empresa reduzida a um cartão Planora Food; futuros produtos foram reunidos em `Outros segmentos` recolhido por padrão, sem seleção ou botões de prévia.
+- Preservados os cinco passos, ações, validações, permissões, planos, segurança, retries e provisionamento técnico atual. Sem módulos Food operacionais.
+- Atualizados testes estáticos e Playwright; execução CI real ainda não confirmada.
+
 ## 21/11/2026 · Cards de indicadores de Empresas iguais aos de Financeiro no desktop
 
 - Alinhada a apresentação dos quatro KPIs de Empresas ao padrão do Financeiro apenas em >=768px: número à esquerda, ícone verde à direita, raio `rounded-xl`, borda discreta, sem sombra, valor 24px e rótulo 11px.
