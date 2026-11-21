@@ -76,6 +76,24 @@ test("iPhone company list is native-sized while desktop table stays available", 
   assert.match(mobile, /prefers-contrast: more/)
 })
 
+test("iOS visual theme reaches portal-hosted dialogs, select menus and Security grouping", () => {
+  const dialog = read("src/components/ui/dialog.tsx")
+  const security = read("src/components/superadmin/security-page.tsx")
+  assert.match(dialog, /data-planora-ios-dialog/)
+  assert.match(mobile, /\[data-planora-ios-dialog\] \:is\(/)
+  assert.match(mobile, /\[data-slot="dropdown-menu-content"\]/)
+  assert.match(mobile, /\[data-slot="select-content"\]/)
+  assert.match(mobile, /\[data-slot="dropdown-menu-item"\]/)
+  assert.match(mobile, /\[data-slot="select-item"\]/)
+  assert.match(mobile, /\[data-planora-ios-dialog\]\[data-company-create-wizard\]/)
+  assert.match(security, /data-planora-ios-settings-nav/)
+  assert.match(mobile, /\[data-planora-ios-settings-nav\] a/)
+  assert.match(mobile, /\[data-planora-ios-tabbar\] button\[aria-current="page"\]/)
+  for (const section of ["security-mfa", "security-whatsapp", "security-password", "security-sessions"]) {
+    assert.ok(security.includes("#"+section), section)
+  }
+})
+
 test("visual-only scope keeps API, authorization and provisioning outside the diff", () => {
   assert.doesNotMatch(mobile, /fetch\(|localStorage|Bearer|api\/admin/)
   assert.doesNotMatch(nav, /fetch\(|localStorage|adminClient|tenantClient/)
