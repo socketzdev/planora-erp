@@ -156,4 +156,6 @@ O cliente `adminClient.createCompany` usa timeout de 45 segundos; resposta ausen
 
 ## iPhone visual somente no mobile (21/11/2026)
 
+A listagem de empresas passa a usar cartões agrupados com todas as ações preservadas no celular; a tabela desktop mantém o mesmo conteúdo e comportamento. A barra inferior se oculta enquanto campos recebem foco, com controles de 44px e adaptações de acessibilidade.
+
 Abaixo de 768px, `src/styles/ios-mobile.css` e `src/components/mobile-tab-bar.tsx` aproximam a UI web das HIG da Apple: superfícies grouped, tabbar com safe area, tipografia nativa, alvos de toque e cabeçalho responsivo único. Na tabbar, Mais usa a sidebar existente, incluindo Segurança, Equipe e Integrações. Login/tenant/wizard/inbox têm retoques sem alteração de fluxo. O desktop permanece com sidebar Efferd, layout branco e zoom 105%. QA e links em [IOS_MOBILE_VISUAL_2026-11-21.md](IOS_MOBILE_VISUAL_2026-11-21.md). Não declarar build/Playwright/CircleCI aprovados até executar.
