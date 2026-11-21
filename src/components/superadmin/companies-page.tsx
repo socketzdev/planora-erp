@@ -188,7 +188,7 @@ export function CompaniesPage({
               {data && (
                 <p data-planora-company-count="true" aria-live="polite"
                   className="mt-0.5 text-[11px] font-medium tabular-nums text-[#7b867d]">
-                  {data.total} {data.total === 1 ? "empresa cadastrada" : "empresas cadastradas"}
+                  {data.total} {data.total === 1 ? "empresa encontrada" : "empresas encontradas"}
                 </p>
               )}
             </div>
