@@ -40,6 +40,22 @@ test('editor equilibrado sem altura fixa e com overflow apenas quando necessári
   assert.doesNotMatch(editor,/O perfil é visível na página de detalhes\. Permissões, assinatura/)
 })
 
+test('editor não exibe textos auxiliares repetitivos',()=>{
+  const editor = source('src/components/superadmin/edit-company-dialog.tsx')
+  assert.match(editor,/DialogDescription className="sr-only"/)
+  assert.match(editor,/\{description && <p/)
+  for(const text of [
+    'Personalize a aparência e as informações do negócio.',
+    'A descrição do negócio aparecerá aqui.',
+    'PNG, JPG ou WebP. Recorte e otimização automáticos.',
+    'Essas informações aparecem na página de detalhes da empresa.',
+    '>Prévia</span>',
+  ]) assert.ok(!editor.includes(text),text)
+  for(const essential of ['Identidade visual','Dados da empresa','Nome da empresa',
+    'Telefone','Sobre a empresa','Site','Alterar logo','Alterar banner','Salvar alterações'])
+    assert.ok(editor.includes(essential),essential)
+})
+
 test('abrir detalhes pelo fundo sem capturar as ações internas',()=>{
   const listing = source('src/components/superadmin/companies-page.tsx')
   assert.match(listing,/data-company-row-open/)
