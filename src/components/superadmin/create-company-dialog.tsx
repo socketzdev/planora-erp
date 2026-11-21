@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import {
-  ArrowLeft, ArrowRight, Building2, Check, CheckCircle2, ChevronRight, Copy, Eye, House, ImageOff,
+  ArrowLeft, ArrowRight, Building2, Check, CheckCircle2, ChevronDown, ChevronRight, Copy, House,
   Info, LoaderCircle, LockKeyhole, Mail, Phone, Scissors, ShieldCheck,
   ShoppingBag, Sparkles, UtensilsCrossed, XCircle,
 } from "lucide-react"
@@ -39,39 +39,38 @@ type CreationResult = {
 const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" })
 const date = new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeZone: "America/Sao_Paulo" })
 const products = [
-  { value: "food" as const, name: "Planora Food", summary: "Restaurantes, cafés e alimentação", headline: "Seu negócio começa com uma boa estrutura.", description: "Uma base organizada para sua futura operação de alimentação.", image: "https://cdn.prod.website-files.com/682d1c6b3c16bb956eafd6aa/682d1c6b3c16bb956eafda69_restaurants-main-image_copy.avif", Icon: UtensilsCrossed, available: true },
-  { value: "services" as const, name: "Planora Serviços", summary: "Barbearias e agendamentos", headline: "Tudo começa por um bom atendimento.", description: "Uma prévia de como queremos conectar atendimento e organização.", image: "https://cdn.prod.website-files.com/682d1c6b3c16bb956eafd6aa/682d1c6b3c16bb956eafdb4d_6334537865d80e1f8b09cac2_tb_DrawKit0067_Small_Business_%2526_Artists_Illustrations_Thumbnail.avif", Icon: Scissors, available: false },
-  { value: "commerce" as const, name: "Planora Comércio", summary: "Lojas e vendas", headline: "Mais clareza para o seu comércio.", description: "Uma prévia visual para futuras operações de vendas e lojas.", image: "https://cdn.prod.website-files.com/682d1c6b3c16bb956eafd6aa/68df750a1e299ef1e7f5658e_DrawKit0027_Online_Shopping_Thumbnail.avif", Icon: ShoppingBag, available: false },
-  { value: "real-estate" as const, name: "Planora Imóveis", summary: "Gestão imobiliária", headline: "Uma nova visão para cada imóvel.", description: "Uma prévia visual de um futuro produto de gestão imobiliária.", image: "https://cdn.prod.website-files.com/682d1c6b3c16bb956eafd6aa/68dfa03ef7330aa38fc277e6_DrawKit0070_Landscape_Scenery_Illustrations_Thumbnail.avif", Icon: House, available: false },
+  { value: "food" as const, name: "Planora Food", summary: "Restaurantes, cafés e alimentação", Icon: UtensilsCrossed, available: true },
+  { value: "services" as const, name: "Planora Serviços", summary: "Barbearias e agendamentos", Icon: Scissors, available: false },
+  { value: "commerce" as const, name: "Planora Comércio", summary: "Lojas e vendas", Icon: ShoppingBag, available: false },
+  { value: "real-estate" as const, name: "Planora Imóveis", summary: "Gestão imobiliária", Icon: House, available: false },
 ]
-type ProductVisual = (typeof products)[number]
 
-function ProductArtwork({ visual, compact = false }: { visual: ProductVisual; compact?: boolean }) {
+// Foto editorial licenciada do Unsplash, usada diretamente do CDN (sem imagens
+// ou fontes proprietárias incorporadas no repositório). A seleção é Food até
+// que outros produtos estejam realmente implementados.
+const foodPhoto = "https://images.unsplash.com/photo-1713195959066-8698d2aa817e?auto=format&fit=crop&w=1200&q=85"
+
+function ProductArtwork({ compact = false }: { compact?: boolean }) {
   const [failed, setFailed] = useState(false)
-  // The user chose an EXTERNAL illustration; keep the upload out of the
-  // repository. A missing CDN image must never block the company wizard.
+
   if (failed) return (
-    <div data-company-image-fallback role="img"
-      aria-label={"Ilustração de " + visual.name + " indisponível"}
-      className={"flex flex-col items-center justify-center gap-2 rounded-xl text-center text-[#617a69] " +
-        (compact ? "h-full w-full px-3" : "absolute inset-0 px-8")}>
-      <ImageOff className={compact ? "size-5" : "size-9"} aria-hidden="true"/>
-      <span className={compact ? "text-[11px]" : "text-[13px]"}>
-        Ilustração indisponível
+    <div data-company-image-fallback role="img" aria-label="Imagem de restaurante indisponível"
+      className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-[#d9e9dc] via-[#eff6ef] to-[#cadfce] text-[#2e6446]">
+      <span className="flex size-14 items-center justify-center rounded-2xl bg-white/75 shadow-sm">
+        <UtensilsCrossed className="size-7" aria-hidden="true"/>
       </span>
-      {!compact && <span className="max-w-[250px] text-[11px] leading-relaxed">
-        Você pode continuar o cadastro normalmente.
-      </span>}
+      <span className="max-w-[240px] px-4 text-center text-[12px] font-medium">
+        Um novo espaço para o seu negócio.
+      </span>
     </div>
   )
+
   return (
-    <img src={visual.image} alt={"Ilustração externa de " + visual.summary.toLowerCase()}
+    <img src={foodPhoto} alt="Fotografia de um restaurante moderno com mesas e luz natural"
       loading={compact ? "lazy" : "eager"} decoding="async"
       referrerPolicy="no-referrer" draggable={false}
       onError={() => setFailed(true)}
-      className={compact
-        ? "h-full w-full object-contain object-center"
-        : "pointer-events-none absolute inset-x-[-7%] bottom-[-2%] h-[100%] w-[114%] object-contain object-bottom motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"}
+      className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
     />
   )
 }
@@ -92,7 +91,6 @@ export function CreateCompanyDialog({
 }) {
   const [phase, setPhase] = useState<Phase>("editing")
   const [product, setProduct] = useState<Product>("food")
-  const [previewProduct, setPreviewProduct] = useState<Product>("food")
   const [step, setStep] = useState(1)
   const [validationError, setValidationError] = useState("")
   const scrollRef = useRef<HTMLDivElement | null>(null)
@@ -127,7 +125,7 @@ export function CreateCompanyDialog({
     (emailPattern.test(ownerEmail.trim()) && whatsappPattern.test(ownerPhone.trim()))
   const planValid = !canAssignPlan || (!plansLoading && !plansError && Boolean(selectedPlan))
   const eligible = nameValid && companyPhoneValid && ownerValid && planValid && product === "food"
-  const visual = products.find(item => item.value === previewProduct) ?? products[0]
+  const visual = products[0]
 
   function validForStep(index: number) {
     if (index === 1) return product === "food"
@@ -156,7 +154,6 @@ export function CreateCompanyDialog({
       return
     }
     setValidationError("")
-    setPreviewProduct(product)
     setStep(current => Math.min(5, current + 1))
   }
 
@@ -201,7 +198,6 @@ export function CreateCompanyDialog({
   function clearState() {
     setPhase("editing")
     setProduct("food")
-    setPreviewProduct("food")
     setStep(1)
     setValidationError("")
     setName("")
@@ -230,7 +226,6 @@ export function CreateCompanyDialog({
     const completedName = created?.company.name
     setPhase("editing")
     setStep(1)
-    setPreviewProduct("food")
     setValidationError("")
     setCreated(null)
     setInviteLink("")
@@ -404,8 +399,7 @@ export function CreateCompanyDialog({
                             if (number >= step) return
                             setStep(number)
                             setValidationError("")
-                            setPreviewProduct(product)
-                          }}
+                                                  }}
                           className={"flex w-full items-center justify-center gap-1.5 rounded-md px-1 py-1.5 text-[10px] font-medium transition-colors sm:text-[11px] " +
                             (number === step ? "bg-primary/10 text-primary" :
                               number < step ? "text-foreground hover:bg-muted/70" : "cursor-default text-muted-foreground/60")}>
