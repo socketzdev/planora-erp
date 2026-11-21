@@ -398,6 +398,42 @@
     backdrop-filter: blur(18px);
   }
 
+  /* Real iOS switch proportions, including a reachable touch target. */
+  [data-slot="switch"] {
+    width: 51px;
+    height: 31px;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.04);
+    touch-action: manipulation;
+  }
+
+  [data-slot="switch"][data-state="checked"] { background: #34c759; }
+  [data-slot="switch"][data-state="unchecked"] { background: #e5e5ea; }
+
+  [data-slot="switch-thumb"] {
+    width: 27px;
+    height: 27px;
+    margin-left: 2px;
+    border-radius: 999px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.19), 0 1px 1px rgba(0,0,0,.09);
+  }
+
+  [data-slot="switch-thumb"][data-state="checked"] { transform: translateX(20px); }
+  [data-slot="switch-thumb"][data-state="unchecked"] { transform: translateX(0); }
+
+  [data-planora-ios-mobile] [data-slot="tabs-list"],
+  [data-planora-notifications] [data-slot="tabs-list"] {
+    background: #e9e9ed;
+    border-radius: 13px;
+  }
+
+  [data-planora-ios-mobile] [data-slot="tabs-trigger"][data-state="active"],
+  [data-planora-notifications] [data-slot="tabs-trigger"][data-state="active"] {
+    background: #fff;
+    color: #1c1c1e;
+    box-shadow: 0 1px 3px rgba(0,0,0,.09);
+  }
+
   [data-planora-notifications] [data-slot="tabs-list"] {
     background: #e9e9ed;
   }
