@@ -9,6 +9,7 @@ export type ShellProps = {
   user: AuthUser
   activeSection: Section
   onNavigate: (section: Section) => void
+  onOpenCompany?: (companyId: string) => void
   onCreate: () => void
   onRefresh: () => void
   refreshing: boolean
