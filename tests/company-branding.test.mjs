@@ -5,7 +5,7 @@ import { createApiServer } from '../server/app.mjs'
 import { openDatabase } from '../server/db.mjs'
 import { hashPassword } from '../server/password.mjs'
 
-const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL1YQAAAABJRU5ErkJggg=='
+const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGOs2NfDwMDAxMDAwMDAAAAVLgHGvYBZ9QAAAABJRU5ErkJggg=='
 
 async function fixture(t) {
   const config = { mode: 'test', origin: 'http://localhost:5173', encryptionKey: randomBytes(32), trustedProxyIp: '' }
