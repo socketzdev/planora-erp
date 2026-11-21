@@ -127,7 +127,6 @@
   /* Floating iOS-style toolbar: safe-area aware, without a fake status bar. */
   [data-planora-ios-tabbar] {
     padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
-    filter: drop-shadow(0 1px 1px rgba(255,255,255,.3));
   }
 
   [data-planora-ios-tabbar] button {
@@ -266,6 +265,7 @@
 @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
   [data-planora-ios-tabbar] button {
     transition: none;
+    transform: none;
   }
 }
 
