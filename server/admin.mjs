@@ -317,7 +317,7 @@ export function updateCompanyStatus(db, user, id, body, config = null) {
   if (Object.hasOwn(body, 'banner') && !validBrandImage(body.banner, 768_000)) return { error: 'INVALID_BANNER' }
   if (Object.hasOwn(body, 'description') && (
     typeof body.description !== 'string' || body.description.length > 280 ||
-    /[\x00-\x1f\x7f]/.test(body.description) || /<\/?[a-z!]/i.test(body.description)
+    /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(body.description) || /<\/?[a-z!]/i.test(body.description)
   )) return { error: 'INVALID_DESCRIPTION' }
   const website = Object.hasOwn(body, 'website') ? validBrandWebsite(body.website) : undefined
   if (website === null) return { error: 'INVALID_WEBSITE' }
