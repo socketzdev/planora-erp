@@ -324,6 +324,13 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  [data-planora-ios-dialog][data-company-create-wizard] {
+    width: calc(100vw - 20px);
+    height: min(92dvh, 820px);
+    max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    border-radius: 27px;
+  }
+
   [data-planora-ios-dialog]:not([data-company-create-wizard]) {
     max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     overflow-x: hidden;
