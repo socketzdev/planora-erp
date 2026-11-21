@@ -74,6 +74,15 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* Touch affordance on the phone, without changing the dense desktop controls. */
+  [data-planora-ios-mobile] [data-slot="button"]:not([data-size="xs"]):not([data-size="icon-xs"]) {
+    min-height: 44px;
+  }
+
+  [data-planora-ios-mobile] [data-slot="button"]:is([data-size="icon"], [data-size="icon-sm"]) {
+    min-width: 44px;
+  }
+
   [data-planora-ios-mobile] [data-slot="button"]:focus-visible,
   [data-planora-ios-mobile] :is(input, select, textarea, button, a):focus-visible {
     outline-offset: 3px;
@@ -111,6 +120,8 @@
   [data-planora-ios-header] button {
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
+    min-height: 44px;
+    min-width: 44px;
   }
 
   /* Floating iOS-style toolbar: safe-area aware, without a fake status bar. */
@@ -207,7 +218,7 @@
   }
 
   [data-planora-ios-tenant] [data-slot="button"] {
-    min-height: 42px;
+    min-height: 44px;
     border-radius: 13px;
   }
 
