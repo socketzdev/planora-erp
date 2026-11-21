@@ -1,3 +1,7 @@
+## 21/11/2026 · Notificação da avaliação inicial
+
+- Ao criar empresa com plano, o evento de início da avaliação agora gera notificação financeira aos proprietários elegíveis na mesma transação. Replay não duplica o aviso; falha ao registrar reverte a criação.
+
 ## 21/11/2026 · Avisos de suspensão após carência
 
 - Corrigida a deduplicação da fila local: uma nova suspensão após carência agora usa o prazo efetivo e gera aviso próprio. Avisos legados já emitidos após o prazo estendido permanecem deduplicados.
