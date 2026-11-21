@@ -44,7 +44,7 @@ Limitação funcional consciente: não imitar o status bar, Dynamic Island nem c
 
 ## Verificação e aprovação
 
-Verificação suplementar no conector: **27/27 contratos de código passaram** (leitura e comparação estática, não execução de runtime), incluindo igualdade byte a byte do markup da tabela desktop anterior e nova. Novo teste estático em `tests/ios-mobile-visual.test.mjs` e Playwright em `tests/e2e/ios-mobile.spec.ts` para 320, 375, 390, 430, 768, 1024 e 1440px. Verificam navegação por teclado/toque, safe area, largura sem overflow, menu More, acessibilidade e zoom inalterado no desktop.
+Verificação suplementar inicial no conector: **27/27 contratos de código passaram** (leitura e comparação estática, não execução de runtime), incluindo igualdade byte a byte do markup da tabela desktop anterior e nova. Novo teste estático em `tests/ios-mobile-visual.test.mjs` e Playwright em `tests/e2e/ios-mobile.spec.ts` para 320, 375, 390, 430, 768, 1024 e 1440px. Verificam navegação por teclado/toque, safe area, largura sem overflow, menu More, acessibilidade e zoom inalterado no desktop.
 
 **Os testes foram escritos, não alegados verdes.** Ainda faltam `npm ci`, `npm test`, `npm run lint`, `npm run build`, `npm run test:e2e`, comparações visuais por screenshots e CircleCI `planora-ci` no HEAD exato. Não declarar homologação nem produção sem isso. Proteger o desktop com comparação visual a 1440px e testar em Safari iPhone real quando possível.
 
@@ -54,3 +54,10 @@ Verificação suplementar no conector: **27/27 contratos de código passaram** (
 - Ocultação visual da tabbar quando o teclado está ativado por foco; tocabilidade de 44px em controles principais, respeito a transparência reduzida/contraste ampliado e remoção de um filtro GPU redundante.
 - Cor da barra do navegador configurada com metatags `theme-color` por media query (branco para 768px+, cinza-claro para até 767px).
 - Testes de rotas corrigidos na auditoria. Sem browser/compilação da PR disponíveis neste ambiente: **não confundir verificação estática com homologação**.
+
+### Verificação ampliada da fidelidade (iOS 27)
+
+Após os ajustes de portais, listas e controles, foram executadas **52/52 verificações estáticas** via GitHub conectado. Escopo: imports e data attributes, presença da navegação original, marcadores mobile, quatro media queries todas abaixo de 768px, controles de toque, modais portais e safe areas, menu Mais, testes escritos, diferenciação das cores e transparência. Os trechos completos de markup da tabela de Empresas e da navegação de Segurança do desktop foram comparados com `main` e ficaram byte a byte iguais, desconsiderando apenas a classe responsiva necessária para esconder o nav desktop no celular.
+
+**Não foram executados testes de runtime.** Git clone no ambiente local não resolve github.com, o projeto privado não está ligado ao projeto Vercel disponível e a API de status de CI do GitHub devolve 403. Não há evidência de `npm run build`, Playwright ou visual real Safari nesta branch. Deixar a PR em draft até execução da CircleCI e do navegador. As 52 verificações são revisão estática de código, não 52 casos automatizados de navegador.
+
