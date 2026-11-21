@@ -71,6 +71,19 @@ test("desktop 1440px: keeps the original sidebar, zoom and header; iOS tab bar h
   await expect(page.locator("[data-planora-company-mobile-list]")).toBeHidden()
 })
 
+for (const width of [768, 1024]) {
+  test("desktop breakpoint "+width+"px: iOS-only navigation stays hidden", async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await signIn(page)
+    await expect(page.locator("[data-planora-ios-tabbar]")).toBeHidden()
+    const zoom = await page.locator("#planora-main-scroll > div").evaluate(element => getComputedStyle(element).zoom)
+    expect(Number.parseFloat(zoom)).toBeCloseTo(1.05, 2)
+    await page.goto("/superadmin/companies")
+    await expect(page.locator("[data-planora-company-desktop-table]")).toBeVisible()
+    await expect(page.locator("[data-planora-company-mobile-list]")).toBeHidden()
+  })
+}
+
 test("iOS login form keeps native-sized inputs without Safari focus zoom", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto("/")
