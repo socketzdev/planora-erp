@@ -84,6 +84,54 @@ for (const width of [768, 1024]) {
   })
 }
 
+
+test("iPhone 390px: Settings-style Security rows use real iOS grouped navigation", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page)
+  await page.goto("/superadmin/security")
+  await expect(page.getByRole("heading", { name: "Segurança da conta" })).toBeVisible()
+  const nav = page.getByRole("navigation", { name: "Navegação das configurações de segurança" })
+  await expect(nav).toBeVisible()
+  await expect(nav.getByRole("link")).toHaveCount(4)
+  const appearance = await nav.evaluate(el => {
+    const style = getComputedStyle(el)
+    const item = el.querySelector("a")
+    return { radius: style.borderRadius, bg: style.backgroundColor, rowHeight: item?.getBoundingClientRect().height ?? 0 }
+  })
+  expect(Number.parseFloat(appearance.radius)).toBeGreaterThanOrEqual(18)
+  expect(appearance.rowHeight).toBeGreaterThanOrEqual(44)
+  expect(appearance.bg).not.toBe("rgba(0, 0, 0, 0)")
+})
+
+test("iPhone 390px: portaled creation dialog and select menus follow mobile styles", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page)
+  await page.goto("/superadmin/companies")
+  await page.getByRole("combobox", { name: "Filtrar por status" }).click()
+  const menu = page.locator('[data-slot="select-content"]')
+  await expect(menu).toBeVisible()
+  const optionHeight = await page.locator('[data-slot="select-item"]').first().evaluate(el => el.getBoundingClientRect().height)
+  expect(optionHeight).toBeGreaterThanOrEqual(44)
+  await page.keyboard.press("Escape")
+  await page.getByRole("button", { name: "Criar empresa", exact: true }).last().click()
+  const wizard = page.locator('[data-planora-ios-dialog][data-company-create-wizard]')
+  await expect(wizard).toBeVisible()
+  const size = await wizard.evaluate(el => ({
+    height: el.getBoundingClientRect().height,
+    width: el.getBoundingClientRect().width,
+    radius: getComputedStyle(el).borderRadius,
+  }))
+  expect(size.height).toBeLessThanOrEqual(844)
+  expect(size.width).toBeLessThanOrEqual(390)
+  expect(Number.parseFloat(size.radius)).toBeGreaterThanOrEqual(24)
+  await wizard.getByRole("button", { name: "Continuar" }).click()
+  const nameInput = wizard.locator("#company-name")
+  await expect(nameInput).toBeVisible()
+  expect(Number.parseFloat(await nameInput.evaluate(el => getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16)
+  await page.keyboard.press("Escape")
+  await expect(wizard).toBeHidden()
+})
+
 test("iOS login form keeps native-sized inputs without Safari focus zoom", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto("/")
