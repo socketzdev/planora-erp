@@ -28,6 +28,18 @@ Referências consultadas (direção visual e técnica, sem novos pacotes instala
 
 **Validação:** adicionados testes E2E de navegação agrupada, item selecionado na tab bar, dialog bottom sheet e inbox, incluindo verificações e screenshot no WebKit iPhone 15; regressões estáticas por página e acessibilidade. Verificações adicionais de código foram executadas na revisão, mas `npm ci`, build, Playwright e CircleCI **ainda não estão comprovados** por execução no SHA exato, pois o checkout do GitHub não tem DNS no runtime desta conversa. PR #157 permanece **DRAFT**, sem merge até gate válido.
 
+## Tipografia unificada no iPhone (21/11/2026)
+
+A fonte de **todos os textos do aplicativo web até 767px** passa a usar a pilha de sistema Apple `-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Helvetica Neue", Arial, sans-serif`. No Safari de iPhone/macOS, `-apple-system` resolve para a **San Francisco (SF Pro)** do dispositivo; em outros aparelhos, `system-ui` usa a fonte nativa moderna instalada.
+
+O token `--planora-ios-font` existe apenas dentro de `@media (max-width: 767px)`. A regra mobile de `body, body *` alcança cabeçalho, tab bar, cards, títulos, formulários, notificações e, sobretudo, **portais Radix** de select, dropdown e dialog que não são descendentes do AppShell. `code/pre/kbd/samp/.font-mono` preservam monoespaçamento com SF Mono como primeira opção Apple; isso melhora a leitura de IDs, códigos de recuperação e dados técnicos.
+
+Nenhum arquivo proprietário de fonte Apple foi baixado, incorporado ou redistribuído; nenhuma biblioteca ou dependência nova. **PC >=768px mantém a tipografia original.** Tipografia não ativa automaticamente o suporte nativo do UIKit ao Dynamic Type, pois o Planora é um aplicativo web.
+
+Regressões adicionadas: prova de escopo mobile e ausência de `@font-face` em `tests/ios-mobile-visual.test.mjs`; Playwright inspeciona as fontes computadas em login, shell, notificações, select portaled, wizard, e verifica a variável ausente em 1024px. Compatibilidade `webkit-iphone` verifica a fonte no motor Safari. **Testes escritos, mas sem execução de build/Playwright/CI confirmada neste ambiente.**
+
+Referência: [Apple Human Interface Guidelines · Typography](https://developer.apple.com/design/human-interface-guidelines/typography).
+
 ## Decisão do produto
 
 Pedido do proprietário: **somente visual de celular, com linguagem semelhante à do iOS/iPhone; não modificar o visual de PC**. O Planora continua um aplicativo web React, não um app nativo da Apple. O uso de referências iOS não declara associação, certificação ou produto oficial Apple.
