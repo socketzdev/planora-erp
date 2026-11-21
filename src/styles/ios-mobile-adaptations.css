@@ -1,0 +1,131 @@
+/* Compact handset only: keep wider mobile screens on their original layout. */
+@media (max-width: 480px) {
+  /* Pagination must fit inside 280–320px content areas, not the whole screen. */
+  [data-planora-company-pagination] {
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 5px;
+    align-items: center;
+  }
+
+  [data-planora-company-pagination] [data-slot="button"] {
+    min-width: 0;
+    padding-inline: 6px;
+    font-size: 11px;
+  }
+
+  [data-planora-company-pagination] > span {
+    min-width: 44px;
+    font-size: 11px;
+  }
+
+  [data-planora-billing-pagination] {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    padding-inline: 12px;
+  }
+
+  [data-planora-billing-pagination] [data-slot="button"] {
+    min-width: 0;
+    padding-inline: 9px;
+    font-size: 11px;
+  }
+
+
+  /*
+   * The tenant's two account actions plus its brand exceed 320px if kept on
+   * one row. Stack the actions below the brand on iPhone, not on desktop.
+   */
+  [data-planora-ios-tenant] > header > div {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-inline: 14px;
+  }
+
+  [data-planora-ios-tenant] > header > div > div:last-child {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  [data-planora-ios-tenant] > header > div > div:last-child [data-slot="button"] {
+    min-width: 0;
+    flex: 1 1 auto;
+    padding-inline: 10px;
+    white-space: normal;
+  }
+
+}
+
+/* Extra-small phones need space for all header actions and readable titles. */
+@media (max-width: 400px) {
+  [data-planora-ios-header] {
+    padding-inline: 10px;
+  }
+
+  [data-planora-ios-header] [data-planora-header-brand] {
+    display: none;
+  }
+
+  [data-planora-ios-header] [data-planora-header-title] {
+    display: -webkit-box;
+    overflow: hidden;
+    max-height: 2.35em;
+    font-size: 14px;
+    line-height: 1.15;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  [data-planora-ios-header] [data-planora-header-actions] {
+    gap: 2px;
+  }
+}
+
+/* On a 320px iPhone, two KPI tiles can become narrower than their labels. */
+@media (max-width: 359px) {
+  [data-planora-ios-mobile] [data-planora-ios-kpis] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* No movement for people who request reduced motion. */
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  [data-planora-ios-tabbar] button,
+  [data-planora-ios-tabbar] [data-ios-tab-icon],
+  [data-planora-ios-dialog],
+  [data-planora-notifications],
+  [data-sidebar="sidebar"][data-mobile="true"] {
+    transition: none;
+    animation: none;
+    transform: none;
+  }
+}
+
+/* Respect accessibility settings without changing the desktop visual system. */
+@media (max-width: 767px) and (prefers-reduced-transparency: reduce) {
+  [data-planora-ios-tabbar] > div,
+  [data-planora-ios-header],
+  [data-planora-ios-header] :is([data-slot="button"], [data-planora-notification-bell]),
+  [data-slot="dropdown-menu-content"],
+  [data-slot="select-content"],
+  [data-planora-notifications] [data-slot="sheet-header"] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: #f5f5f7;
+  }
+}
+@media (max-width: 767px) and (prefers-contrast: more) {
+  [data-planora-ios-tabbar] > div,
+  [data-planora-ios-mobile] [data-slot="card"],
+  [data-planora-company-mobile-list] [data-company-mobile-row] {
+    border-color: #86868b;
+  }
+}

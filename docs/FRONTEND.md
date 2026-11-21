@@ -8,6 +8,8 @@ Os cards Food e Outros segmentos, progresso, rodapé, seleção do catálogo de 
 
 **Fonte:** `src/App.tsx`, `src/lib/auth-client.ts`, `src/components/`, `src/index.css`. Esta página é a descrição **como o código está**, não proposta de redesign.
 
+Os contratos e clientes de cada domínio ficam em `src/lib/api/` e são exportados por `src/lib/auth-client.ts`. `src/styles/ios-mobile.css` define a ordem das folhas de estilo mobile.
+
 ## Indicadores de Empresas padronizados com Financeiro no PC (21/11/2026)
 
 Na página `/superadmin/companies`, os **quatro cards de indicadores** agora usam a mesma composição visual dos quatro cards de resumo do Financeiro no desktop (`src/components/superadmin/billing-page.tsx`): `rounded-xl`, borda semântica `border-border/80`, fundo branco, `shadow-none`, 16px de padding, rótulo discreto com 11px, número com 24px e ícone verde de 32px à direita. A alteração usa somente variantes **`md:` (>=768px)** sobre os cards existentes. O mobile preserva a apresentação anterior com ícone à esquerda, dimensões e tipografia iPhone.

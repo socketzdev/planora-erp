@@ -208,7 +208,11 @@ test("iPhone 390px: real company card actions work end-to-end", async ({ page })
   const metadata = card.getByText("Estrutura preparada")
   await metadata.scrollIntoViewIfNeeded()
   const metadataBox = (await metadata.boundingBox())!
-  await page.mouse.click(metadataBox.x + metadataBox.width / 2, metadataBox.y + metadataBox.height / 2)
+  const cardBox = (await card.boundingBox())!
+  await card.click({ position: {
+    x: metadataBox.x - cardBox.x + metadataBox.width / 2,
+    y: metadataBox.y - cardBox.y + metadataBox.height / 2,
+  } })
   await expect(page.getByRole("heading", { name })).toBeVisible()
   await expect(page).toHaveURL(/\/superadmin\/companies\/[a-f0-9-]{36}$/)
 })

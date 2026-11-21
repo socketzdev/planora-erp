@@ -1,0 +1,267 @@
+@media (max-width: 767px) {
+  /*
+   * iPhone-like visual grammar. Content uses opaque grouped surfaces; only
+   * navigation and temporarily presented controls use translucent material.
+   * Keeping these tokens on the mobile root prevents desktop theme changes.
+   */
+  [data-planora-ios-mobile] {
+    --planora-ios-canvas: #f2f2f7;
+    --planora-ios-surface: #ffffff;
+    --planora-ios-label: #1c1c1e;
+    --planora-ios-secondary: #72727a;
+    --planora-ios-separator: rgba(60, 60, 67, .13);
+    --planora-ios-tint: #178253;
+    background: var(--planora-ios-canvas);
+  }
+
+  [data-planora-ios-mobile] #planora-main-scroll {
+    background: var(--planora-ios-canvas);
+    padding-inline: clamp(12px, 3.6vw, 20px);
+    padding-top: 20px;
+    scroll-padding-block: 20px 120px;
+  }
+
+  [data-planora-ios-mobile] [data-planora-ios-page] {
+    min-width: 0;
+    color: var(--planora-ios-label);
+  }
+
+  [data-planora-ios-mobile] [data-planora-ios-page] h1:not(.sr-only) {
+    max-width: 100%;
+    color: var(--planora-ios-label);
+    font-size: clamp(27px, 7.5vw, 34px);
+    font-weight: 740;
+    line-height: 1.13;
+    letter-spacing: -.045em;
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+  }
+
+  [data-planora-ios-mobile] [data-planora-ios-page] :is(h2, [data-slot="card-title"]) {
+    color: var(--planora-ios-label);
+    letter-spacing: -.022em;
+  }
+
+  [data-planora-ios-mobile] [data-planora-ios-page] > :is(header, section) {
+    min-width: 0;
+  }
+
+  [data-planora-ios-mobile] [data-planora-ios-page] [data-slot="card"] {
+    min-width: 0;
+    border: 1px solid rgba(60, 60, 67, .075);
+    border-radius: 22px;
+    background: var(--planora-ios-surface);
+    box-shadow: 0 1px 2px rgba(25, 25, 35, .025);
+  }
+
+  [data-planora-ios-mobile] [data-planora-ios-page] :is([data-slot="card-content"], [data-slot="card-header"]) {
+    min-width: 0;
+  }
+
+  [data-planora-ios-mobile] [data-planora-ios-page] [data-slot="card-description"],
+  [data-planora-ios-mobile] [data-planora-ios-page] p.text-muted-foreground {
+    color: var(--planora-ios-secondary);
+    line-height: 1.5;
+  }
+
+  /* More native: a precise frosted material only on the floating navigation. */
+  [data-planora-ios-header] {
+    background: rgba(248, 248, 250, .82);
+    border-bottom: 1px solid rgba(255, 255, 255, .72);
+    box-shadow: 0 1px 0 rgba(60, 60, 67, .035);
+  }
+
+  [data-planora-ios-header] [data-planora-header-brand] {
+    color: #7a7a80;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .02em;
+  }
+
+  [data-planora-ios-header] [data-planora-header-title] {
+    color: #1c1c1e;
+    font-size: 17px;
+    font-weight: 680;
+    letter-spacing: -.025em;
+  }
+
+  [data-planora-ios-header] :is([data-slot="button"], [data-planora-notification-bell]) {
+    border: 1px solid rgba(255, 255, 255, .94);
+    background: linear-gradient(150deg, rgba(255, 255, 255, .97), rgba(242, 243, 247, .74));
+    box-shadow: 0 1px 0 rgba(255, 255, 255, .88) inset, 0 3px 12px rgba(28, 32, 45, .085);
+  }
+
+  [data-planora-ios-header] [data-planora-notification-bell]:focus-visible,
+  [data-planora-ios-header] button:focus-visible {
+    outline: 2px solid var(--planora-ios-tint);
+    outline-offset: 3px;
+  }
+
+  /* Filled icon accent on a glass bar instead of five green web-card tiles. */
+  [data-planora-ios-tabbar] {
+    padding-inline: max(10px, env(safe-area-inset-left, 0px));
+    padding-right: max(10px, env(safe-area-inset-right, 0px));
+    padding-bottom: max(9px, env(safe-area-inset-bottom, 0px));
+  }
+
+  [data-planora-ios-tabbar] > div {
+    max-width: 475px;
+    gap: 1px;
+    border: 1px solid rgba(255, 255, 255, .92);
+    border-radius: 31px;
+    background: linear-gradient(155deg, rgba(252, 253, 255, .88), rgba(240, 242, 247, .78));
+    padding: 5px;
+    box-shadow: 0 8px 30px rgba(20, 22, 32, .16),
+      0 1px 0 rgba(255, 255, 255, .93) inset;
+  }
+
+  [data-planora-ios-tabbar] button {
+    border-radius: 23px;
+    color: #777780;
+    letter-spacing: -.015em;
+    font-size: 10px;
+    font-weight: 560;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  [data-planora-ios-tabbar] button[aria-current="page"] {
+    color: #167c50;
+    background: transparent;
+    box-shadow: none;
+    font-weight: 680;
+  }
+
+  [data-planora-ios-tabbar] [data-ios-tab-icon] {
+    color: currentColor;
+    transition: background-color 180ms ease, transform 180ms ease;
+  }
+
+  [data-planora-ios-tabbar] button[aria-current="page"] [data-ios-tab-icon] {
+    background: linear-gradient(145deg, #d8f4e4, #eefbf2);
+    box-shadow: 0 1px 2px rgba(17, 91, 51, .08) inset,
+      0 1px 2px rgba(255, 255, 255, .9);
+  }
+
+  [data-planora-ios-tabbar] button:active [data-ios-tab-icon] {
+    transform: scale(.93);
+  }
+
+  /*
+   * Settings-like grouped rows. Keep businesses and invitations genuinely
+   * clickable, with their existing React handlers and aria labels.
+   */
+  [data-planora-company-mobile-list] {
+    display: grid;
+    gap: 12px;
+  }
+
+  [data-planora-company-mobile-list] [data-company-mobile-row] {
+    border: 1px solid rgba(60, 60, 67, .07);
+    border-radius: 21px;
+    background: white;
+    box-shadow: 0 1px 2px rgba(20, 20, 35, .025);
+  }
+
+  [data-planora-company-mobile-list] [data-company-mobile-row] > div:nth-child(2) {
+    background: #fafafc;
+    border-color: rgba(60, 60, 67, .075);
+  }
+
+  [data-planora-company-mobile-list] [data-company-mobile-row] > div:last-child {
+    gap: 8px;
+  }
+
+  [data-planora-company-mobile-list] [data-company-mobile-row] > div:last-child [data-slot="button"] {
+    min-height: 44px;
+    border-radius: 13px;
+    background: #f5f5f8;
+    border-color: #ebebef;
+    box-shadow: none;
+    color: #333338;
+  }
+
+  [data-planora-company-mobile-list] [data-company-mobile-row] > div:last-child [data-slot="button"]:active {
+    background: #e7e7ec;
+  }
+
+  /* Distinguish activating a company from destructive deactivation. */
+  [data-planora-company-mobile-list] [data-company-mobile-row] > div:last-child [data-slot="button"][data-planora-company-status-action="true"][data-company-action="deactivate"] {
+    border-color: #f0dcdc;
+    background: #fff4f4;
+    color: #a64646;
+  }
+
+  [data-planora-company-mobile-list] [data-company-mobile-row] > div:last-child [data-slot="button"][data-planora-company-status-action="true"][data-company-action="activate"] {
+    border-color: #d4ecda;
+    background: #f0faf2;
+    color: #167a49;
+  }
+
+  [data-planora-ios-settings-nav] {
+    border-color: rgba(60, 60, 67, .075);
+    box-shadow: 0 1px 2px rgba(20, 20, 35, .025);
+  }
+
+  [data-planora-ios-settings-nav] a {
+    font-size: 15px;
+    padding-inline: 16px;
+    border-bottom-color: rgba(60, 60, 67, .1);
+  }
+
+  [data-planora-ios-settings-nav] a:focus-visible {
+    outline: 2px solid #218b58;
+    outline-offset: -3px;
+  }
+
+  /* System-like form fields; 16px avoids accidental iOS Safari focus zoom. */
+  [data-planora-ios-mobile] :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]) {
+    min-height: 48px;
+    border: 1px solid #dedee4;
+    border-radius: 13px;
+    background: #ffffff;
+    font-size: 16px;
+    color: #1c1c1e;
+  }
+
+  [data-planora-ios-mobile] :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]):focus-visible {
+    outline: 2px solid rgba(28, 133, 84, .35);
+    outline-offset: 1px;
+    border-color: #2a9863;
+  }
+
+  [data-planora-ios-mobile] :is([data-slot="input"], [data-slot="textarea"])::placeholder {
+    color: #9999a1;
+  }
+
+  [data-planora-ios-mobile] [data-slot="button"] {
+    border-radius: 14px;
+    font-weight: 590;
+  }
+
+  [data-planora-ios-header] :is([data-slot="button"], [data-planora-notification-bell]) {
+    border-radius: 999px;
+  }
+
+  [data-planora-ios-mobile] [data-slot="tabs-list"] {
+    min-height: 44px;
+    padding: 4px;
+    border-radius: 14px;
+    background: #e7e7ec;
+  }
+
+  [data-planora-ios-mobile] [data-slot="tabs-trigger"] {
+    min-height: 36px;
+    border-radius: 11px;
+  }
+
+  /* Real iOS grouped separators and highly legible muted text. */
+  [data-planora-ios-mobile] [data-planora-platform-team] :is(article, [data-invitations-mobile-list] > div),
+  [data-planora-ios-mobile] [data-planora-team] article {
+    border-bottom-color: rgba(60, 60, 67, .105);
+  }
+
+  [data-planora-ios-mobile] :is([data-planora-platform-team], [data-planora-ios-page="billing"]) [data-slot="badge"] {
+    border-radius: 999px;
+  }
+}

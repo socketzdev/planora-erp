@@ -6,7 +6,11 @@ const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8"
 const shell = read("src/components/app-shell.tsx")
 const header = read("src/components/app-header.tsx")
 const nav = read("src/components/mobile-tab-bar.tsx")
-const mobile = read("src/styles/ios-mobile.css")
+const mobileEntry = read("src/styles/ios-mobile.css")
+const mobile = [...mobileEntry.matchAll(/@import "\.\/([^"]+)";/g)]
+  .map(([, filename]) => read("src/styles/" + filename))
+  .join("\n")
+const directory = read("src/components/superadmin/company-directory.tsx")
 const index = read("src/index.css")
 const viewport = read("index.html")
 
@@ -93,14 +97,14 @@ test("mobile safe areas, touch controls and auth/tenant scoping are explicit", (
 
 test("iPhone company list is native-sized while desktop table stays available", () => {
   const companies = read("src/components/superadmin/companies-page.tsx")
-  const card = companies.slice(companies.indexOf("data-planora-company-mobile-list"),
-    companies.indexOf('data-planora-company-desktop-table'))
-  assert.match(companies, /space-y-3 md:hidden" data-planora-company-mobile-list/)
-  assert.match(companies, /hidden[^"]*md:block"\s+data-planora-company-desktop-table/)
-  assert.match(companies, /<Table className="min-w-\[740px\]">/)
+  const card = directory.slice(directory.indexOf("data-planora-company-mobile-list"),
+    directory.indexOf('data-planora-company-desktop-table'))
+  assert.match(directory, /space-y-3 md:hidden" data-planora-company-mobile-list/)
+  assert.match(directory, /hidden[^"]*md:block"\s+data-planora-company-desktop-table/)
+  assert.match(directory, /<Table className="min-w-\[740px\]">/)
   for (const token of [
-    "onOpenDetails(company.id)", "setEditing(company)",
-    "setDetailsCompany(company)", "setPending(company)",
+    "onOpenDetails(company.id)", "onEdit(company)",
+    "onInspect(company)", "onStatusChange(company)",
     "whatsappChatUrl(company.phone)", "!readOnly", "disabled={saving}",
   ]) assert.ok(card.includes(token), token)
   assert.match(mobile, /min-height: 44px/)
@@ -121,9 +125,9 @@ test("companies filters, actions, table and pagination share one responsive layo
   assert.ok(companies.includes('md:grid-cols-[minmax(0,1fr)_190px]'))
   assert.ok(companies.includes('data-planora-company-tools="true"'))
   assert.match(companies, /data-planora-company-count="true"/)
-  assert.match(companies, /data-planora-company-mobile-actions="true"/)
-  assert.match(companies, /data-planora-company-metadata="true"/)
-  assert.ok(companies.includes('data-planora-company-metadata="true"'))
+  assert.match(directory, /data-planora-company-mobile-actions="true"/)
+  assert.match(directory, /data-planora-company-metadata="true"/)
+  assert.ok(directory.includes('data-planora-company-metadata="true"'))
   assert.match(companies, /data-planora-company-footer="true"/)
   assert.match(companies, /aria-label="Paginação de empresas"/)
   assert.match(companies, /data-planora-company-empty="true"/)
@@ -134,18 +138,18 @@ test("companies filters, actions, table and pagination share one responsive layo
     "changeQuery(event.target.value)",
     "changeStatus(value as CompanyStatusFilter)",
     "setReload(value => value + 1)",
-    "onOpenDetails(company.id)",
-    "setEditing(company)",
-    "setDetailsCompany(company)",
-    "setPending(company)",
+    "onOpenDetails={onOpenDetails}",
+    "onEdit={setEditing}",
+    "onInspect={setDetailsCompany}",
+    "onStatusChange={setPending}",
     "onCreate",
     "!readOnly",
     "disabled={saving}",
     "setPage(value => Math.max(1, value - 1))",
     "setPage(value => value + 1)",
   ]) assert.ok(companies.includes(token), token)
-  assert.match(companies, /hidden[^"]*md:block"\s+data-planora-company-desktop-table/)
-  assert.match(companies, /<Table className="min-w-\[740px\]">/)
+  assert.match(directory, /hidden[^"]*md:block"\s+data-planora-company-desktop-table/)
+  assert.match(directory, /<Table className="min-w-\[740px\]">/)
 })
 
 test("screenshot-inspired company KPIs use live overview data and preserve real operations", () => {
@@ -162,11 +166,11 @@ test("screenshot-inspired company KPIs use live overview data and preserve real 
   assert.match(companies, /metric\.value === null \? "—"/)
   assert.match(companies, /data-planora-company-directory="true"/)
   assert.match(companies, /data-planora-company-tools="true"/)
-  assert.match(companies, /data-planora-company-status-action="true"/)
-  assert.match(companies, /data-company-action=\{company\.status === "active"/)
-  assert.match(companies, /aria-label=\{"Ver estrutura de " \+ company\.name\}/)
-  assert.match(companies, /aria-label=\{"Abrir detalhes de " \+ company\.name\}/)
-  assert.match(companies, /<Table className="min-w-\[740px\]">/)
+  assert.match(directory, /data-planora-company-status-action="true"/)
+  assert.match(directory, /data-company-action=\{company\.status === "active"/)
+  assert.match(directory, /aria-label=\{"Ver estrutura de " \+ company\.name\}/)
+  assert.match(directory, /aria-label=\{"Abrir detalhes de " \+ company\.name\}/)
+  assert.match(directory, /<Table className="min-w-\[740px\]">/)
   assert.match(companies, /aria-label="Paginação de empresas"/)
   assert.doesNotMatch(companies, /CNPJ 12\.345|[\+]20%|mock-company/i)
 })

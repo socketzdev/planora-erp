@@ -1,3 +1,9 @@
+## Organização do código (21/11/2026)
+
+A branch `refactor/organize-code-20261121` parte do PR #171, que restaura a compilação. O servidor registra os módulos de `server/routes/` em `server/app.mjs`. Os módulos usam as funções compartilhadas de `server/http.mjs` e `server/http-session.mjs`. O acesso SQLite continua em `server/db.mjs`, que inicializa o schema v17 em `server/db-schema.mjs` e exporta a função de transação existente.
+
+No frontend, `src/lib/auth-client.ts` continua sendo o ponto de entrada dos clientes HTTP de `src/lib/api/`. A listagem de empresas separa o diretório responsivo do carregamento, filtros e diálogos. O cadastro separa o diálogo de processamento e resultado do formulário. Os estilos mobile são carregados por `src/styles/ios-mobile.css` na ordem de base, componentes, sobreposições e adaptações.
+
 ## Correções após revisão da main 2a62ec5 (21/11/2026)
 
 O build encontrava uma referência à etapa removida de responsável e um import sem uso. O editor de perfil agora usa o nome, telefone e identidade visual carregados no GET de detalhes como referência para enviar somente os campos alterados. Em conflito de idempotência, a ação de conferir empresas abre o diretório atualizado. Os botões de atualizar e de notificações voltam a compartilhar o mesmo formato circular no cabeçalho mobile.

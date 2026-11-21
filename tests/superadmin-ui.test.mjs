@@ -10,6 +10,7 @@ const neutralFiles = [
   "src/components/support-activity.tsx",
   "src/components/stats.tsx",
   "src/components/superadmin/companies-page.tsx",
+  "src/components/superadmin/company-directory.tsx",
 ]
 
 test("Branding de produtos aparece somente no seletor explícito de criação", () => {

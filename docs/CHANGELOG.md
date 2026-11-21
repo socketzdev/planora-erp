@@ -1,3 +1,9 @@
+## 21/11/2026 · Organização do código
+
+- Separação das rotas HTTP por domínio e das migrações SQLite da abertura da conexão.
+- Clientes de API agrupados por domínio com os mesmos exports públicos.
+- Diretório de empresas, diálogo de processamento e estilos mobile organizados em módulos menores.
+
 ## 21/11/2026 · Correções após a revisão da main
 
 - Restaurada a compilação do cadastro em quatro etapas e do editor de perfil.

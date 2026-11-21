@@ -57,18 +57,18 @@ test('editor não exibe textos auxiliares repetitivos',()=>{
 })
 
 test('abrir detalhes pelo fundo sem capturar as ações internas',()=>{
-  const listing = source('src/components/superadmin/companies-page.tsx')
+  const listing = source('src/components/superadmin/company-directory.tsx')
   assert.match(listing,/data-company-row-open/)
   assert.match(listing,/data-company-card-open/)
   assert.match(listing,/absolute inset-0 z-0/)
   assert.match(listing,/relative z-10/)
   assert.match(listing,/closest\("button,a,input,select,textarea"\)/)
-  assert.match(listing,/onClick=\{\(\) => setEditing\(company\)\}/)
+  assert.match(listing,/onClick=\{\(\) => onEdit\(company\)\}/)
 })
 
 test('detalhes exibem banner e logo sem liberar operações sem permissão',()=>{
   const details = source('src/components/superadmin/company-details-page.tsx')
-  const client = source('src/lib/auth-client.ts')
+  const client = source('src/lib/api/companies.ts')
   assert.match(details,/data-company-details-profile/)
   assert.match(details,/logo=\{data\.branding\?\.logo\}/)
   assert.match(details,/banner=\{data\.branding\?\.banner\}/)
@@ -83,7 +83,7 @@ test('detalhes exibem lápis para troca rápida de banner/logo e ações em menu
   const media = source('src/components/superadmin/company-profile-media.tsx')
   const details = source('src/components/superadmin/company-details-page.tsx')
   const dashboard = source('src/components/superadmin/dashboard.tsx')
-  const client = source('src/lib/auth-client.ts')
+  const client = source('src/lib/api/companies.ts')
   for(const key of ['data-company-quick-banner','data-company-quick-logo',
     'onEditBanner','onEditLogo','aria-label="Alterar banner da empresa"','aria-label="Alterar logo da empresa"']) {
     assert.ok(media.includes(key),key)
