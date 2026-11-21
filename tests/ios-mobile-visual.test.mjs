@@ -108,7 +108,7 @@ test("iPhone company list is native-sized while desktop table stays available", 
     "whatsappChatUrl(company.phone)", "!readOnly", "disabled={saving}",
   ]) assert.ok(card.includes(token), token)
   assert.match(mobile, /min-height: 44px/)
-  assert.match(mobile, /input:focus/)
+  assert.match(mobile, /textarea:focus/)
   assert.match(mobile, /prefers-reduced-transparency/)
   assert.match(mobile, /-webkit-backdrop-filter: none/)
   assert.match(mobile, /background: #f5f5f7/)
@@ -195,7 +195,7 @@ test("iOS visual theme reaches portal-hosted dialogs, select menus and Security 
 
 test("typing, More drawer and notifications keep all iPhone controls reachable", () => {
   const sidebar = read("src/components/app-sidebar.tsx")
-  assert.match(mobile, /body:has\(input:focus/)
+  assert.match(mobile, /body:has\(input:not\(\[type="checkbox"\], \[type="radio"\], \[type="file"\], \[type="range"\]\):focus/)
   assert.match(mobile, /visibility: hidden/)
   assert.match(mobile, /pointer-events: none/)
   assert.match(sidebar, /aria-label="Fechar menu"/)
@@ -266,7 +266,7 @@ test("native iOS content material is grouped, while Liquid Glass belongs to navi
     assert.ok(read(path).includes('data-planora-ios-page="' + key + '"'), path)
   }
   assert.match(mobile, /--planora-ios-canvas: #f2f2f7/)
-  assert.match(mobile, /--planora-ios-surface: #ffffff/)
+  assert.match(mobile, /--planora-ios-surface: #fff;/)
   assert.match(mobile, /\[data-planora-ios-mobile\] \[data-planora-ios-page\] \[data-slot="card"\]/)
   assert.match(mobile, /background: var\(--planora-ios-surface\)/)
   assert.match(mobile, /\[data-planora-ios-tabbar\] button\[aria-current="page"\] \[data-ios-tab-icon\]/)

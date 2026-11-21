@@ -324,7 +324,7 @@ export function NotificationCenter({ user, onNavigate, onOpenCompany }: {
                 ) : <div className="divide-y divide-border/60">
                   {list?.notifications.map(item => {
                     const { Icon, label } = categories[item.category]
-                    return <article key={item.id} className={"flex items-start gap-2.5 px-4 py-4 transition-colors " +
+                    return <article key={item.id} data-notification-unread={!item.readAt} className={"flex items-start gap-2.5 px-4 py-4 transition-colors " +
                       (!item.readAt ? "bg-primary/[0.035]" : "bg-background")}>
                       <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted/70 text-muted-foreground" aria-hidden="true">
                         <Icon className="size-4"/>

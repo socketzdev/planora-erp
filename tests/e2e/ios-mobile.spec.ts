@@ -8,6 +8,34 @@ async function signIn(page: Page) {
   await expect(page.getByText("Empresas cadastradas", { exact: true })).toBeVisible()
 }
 
+test("iPhone mobile login, selected tab and navigation sheet use the same visual system", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 844 })
+  await page.goto("/")
+  const brand = page.locator("[data-planora-ios-login-brand]")
+  await expect(brand).toBeHidden()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(brand).toBeVisible()
+  const methods = page.locator("[data-planora-login-methods]")
+  await expect(methods.getByRole("button", { name: "E-mail e senha" })).toHaveCSS("background-color", "rgb(255, 255, 255)")
+  await expect(methods.getByRole("button", { name: "WhatsApp" })).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+  await signIn(page)
+  const tabs = page.getByRole("navigation", { name: "Navegação principal do celular" })
+  const selectedTab = tabs.getByRole("button", { name: "Início" })
+  await expect(selectedTab).toHaveAttribute("aria-current", "page")
+  await expect(selectedTab).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+  await tabs.getByRole("button", { name: "Mais seções" }).click()
+  const sheet = page.locator('[data-sidebar="sidebar"][data-mobile="true"]')
+  await expect(sheet).toBeVisible()
+  await expect.poll(async () => {
+    const box = await sheet.boundingBox()
+    return box && Math.round(box.y + box.height)
+  }).toBe(844)
+  await expect(sheet).toHaveCSS("border-top-left-radius", "32px")
+  await expect(sheet).toHaveCSS("width", "390px")
+  await sheet.getByRole("button", { name: "Fechar menu" }).click()
+  await expect(sheet).toBeHidden()
+})
+
 for (const width of [320, 375, 390, 430]) {
   test("iOS mobile "+width+"px: nav, companies, more drawer and no overflow", async ({ page }) => {
     await page.setViewportSize({ width, height: 844 })

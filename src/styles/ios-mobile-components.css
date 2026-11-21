@@ -1,24 +1,14 @@
 @media (max-width: 767px) {
-  /*
-   * iPhone-like visual grammar. Content uses opaque grouped surfaces; only
-   * navigation and temporarily presented controls use translucent material.
-   * Keeping these tokens on the mobile root prevents desktop theme changes.
-   */
   [data-planora-ios-mobile] {
-    --planora-ios-canvas: #f2f2f7;
-    --planora-ios-surface: #ffffff;
-    --planora-ios-label: #1c1c1e;
-    --planora-ios-secondary: #72727a;
-    --planora-ios-separator: rgba(60, 60, 67, .13);
-    --planora-ios-tint: #178253;
     background: var(--planora-ios-canvas);
   }
 
   [data-planora-ios-mobile] #planora-main-scroll {
     background: var(--planora-ios-canvas);
-    padding-inline: clamp(12px, 3.6vw, 20px);
-    padding-top: 20px;
-    scroll-padding-block: 20px 120px;
+    padding-inline: max(var(--planora-ios-gutter), env(safe-area-inset-left, 0px))
+      max(var(--planora-ios-gutter), env(safe-area-inset-right, 0px));
+    padding-top: 16px;
+    scroll-padding-block: 18px calc(92px + env(safe-area-inset-bottom, 0px));
   }
 
   [data-planora-ios-mobile] [data-planora-ios-page] {
@@ -29,17 +19,19 @@
   [data-planora-ios-mobile] [data-planora-ios-page] h1:not(.sr-only) {
     max-width: 100%;
     color: var(--planora-ios-label);
-    font-size: clamp(27px, 7.5vw, 34px);
-    font-weight: 740;
-    line-height: 1.13;
-    letter-spacing: -.045em;
+    font-size: clamp(31px, 8.6vw, 37px);
+    font-weight: 730;
+    line-height: 1.08;
+    letter-spacing: -.043em;
     text-wrap: pretty;
     overflow-wrap: anywhere;
   }
 
   [data-planora-ios-mobile] [data-planora-ios-page] :is(h2, [data-slot="card-title"]) {
     color: var(--planora-ios-label);
-    letter-spacing: -.022em;
+    font-size: 17px;
+    line-height: 1.25;
+    letter-spacing: -.02em;
   }
 
   [data-planora-ios-mobile] [data-planora-ios-page] > :is(header, section) {
@@ -66,28 +58,29 @@
 
   /* More native: a precise frosted material only on the floating navigation. */
   [data-planora-ios-header] {
-    background: rgba(248, 248, 250, .82);
-    border-bottom: 1px solid rgba(255, 255, 255, .72);
-    box-shadow: 0 1px 0 rgba(60, 60, 67, .035);
+    background: var(--planora-ios-glass);
+    padding-inline: max(12px, env(safe-area-inset-left, 0px)) max(12px, env(safe-area-inset-right, 0px));
+    border-bottom: 1px solid rgba(60, 60, 67, .075);
+    box-shadow: 0 3px 12px rgba(31, 32, 46, .035);
   }
 
   [data-planora-ios-header] [data-planora-header-brand] {
-    color: #7a7a80;
-    font-size: 11px;
+    color: var(--planora-ios-secondary);
+    font-size: 10px;
     font-weight: 600;
     letter-spacing: .02em;
   }
 
   [data-planora-ios-header] [data-planora-header-title] {
-    color: #1c1c1e;
+    color: var(--planora-ios-label);
     font-size: 17px;
-    font-weight: 680;
+    font-weight: 700;
     letter-spacing: -.025em;
   }
 
   [data-planora-ios-header] :is([data-slot="button"], [data-planora-notification-bell]) {
     border: 1px solid rgba(255, 255, 255, .94);
-    background: linear-gradient(150deg, rgba(255, 255, 255, .97), rgba(242, 243, 247, .74));
+    background: linear-gradient(155deg, rgba(255, 255, 255, .98), rgba(246, 247, 251, .8));
     box-shadow: 0 1px 0 rgba(255, 255, 255, .88) inset, 0 3px 12px rgba(28, 32, 45, .085);
   }
 
@@ -99,37 +92,39 @@
 
   /* Filled icon accent on a glass bar instead of five green web-card tiles. */
   [data-planora-ios-tabbar] {
-    padding-inline: max(10px, env(safe-area-inset-left, 0px));
-    padding-right: max(10px, env(safe-area-inset-right, 0px));
-    padding-bottom: max(9px, env(safe-area-inset-bottom, 0px));
+    padding-inline: max(14px, env(safe-area-inset-left, 0px)) max(14px, env(safe-area-inset-right, 0px));
+    padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
   }
 
   [data-planora-ios-tabbar] > div {
     max-width: 475px;
-    gap: 1px;
-    border: 1px solid rgba(255, 255, 255, .92);
-    border-radius: 31px;
-    background: linear-gradient(155deg, rgba(252, 253, 255, .88), rgba(240, 242, 247, .78));
+    gap: 2px;
+    border: 1px solid rgba(255, 255, 255, .9);
+    border-radius: 34px;
+    background: linear-gradient(155deg, rgba(255, 255, 255, .89), rgba(242, 243, 248, .76));
     padding: 5px;
-    box-shadow: 0 8px 30px rgba(20, 22, 32, .16),
+    -webkit-backdrop-filter: blur(24px) saturate(1.55);
+    backdrop-filter: blur(24px) saturate(1.55);
+    box-shadow: 0 9px 28px rgba(25, 26, 37, .14), 0 1px 2px rgba(38, 39, 49, .08),
       0 1px 0 rgba(255, 255, 255, .93) inset;
   }
 
   [data-planora-ios-tabbar] button {
-    border-radius: 23px;
-    color: #777780;
-    letter-spacing: -.015em;
+    min-height: 52px;
+    border-radius: 28px;
+    color: #53535e;
+    letter-spacing: -.012em;
     font-size: 10px;
-    font-weight: 560;
+    font-weight: 600;
     -webkit-user-select: none;
     user-select: none;
   }
 
   [data-planora-ios-tabbar] button[aria-current="page"] {
-    color: #167c50;
-    background: transparent;
-    box-shadow: none;
-    font-weight: 680;
+    color: var(--planora-ios-tint);
+    background: rgba(211, 231, 223, .64);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .45) inset;
+    font-weight: 720;
   }
 
   [data-planora-ios-tabbar] [data-ios-tab-icon] {
@@ -138,9 +133,8 @@
   }
 
   [data-planora-ios-tabbar] button[aria-current="page"] [data-ios-tab-icon] {
-    background: linear-gradient(145deg, #d8f4e4, #eefbf2);
-    box-shadow: 0 1px 2px rgba(17, 91, 51, .08) inset,
-      0 1px 2px rgba(255, 255, 255, .9);
+    background: linear-gradient(145deg, rgba(255, 255, 255, .48), rgba(255, 255, 255, 0));
+    border-radius: 50%;
   }
 
   [data-planora-ios-tabbar] button:active [data-ios-tab-icon] {
@@ -204,9 +198,9 @@
   }
 
   [data-planora-ios-settings-nav] a {
-    font-size: 15px;
+    font-size: 17px;
     padding-inline: 16px;
-    border-bottom-color: rgba(60, 60, 67, .1);
+    border-bottom-color: var(--planora-ios-separator);
   }
 
   [data-planora-ios-settings-nav] a:focus-visible {
@@ -264,4 +258,83 @@
   [data-planora-ios-mobile] :is([data-planora-platform-team], [data-planora-ios-page="billing"]) [data-slot="badge"] {
     border-radius: 999px;
   }
+  /* Inset content and controls share the same rhythm across admin pages. */
+  [data-planora-ios-welcome] {
+    border-color: rgba(8, 118, 75, .09);
+    border-radius: 26px;
+    background: linear-gradient(145deg, #e7f4ec, #fbfefc 74%);
+    padding: 20px;
+  }
+
+  [data-planora-ios-mobile] [data-planora-ios-page] [data-planora-ios-welcome] h2 {
+    font-size: clamp(28px, 8vw, 36px);
+    line-height: 1.08;
+    font-weight: 730;
+    letter-spacing: -.042em;
+    overflow-wrap: anywhere;
+  }
+
+  [data-planora-ios-welcome] > div:last-child [data-slot="button"] {
+    min-height: 44px;
+    border-radius: 999px;
+  }
+
+  [data-planora-ios-mobile] [data-planora-ios-kpis] {
+    gap: 10px;
+  }
+
+  [data-planora-ios-mobile] [data-planora-ios-kpis] [data-slot="card"] {
+    border-color: rgba(60, 60, 67, .065);
+  }
+
+  [data-planora-ios-mobile] [data-planora-ios-kpis] [data-slot="card-content"] > div {
+    min-width: 0;
+  }
+
+  [data-planora-company-stat] {
+    align-items: center;
+    min-height: 82px;
+    border-color: rgba(60, 60, 67, .08);
+    border-radius: 22px;
+    box-shadow: none;
+  }
+
+  [data-planora-company-stat] p:first-child {
+    color: var(--planora-ios-secondary);
+  }
+
+  [data-planora-company-stat] p:last-child {
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-planora-company-directory] [data-slot="input"],
+  [data-planora-ios-mobile] input[type="search"] {
+    border-color: transparent;
+    background: var(--planora-ios-fill);
+  }
+
+  [data-planora-company-directory] [data-slot="input"]:focus-visible,
+  [data-planora-ios-mobile] input[type="search"]:focus-visible {
+    background: var(--planora-ios-surface);
+  }
+
+  [data-planora-company-count],
+  [data-planora-company-metadata] {
+    color: var(--planora-ios-secondary);
+  }
+
+  [data-company-details-profile] {
+    border-radius: 24px;
+    border-color: rgba(60, 60, 67, .09);
+  }
+
+  [data-company-details-metrics] > div {
+    border-radius: 20px;
+    border-color: rgba(60, 60, 67, .08);
+  }
+
+  [data-company-details-toolbar] [data-slot="button"] {
+    border-radius: 999px;
+  }
+
 }

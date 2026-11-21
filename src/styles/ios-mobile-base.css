@@ -19,6 +19,15 @@
       "SF Pro Display", system-ui, "Helvetica Neue", Arial, sans-serif;
     --planora-ios-mono: "SFMono-Regular", "SF Mono", ui-monospace,
       "Menlo", "Consolas", monospace;
+    --planora-ios-canvas: #f2f2f7;
+    --planora-ios-surface: #fff;
+    --planora-ios-label: #1d1d21;
+    --planora-ios-secondary: #62626c;
+    --planora-ios-separator: rgba(60, 60, 67, .14);
+    --planora-ios-fill: #ececf1;
+    --planora-ios-tint: #08764b;
+    --planora-ios-gutter: clamp(14px, 4.2vw, 24px);
+    --planora-ios-glass: rgba(250, 250, 253, .78);
   }
 
   body,
@@ -53,7 +62,7 @@
 
   [data-planora-ios-mobile] #planora-main-scroll {
     scroll-padding-top: 16px;
-    padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
     -webkit-overflow-scrolling: touch;
   }
 
@@ -220,7 +229,7 @@
   }
 
   /* iOS keyboard: do not cover input controls with the floating tab bar. */
-  body:has(input:focus, textarea:focus, [contenteditable="true"]:focus) [data-planora-ios-tabbar] {
+  body:has(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]):focus, textarea:focus, [contenteditable="true"]:focus) [data-planora-ios-tabbar] {
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -352,14 +361,14 @@
     position: sticky;
     top: 0;
     z-index: 20;
-    background: rgba(245, 245, 247, .88);
+    background: var(--planora-ios-glass);
     border-bottom-color: rgba(60, 60, 67, .08);
     backdrop-filter: blur(18px) saturate(1.25);
     padding-top: env(safe-area-inset-top, 0px);
   }
 
   [data-planora-ios-tenant] main {
-    padding: 24px 16px calc(42px + env(safe-area-inset-bottom, 0px));
+    padding: 24px var(--planora-ios-gutter) calc(42px + env(safe-area-inset-bottom, 0px));
   }
 
   [data-planora-ios-tenant] main h1 {

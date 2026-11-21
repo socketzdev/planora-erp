@@ -20,7 +20,7 @@ export function Dashboard({ data, user, onCompanies, onCreate }: {
   const displayName = user.email.split("@")[0].replace(/[._-]+/g, " ").trim()
   return (
     <div className="space-y-4" data-planora-ui="efferd-dashboard-3-white" data-planora-ios-page="overview">
-      <section className="flex flex-col justify-between gap-4 overflow-hidden rounded-2xl border border-[#e4eee6] bg-gradient-to-r from-[#effaf2] via-white to-white p-5 sm:flex-row sm:items-center sm:p-7" aria-label="Boas-vindas ao Superadmin">
+      <section data-planora-ios-welcome className="flex flex-col justify-between gap-4 overflow-hidden rounded-2xl border border-[#e4eee6] bg-gradient-to-r from-[#effaf2] via-white to-white p-5 sm:flex-row sm:items-center sm:p-7" aria-label="Boas-vindas ao Superadmin">
         <div className="space-y-2">
           <p className="text-xs font-medium text-[#278257]">Seu espaço de gestão</p>
           <h2 className="text-[25px] font-semibold tracking-[-.05em] text-[#1d2a21] sm:text-[30px]">{greeting} <span aria-hidden="true">👋</span>{displayName ? ", " + displayName : ""}</h2>

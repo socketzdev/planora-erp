@@ -1,3 +1,8 @@
+## 21/11/2026 · Refinamento visual do Planora mobile
+
+- Barra inferior translúcida com cápsula na aba ativa, menu Mais em folha inferior e áreas seguras no cabeçalho e nas folhas.
+- Títulos de página, controles segmentados, login, listas, notificações, convites e área da empresa com a mesma linguagem visual até 767 px.
+
 ## 21/11/2026 · Organização do código
 
 - Separação das rotas HTTP por domínio e das migrações SQLite da abertura da conexão.

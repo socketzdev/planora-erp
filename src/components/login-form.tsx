@@ -1,4 +1,5 @@
 import { useRef, useState, type ComponentProps, type FormEvent } from "react"
+import { Leaf } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -51,6 +52,9 @@ export function LoginForm({
     <div data-planora-ios-login="true" className={cn("flex flex-col gap-6", className)} {...props}>
       <Card>
         <CardHeader>
+          <span data-planora-ios-login-brand className="hidden" aria-hidden="true">
+            <Leaf />
+          </span>
           <CardTitle><h1 className="text-lg">{step === "mfa" ? "Verifique sua identidade" : mode === "whatsapp" ? "Entrar com WhatsApp" : "Entrar no Planora"}</h1></CardTitle>
           <CardDescription>
             {mode === "whatsapp" ? "Receba um código no número previamente vinculado à sua conta." : step === "mfa"
@@ -59,7 +63,7 @@ export function LoginForm({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {step !== "mfa" && <div role="group" aria-label="Forma de entrar" className="mb-5 grid grid-cols-2 gap-2">
+          {step !== "mfa" && <div data-planora-login-methods role="group" aria-label="Forma de entrar" className="mb-5 grid grid-cols-2 gap-2">
             <Button type="button" size="sm" variant={mode === "email" ? "default" : "outline"} disabled={busy}
               onClick={() => { setMode("email"); setError("") }}>E-mail e senha</Button>
             <Button type="button" size="sm" variant={mode === "whatsapp" ? "default" : "outline"} disabled={busy}
