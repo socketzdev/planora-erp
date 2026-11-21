@@ -1,3 +1,7 @@
+## Retomada · Avaliação inicial e notificação financeira (21/11/2026)
+
+Branch `fix/initial-trial-billing-notification-20261121` sobre PR #151. `createCompany` inseria `subscription.trial_started` diretamente sem chamar `notifyBillingEvent`, faltando aviso financeiro. Corrigido em `server/admin.mjs` dentro da transação existente. Testes HTTP demonstram entrega exclusiva a owners ativos com preferência habilitada, replay sem duplicação e rollback ao falhar inserção de notificação. Node 237/237, produção 9/9, recovery 4/4, stress 7/7, build/lint passaram. CircleCI e testes visuais não verificados. Não é envio externo nem homologação de produção.
+
 ## Retomada · Auditoria da fila de recuperação (21/11/2026)
 
 Branch `fix/billing-recovery-repeat-suspension-20261121`, sobre PR #150. Confirmada falha: a chave `company_id,kind,period_end` tratava a segunda suspensão após carência como duplicada. Avisos `access_suspended` passam a usar o prazo efetivo de acesso em `period_end`; demais tipos continuam usando o fim original. Para dados legados, aviso indexado pelo prazo anterior com `created_at` no ou após o prazo estendido é tratado como já registrado; não é possível distinguir perfeitamente históricos antigos ambíguos. Testes reproduzem suspensão, prorrogação, nova suspensão, replay e compatibilidade legada. Fila continua local, sem transporte. Visual não alterado; CircleCI e navegador não verificados.
