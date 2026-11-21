@@ -122,7 +122,7 @@ export default function App() {
 
   if (!user) {
     return (
-      <main data-planora-ios-auth className="flex min-h-svh w-full items-center justify-center p-6 md:p-10 max-md:bg-[#f5f5f7] max-md:px-4">
+      <main data-planora-ios-auth="true" className="flex min-h-svh w-full items-center justify-center p-6 md:p-10 max-md:bg-[#f5f5f7] max-md:px-4">
         <div className="w-full max-w-sm"><LoginForm onAuthenticated={setUser} /></div>
       </main>
     )
