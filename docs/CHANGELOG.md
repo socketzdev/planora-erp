@@ -1,3 +1,10 @@
+## 21/11/2026 · Otimização do Superadmin
+
+- Distribuição de notificações passa a buscar administradores e preferências em uma consulta e reutilizar a instrução de inserção, mantendo destinatários, preferências, deduplicação e transações.
+- Reutilizados os formatadores UTC do resumo administrativo; rótulos e resposta permanecem iguais.
+- Comparação sintética local: mediana de 14 eventos para 500 destinatários de 23,43 ms para 6,96 ms; 1.000 resumos em banco sintético de 481,08 ms para 186,04 ms. Resultados não representam garantia de produção.
+- Testes: Node 233/233, produção 9/9, recovery 4/4, stress 7/7, E2E API 22/22, build/lint aprovados. E2E visual bloqueado por restrição de Chromium neste ambiente; CircleCI remoto não verificado.
+
 ## 21/11/2026 · Continuação da auditoria de migração e compilação
 
 - Corrigidas mais três expectativas de versão desatualizadas nos testes de migração financeira, persistência e segurança.
