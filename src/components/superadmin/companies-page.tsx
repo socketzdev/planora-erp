@@ -325,77 +325,95 @@ export function CompaniesPage({
             ))}
           </div>
 
-          <div className="hidden overflow-hidden rounded-[16px] border border-[#e7ede8] md:block"
+          <div className="hidden overflow-hidden rounded-[15px] border border-[#e8eee9] md:block"
             data-planora-company-desktop-table="true">
             <Table className="min-w-[740px]">
-              <TableHeader className="bg-[#f8faf9]">
-                <TableRow className="border-[#e7ede8] hover:bg-transparent">
-                  <TableHead className="w-[22%] pl-4 font-semibold text-[#78877c]">Empresa</TableHead>
-                  <TableHead className="w-[13%] font-semibold text-[#78877c]">Contato</TableHead>
-                  <TableHead className="w-[16%] font-semibold text-[#78877c]">Cadastro (UTC)</TableHead>
-                  <TableHead className="w-[9%] font-semibold text-[#78877c]">Status</TableHead>
-                  <TableHead className="w-[16%] font-semibold text-[#78877c]">Ambiente</TableHead>
-                  <TableHead className="w-[24%] pr-4 text-right font-semibold text-[#78877c]">Ações</TableHead>
+              <TableHeader className="bg-[#f7f9f7]">
+                <TableRow className="border-[#e7eee8] hover:bg-transparent">
+                  <TableHead className="w-[25%] pl-4 text-[11px] font-semibold text-[#6b7c6e]">Empresa</TableHead>
+                  <TableHead className="w-[17%] text-[11px] font-semibold text-[#6b7c6e]">Contato</TableHead>
+                  <TableHead className="w-[16%] text-[11px] font-semibold text-[#6b7c6e]">Cadastro (UTC)</TableHead>
+                  <TableHead className="w-[11%] text-[11px] font-semibold text-[#6b7c6e]">Status</TableHead>
+                  <TableHead className="w-[15%] text-[11px] font-semibold text-[#6b7c6e]">Ambiente</TableHead>
+                  <TableHead className="w-[16%] pr-4 text-right text-[11px] font-semibold text-[#6b7c6e]">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {data?.companies.map(company => (
-                  <TableRow key={company.id} className="border-[#edf1ed] hover:bg-[#f8fbf9]">
-                    <TableCell className="py-3.5 pl-4 pr-3">
+                  <TableRow key={company.id}
+                    className="border-[#edf1ed] hover:bg-[#f5faf6]">
+                    <TableCell className="py-3.5 pl-4 pr-2">
                       <div className="flex min-w-0 items-center gap-2.5">
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-[11px] bg-[#e6f4e9] text-[#147b4a]">
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-[11px] bg-[#e5f7e9] text-[#14814c]">
                           <Building2 className="size-4" aria-hidden="true" />
                         </span>
                         <button type="button" onClick={() => onOpenDetails(company.id)}
                           aria-label={"Abrir detalhes de " + company.name}
-                          className="max-w-[220px] truncate text-left text-[12px] font-semibold text-[#26362b] underline-offset-4 transition-colors hover:text-[#13804e] hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-[#2b9a67]">
+                          className="max-w-[220px] truncate text-left text-[12px] font-semibold text-[#23362a] underline-offset-4 transition-colors hover:text-[#13804e] hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b9a67]">
                           {company.name}
                         </button>
                       </div>
                     </TableCell>
-                    <TableCell className="text-[12px] text-[#727c74]">{company.phone || "Não informado"}</TableCell>
-                    <TableCell className="text-[12px] tabular-nums text-[#727c74]">
+                    <TableCell className="text-[12px] text-[#718076]">
+                      {company.phone ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <Phone className="size-3.5 text-[#95a198]" aria-hidden="true" /> {company.phone}
+                        </span>
+                      ) : "Não informado"}
+                    </TableCell>
+                    <TableCell className="text-[12px] tabular-nums text-[#718076]">
                       {formatDate.format(company.createdAt)}
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline" className={company.status === "active"
-                        ? "rounded-full border-emerald-200 bg-emerald-50 text-emerald-800"
-                        : "rounded-full border-border bg-muted text-muted-foreground"}>
+                        ? "gap-1.5 rounded-full border-[#ccefd7] bg-[#e9faee] text-[11px] font-semibold text-[#167a49]"
+                        : "gap-1.5 rounded-full border-[#e4e7e5] bg-[#f2f4f2] text-[11px] text-[#657168]"}>
+                        <span aria-hidden="true" className={company.status === "active"
+                          ? "size-1.5 rounded-full bg-[#169f59]" : "size-1.5 rounded-full bg-[#97a298]"} />
                         {company.status === "active" ? "Ativa" : "Inativa"}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-[12px] text-[#66756b]">
-                      {company.setupStatus === "ready" ? "Estrutura preparada" : "Não configurado"}
+                    <TableCell>
+                      <span className={company.setupStatus === "ready"
+                        ? "inline-flex items-center gap-1.5 rounded-full bg-[#eff8f1] px-2 py-1 text-[11px] font-medium text-[#4a7656]"
+                        : "inline-flex items-center gap-1.5 rounded-full bg-[#f2f3f3] px-2 py-1 text-[11px] text-[#6f7871]"}>
+                        {company.setupStatus === "ready" ? "Estrutura preparada" : "Não configurado"}
+                      </span>
                     </TableCell>
                     <TableCell className="pr-4 text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         {whatsappChatUrl(company.phone) && (
-                          <Button asChild variant="outline" size="sm"
-                            className="h-8 rounded-lg border-[#dfe7e0] bg-white px-2.5 text-[11px] shadow-none">
-                            <a href={whatsappChatUrl(company.phone) ?? undefined} target="_blank" rel="noopener noreferrer"
+                          <Button asChild variant="outline" size="icon-sm"
+                            className="size-9 rounded-[10px] border-[#e1e9e2] bg-white text-[#55725e] shadow-none hover:bg-[#f1f8f2]">
+                            <a href={whatsappChatUrl(company.phone) ?? undefined}
+                              target="_blank" rel="noopener noreferrer"
+                              title="Abrir WhatsApp"
                               aria-label={"Conversar com " + company.name + " no WhatsApp"}>
-                              <MessageCircle className="size-3.5" aria-hidden="true" /> WhatsApp
+                              <MessageCircle className="size-4" aria-hidden="true" />
                             </a>
                           </Button>
                         )}
                         {!readOnly && (
-                          <Button type="button" variant="outline" size="sm"
-                            className="h-8 rounded-lg border-[#dfe7e0] bg-white px-2.5 text-[11px] shadow-none"
-                            onClick={() => setEditing(company)} aria-label={"Editar " + company.name}>
-                            <Pencil className="size-3.5" aria-hidden="true" /> Editar
+                          <Button type="button" variant="outline" size="icon-sm"
+                            className="size-9 rounded-[10px] border-[#e1e9e2] bg-white text-[#485f4f] shadow-none hover:bg-[#f1f8f2]"
+                            onClick={() => setEditing(company)} title="Editar empresa"
+                            aria-label={"Editar " + company.name}>
+                            <Pencil className="size-4" aria-hidden="true" />
                           </Button>
                         )}
-                        <Button type="button" variant="ghost" size="sm"
-                          className="h-8 rounded-lg px-2.5 text-[11px] font-semibold text-[#156a43] hover:bg-[#eff7f1] hover:text-[#156a43]"
-                          onClick={() => setDetailsCompany(company)} aria-label={"Ver estrutura de " + company.name}>
-                          Estrutura
+                        <Button type="button" variant="outline" size="icon-sm"
+                          className="size-9 rounded-[10px] border-[#e1e9e2] bg-white text-[#16804d] shadow-none hover:bg-[#f1f8f2]"
+                          onClick={() => setDetailsCompany(company)} title="Ver estrutura"
+                          aria-label={"Ver estrutura de " + company.name}>
+                          <Layers3 className="size-4" aria-hidden="true" />
                         </Button>
                         {!readOnly && (
-                          <Button type="button" variant="outline" size="sm"
-                            className="h-8 rounded-lg border-[#dfe7e0] bg-white px-2.5 text-[11px] shadow-none"
+                          <Button type="button" variant="outline" size="icon-sm"
+                            className="size-9 rounded-[10px] border-[#f3e4e4] bg-[#fff7f7] text-[#b24b4b] shadow-none hover:bg-[#ffeded]"
                             disabled={saving} onClick={() => setPending(company)}
+                            title={company.status === "active" ? "Desativar" : "Ativar"}
                             aria-label={(company.status === "active" ? "Desativar " : "Ativar ") + company.name}>
-                            {company.status === "active" ? "Desativar" : "Ativar"}
+                            <Power className="size-4" aria-hidden="true" />
                           </Button>
                         )}
                       </div>
