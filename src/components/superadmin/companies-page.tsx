@@ -186,22 +186,16 @@ export function CompaniesPage({
                 Encontre, filtre e gerencie seus cadastros.
               </CardDescription>
               {data && (
-                <p data-planora-company-count="true"
-                  className="mt-0.5 text-[11px] text-[#7b867d] sm:hidden">
-                  {data.total} {data.total === 1 ? "empresa encontrada" : "empresas encontradas"}
+                <p data-planora-company-count="true" aria-live="polite"
+                  className="mt-0.5 text-[11px] font-medium tabular-nums text-[#7b867d]">
+                  {data.total} {data.total === 1 ? "empresa cadastrada" : "empresas cadastradas"}
                 </p>
               )}
             </div>
-            {data && (
-              <span data-planora-company-count-desktop="true"
-                className="hidden shrink-0 rounded-full bg-[#edf8f0] px-2.5 py-1 text-[11px] font-semibold tabular-nums text-[#207a49] sm:inline-flex">
-                {data.total} {data.total === 1 ? "empresa" : "empresas"}
-              </span>
-            )}
           </div>
           <div data-planora-company-tools="true" className="flex shrink-0 items-center gap-2">
             <Button asChild variant="outline" size="sm"
-              className="h-10 min-w-10 gap-2 rounded-[11px] border-[#e2e8e3] bg-white px-2.5 text-[12px] font-medium shadow-none sm:px-3">
+              className="h-11 min-w-11 gap-2 rounded-[11px] border-[#e2e8e3] bg-white px-2.5 text-[12px] font-medium shadow-none md:h-10 md:min-w-10 sm:px-3">
               <a href={exportUrl} download="planora-empresas.csv" aria-label="Exportar empresas em CSV">
                 <Download className="size-4" aria-hidden="true" />
                 <span className="hidden sm:inline">Exportar CSV</span>
@@ -209,7 +203,7 @@ export function CompaniesPage({
             </Button>
             <Button type="button" variant="outline" size="icon-sm"
               onClick={() => { setReload(value => value + 1); onUpdated() }}
-              className="size-10 rounded-[11px] border-[#e2e8e3] bg-white shadow-none"
+              className="size-11 rounded-[11px] border-[#e2e8e3] bg-white shadow-none md:size-10"
               disabled={loading} aria-label="Atualizar empresas">
               <RefreshCw className={loading ? "size-4 animate-spin" : "size-4"} aria-hidden="true" />
             </Button>
@@ -314,6 +308,7 @@ export function CompaniesPage({
                     <Button type="button" variant="outline" size="sm"
                       className={"h-11 w-full min-w-0 gap-1.5 rounded-xl border-[#eddfdf] bg-[#fffafa] text-[11px] font-medium text-[#aa4c4c] shadow-none hover:bg-[#fff3f3] " +
                         (!whatsappChatUrl(company.phone) ? "col-span-2 min-[390px]:col-span-1" : "")}
+                      data-planora-company-status-action="true"
                       disabled={saving} onClick={() => setPending(company)}
                       aria-label={(company.status === "active" ? "Desativar " : "Ativar ") + company.name}>
                       <Power className="size-3.5" aria-hidden="true" />
