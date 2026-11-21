@@ -1053,6 +1053,34 @@
     overflow-wrap: anywhere;
   }
 
+  /* Keep compact shadcn icon actions reachable without altering desktop density. */
+  [data-planora-ios-mobile] [data-slot="button"][data-size="icon-xs"] {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  [data-sidebar="sidebar"][data-mobile="true"] [data-sidebar="menu-action"] {
+    top: 4px;
+    right: 4px;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+  }
+
+  /*
+   * Native iPhone switches are 51x31 visually. Extend the invisible hit area
+   * vertically rather than distorting the track and thumb to 44px high.
+   */
+  [data-slot="switch"] {
+    position: relative;
+  }
+
+  [data-slot="switch"]::after {
+    position: absolute;
+    content: "";
+    inset: -7px 0;
+  }
+
   /* The promotional desktop banner is not part of the iPhone navigation. */
   [data-sidebar="sidebar"][data-mobile="true"] [data-planora-sidebar-highlight] {
     display: none;
