@@ -40,12 +40,14 @@ export function MobileTabBar({ activeSection, onNavigate }: Pick<ShellProps, "ac
               aria-current={selected ? "page" : undefined}
               onClick={() => navigate(section)}
               className={
-                "flex min-h-[51px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[21px] px-0.5 text-[10px] font-medium leading-tight transition-[background-color,color,transform] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25845a] active:scale-[0.96] " +
-                (selected ? "bg-[#e7f5eb] text-[#147a4c]" : "text-[#777780] hover:bg-[#f2f2f7]")
+                "flex min-h-[51px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[20px] px-0.5 text-[10px] font-medium leading-tight transition-[color,transform] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25845a] active:scale-[0.97] " +
+                (selected ? "text-[#137b4d]" : "text-[#787880]")
               }
             >
-              <Icon aria-hidden="true" className="size-[19px]" strokeWidth={selected ? 2.4 : 1.85} />
-              <span className="truncate">{label}</span>
+              <span data-ios-tab-icon="true" className="flex size-[29px] shrink-0 items-center justify-center rounded-[11px]">
+                <Icon aria-hidden="true" className="size-[19px]" strokeWidth={selected ? 2.45 : 1.9} />
+              </span>
+              <span className="max-w-full truncate">{label}</span>
             </button>
           )
         })}
@@ -57,11 +59,13 @@ export function MobileTabBar({ activeSection, onNavigate }: Pick<ShellProps, "ac
           aria-current={moreSelected ? "page" : undefined}
           onClick={() => setOpenMobile(true)}
           className={
-            "flex min-h-[51px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[21px] px-0.5 text-[10px] font-medium leading-tight transition-[background-color,color,transform] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25845a] active:scale-[0.96] " +
-            (moreSelected ? "bg-[#e7f5eb] text-[#147a4c]" : "text-[#777780] hover:bg-[#f2f2f7]")
+            "flex min-h-[51px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[20px] px-0.5 text-[10px] font-medium leading-tight transition-[color,transform] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25845a] active:scale-[0.97] " +
+            (moreSelected ? "text-[#137b4d]" : "text-[#787880]")
           }
         >
-          <Menu aria-hidden="true" className="size-[19px]" strokeWidth={moreSelected ? 2.4 : 1.85} />
+          <span data-ios-tab-icon="true" className="flex size-[29px] shrink-0 items-center justify-center rounded-[11px]">
+            <Menu aria-hidden="true" className="size-[19px]" strokeWidth={moreSelected ? 2.45 : 1.9} />
+          </span>
           <span>Mais</span>
         </button>
       </div>
