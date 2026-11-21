@@ -18,6 +18,9 @@ export function queueRecoveryNotices(db, now = Date.now()) {
       "INSERT OR IGNORE INTO billing_recovery_notices" +
       "(id,company_id,kind,period_end,created_at,status) VALUES(?,?,?,?,?,'queued')"
     )
+    const legacySuspension = db.prepare(
+      "SELECT 1 FROM billing_recovery_notices WHERE company_id=? AND kind='access_suspended' AND period_end=? AND created_at>=?"
+    )
     let queued = 0
     for (const row of rows) {
       if (row.source === 'gateway' && row.status === 'active' && row.period_end < now) {
@@ -34,6 +37,10 @@ export function queueRecoveryNotices(db, now = Date.now()) {
       // Deduplicate each suspension by its effective access deadline, while
       // expiry/grace notices remain tied to the original subscription period.
       const noticeDeadline = kind === 'access_suspended' ? cutoff : row.period_end
+      // Older versions keyed even extended suspensions by the original period.
+      // A notice created after the extended deadline already represents it.
+      if (kind === 'access_suspended' && cutoff !== row.period_end &&
+          legacySuspension.get(row.company_id, row.period_end, cutoff)) continue
       const changes = insert.run(id, row.company_id, kind, noticeDeadline, now).changes
       queued += changes
       if (changes) notifyBillingRecovery(db, id, kind, now)
