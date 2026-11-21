@@ -239,6 +239,9 @@ export function CompaniesPage({
           <div className="space-y-3 md:hidden" data-planora-company-mobile-list="true">
             {data?.companies.map(company => (
               <article key={company.id} data-company-mobile-row="true"
+                onClick={event => {
+                  if (!(event.target as HTMLElement).closest("button,a,input,select,textarea")) onOpenDetails(company.id)
+                }}
                 className="group relative min-w-0 overflow-hidden rounded-[19px] border border-[#e5ebe5] bg-white shadow-[0_4px_16px_rgba(20,35,25,.045)] transition-colors hover:border-[#bedec5] hover:bg-[#fbfefb]">
                 <button type="button" onClick={() => onOpenDetails(company.id)}
                   aria-label={"Abrir detalhes de " + company.name}
@@ -337,6 +340,9 @@ export function CompaniesPage({
               <TableBody>
                 {data?.companies.map(company => (
                   <TableRow key={company.id}
+                    onClick={event => {
+                      if (!(event.target as HTMLElement).closest("button,a,input,select,textarea")) onOpenDetails(company.id)
+                    }}
                     className="group relative cursor-pointer border-[#edf1ed] hover:bg-[#f5faf6]">
                     <TableCell className="py-3.5 pl-4 pr-2">
                       <button type="button" onClick={() => onOpenDetails(company.id)}
