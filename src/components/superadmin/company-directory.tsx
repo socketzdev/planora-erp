@@ -1,9 +1,10 @@
-import { Building2, CalendarDays, Layers3, MessageCircle, Pencil, Phone, Power } from "lucide-react"
+import { Building2, CalendarDays, Layers3, MessageCircle, Pencil, Phone } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { Company } from "@/lib/auth-client"
 import { whatsappChatUrl } from "@/lib/integration-links"
+import { CompanyActionsMenu, type CompanyAction } from "./company-actions-menu"
 
 const formatDate = new Intl.DateTimeFormat("pt-BR", {
   day: "2-digit", month: "short", year: "numeric", timeZone: "UTC",
@@ -12,15 +13,15 @@ const formatDate = new Intl.DateTimeFormat("pt-BR", {
 type Props = {
   companies: Company[]
   readOnly: boolean
-  saving: boolean
+  isPlatformOwner: boolean
   onOpenDetails: (companyId: string) => void
   onEdit: (company: Company) => void
   onInspect: (company: Company) => void
-  onStatusChange: (company: Company) => void
+  onAction: (company: Company, action: CompanyAction) => void
 }
 
 export function CompanyDirectory({
-  companies, readOnly, saving, onOpenDetails, onEdit, onInspect, onStatusChange,
+  companies, readOnly, isPlatformOwner, onOpenDetails, onEdit, onInspect, onAction,
 }: Props) {
   return (
     <>
@@ -69,45 +70,9 @@ export function CompanyDirectory({
               </div>
             </div>
             <div data-planora-company-mobile-actions="true"
-              className={"relative z-10 grid grid-cols-2 gap-2 border-t border-[#eff2ee] px-3 py-3 min-[390px]:grid-cols-3 " +
-                (whatsappChatUrl(company.phone) ? "min-[390px]:grid-cols-2" : "")}>
-              {whatsappChatUrl(company.phone) && (
-                <Button asChild variant="outline" size="sm"
-                  className="h-11 w-full min-w-0 gap-1.5 rounded-xl border-[#e0e8e1] bg-white text-[11px] font-medium shadow-none">
-                  <a href={whatsappChatUrl(company.phone) ?? undefined} target="_blank" rel="noopener noreferrer"
-                    aria-label={"Conversar com " + company.name + " no WhatsApp"}>
-                    <MessageCircle className="size-3.5" aria-hidden="true" /> WhatsApp
-                  </a>
-                </Button>
-              )}
-              {!readOnly && (
-                <Button type="button" variant="outline" size="sm"
-                  className="h-11 w-full min-w-0 gap-1.5 rounded-xl border-[#e0e8e1] bg-white text-[11px] font-medium shadow-none"
-                  onClick={() => onEdit(company)} aria-label={"Editar " + company.name}>
-                  <Pencil className="size-3.5" aria-hidden="true" /> Editar
-                </Button>
-              )}
-              <Button type="button" variant="outline" size="sm"
-                className={"h-11 w-full min-w-0 gap-1.5 rounded-xl border-[#e0e8e1] bg-white text-[11px] font-medium shadow-none " +
-                  (readOnly && !whatsappChatUrl(company.phone) ? "col-span-2 min-[390px]:col-span-3" : "")}
-                onClick={() => onInspect(company)} aria-label={"Ver estrutura de " + company.name}>
-                <Layers3 className="size-3.5" aria-hidden="true" /> Estrutura
-              </Button>
-              {!readOnly && (
-                <Button type="button" variant="outline" size="sm"
-                  className={"h-11 w-full min-w-0 gap-1.5 rounded-xl text-[11px] font-medium shadow-none " +
-                    (company.status === "active"
-                      ? "border-[#eddfdf] bg-[#fffafa] text-[#aa4c4c] hover:bg-[#fff3f3] "
-                      : "border-[#d4ecda] bg-[#f4fbf5] text-[#167a49] hover:bg-[#e9f7ed] ") +
-                    (!whatsappChatUrl(company.phone) ? "col-span-2 min-[390px]:col-span-1" : "")}
-                  data-planora-company-status-action="true"
-                  data-company-action={company.status === "active" ? "deactivate" : "activate"}
-                  disabled={saving} onClick={() => onStatusChange(company)}
-                  aria-label={(company.status === "active" ? "Desativar " : "Ativar ") + company.name}>
-                  <Power className="size-3.5" aria-hidden="true" />
-                  {company.status === "active" ? "Desativar" : "Ativar"}
-                </Button>
-              )}
+              className="relative z-10 flex flex-wrap justify-end gap-2 border-t border-[#eff2ee] px-3 py-3">
+              <CompanyRowActions company={company} readOnly={readOnly} isPlatformOwner={isPlatformOwner}
+                onEdit={onEdit} onInspect={onInspect} onAction={onAction} />
             </div>
           </article>
         ))}
@@ -174,42 +139,8 @@ export function CompanyDirectory({
                 </TableCell>
                 <TableCell className="relative z-10 pr-4 text-right">
                   <div className="flex items-center justify-end gap-1.5">
-                    {whatsappChatUrl(company.phone) && (
-                      <Button asChild variant="outline" size="icon-sm"
-                        className="size-9 rounded-[10px] border-[#e1e9e2] bg-white text-[#55725e] shadow-none hover:bg-[#f1f8f2]">
-                        <a href={whatsappChatUrl(company.phone) ?? undefined}
-                          target="_blank" rel="noopener noreferrer"
-                          title="Abrir WhatsApp"
-                          aria-label={"Conversar com " + company.name + " no WhatsApp"}>
-                          <MessageCircle className="size-4" aria-hidden="true" />
-                        </a>
-                      </Button>
-                    )}
-                    {!readOnly && (
-                      <Button type="button" variant="outline" size="icon-sm"
-                        className="size-9 rounded-[10px] border-[#e1e9e2] bg-white text-[#485f4f] shadow-none hover:bg-[#f1f8f2]"
-                        onClick={() => onEdit(company)} title="Editar empresa"
-                        aria-label={"Editar " + company.name}>
-                        <Pencil className="size-4" aria-hidden="true" />
-                      </Button>
-                    )}
-                    <Button type="button" variant="outline" size="icon-sm"
-                      className="size-9 rounded-[10px] border-[#e1e9e2] bg-white text-[#16804d] shadow-none hover:bg-[#f1f8f2]"
-                      onClick={() => onInspect(company)} title="Ver estrutura"
-                      aria-label={"Ver estrutura de " + company.name}>
-                      <Layers3 className="size-4" aria-hidden="true" />
-                    </Button>
-                    {!readOnly && (
-                      <Button type="button" variant="outline" size="icon-sm"
-                        className={"size-9 rounded-[10px] shadow-none " + (company.status === "active"
-                          ? "border-[#f3e4e4] bg-[#fff7f7] text-[#b24b4b] hover:bg-[#ffeded]"
-                          : "border-[#d4ecda] bg-[#f4fbf5] text-[#16804d] hover:bg-[#e9f7ed]")}
-                        disabled={saving} onClick={() => onStatusChange(company)}
-                        title={company.status === "active" ? "Desativar" : "Ativar"}
-                        aria-label={(company.status === "active" ? "Desativar " : "Ativar ") + company.name}>
-                        <Power className="size-4" aria-hidden="true" />
-                      </Button>
-                    )}
+                    <CompanyRowActions company={company} readOnly={readOnly} isPlatformOwner={isPlatformOwner}
+                      onEdit={onEdit} onInspect={onInspect} onAction={onAction} />
                   </div>
                 </TableCell>
               </TableRow>
@@ -219,4 +150,35 @@ export function CompanyDirectory({
       </div>
     </>
   )
+}
+
+const rowActionStyle = "size-11 rounded-[10px] border-[#e1e9e2] bg-white shadow-none hover:bg-[#f1f8f2] md:size-9"
+
+function CompanyRowActions({ company, readOnly, isPlatformOwner, onEdit, onInspect, onAction }:
+  Pick<Props, "readOnly" | "isPlatformOwner" | "onEdit" | "onInspect" | "onAction"> & { company: Company }) {
+  const whatsapp = whatsappChatUrl(company.phone)
+  return <>
+    {whatsapp && (
+      <Button asChild variant="outline" size="icon-sm" className={rowActionStyle + " text-[#55725e]"}>
+        <a href={whatsapp} target="_blank" rel="noopener noreferrer" title="Abrir WhatsApp"
+          aria-label={"Conversar com " + company.name + " no WhatsApp"} data-company-row-action>
+          <MessageCircle className="size-4" aria-hidden="true" />
+        </a>
+      </Button>
+    )}
+    {!readOnly && (
+      <Button type="button" variant="outline" size="icon-sm" title="Editar empresa"
+        data-company-row-action className={rowActionStyle + " text-[#485f4f]"}
+        onClick={() => onEdit(company)} aria-label={"Editar " + company.name}>
+        <Pencil className="size-4" aria-hidden="true" />
+      </Button>
+    )}
+    <Button type="button" variant="outline" size="icon-sm" title="Ver estrutura"
+      data-company-row-action className={rowActionStyle + " text-[#16804d]"}
+      onClick={() => onInspect(company)} aria-label={"Ver estrutura de " + company.name}>
+      <Layers3 className="size-4" aria-hidden="true" />
+    </Button>
+    {!readOnly && <CompanyActionsMenu company={company} isPlatformOwner={isPlatformOwner}
+      label={"Ações de " + company.name} onAction={action => onAction(company, action)} />}
+  </>
 }

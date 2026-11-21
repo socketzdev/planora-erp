@@ -124,6 +124,7 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
             </Suspense>
           ) : (
             <CompaniesPage onCreate={() => setDialogOpen(true)} readOnly={user.platformRole === "viewer"}
+              isPlatformOwner={user.platformRole === "owner"}
               summary={overview?.summary ?? null}
               onOpenDetails={id => openCompany(id)}
               onAccessRevoked={onSessionExpired} onUpdated={refresh} refreshKey={revision} />

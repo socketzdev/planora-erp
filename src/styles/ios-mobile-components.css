@@ -162,34 +162,14 @@
     border-color: rgba(60, 60, 67, .075);
   }
 
-  [data-planora-company-mobile-list] [data-company-mobile-row] > div:last-child {
-    gap: 8px;
-  }
-
-  [data-planora-company-mobile-list] [data-company-mobile-row] > div:last-child [data-slot="button"] {
+  [data-planora-company-mobile-actions] [data-company-row-action] {
     min-height: 44px;
-    border-radius: 13px;
-    background: #f5f5f8;
-    border-color: #ebebef;
-    box-shadow: none;
-    color: #333338;
+    min-width: 44px;
+    flex-shrink: 0;
   }
 
-  [data-planora-company-mobile-list] [data-company-mobile-row] > div:last-child [data-slot="button"]:active {
-    background: #e7e7ec;
-  }
-
-  /* Distinguish activating a company from destructive deactivation. */
-  [data-planora-company-mobile-list] [data-company-mobile-row] > div:last-child [data-slot="button"][data-planora-company-status-action="true"][data-company-action="deactivate"] {
-    border-color: #f0dcdc;
-    background: #fff4f4;
-    color: #a64646;
-  }
-
-  [data-planora-company-mobile-list] [data-company-mobile-row] > div:last-child [data-slot="button"][data-planora-company-status-action="true"][data-company-action="activate"] {
-    border-color: #d4ecda;
-    background: #f0faf2;
-    color: #167a49;
+  [data-planora-company-mobile-actions] [data-company-row-action]:active {
+    background: #edf4ee;
   }
 
   [data-planora-ios-settings-nav] {

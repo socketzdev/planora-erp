@@ -106,6 +106,7 @@ const BILLING_EVENTS = Object.freeze({
   'subscription.trial_started': ['Período de teste iniciado', 'O acesso de teste de uma empresa foi registrado.'],
   'subscription.courtesy_granted': ['Licença de cortesia concedida', 'Uma licença administrativa de cortesia foi registrada.'],
   'subscription.canceled': ['Licença cancelada', 'Uma licença de empresa foi cancelada.'],
+  'subscription.suspended_manually': ['Licença suspensa manualmente', 'O acesso da licença de uma empresa foi suspenso.'],
   'subscription.expired': ['Licença suspensa', 'Uma empresa teve a licença suspensa pelo prazo configurado.'],
   'subscription.grace_extended': ['Prazo de recuperação estendido', 'Uma empresa recebeu extensão de prazo de recuperação.'],
   'billing_plan.created': ['Novo plano cadastrado', 'Um novo plano administrativo foi registrado.'],

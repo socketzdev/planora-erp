@@ -121,3 +121,73 @@ test("menu mobile exclui somente a empresa desativada com nome exato", async ({ 
   const lookup = await page.request.get("/api/admin/companies/" + company.id + "/details")
   expect(lookup.status()).toBe(404)
 })
+
+test("lista mobile oferece ações por ícones e confirma suspensão e exclusão", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await login(page)
+  const name = "Ações na lista " + Date.now()
+  const headers = { Origin: new URL(page.url()).origin }
+  const created = await page.request.post("/api/admin/companies", { headers, data: { name } })
+  expect(created.ok()).toBeTruthy()
+  const { company } = await created.json()
+  const issued = await page.request.post("/api/admin/billing/subscriptions", {
+    headers, data: { companyId: company.id, planCode: "core", action: "courtesy", idempotencyKey: crypto.randomUUID() },
+  })
+  expect(issued.ok()).toBeTruthy()
+  const { subscription } = await issued.json()
+
+  await page.goto("/superadmin/companies")
+  await page.getByRole("textbox", { name: "Buscar empresas" }).fill(name)
+  const card = page.locator("[data-company-mobile-row]").filter({ hasText: name })
+  const tools = card.locator("[data-planora-company-mobile-actions]")
+  const actions = tools.getByRole("button", { name: "Ações de " + name })
+  await expect(tools.getByRole("button")).toHaveCount(3)
+  for (const control of [tools.getByRole("button", { name: "Editar " + name }),
+    tools.getByRole("button", { name: "Ver estrutura de " + name }), actions]) {
+    await expect(control).toBeVisible()
+    const bounds = await control.boundingBox()
+    expect(bounds!.width).toBeGreaterThanOrEqual(44)
+    expect(bounds!.height).toBeGreaterThanOrEqual(44)
+    await expect(control).toHaveText("")
+  }
+
+  await actions.click()
+  await page.getByRole("menuitem", { name: "Suspender licença" }).click()
+  const suspend = page.getByRole("dialog", { name: "Suspender licença?" })
+  await suspend.getByRole("button", { name: "Suspender licença" }).click()
+  await expect(page.getByText("Licença suspensa.", { exact: true })).toBeVisible()
+  await expect(page).toHaveURL(/\/superadmin\/companies$/)
+  const detailsPath = "/api/admin/companies/" + company.id + "/details"
+  const lookup = await page.request.get(detailsPath)
+  expect(lookup.ok()).toBeTruthy()
+  const { details } = await lookup.json()
+  expect(details.company.status).toBe("active")
+  expect(details.subscription).toMatchObject({ status: "suspended", canWrite: false, planCode: "core", endsAt: subscription.endsAt })
+
+  const deletion = page.getByRole("dialog", { name: "Excluir empresa definitivamente?" })
+  const confirm = deletion.getByRole("button", { name: "Excluir definitivamente" })
+  const input = deletion.getByPlaceholder("Nome exato da empresa")
+  await actions.click()
+  await page.getByRole("menuitem", { name: "Excluir empresa" }).click()
+  await input.fill(name)
+  await expect(deletion.getByText("Desative a empresa antes de excluir.")).toBeVisible()
+  await expect(confirm).toBeDisabled()
+  await deletion.getByRole("button", { name: "Cancelar" }).click()
+
+  await actions.click()
+  await page.getByRole("menuitem", { name: "Desativar empresa" }).click()
+  await page.getByRole("dialog", { name: "Desativar empresa?" }).getByRole("button", { name: "Confirmar" }).click()
+  await expect(card.getByText("Inativa", { exact: true })).toBeVisible()
+  await actions.click()
+  await page.getByRole("menuitem", { name: "Excluir empresa" }).click()
+  await expect(input).toHaveValue("")
+  for (const incorrect of [name.toLowerCase(), name + " ", "Outra empresa"]) {
+    await input.fill(incorrect)
+    await expect(confirm).toBeDisabled()
+  }
+  await input.fill(name)
+  await confirm.click()
+  await expect(page.getByText("Empresa excluída.", { exact: true })).toBeVisible()
+  await expect(card).toHaveCount(0)
+  expect((await page.request.get(detailsPath)).status()).toBe(404)
+})

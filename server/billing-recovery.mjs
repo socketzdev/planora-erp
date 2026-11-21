@@ -28,7 +28,9 @@ export function queueRecoveryNotices(db, now = Date.now()) {
         continue
       }
       const cutoff = row.grace_until ?? row.period_end
-      const kind = row.status === 'suspended' || cutoff <= now ? 'access_suspended' :
+      // A manual suspension has its own event. Expiry notices start at the access deadline.
+      if (row.status === 'suspended' && cutoff > now) continue
+      const kind = cutoff <= now ? 'access_suspended' :
         row.period_end > now && row.period_end - now <= 3 * DAY_MS ? 'expiry_soon' :
         now >= row.period_end ? 'grace_period' : null
       if (!kind) continue

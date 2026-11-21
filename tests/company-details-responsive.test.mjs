@@ -14,10 +14,12 @@ test('detalhes móveis têm navegação e ações sem botões apertados', () => 
   assert.match(s, /data-company-details-actions/)
   assert.match(s, /min-\[350px\]:grid-cols-2 sm:flex/)
   assert.match(s, /h-11 w-full rounded-xl sm:h-8 sm:w-auto/)
-  assert.match(s, /data-company-actions-menu className="size-11/)
+  assert.match(s, /<CompanyActionsMenu/)
+  assert.match(source('src/components/superadmin/company-actions-menu.tsx'), /size-11/)
   assert.match(s, /pb-24 sm:space-y-5 md:pb-0/)
-  assert.match(s, /data-company-delete-dialog/)
-  assert.match(s, /confirmName !== data.company.name/)
+  const dialog = source('src/components/superadmin/company-action-dialog.tsx')
+  assert.match(dialog, /data-company-delete-dialog/)
+  assert.match(dialog, /!active && name === company.name/)
 })
 
 test('perfil mostra banner compacto e lápis maiores somente no mobile', () => {
@@ -52,8 +54,7 @@ test('métricas, dados internos e histórico não dependem de largura fixa', () 
 test('funcionalidades sensíveis continuam disponíveis na página', () => {
   const s = source('src/components/superadmin/company-details-page.tsx')
   for (const action of [
-    'adminClient.deleteCompany(companyId, confirmName)',
-    'adminClient.setCompanyStatus(companyId,',
+    'CompanyActionDialog',
     'adminClient.updateCompany(companyId, kind ===',
     'adminClient.updateCompanyTimezone(companyId, next)',
     'data-company-quick',

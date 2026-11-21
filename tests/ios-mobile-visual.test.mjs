@@ -102,11 +102,10 @@ test("iPhone company list is native-sized while desktop table stays available", 
   assert.match(directory, /space-y-3 md:hidden" data-planora-company-mobile-list/)
   assert.match(directory, /hidden[^"]*md:block"\s+data-planora-company-desktop-table/)
   assert.match(directory, /<Table className="min-w-\[740px\]">/)
-  for (const token of [
-    "onOpenDetails(company.id)", "onEdit(company)",
-    "onInspect(company)", "onStatusChange(company)",
-    "whatsappChatUrl(company.phone)", "!readOnly", "disabled={saving}",
-  ]) assert.ok(card.includes(token), token)
+  for (const token of ["onOpenDetails(company.id)", "<CompanyRowActions"]) assert.ok(card.includes(token), token)
+  for (const token of ["onEdit(company)", "onInspect(company)", "onAction(company, action)",
+    "whatsappChatUrl(company.phone)", "!readOnly"]) assert.ok(directory.includes(token), token)
+  assert.match(mobile, /\[data-planora-company-mobile-actions\] \[data-company-row-action\]/)
   assert.match(mobile, /min-height: 44px/)
   assert.match(mobile, /textarea:focus/)
   assert.match(mobile, /prefers-reduced-transparency/)
@@ -141,10 +140,10 @@ test("companies filters, actions, table and pagination share one responsive layo
     "onOpenDetails={onOpenDetails}",
     "onEdit={setEditing}",
     "onInspect={setDetailsCompany}",
-    "onStatusChange={setPending}",
+    "setPending({ company, action })",
     "onCreate",
     "!readOnly",
-    "disabled={saving}",
+    "<CompanyActionDialog",
     "setPage(value => Math.max(1, value - 1))",
     "setPage(value => value + 1)",
   ]) assert.ok(companies.includes(token), token)
@@ -166,8 +165,8 @@ test("screenshot-inspired company KPIs use live overview data and preserve real 
   assert.match(companies, /metric\.value === null \? "—"/)
   assert.match(companies, /data-planora-company-directory="true"/)
   assert.match(companies, /data-planora-company-tools="true"/)
-  assert.match(directory, /data-planora-company-status-action="true"/)
-  assert.match(directory, /data-company-action=\{company\.status === "active"/)
+  assert.match(directory, /<CompanyActionsMenu/)
+  assert.match(read("src/components/superadmin/company-actions-menu.tsx"), /"Desativar empresa" : "Ativar empresa"/)
   assert.match(directory, /aria-label=\{"Ver estrutura de " \+ company\.name\}/)
   assert.match(directory, /aria-label=\{"Abrir detalhes de " \+ company\.name\}/)
   assert.match(directory, /<Table className="min-w-\[740px\]">/)
