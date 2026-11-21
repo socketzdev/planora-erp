@@ -257,3 +257,118 @@ test("visual QA artifacts: iPhone 390px and unchanged desktop 1440px", async ({ 
   await capture("desktop-1440-companies")
 })
 
+
+
+for (const width of [320, 375, 390, 430, 767]) {
+  test("iOS responsive "+width+"px: header and every Superadmin section fit without horizontal scrolling", async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 844 })
+    await signIn(page)
+    const destinations = [
+      ["/superadmin", '[data-planora-ui="efferd-dashboard-3-white"]'],
+      ["/superadmin/companies", '[data-planora-company-mobile-list]'],
+      ["/superadmin/reports", '[data-planora-reports]'],
+      ["/superadmin/financeiro", '[aria-labelledby="billing-title"]'],
+      ["/superadmin/security", '[aria-label="Segurança da conta"]'],
+      ["/superadmin/integrations", '[data-planora-integrations]'],
+      ["/superadmin/team", '[data-planora-platform-team]'],
+    ] as const
+
+    for (const [route, selector] of destinations) {
+      await page.goto(route)
+      await expect(page.locator(selector)).toBeVisible()
+
+      const sizes = await page.evaluate(() => {
+        const main = document.getElementById("planora-main-scroll")
+        const header = document.querySelector('[data-planora-ios-header]')
+        const actions = header?.querySelector('[data-planora-header-actions]')
+        const title = header?.querySelector('[data-planora-header-title]')
+        return {
+          viewport: window.innerWidth,
+          documentWidth: document.documentElement.scrollWidth,
+          mainWidth: main?.clientWidth ?? 0,
+          mainScrollWidth: main?.scrollWidth ?? 0,
+          headerWidth: header?.getBoundingClientRect().width ?? 0,
+          headerActionsRight: actions?.getBoundingClientRect().right ?? 0,
+          titleRight: title?.getBoundingClientRect().right ?? 0,
+          actionsLeft: actions?.getBoundingClientRect().left ?? 0,
+        }
+      })
+      expect(sizes.viewport).toBe(width)
+      expect(sizes.documentWidth, route + " document overflow").toBeLessThanOrEqual(width + 1)
+      expect(sizes.mainScrollWidth, route + " scroll container overflow").toBeLessThanOrEqual(sizes.mainWidth + 1)
+      expect(sizes.titleRight, route + " header actions overlap title").toBeLessThanOrEqual(sizes.actionsLeft + 1)
+      expect(sizes.headerActionsRight, route + " header actions outside viewport").toBeLessThanOrEqual(width + 1)
+
+      if (width === 390 && route === "/superadmin/security") {
+        await testInfo.attach("iphone-390-responsive-security-header.png", {
+          body: await page.screenshot({ animations: "disabled", fullPage: false }),
+          contentType: "image/png",
+        })
+      }
+    }
+  })
+}
+
+test("iPhone 390px: notifications and refresh share the same white glass circle", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page)
+  const bell = page.locator("[data-planora-notification-bell]")
+  const refresh = page.getByRole("button", { name: "Atualizar dados" })
+  await expect(bell).toBeVisible()
+  await expect(refresh).toBeVisible()
+
+  const appearance = await Promise.all([bell, refresh].map(el => el.evaluate(node => {
+    const css = getComputedStyle(node)
+    const rect = node.getBoundingClientRect()
+    return {
+      background: css.backgroundImage,
+      color: css.backgroundColor,
+      radius: Number.parseFloat(css.borderRadius),
+      width: rect.width,
+      height: rect.height,
+    }
+  })))
+  expect(appearance[0].background).not.toBe("none")
+  expect(appearance[0].background).toBe(appearance[1].background)
+  for (const item of appearance) {
+    expect(item.width).toBeGreaterThanOrEqual(44)
+    expect(item.height).toBeGreaterThanOrEqual(44)
+    expect(item.radius).toBeGreaterThanOrEqual(20)
+  }
+  await testInfo.attach("iphone-390-bell-and-refresh.png", {
+    body: await page.screenshot({ animations: "disabled", fullPage: false }),
+    contentType: "image/png",
+  })
+  await bell.click()
+  await expect(page.locator("[data-planora-notifications]")).toBeVisible()
+})
+
+test("iPhone 320px: tenant account header wraps actions into reachable rows", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 })
+  await page.goto("/")
+  await page.getByLabel("E-mail").fill("playwright-team-member@example.test")
+  await page.getByLabel("Senha").fill("playwright-admin-password-123!")
+  await page.getByRole("button", { name: "Entrar", exact: true }).click()
+  const tenant = page.locator("[data-planora-ios-tenant]")
+  await expect(tenant).toBeVisible()
+  const header = tenant.locator(":scope > header")
+  const security = header.getByRole("button", { name: "Minha segurança" })
+  const logout = header.getByRole("button", { name: "Sair" })
+  await expect(security).toBeVisible()
+  await expect(logout).toBeVisible()
+  const measurements = await header.evaluate(node => {
+    const buttons = Array.from(node.querySelectorAll("button")).map(el => {
+      const rect = el.getBoundingClientRect()
+      return { left: rect.left, right: rect.right, width: rect.width, height: rect.height }
+    })
+    return { scroll: node.scrollWidth, width: node.clientWidth, buttons }
+  })
+  expect(measurements.scroll).toBeLessThanOrEqual(measurements.width + 1)
+  expect(measurements.buttons).toHaveLength(2)
+  for (const b of measurements.buttons) {
+    expect(b.width).toBeGreaterThanOrEqual(44)
+    expect(b.height).toBeGreaterThanOrEqual(44)
+    expect(b.left).toBeGreaterThanOrEqual(-1)
+    expect(b.right).toBeLessThanOrEqual(321)
+  }
+})
