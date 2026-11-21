@@ -141,7 +141,7 @@
   }
 
 
-  /* iOS 26 separates floating navigation glass from opaque data content. */
+  /* iOS 27 HIG: floating Liquid Glass navigation stays distinct from opaque content. */
   [data-planora-ios-header] {
     border-bottom: 0;
     background: rgba(245,245,247,.72);
