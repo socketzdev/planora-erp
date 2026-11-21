@@ -445,60 +445,28 @@ export function CreateCompanyDialog({
                     </RadioGroup>
                   </>}
 
-                  {step === 2 && <FieldGroup className="gap-5">
-                    <Field>
-                      <FieldLabel htmlFor="company-name">Nome da empresa <span className="text-destructive">*</span></FieldLabel>
-                      <Input id="company-name" autoFocus autoComplete="organization" maxLength={100}
-                        placeholder="Ex.: Bella Pizza" value={name}
-                        aria-invalid={Boolean(validationError) && !nameValid}
-                        onChange={event => {setName(event.target.value);setValidationError("")}}
-                        className="h-11 text-[13px]"/>
-                      <FieldDescription className="text-[11px]">Nome visível no diretório administrativo, entre 3 e 100 caracteres.</FieldDescription>
-                    </Field>
-                    <Field>
-                      <FieldLabel htmlFor="company-phone">Telefone <span className="font-normal text-muted-foreground">(opcional)</span></FieldLabel>
-                      <Input id="company-phone" type="tel" autoComplete="tel" inputMode="tel" maxLength={25}
-                        placeholder="(17) 99999-9999" value={phone}
-                        aria-invalid={Boolean(validationError) && !companyPhoneValid}
-                        onChange={event => {setPhone(event.target.value);setValidationError("")}}
-                        className="h-11 text-[13px]"/>
-                      <FieldDescription className="text-[11px]">Telefone de contato da empresa. Pode ser cadastrado depois.</FieldDescription>
-                    </Field>
-                    <div className="flex items-start gap-2 rounded-xl border border-border/80 bg-muted/25 p-4 text-[12px] leading-relaxed text-muted-foreground">
-                      <Building2 className="mt-0.5 size-4 shrink-0 text-primary"/>
-                      O cadastro receberá identificador próprio e configurações iniciais automaticamente.
-                    </div>
-                  </FieldGroup>}
-
-                  {step === 3 && <FieldGroup className="gap-5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="outline">Etapa opcional</Badge>
-                      <span className="text-[11px] text-muted-foreground">Para convidar, preencha ambos os campos.</span>
-                    </div>
-                    <Field>
-                      <FieldLabel htmlFor="company-owner-email"><Mail className="size-3.5"/> E-mail do proprietário</FieldLabel>
-                      <Input id="company-owner-email" type="email" autoComplete="email" maxLength={254}
-                        aria-label="E-mail do primeiro proprietário" value={ownerEmail}
-                        aria-invalid={Boolean(validationError) && ownerRequested && !emailPattern.test(ownerEmail.trim())}
-                        placeholder="responsavel@empresa.com"
-                        onChange={event => {setOwnerEmail(event.target.value);setValidationError("")}}
-                        className="h-11 text-[13px]"/>
-                    </Field>
-                    <Field>
-                      <FieldLabel htmlFor="company-owner-phone"><Phone className="size-3.5"/> WhatsApp internacional</FieldLabel>
-                      <Input id="company-owner-phone" type="tel" inputMode="tel" autoComplete="tel"
-                        aria-label="WhatsApp do primeiro proprietário" maxLength={40}
-                        aria-invalid={Boolean(validationError) && ownerRequested && !whatsappPattern.test(ownerPhone.trim())}
-                        placeholder="+5516999999999" value={ownerPhone}
-                        onChange={event => {setOwnerPhone(event.target.value);setValidationError("")}}
-                        className="h-11 text-[13px]"/>
-                      <FieldDescription className="text-[11px]">Informe o número com DDI e DDD, como +5516999999999.</FieldDescription>
-                    </Field>
-                    <div className="flex items-start gap-2 rounded-xl border border-border/80 bg-muted/25 p-4 text-[11px] leading-relaxed text-muted-foreground">
-                      <LockKeyhole className="mt-0.5 size-4 shrink-0 text-primary"/>
-                      O convite é de uso único e será exibido após a criação para que você o envie com segurança. Não enviamos mensagens automaticamente.
-                    </div>
-                  </FieldGroup>}
+                   {step === 2 && <FieldGroup className="gap-5">
+                     <Field>
+                       <FieldLabel htmlFor="company-name">Nome da empresa <span className="text-destructive">*</span></FieldLabel>
+                       <Input id="company-name" autoFocus autoComplete="organization" maxLength={100}
+                         placeholder="Ex.: Bella Pizza" value={name}
+                         aria-invalid={Boolean(validationError) && !nameValid}
+                         onChange={event => {setName(event.target.value);setValidationError("")}}
+                         className="h-11 rounded-xl border-zinc-200 bg-white text-[13px] shadow-none"/>
+                     </Field>
+                     <Field>
+                       <FieldLabel htmlFor="company-phone">Telefone <span className="font-normal text-muted-foreground">(opcional)</span></FieldLabel>
+                       <div className="flex items-center overflow-hidden rounded-xl border border-zinc-200 bg-white transition-shadow focus-within:border-zinc-400 focus-within:ring-2 focus-within:ring-zinc-100">
+                         <span className="flex h-11 shrink-0 items-center border-r border-zinc-100 bg-zinc-50 px-3 text-[13px] font-medium text-zinc-600" aria-hidden="true">+55</span>
+                         <Input id="company-phone" type="tel" autoComplete="tel-national" inputMode="numeric" maxLength={15}
+                           placeholder="(17) 99999-9999" value={phone}
+                           aria-label="Telefone brasileiro com DDD"
+                           aria-invalid={Boolean(validationError) && !companyPhoneValid}
+                           onChange={event => {setPhone(formatBrazilPhone(event.target.value));setValidationError("")}}
+                           className="h-11 min-w-0 flex-1 rounded-none border-0 bg-transparent text-[13px] shadow-none focus-visible:ring-0"/>
+                       </div>
+                     </Field>
+                   </FieldGroup>}
 
                   {step === 4 && <div className="flex flex-col gap-4">
                     {plansLoading ? <Skeleton className="h-12 w-full" /> : <>
