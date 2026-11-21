@@ -108,6 +108,10 @@ test("wizard mobile: 320/375/390px, barra de progresso e navegação sem overflo
   await signIn(page)
   const wizard=await openWizard(page)
   await expect(wizard.locator("[data-company-mobile-illustration]")).toBeVisible()
+  await expect(wizard.locator("[data-company-selected-product]")).toBeVisible()
+  await expect(wizard.getByRole("radio", {name:"Planora Food"})).toBeChecked()
+  await expect(wizard.getByRole("radio")).toHaveCount(1)
+  await expect(wizard.locator("[data-company-future-products]")).not.toHaveAttribute("open", "")
   for(const width of [320,375,390]){
     await page.setViewportSize({width,height:812})
     const bounds=await wizard.boundingBox()
