@@ -28,7 +28,7 @@ async function createCompany(page: Page, name: string) {
 
 for (const width of [320, 375, 390, 430]) {
   test("detalhes da empresa responsivos a " + width + "px", async ({ page }) => {
-    await page.setViewportSize({ width, height: 844 })
+    await page.setViewportSize({ width, height: width <= 375 ? 667 : 844 })
     await login(page)
     const name = "Empresa responsiva " + width + " " + Date.now()
     await createCompany(page, name)
