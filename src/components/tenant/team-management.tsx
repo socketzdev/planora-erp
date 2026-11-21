@@ -120,7 +120,7 @@ export function TeamManagement({ companyId, scope, actorRole, currentUserId, onA
   }
 
   return (
-    <section className="space-y-4" aria-label="Equipe da empresa" data-planora-team>
+    <section className="space-y-4" aria-label="Equipe da empresa" data-planora-team data-planora-ios-group="tenant-team">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="flex items-center gap-2 text-[13px] font-semibold"><UsersRound className="size-4 text-[#16804f]" /> Equipe e permissões</h3>
