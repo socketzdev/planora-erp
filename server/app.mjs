@@ -1090,6 +1090,10 @@ export function createApiServer({ config, db }) {
       if (error instanceof ApiError) { respond(res, error.status, { code: error.code, message: error.message }); return }
       if (error?.code === 'ABORT_ERR' || error?.code === 'ECONNRESET') return
       console.error('Unexpected authentication server error:', error instanceof Error ? error.name : 'Unknown error')
+      if (res.headersSent) {
+        res.destroy()
+        return
+      }
       respond(res, 500, { code: 'INTERNAL_ERROR', message: 'Erro interno. Tente novamente.' })
     }
   })

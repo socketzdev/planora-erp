@@ -211,7 +211,7 @@ O objeto acima é **exemplo ilustrativo do formato, não amostra de dados reais*
 
 **GET `/api/admin/companies/export.csv?search=&status=`**: exige sessão válida e papel Superadmin consultado no DB, assim como as demais rotas admin. Aceita `search` (nome, até 100 caracteres, escape de metacaracteres SQL) e `status` (`all`, `active`, `inactive`, padrão `all`). Entrada inválida: HTTP **400 `INVALID_FILTER`** em JSON. Login ausente: 401; usuário comum: 403.
 
-Quando válido retorna **200 `text/csv; charset=utf-8`** como anexo `planora-empresas.csv`, BOM UTF-8, separador `;`, campos em aspas e células protegidas contra prefixos de fórmulas (com limitações descritas em [INTEGRATIONS.md](INTEGRATIONS.md)). Colunas: ID, Empresa, Telefone, Status, Ambiente, Cadastro UTC. A exportação lê SQLite via iterador com backpressure. Cada operação válida registra `admin.companies_exported` em `auth_audit`. **Não é API do Google Sheets/Excel nem sincronização.**
+Quando válido retorna **200 `text/csv; charset=utf-8`** como anexo `planora-empresas.csv`, BOM UTF-8, separador `;`, campos em aspas e células protegidas contra prefixos de fórmulas (com limitações descritas em [INTEGRATIONS.md](INTEGRATIONS.md)). Colunas: ID, Empresa, Telefone, Status, Ambiente, Cadastro UTC. A exportação usa uma conexão SQLite de leitura separada para manter a visão do início da consulta enquanto transmite os dados. Datas de cadastro inválidas aparecem como células vazias. Se a transmissão falhar após começar, a conexão é encerrada. Cada operação válida registra `admin.companies_exported` em `auth_audit`. **Não é API do Google Sheets/Excel nem sincronização.**
 
 ## Isolamento multiempresa v4
 

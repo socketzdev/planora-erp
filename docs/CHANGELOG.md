@@ -1,3 +1,8 @@
+## 21/11/2026 · Consistência da exportação de empresas
+
+- O CSV mantém a visão de dados do início da consulta durante edições simultâneas. Datas de cadastro inválidas deixam a célula de data vazia, preservando as demais linhas.
+- Uma falha inesperada após o início da resposta interrompe a conexão do download.
+
 ## 21/11/2026 · Consistência das licenças no Superadmin
 
 - Repetir o cadastro de uma empresa consulta o estado efetivo da avaliação antes de exibi-la no resultado.
