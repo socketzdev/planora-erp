@@ -160,9 +160,9 @@ export function CompaniesPage({
           {error && <p role="alert" className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-[12px] text-destructive">{error}</p>}
 
           {/* iPhone-only grouped rows. Desktop table and actions remain unchanged. */}
-          <div className="space-y-2.5 md:hidden" data-planora-company-mobile-list>
+          <div className="space-y-2.5 md:hidden" data-planora-company-mobile-list="true">
             {data?.companies.map(company => (
-              <article key={company.id} data-company-mobile-row
+              <article key={company.id} data-company-mobile-row="true"
                 className="min-w-0 overflow-hidden rounded-[18px] border border-[#e9e9ed] bg-white">
                 <div className="flex min-w-0 items-start gap-3 px-3.5 pb-3 pt-3.5">
                   <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-[#e9f6ed] text-[#147b4a]">
@@ -225,7 +225,7 @@ export function CompaniesPage({
             ))}
           </div>
 
-          <div className="hidden md:block" data-planora-company-desktop-table>
+          <div className="hidden md:block" data-planora-company-desktop-table="true">
           <Table className="min-w-[740px]">
             <TableHeader>
               <TableRow>
