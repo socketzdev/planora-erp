@@ -25,6 +25,7 @@ A aplicação atual entrega a fundação administrativa do Superadmin, ainda **n
 ## Banco, migração e rollback
 
 - Fazer `backup:create`, validar com `backup:verify`, guardar cópia offsite **antes** de update de código/schema.
+- Quando `backup:offsite` for configurado, o script exige que a comparação de bytes do Rclone indique o arquivo exato. Um relatório sem correspondência encerra com falha mesmo quando o Rclone retorna zero.
 - A API aplica migrations aditivas até **schema_migrations v9** ao abrir DB. Testar upgrade em **cópia do arquivo** e conferir `PRAGMA integrity_check`, login, empresas, auditoria.
 - Não reverter binário de aplicação com schema novo sem testar compatibilidade. Ter versão do código, banco e .env correspondentes ao rollback.
 - Restauração: parar API, preservar DB atual, restaurar backup para **caminho novo**, validar, trocar manualmente com serviço parado e revalidar login. Nunca sobrescrever banco em uso.

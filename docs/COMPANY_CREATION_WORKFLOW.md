@@ -1,3 +1,7 @@
+## Correção da transição para revisão (21/11/2026)
+
+As etapas usam o mesmo fluxo de envio do formulário. Até a etapa 4, o botão Continuar apenas valida os dados da etapa e avança. A requisição de cadastro ocorre na etapa 5, mediante confirmação. O teste de navegação valida a tela de revisão antes de observar a requisição real.
+
 # Novo fluxo de criação de empresa no Superadmin
 
 **Revisão:** 20/11/2026. **Base:** PR #146 mesclada. **Atualização de layout:** `style/company-wizard-illustrated-steps-20261120`. Fonte da implementação: `src/components/superadmin/create-company-dialog.tsx`, `server/admin.mjs`, `server/app.mjs`, `server/billing-plans.mjs` e `src/lib/auth-client.ts`.

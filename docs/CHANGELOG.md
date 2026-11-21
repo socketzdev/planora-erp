@@ -1,3 +1,12 @@
+## 21/11/2026 · Revisão do cadastro, notificações e manutenção
+
+- O cadastro de empresas avança do plano para a revisão e envia os dados somente na confirmação final.
+- Respostas atrasadas do contador de notificações não desfazem uma leitura confirmada.
+- A paginação explícita do Financeiro aceita os parâmetros padrão usados pela tela.
+- Cancelamento repetido com outra chave preserva a data e o histórico originais.
+- A limpeza dos dados antigos roda a cada 15 minutos, inclusive sem tráfego de login.
+- A verificação de backup externo exige que o Rclone confirme o arquivo esperado mesmo quando o comando termina com sucesso.
+
 ## 21/11/2026 · Consistência da exportação de empresas
 
 - O CSV mantém a visão de dados do início da consulta durante edições simultâneas. Datas de cadastro inválidas deixam a célula de data vazia, preservando as demais linhas.

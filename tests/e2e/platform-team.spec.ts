@@ -92,6 +92,7 @@ test("equipe administrativa: mobile 320/375/390 sem corte e com botões completo
   await page.getByLabel("E-mail").fill("playwright-admin@example.test")
   await page.getByLabel("Senha").fill("playwright-admin-password-123!")
   await page.getByRole("button", { name: "Entrar" }).click()
+  await expect(page.getByText("Empresas cadastradas", { exact: true })).toBeVisible()
   await page.goto("/superadmin/team")
   const section = page.locator("[data-planora-platform-team]")
   await expect(section.getByRole("heading", { name: "Equipe administrativa" })).toBeVisible()
@@ -130,6 +131,7 @@ test("equipe administrativa: desktop anterior mantém tabela e seções em largu
   await page.getByLabel("E-mail").fill("playwright-admin@example.test")
   await page.getByLabel("Senha").fill("playwright-admin-password-123!")
   await page.getByRole("button", { name: "Entrar" }).click()
+  await expect(page.getByText("Empresas cadastradas", { exact: true })).toBeVisible()
   await page.goto("/superadmin/team")
 
   const section = page.locator("[data-planora-platform-team]")
@@ -146,3 +148,4 @@ test("equipe administrativa: desktop anterior mantém tabela e seções em largu
   expect(invites).not.toBeNull()
   expect(invites!.y).toBeGreaterThan(members!.y + members!.height)
 })
+

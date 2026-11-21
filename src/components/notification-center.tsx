@@ -54,25 +54,34 @@ export function NotificationCenter({ user, onNavigate, onOpenCompany }: {
   const [preferences, setPreferences] = useState<NotificationPreferences | null>(null)
   const [preferencesBusy, setPreferencesBusy] = useState(false)
   const requestId = useRef(0)
+  const unreadOrder = useRef({ issued: 0, applied: 0 })
+
+  const applyUnread = useCallback((sequence: number, count: number) => {
+    if (sequence <= unreadOrder.current.applied) return
+    unreadOrder.current.applied = sequence
+    setUnread(count)
+  }, [])
 
   const refreshCount = useCallback(async () => {
+    const sequence = ++unreadOrder.current.issued
     try {
       const result = await notificationClient.count()
-      setUnread(result.unread)
+      applyUnread(sequence, result.unread)
     } catch {
       // A transient network error must not invent an unread count or log private data.
     }
-  }, [])
+  }, [applyUnread])
 
   const refreshList = useCallback(async (quiet = false) => {
     if (!open || view === "preferences") return
     const id = ++requestId.current
+    const sequence = ++unreadOrder.current.issued
     if (!quiet) { setLoading(true); setError("") }
     try {
       const data = await notificationClient.list(view, category, page)
       if (id !== requestId.current) return
       setList(data)
-      setUnread(data.unread)
+      applyUnread(sequence, data.unread)
       if (data.page !== page) setPage(data.page)
       setError("")
     } catch (reason) {
@@ -81,15 +90,17 @@ export function NotificationCenter({ user, onNavigate, onOpenCompany }: {
     } finally {
       if (id === requestId.current) setLoading(false)
     }
-  }, [open, view, category, page])
+  }, [open, view, category, page, applyUnread])
 
   useEffect(() => {
+    const order = unreadOrder.current
     void refreshCount()
     const refresh = () => { if (document.visibilityState === "visible") void refreshCount() }
     const timer = window.setInterval(refresh, 30_000)
     window.addEventListener("focus", refresh)
     document.addEventListener("visibilitychange", refresh)
     return () => {
+      order.applied = order.issued
       window.clearInterval(timer)
       window.removeEventListener("focus", refresh)
       document.removeEventListener("visibilitychange", refresh)
@@ -121,7 +132,7 @@ export function NotificationCenter({ user, onNavigate, onOpenCompany }: {
     setError("")
     try {
       const result = await notificationClient.update(item.id, action)
-      setUnread(result.unread)
+      applyUnread(++unreadOrder.current.issued, result.unread)
       await refreshList(true)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Não foi possível atualizar a notificação.")
@@ -134,7 +145,7 @@ export function NotificationCenter({ user, onNavigate, onOpenCompany }: {
     setError("")
     try {
       const result = await notificationClient.bulk(action)
-      setUnread(result.unread)
+      applyUnread(++unreadOrder.current.issued, result.unread)
       await refreshList(true)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Não foi possível atualizar as notificações.")
@@ -377,3 +388,4 @@ export function NotificationCenter({ user, onNavigate, onOpenCompany }: {
     </Sheet>
   )
 }
+

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { openDatabase } from '../server/db.mjs'
 import { createCompany } from '../server/admin.mjs'
+import { createApiServer } from '../server/app.mjs'
 import { createInvitation, teamActor } from '../server/team.mjs'
 import { pruneExpiredInvitations, pruneOldData } from '../server/store.mjs'
 
@@ -57,3 +58,25 @@ test('new invites and routine authentication pruning both clean stale invitation
   assert.equal(f.has('trigger@example.test'), 1)
   assert.equal(f.db.prepare("SELECT COUNT(*) AS n FROM tenant_audit WHERE event='team.invited'").get().n, 3)
 })
+
+test('background maintenance enforces retention with no authentication traffic', async t => {
+  const f = fixture(t)
+  const old = f.invite('expired-in-service@example.test')
+  f.expireAt(old, f.now - 31 * DAY)
+  f.db.prepare('UPDATE platform_notifications SET created_at=?').run(f.now - 181 * DAY)
+  const userId = f.db.prepare('SELECT id FROM users').get().id
+  f.db.prepare(`INSERT INTO platform_notifications
+    (id,recipient_id,event_key,category,title,body,created_at) VALUES(?,?,?,'team','Novo','Aviso recente',?)`)
+    .run(randomUUID(), userId, 'fresh-test', f.now)
+
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  const server = createApiServer({ db: f.db, config: { mode: 'test' } })
+  try {
+    assert.equal(f.has(old), 1)
+    t.mock.timers.tick(15 * 60 * 1000)
+    assert.equal(f.has(old), 0)
+    assert.deepEqual(f.db.prepare('SELECT event_key FROM platform_notifications').all().map(row => row.event_key), ['fresh-test'])
+    assert.equal(f.db.prepare("SELECT COUNT(*) AS n FROM tenant_audit WHERE event='team.invited'").get().n, 1)
+  } finally { await new Promise(resolve => server.close(resolve)) }
+})
+

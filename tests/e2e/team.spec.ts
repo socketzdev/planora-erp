@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test"
+import { randomUUID } from "node:crypto"
 
 test("owner onboarding creates account and manages team without access to Food", async ({ page, browser }) => {
   await page.goto("/")
@@ -8,9 +9,13 @@ test("owner onboarding creates account and manages team without access to Food",
 
   const unique = Date.now().toString()
   const companyName = "Equipe E2E " + unique
-  await page.getByRole("button",{name:"Criar empresa"}).first().click()
-  await page.locator("#company-name").fill(companyName)
-  await page.getByRole("dialog").getByRole("button",{name:"Criar empresa"}).click()
+  await expect(page.getByText("Empresas cadastradas", { exact: true })).toBeVisible()
+  const company = await page.request.post("/api/admin/companies", {
+    headers: { Origin: new URL(page.url()).origin },
+    data: { name: companyName, idempotencyKey: randomUUID() },
+  })
+  expect(company.status()).toBe(201)
+  await page.goto("/superadmin/companies")
   await expect(page.getByRole("heading",{name:"Todas as empresas"})).toBeVisible()
   const row = page.getByRole("row",{name:new RegExp(companyName)})
   await expect(row).toBeVisible()
@@ -70,3 +75,4 @@ test("owner onboarding creates account and manages team without access to Food",
     } finally { await waiterContext.close() }
   } finally { await ownerContext.close() }
 })
+
