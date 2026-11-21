@@ -892,6 +892,8 @@ export function createApiServer({ config, db }) {
         const body = await readJson(req)
         const result = changeSubscription(db, user, body, config)
         if (result.error) {
+          if (result.error === 'LICENSE_ALREADY_ACTIVE')
+            throw new ApiError(409, result.error, 'A empresa já tem uma licença vigente.')
           const status = result.error === 'UNAUTHENTICATED' ? 401 :
             ['FORBIDDEN', 'ADMIN_READ_ONLY', 'MFA_ENROLLMENT_REQUIRED'].includes(result.error) ? 403 :
             result.error === 'COMPANY_NOT_FOUND' || result.error === 'SUBSCRIPTION_NOT_FOUND' ? 404 :
@@ -1102,3 +1104,4 @@ export function createApiServer({ config, db }) {
   server.on('close', () => { if (outboxTimer) clearInterval(outboxTimer); clearInterval(billingTimer) })
   return server
 }
+

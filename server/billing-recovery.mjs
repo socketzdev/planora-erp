@@ -51,7 +51,8 @@ export function queueRecoveryNotices(db, now = Date.now()) {
 
 export function grantRecoveryGrace(db, actor, body, config = null, now = Date.now()) {
   if (!body || Array.isArray(body) || typeof body !== 'object' ||
-    !UUID.test(body.companyId ?? '') || !UUID.test(body.idempotencyKey ?? '') ||
+    typeof body.companyId !== 'string' || !UUID.test(body.companyId) ||
+    typeof body.idempotencyKey !== 'string' || !UUID.test(body.idempotencyKey) ||
     body.days !== 7 || Object.keys(body).some(key =>
       !['companyId','idempotencyKey','days'].includes(key))) {
     return {error:'INVALID_RECOVERY'}

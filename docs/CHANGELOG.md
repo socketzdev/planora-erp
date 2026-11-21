@@ -1,3 +1,9 @@
+## 21/11/2026 · Consistência das licenças no Superadmin
+
+- Repetir o cadastro de uma empresa consulta o estado efetivo da avaliação antes de exibi-la no resultado.
+- Uma solicitação de avaliação recebe 409 se já houver licença vigente. A licença e o histórico existentes são preservados.
+- A prorrogação retorna 400 para identificadores com tipos inválidos.
+
 ## 21/11/2026 · Notificação da avaliação inicial
 
 - Ao criar empresa com plano, o evento de início da avaliação agora gera notificação financeira aos proprietários elegíveis na mesma transação. Replay não duplica o aviso; falha ao registrar reverte a criação.

@@ -99,6 +99,22 @@ test('initial trial notifies eligible platform owners exactly once on creation a
   assert.deepEqual(recipients(),[f.ids.owner,owner2].sort())
 })
 
+test('replaying a company creation omits a trial that has already expired', async t => {
+  const f = await fixture(t)
+  const body = { planCode: 'pro', idempotencyKey: randomUUID() }
+  const first = await create(f, body)
+  assert.equal(first.status, 201)
+  const id = first.body.company.id
+  f.db.prepare('UPDATE billing_subscriptions SET period_end=? WHERE company_id=?').run(Date.now() - 1, id)
+
+  const replay = await create(f, body)
+  assert.equal(replay.status, 200)
+  assert.equal(replay.body.company.id, id)
+  assert.equal(replay.body.replayed, true)
+  assert.equal(replay.body.initialTrial, undefined)
+  assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM billing_events WHERE company_id=?').get(id).n, 1)
+})
+
 test('invitation bearer token is never exposed again on safe replay',async t=>{
   const f=await fixture(t),key=randomUUID()
   const body={name:'Restaurante Convite',platform:'food',idempotencyKey:key,

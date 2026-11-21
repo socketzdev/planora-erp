@@ -1,3 +1,7 @@
+## Retomada · Consistência de avaliações e recuperação (21/11/2026)
+
+Branch `fix/billing-consistency-audit-20261121` sobre PR #152. Três regressões reproduzidas por HTTP e corrigidas: repetição do cadastro reportava avaliação vencida até o processador de expiração rodar, avaliação podia substituir cortesia vigente e identificadores da prorrogação com tipo incorreto passavam pela coerção implícita da regex. O cadastro reutiliza o estado efetivo da licença. A proteção de licença vigente fica na transação de assinatura e retorna `LICENSE_ALREADY_ACTIVE` (409). A validação de recuperação exige UUIDs em strings e retorna `INVALID_RECOVERY` (400). Validação local com 240 testes Node, 22 Playwright de API, 9 de produção, 4 de recuperação, 7 de estresse, build, lint e auditoria npm de produção. Testes visuais e CircleCI remoto pendentes.
+
 ## Retomada · Avaliação inicial e notificação financeira (21/11/2026)
 
 Branch `fix/initial-trial-billing-notification-20261121` sobre PR #151. `createCompany` inseria `subscription.trial_started` diretamente sem chamar `notifyBillingEvent`, faltando aviso financeiro. Corrigido em `server/admin.mjs` dentro da transação existente. Testes HTTP demonstram entrega exclusiva a owners ativos com preferência habilitada, replay sem duplicação e rollback ao falhar inserção de notificação. Node 237/237, produção 9/9, recovery 4/4, stress 7/7, build/lint passaram. CircleCI e testes visuais não verificados. Não é envio externo nem homologação de produção.

@@ -69,6 +69,35 @@ test('billing mutation rejects forged origin, unknown company and reused idempot
   assert.equal(f.db.prepare('SELECT COUNT(*) AS total FROM billing_events').get().total,1)
 })
 
+test('starting a first trial cannot replace an active courtesy license', async t => {
+  const f = await fixture(t)
+  const path = '/api/admin/billing/subscriptions'
+  const courtesy = await f.call(path, 'POST', {
+    companyId: f.companyId, planCode: 'prime', action: 'courtesy', idempotencyKey: randomUUID(),
+  })
+  assert.equal(courtesy.status, 200)
+  const trial = await f.call(path, 'POST', {
+    companyId: f.companyId, planCode: 'core', action: 'trial', idempotencyKey: randomUUID(),
+  })
+  assert.equal(trial.status, 409)
+  assert.equal(trial.body.code, 'LICENSE_ALREADY_ACTIVE')
+  assert.deepEqual(accessForCompany(f.db, f.companyId), courtesy.body.subscription)
+  assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM billing_events').get().n, 1)
+  assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM billing_actions').get().n, 1)
+})
+
+test('recovery rejects non-string identifiers as invalid input', async t => {
+  const f = await fixture(t)
+  const path = '/api/admin/billing/recovery/grace'
+  const body = { companyId: f.companyId, idempotencyKey: randomUUID(), days: 7 }
+  for (const field of ['companyId', 'idempotencyKey']) {
+    const result = await f.call(path, 'POST', { ...body, [field]: [body[field]] })
+    assert.equal(result.status, 400)
+    assert.equal(result.body.code, 'INVALID_RECOVERY')
+  }
+  assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM billing_actions').get().n, 0)
+})
+
 test('role demotion and logout-all invalidate billing writes using existing cookie',async t=>{
   const f=await fixture(t)
   f.db.prepare("UPDATE users SET platform_role='viewer' WHERE id=?").run(f.people.owner)
@@ -88,3 +117,4 @@ test('read pagination and empty search reject unsafe filters',async t=>{
   assert.equal((await f.call('/api/admin/billing?search=Restaurante')).body.total,1)
   assert.equal((await f.call('/api/admin/billing?search=Inexistente')).body.total,0)
 })
+

@@ -1,3 +1,7 @@
+## Validação de licenças e prorrogação (21/11/2026)
+
+A criação de uma avaliação verifica na transação se já existe licença vigente, inclusive em carência. Se existir, a API responde `LICENSE_ALREADY_ACTIVE` (409) e preserva a assinatura. A prorrogação exige os campos `companyId` e `idempotencyKey` como strings UUID. Tipos incompatíveis retornam `INVALID_RECOVERY` (400).
+
 ## Correção de duplicidade após prorrogação (21/11/2026)
 
 Na fila local, `period_end` identifica o prazo associado ao aviso: para `access_suspended`, é o prazo efetivo de acesso, considerando carência; para outros tipos, é o fim original do período da assinatura. Assim, uma segunda suspensão após extensão gera seu próprio registro e cada prazo continua idempotente. Registros antigos que usaram o fim original são reconhecidos quando `created_at` for igual ou posterior ao prazo estendido; históricos antigos com tempo ambíguo não permitem distinção perfeita. Não há envio automático de avisos.
