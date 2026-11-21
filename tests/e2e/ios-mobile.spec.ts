@@ -372,3 +372,82 @@ test("iPhone 320px: tenant account header wraps actions into reachable rows", as
     expect(b.right).toBeLessThanOrEqual(321)
   }
 })
+
+
+test("iOS native grouped cards and symbol-first tabs in Companies and Security", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page)
+  await page.goto("/superadmin/companies")
+  const companies = page.locator('[data-planora-ios-page="companies"]')
+  await expect(companies).toBeVisible()
+  await expect(page.locator("#planora-main-scroll")).toHaveCSS("background-color", "rgb(242, 242, 247)")
+  await expect(companies.locator('[data-slot="card"]').first()).toHaveCSS("border-radius", "22px")
+
+  const tabs = page.getByRole("navigation", { name: "Navegação principal do celular" })
+  await expect(tabs.locator('button[aria-current="page"] [data-ios-tab-icon]')).toHaveCSS("background-image", /linear-gradient/)
+  const icons = tabs.locator("[data-ios-tab-icon]")
+  await expect(icons).toHaveCount(5)
+  await expect(tabs.getByRole("button", { name: "Empresas" })).toHaveAttribute("aria-current", "page")
+  await testInfo.attach("ios-native-company-grouped.png", {
+    body: await page.screenshot({ animations: "disabled", fullPage: false }),
+    contentType: "image/png",
+  })
+
+  await page.goto("/superadmin/security")
+  const security = page.locator('[data-planora-ios-page="security"]')
+  await expect(security).toBeVisible()
+  const settings = security.getByRole("navigation", { name: "Navegação das configurações de segurança" })
+  await expect(settings).toBeVisible()
+  await expect(settings).toHaveCSS("border-radius", "21px")
+  const settingsRow = settings.getByRole("link").first()
+  const size = await settingsRow.evaluate(el => ({
+    height: el.getBoundingClientRect().height,
+    background: getComputedStyle(el).backgroundColor,
+  }))
+  expect(size.height).toBeGreaterThanOrEqual(55)
+  expect(size.background).toBe("rgba(0, 0, 0, 0)")
+  await testInfo.attach("ios-native-security-grouped.png", {
+    body: await page.screenshot({ animations: "disabled", fullPage: false }),
+    contentType: "image/png",
+  })
+})
+
+test("iOS company creation wizard opens as a full-width bottom sheet, never a desktop modal", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page)
+  await page.goto("/superadmin/companies")
+  await page.getByRole("button", { name: "Criar empresa", exact: true }).last().click()
+  const wizard = page.locator('[data-planora-ios-dialog][data-company-create-wizard]')
+  await expect(wizard).toBeVisible()
+  const rect = await wizard.evaluate(node => {
+    const box = node.getBoundingClientRect()
+    return { left: box.left, right: box.right, bottom: box.bottom, top: box.top, radius: getComputedStyle(node).borderTopLeftRadius }
+  })
+  expect(rect.left).toBeGreaterThanOrEqual(-1)
+  expect(rect.right).toBeLessThanOrEqual(391)
+  expect(rect.right - rect.left).toBeGreaterThanOrEqual(389)
+  expect(rect.bottom).toBeGreaterThanOrEqual(843)
+  expect(rect.bottom).toBeLessThanOrEqual(845)
+  expect(Number.parseFloat(rect.radius)).toBeGreaterThanOrEqual(27)
+  await testInfo.attach("ios-company-create-bottom-sheet.png", {
+    body: await page.screenshot({ animations: "disabled", fullPage: false }),
+    contentType: "image/png",
+  })
+  await page.keyboard.press("Escape")
+  await expect(wizard).not.toBeVisible()
+})
+
+test("iOS notifications read as a full-screen inbox with segmented navigation", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page)
+  await page.locator("[data-planora-notification-bell]").click()
+  const inbox = page.locator("[data-planora-notifications]")
+  await expect(inbox).toBeVisible()
+  await expect(inbox).toHaveCSS("background-color", "rgb(242, 242, 247)")
+  const segments = inbox.getByRole("tablist")
+  await expect(segments).toBeVisible()
+  await expect(segments.getByRole("tab")).toHaveCount(4)
+  await expect(segments).toHaveCSS("border-radius", "13px")
+  await inbox.locator(":scope > button").click()
+  await expect(inbox).not.toBeVisible()
+})
