@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react"
-import { ArrowUpRight, CheckCircle2, CircleAlert, Fingerprint, KeyRound, Loader2, LockKeyhole, LogOut, RefreshCw, ShieldCheck, ShieldOff, Smartphone } from "lucide-react"
+import { ArrowUpRight, ChevronRight, CheckCircle2, CircleAlert, Fingerprint, KeyRound, Loader2, LockKeyhole, LogOut, RefreshCw, ShieldCheck, ShieldOff, Smartphone } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
@@ -228,14 +228,21 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
         </CardContent>
       </Card>
 
-      <nav aria-label="Navegação das configurações de segurança" className="flex flex-wrap gap-2">
-        {[
-          ["#security-mfa", "Autenticador"],
-          ["#security-whatsapp", "WhatsApp"],
-          ["#security-password", "Senha"],
-          ["#security-sessions", "Sessões"],
-        ].map(([href, title]) => <a key={href} href={href}
-          className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border/80 bg-white px-3 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#278257]">{title}<ArrowUpRight className="size-3" aria-hidden="true" /></a>)}
+      <nav data-planora-ios-settings-nav aria-label="Navegação das configurações de segurança" className="flex flex-wrap gap-2">
+        {([
+          ["#security-mfa", "Autenticador", ShieldCheck],
+          ["#security-whatsapp", "WhatsApp", Smartphone],
+          ["#security-password", "Senha", LockKeyhole],
+          ["#security-sessions", "Sessões", LogOut],
+        ] as const).map(([href, title, Icon]) => <a key={href} href={href}
+          className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border/80 bg-white px-3 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#278257]">
+          <span data-ios-settings-icon className="hidden shrink-0 items-center justify-center rounded-[9px] text-white max-md:inline-flex max-md:size-8">
+            <Icon className="size-[17px]" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">{title}</span>
+          <ArrowUpRight className="size-3 max-md:hidden" aria-hidden="true" />
+          <ChevronRight className="hidden size-[17px] text-[#b1b1b6] max-md:block" aria-hidden="true" />
+        </a>)}
       </nav>
       {error && <p role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
       {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
