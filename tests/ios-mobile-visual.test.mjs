@@ -198,6 +198,17 @@ test("iPhone dialogs and real invitation routes use mobile sheets and grouped co
   assert.match(mobile, /max-height: calc\(100dvh - env\(safe-area-inset-top, 0px\)\)/)
 })
 
+test("iOS touch targets retain real-sized controls and native switch proportions", () => {
+  assert.match(mobile, /\[data-slot="button"\]\[data-size="icon-xs"\]/)
+  assert.match(mobile, /\[data-sidebar="menu-action"\]/)
+  assert.match(mobile, /width: 44px/)
+  assert.match(mobile, /height: 44px/)
+  assert.match(mobile, /\[data-slot="switch"\]::after/)
+  assert.match(mobile, /inset: -7px 0/)
+  assert.match(mobile, /width: 51px/)
+  assert.match(mobile, /height: 31px/)
+})
+
 test("Apple accessibility preferences remain respected for glass, animation and touch", () => {
   assert.match(mobile, /prefers-reduced-transparency: reduce/)
   assert.match(mobile, /prefers-reduced-motion: reduce/)
