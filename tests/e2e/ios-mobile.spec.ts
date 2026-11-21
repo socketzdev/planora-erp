@@ -26,14 +26,15 @@ for (const width of [320, 375, 390, 430]) {
     await tabs.getByRole("button", { name: "Empresas" }).click()
     await expect(page).toHaveURL(/\/superadmin\/companies$/)
     await expect(page.getByRole("heading", { name: "Todas as empresas" })).toBeVisible()
-    await expect(page.locator("[data-planora-company-mobile-list]")).toBeVisible()
+    await expect(page.locator("[data-planora-company-mobile-list]")).toHaveCSS("display", "grid")
     await expect(page.locator("[data-planora-company-desktop-table]")).toBeHidden()
     await expect(page.getByRole("link", { name: "Exportar empresas em CSV" })).toBeVisible()
     const search = page.getByRole("textbox", { name: "Buscar empresas" })
     await search.focus()
-    await expect(tabs).toHaveCSS("opacity", "0")
-    await expect(tabs).toHaveCSS("visibility", "hidden")
-    await expect(tabs).toBeHidden()
+    const tabbar = page.locator("[data-planora-ios-tabbar]")
+    await expect(tabbar).toHaveCSS("opacity", "0")
+    await expect(tabbar).toHaveCSS("visibility", "hidden")
+    await expect(tabbar).toBeHidden()
     await search.blur()
     await expect(tabs).toHaveCSS("opacity", "1")
     await expect(tabs).toHaveCSS("visibility", "visible")
@@ -204,7 +205,10 @@ test("iPhone 390px: real company card actions work end-to-end", async ({ page })
   expect(mobileRowSize.height).toBeGreaterThanOrEqual(44)
   expect(mobileRowSize.width).toBeGreaterThanOrEqual(180)
   // A área de metadados do card também deve abrir detalhes, não só o nome.
-  await card.getByText("Estrutura preparada").click()
+  const metadata = card.getByText("Estrutura preparada")
+  await metadata.scrollIntoViewIfNeeded()
+  const metadataBox = (await metadata.boundingBox())!
+  await page.mouse.click(metadataBox.x + metadataBox.width / 2, metadataBox.y + metadataBox.height / 2)
   await expect(page.getByRole("heading", { name })).toBeVisible()
   await expect(page).toHaveURL(/\/superadmin\/companies\/[a-f0-9-]{36}$/)
 })
@@ -284,7 +288,7 @@ for (const width of [320, 375, 390, 430, 767]) {
     await signIn(page)
     const destinations = [
       ["/superadmin", '[data-planora-ui="efferd-dashboard-3-white"]'],
-      ["/superadmin/companies", '[data-planora-company-mobile-list]'],
+      ["/superadmin/companies", '[data-planora-company-directory]'],
       ["/superadmin/reports", '[data-planora-reports]'],
       ["/superadmin/financeiro", '[aria-labelledby="billing-title"]'],
       ["/superadmin/security", '[aria-label="Segurança da conta"]'],
@@ -564,7 +568,7 @@ for (const width of [320, 390, 767, 1024, 1440]) {
     await expect(companies.getByRole("navigation", { name: "Paginação de empresas" })).toBeVisible()
 
     if (width < 768) {
-      await expect(companies.locator("[data-planora-company-mobile-list]")).toBeVisible()
+      await expect(companies.locator("[data-planora-company-mobile-list]")).toHaveCSS("display", "grid")
       await expect(companies.locator("[data-planora-company-desktop-table]")).toBeHidden()
       const sizes = await Promise.all([search, filter, exportCsv, refresh].map(control =>
         control.evaluate(node => ({ width: node.getBoundingClientRect().width, height: node.getBoundingClientRect().height }))
@@ -637,7 +641,7 @@ for (const width of [320, 375, 390, 430, 767, 1024, 1440]) {
     await expect(screen.locator('[data-planora-company-toolbar]')).toBeVisible()
 
     if (width < 768) {
-      await expect(screen.locator('[data-planora-company-mobile-list]')).toBeVisible()
+      await expect(screen.locator('[data-planora-company-mobile-list]')).toHaveCSS("display", "grid")
       await expect(screen.locator('[data-planora-company-desktop-table]')).toBeHidden()
     } else {
       await expect(screen.locator('[data-planora-company-desktop-table]')).toBeVisible()
@@ -671,7 +675,7 @@ for (const width of [390, 1024, 1440]) {
         radius: getComputedStyle(el).borderTopLeftRadius,
         shadow: getComputedStyle(el).boxShadow,
         iconOrder: icon ? getComputedStyle(icon).order : "",
-        iconSize: icon?.getBoundingClientRect().width ?? 0,
+        iconSize: icon ? getComputedStyle(icon).width : "",
         iconRight: icon?.getBoundingClientRect().right ?? 0,
         textOrder: text ? getComputedStyle(text).order : "",
         textLeft: text?.getBoundingClientRect().left ?? 0,
@@ -679,15 +683,22 @@ for (const width of [390, 1024, 1440]) {
       }
     })
     if (width >= 768) {
-      expect(appearance.radius).toBe("12px")
-      expect(appearance.shadow).toBe("none")
+      await page.goto("/superadmin/financeiro")
+      const billingCard = page.locator('[data-planora-ios-kpis] [data-slot="card"]')
+        .filter({ hasText: "Empresas cadastradas" })
+      await expect(billingCard.locator("p")).toHaveCount(2)
+      const reference = await billingCard.evaluate(card => ({
+        radius: getComputedStyle(card).borderTopLeftRadius,
+        shadow: getComputedStyle(card).boxShadow,
+        iconSize: getComputedStyle(card.querySelector("span")!).width,
+        valueFontSize: getComputedStyle(card.querySelectorAll("p")[1]).fontSize,
+      }))
+      expect(appearance).toMatchObject(reference)
       expect(appearance.iconOrder).toBe("2")
       expect(appearance.textOrder).toBe("1")
-      expect(appearance.iconSize).toBe(32)
-      expect(appearance.valueFontSize).toBe("24px")
     } else {
       expect(appearance.iconOrder).toBe("0")
-      expect(appearance.iconSize).toBe(36)
+      expect(appearance.iconSize).toBe("36px")
       expect(appearance.iconRight).toBeLessThanOrEqual(appearance.textLeft + 1)
     }
   })

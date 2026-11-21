@@ -194,6 +194,36 @@ test("editar empresa e consultar histórico real no Superadmin", async ({ page }
   await expect(detail.getByText("Empresa cadastrada", { exact: true })).toBeVisible()
 })
 
+test("editor abre o perfil atualizado mesmo com a listagem desatualizada", async ({ page }) => {
+  await login(page)
+  const name = "Cadastro na lista " + Date.now()
+  const currentName = "Cadastro atualizado em outra sessão " + Date.now()
+  const phone = "+55 (17) 99999-1234"
+  const headers = { Origin: new URL(page.url()).origin }
+  const created = await page.request.post("/api/admin/companies", { headers, data: { name } })
+  expect(created.ok()).toBeTruthy()
+  const { company } = await created.json()
+  await page.goto("/superadmin/companies")
+  const edit = page.getByRole("button", { name: "Editar " + name })
+  await expect(edit).toBeVisible()
+
+  const updated = await page.request.patch("/api/admin/companies/" + company.id, {
+    headers, data: { name: currentName, phone },
+  })
+  expect(updated.ok()).toBeTruthy()
+  await edit.click()
+  const editor = page.getByRole("dialog", { name: "Editar perfil da empresa" })
+  const save = editor.getByRole("button", { name: "Salvar alterações" })
+  await expect(save).toBeEnabled()
+  await expect(editor.getByLabel("Nome da empresa")).toHaveValue(currentName)
+  await expect(editor.getByLabel("Telefone (opcional)")).toHaveValue(phone)
+  await editor.getByLabel("Sobre a empresa").fill("Perfil revisado.")
+  const saved = page.waitForRequest(request => request.method() === "PATCH" && request.url().endsWith("/" + company.id))
+  await save.click()
+  expect((await saved).postDataJSON()).toEqual({ description: "Perfil revisado." })
+  await expect(editor).toBeHidden()
+})
+
 test("perfil da empresa salva logo, banner e bio e abre detalhes pelo fundo da linha", async ({page}) => {
   await login(page)
   const name = "Perfil visual E2E " + Date.now()
@@ -217,8 +247,9 @@ test("perfil da empresa salva logo, banner e bio e abre detalhes pelo fundo da l
   await expect(editor.getByRole("button", {name:"Alterar banner"})).toBeEnabled()
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGOs2NfDwMDAxMDAwMDAAAAVLgHGvYBZ9QAAAABJRU5ErkJggg==", "base64")
   await editor.locator('input[aria-label="Selecionar logo"]').setInputFiles({name:"logo.png",mimeType:"image/png",buffer:png})
-  await editor.locator('input[aria-label="Selecionar banner"]').setInputFiles({name:"banner.png",mimeType:"image/png",buffer:png})
   await expect(editor.locator('[data-company-profile-logo] img')).toBeVisible()
+  await expect(editor.getByRole("button", {name:"Alterar banner"})).toBeEnabled()
+  await editor.locator('input[aria-label="Selecionar banner"]').setInputFiles({name:"banner.png",mimeType:"image/png",buffer:png})
   await expect(editor.locator('[data-company-profile-banner] img')).toBeVisible()
   await editor.locator("#edit-company-description").fill("Uma empresa com identidade própria.")
   await expect(editor.locator("[data-company-profile-preview]")).toContainText("Uma empresa com identidade própria.")
@@ -228,7 +259,14 @@ test("perfil da empresa salva logo, banner e bio e abre detalhes pelo fundo da l
 
   // Clique no fundo da tabela em vez de clicar no texto do nome.
   const updatedRow = page.getByRole("row", {name:new RegExp(name)})
-  await updatedRow.getByRole("cell").nth(1).click()
+  const contactCell = updatedRow.getByRole("cell").nth(1)
+  await contactCell.scrollIntoViewIfNeeded()
+  const cellBox = (await contactCell.boundingBox())!
+  const rowBox = (await updatedRow.boundingBox())!
+  await updatedRow.click({ position: {
+    x: cellBox.x - rowBox.x + cellBox.width / 2,
+    y: cellBox.y - rowBox.y + cellBox.height / 2,
+  } })
   const header = page.locator("[data-company-details-profile]")
   await expect(header).toBeVisible()
   await expect(header.locator("[data-company-profile-logo] img")).toBeVisible()

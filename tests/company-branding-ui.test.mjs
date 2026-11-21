@@ -10,8 +10,8 @@ test('modal de edição é amplo, acessível e possui edição de marca persiste
   assert.match(editor,/data-company-edit-profile/)
   assert.match(editor,/max-w-\[990px\]/)
   assert.match(editor,/CompanyProfileMedia/)
-  assert.match(editor,/adminClient\.companyDetails\(company\.id\)/)
-  assert.match(editor,/adminClient\.updateCompany\(company\.id, changes\)/)
+  assert.match(editor,/adminClient\.companyDetails\(companyId\)/)
+  assert.match(editor,/adminClient\.updateCompany\(companyId, changes\)/)
   for(const tag of ['Selecionar logo','Selecionar banner','Alterar logo','Alterar banner',
     'Remover logo','Remover banner','edit-company-description','edit-company-website'])
     assert.ok(editor.includes(tag),tag)

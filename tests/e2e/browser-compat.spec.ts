@@ -10,7 +10,8 @@ test("login, dashboard, businesses and account security are compatible", async (
   await expect(page.getByRole("heading", { name: "Todas as empresas" })).toBeVisible()
   const mobile = (page.viewportSize()?.width ?? 1440) < 768
   if (mobile) {
-    await expect(page.locator("[data-planora-company-mobile-list]")).toBeVisible()
+    await expect(page.locator("[data-planora-company-mobile-list]")).toHaveCSS("display", "grid")
+    await expect(page.locator("[data-company-mobile-row], [data-planora-company-empty]").first()).toBeVisible()
     await expect(page.locator("[data-planora-company-desktop-table]")).toBeHidden()
     const tabbar = page.getByRole("navigation", { name: "Navegação principal do celular" })
     await expect(tabbar).toBeVisible()

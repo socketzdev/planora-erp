@@ -1,3 +1,9 @@
+## Correções após revisão da main 2a62ec5 (21/11/2026)
+
+O build encontrava uma referência à etapa removida de responsável e um import sem uso. O editor de perfil agora usa o nome, telefone e identidade visual carregados no GET de detalhes como referência para enviar somente os campos alterados. Em conflito de idempotência, a ação de conferir empresas abre o diretório atualizado. Os botões de atualizar e de notificações voltam a compartilhar o mesmo formato circular no cabeçalho mobile.
+
+As suítes de migração e restauração passaram a cobrir o schema v17 e a recuperação da identidade visual criptografada. O projeto Chromium do Playwright tem nome explícito. Os testes de navegador cobrem atualização concorrente antes de abrir o editor, navegação em conflito, exclusão com nome exato no mobile e clique pelo fundo sem depender da hierarquia visual do botão. O gate remoto continua sendo o CircleCI no SHA da PR.
+
 ## Perfil de empresa com banner/logo (21/11/2026)
 
 Branch: `feat/company-brand-profile-editor-20261121`. O usuário pediu remover texto "Nova organização / Etapa 1 de 4", abrir detalhes pelo fundo inteiro dos itens da lista e transformar Editar cadastro em modal grande, com banner e logo estilo edição de perfil (Discord) e exibir imagens nos detalhes. Implementados componentes `CompanyProfileMedia`, editor com seleção/remoção e prévia, descrição + site, conversor client-side raster/WebP, migração v17 `company_branding`, validação do payload e carregamento apenas em `GET /api/admin/companies/:id/details`. Listagem não serializa imagens. Botões internos de ação mantidos na camada superior de cards e linhas; controle nativo de clique pelo fundo preserva teclado. O novo recurso não altera roles, assinaturas ou o provisionamento. Testes e documentação em `docs/COMPANY_PROFILE_BRANDING.md`. **Build e Playwright ainda não foram executados localmente, checar CI antes de homologar.**

@@ -66,6 +66,9 @@ test('WAL on-disk encrypted backup preserves tenant, team, audit and idempotency
   assert.ok(active.company && inactive.company)
   const activeId = active.company.id, inactiveId = inactive.company.id
   assert.equal(updateCompanyStatus(db, actor, inactiveId, { status: 'inactive' }).company.status, 'inactive')
+  const description = 'Perfil reservado do bistrô'
+  const logo = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGOs2NfDwMDAxMDAwMDAAAAVLgHGvYBZ9QAAAABJRU5ErkJggg=='
+  assert.equal(updateCompanyStatus(db, actor, activeId, { description, logo }).changed, true)
   const memberId = randomUUID()
   db.prepare('INSERT INTO users(id,email,password_hash,created_at,password_changed_at) VALUES(?,?,?,?,?)')
     .run(memberId, 'owner-backup@example.test', 'not-a-real-hash', now, now)
@@ -99,14 +102,17 @@ test('WAL on-disk encrypted backup preserves tenant, team, audit and idempotency
   assert.ok((await stat(encrypted)).size > 100)
   assert.deepEqual(await verifyEncryptedBackup(encrypted, key), { ok: true })
   const ciphertext = await readFile(encrypted)
-  for (const secret of ['Backup Bistrô', 'owner-backup@example.test', 'invited-backup@example.test']) {
+  for (const secret of ['Backup Bistrô', 'owner-backup@example.test', 'invited-backup@example.test', description, logo]) {
     assert.equal(ciphertext.includes(Buffer.from(secret)), false, 'backup leaked ' + secret)
   }
   await restoreEncryptedBackup(encrypted, target, key)
   const restored = openDatabase(target)
   try {
     verifyIntegrity(restored)
-    assert.deepEqual(restored.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map(v => v.version), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16])
+    assert.deepEqual(restored.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map(v => v.version), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17])
+    const branding = restored.prepare('SELECT description, logo_data FROM company_branding WHERE company_id=?').get(activeId)
+    assert.equal(branding.description, description)
+    assert.equal(branding.logo_data, logo)
     assert.deepEqual(
       { ...restored.prepare('SELECT recipient_id, event_key, category, title, body, created_at, read_at FROM platform_notifications WHERE id=?').get(notificationId) },
       { recipient_id: actor.id, event_key: 'backup-test-event', category: 'security', title: 'Aviso de teste', body: 'Conteúdo sintético', created_at: now, read_at: now },
