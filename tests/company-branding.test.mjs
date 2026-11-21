@@ -91,6 +91,8 @@ test('upload inválido, origens externas e membros comuns não alteram o perfil'
     const invalid = await request(path, body, admin, 'PATCH')
     assert.equal(invalid.status, 400, JSON.stringify(body).slice(0, 150))
   }
+  const oversized = await request(path, { banner: 'data:image/png;base64,' + 'A'.repeat(1_500_000) }, admin, 'PATCH')
+  assert.equal(oversized.status, 413)
   const details = await request(path + '/details', undefined, admin)
   assert.deepEqual(details.payload.details.branding, { logo: null, banner: null, description: '', website: '' })
 })
