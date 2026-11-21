@@ -379,6 +379,37 @@ export function updateCompanyStatus(db, user, id, body, config = null) {
   })
 }
 
+/** Permanent company deletion. Restricted to platform owners; never erase billing evidence.
+ * The exact current name is checked under the same write lock as the deletion. */
+export function deleteCompany(db, user, id, body, config = null) {
+  if (!COMPANY_ID.test(id)) return { error: 'COMPANY_NOT_FOUND' }
+  if (!body || typeof body !== 'object' || Array.isArray(body) ||
+      Object.keys(body).length !== 1 || typeof body.confirmName !== 'string') {
+    return { error: 'INVALID_INPUT' }
+  }
+  return inTransaction(db, () => {
+    const accessError = requireBillingOwner(db, user, config)
+    if (accessError) return { error: accessError }
+    const company = db.prepare('SELECT id,name,status FROM companies WHERE id=?').get(id)
+    if (!company) return { error: 'COMPANY_NOT_FOUND' }
+    if (company.name !== body.confirmName) return { error: 'COMPANY_NAME_MISMATCH' }
+    if (company.status !== 'inactive') return { error: 'COMPANY_MUST_BE_INACTIVE' }
+    // Financial and gateway-managed records may require statutory retention.
+    // Do not cascade-delete any issued invoices or external payment contracts.
+    if (db.prepare('SELECT 1 FROM billing_invoices WHERE company_id=? LIMIT 1').get(id) ||
+        db.prepare("SELECT 1 FROM billing_subscriptions WHERE company_id=? AND source='gateway' LIMIT 1").get(id)) {
+      return { error: 'COMPANY_HAS_BILLING_RECORDS' }
+    }
+    // tenant_audit uses ON DELETE RESTRICT; remove only this company's entries,
+    // then allow SQLite cascades to clean memberships, branding and workspaces.
+    db.prepare('DELETE FROM tenant_audit WHERE company_id=?').run(id)
+    db.prepare('DELETE FROM companies WHERE id=?').run(id)
+    // Preserve a minimal actor/UUID audit, without name, phone or images.
+    auditCompany(db, 'admin.company_deleted', user.id, id, { permanent: true })
+    return { deleted: true, companyId: id }
+  })
+}
+
 // Paginated, server-scoped history. Never accept arbitrary SQL/order/field names.
 export function listCompanyActivity(db, id, params) {
   if (!COMPANY_ID.test(id) || !db.prepare('SELECT 1 FROM companies WHERE id = ?').get(id)) {

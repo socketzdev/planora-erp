@@ -121,3 +121,72 @@ test('company editor and history reject cross-origin, unprivileged and unsupport
   assert.equal(status.payload.company.status, 'inactive')
   assert.equal((await request(path + '/activity', undefined, admin.cookie)).payload.events[0].event, 'admin.company_status_changed')
 })
+
+test('exclusão exige nome exato e empresa inativa, limpa somente o tenant e preserva auditoria', async t => {
+  const { db, request, signIn } = await fixture(t)
+  const admin = await signIn('admin@example.com')
+  const name = 'Pizzaria Teste para Excluir'
+  const first = await request('/api/admin/companies', { name }, admin.cookie)
+  const other = await request('/api/admin/companies', { name: 'Empresa Mantida' }, admin.cookie)
+  assert.equal(first.status, 201)
+  assert.equal(other.status, 201)
+  const id = first.payload.company.id
+  const path = '/api/admin/companies/' + id
+  const deleteRequest = (confirmName) => request(path, { confirmName }, admin.cookie, undefined, 'DELETE')
+
+  assert.equal((await deleteRequest(name)).status, 409)
+  assert.equal((await deleteRequest('Nome errado')).status, 400)
+  const paused = await request(path, { status: 'inactive' }, admin.cookie, undefined, 'PATCH')
+  assert.equal(paused.status, 200)
+  assert.equal((await deleteRequest(name + ' ')).status, 400)
+
+  const actorId = db.prepare("SELECT id FROM users WHERE email='admin@example.com'").get().id
+  db.prepare('INSERT INTO tenant_audit(id,company_id,actor_id,event,created_at) VALUES(?,?,?,?,?)')
+    .run(randomUUID(), id, actorId, 'test.event', Date.now())
+  const before = db.prepare('SELECT 1 FROM food_workspaces WHERE company_id=?').get(id)
+  assert.ok(before)
+  const deleted = await deleteRequest(name)
+  assert.equal(deleted.status, 200, JSON.stringify(deleted.payload))
+  assert.equal(deleted.payload.deleted, true)
+  assert.equal(db.prepare('SELECT 1 FROM companies WHERE id=?').get(id), undefined)
+  assert.equal(db.prepare('SELECT 1 FROM tenant_audit WHERE company_id=?').get(id), undefined)
+  assert.equal(db.prepare('SELECT 1 FROM food_workspaces WHERE company_id=?').get(id), undefined)
+  assert.ok(db.prepare('SELECT 1 FROM companies WHERE id=?').get(other.payload.company.id))
+  assert.equal(db.prepare("SELECT COUNT(*) AS total FROM admin_audit WHERE entity_id=? AND event='admin.company_deleted'")
+    .get(id).total, 1)
+  assert.equal((await request(path + '/details', undefined, admin.cookie)).status, 404)
+})
+
+test('exclusão rejeita origem inválida, cargos inferiores e lançamentos financeiros', async t => {
+  const { db, request, signIn } = await fixture(t)
+  const admin = await signIn('admin@example.com')
+  const member = await signIn('member@example.com')
+  const name = 'Empresa Financeiro Protegido'
+  const id = (await request('/api/admin/companies', { name }, admin.cookie)).payload.company.id
+  const path = '/api/admin/companies/' + id
+  await request(path, { status: 'inactive' }, admin.cookie, undefined, 'PATCH')
+  assert.equal((await request(path, { confirmName: name }, member.cookie, undefined, 'DELETE')).status, 403)
+  assert.equal((await request(path, { confirmName: name }, admin.cookie, 'https://attacker.example', 'DELETE')).status, 403)
+  const who = db.prepare("SELECT id FROM users WHERE email='admin@example.com'").get().id
+  db.prepare("UPDATE users SET platform_role='admin' WHERE id=?").run(who)
+  assert.equal((await request(path, { confirmName: name }, admin.cookie, undefined, 'DELETE')).status, 403)
+  db.prepare("UPDATE users SET platform_role='owner' WHERE id=?").run(who)
+  for (const body of [{}, {confirmName: name, status: 'inactive'}, {confirmName: 123}, {name}]) {
+    assert.equal((await request(path, body, admin.cookie, undefined, 'DELETE')).status, 400)
+  }
+  const invoiceId = randomUUID()
+  db.prepare("INSERT INTO billing_invoices(id,company_id,provider,provider_id,amount_cents,status,issued_at) VALUES(?,?,?,?,?,'pending',?)")
+    .run(invoiceId,id,'test-provider',randomUUID(),100,Date.now())
+  const blocked = await request(path, { confirmName: name }, admin.cookie, undefined, 'DELETE')
+  assert.equal(blocked.status, 409)
+  assert.equal(blocked.payload.code, 'COMPANY_HAS_BILLING_RECORDS')
+  assert.ok(db.prepare('SELECT 1 FROM companies WHERE id=?').get(id))
+  db.prepare('DELETE FROM billing_invoices WHERE id=?').run(invoiceId)
+  const planVersion = db.prepare("SELECT id FROM billing_plan_versions WHERE code='core' ORDER BY version DESC LIMIT 1").get()
+  const now = Date.now()
+  db.prepare("INSERT INTO billing_subscriptions(company_id,plan_code,plan_version_id,status,source,period_end,created_at,updated_at) VALUES(?,'core',?,'active','gateway',?,?,?)")
+    .run(id,planVersion.id,now + 86_400_000,now,now)
+  const blockedGateway = await request(path, { confirmName: name }, admin.cookie, undefined, 'DELETE')
+  assert.equal(blockedGateway.status, 409)
+  assert.ok(db.prepare('SELECT 1 FROM companies WHERE id=?').get(id))
+})

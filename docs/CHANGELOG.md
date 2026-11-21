@@ -1,3 +1,11 @@
+## 21/11/2026 · Ações de empresa nos três pontos e edição rápida de imagens
+
+- Na página de detalhes, o botão independente de ativar/desativar cadastro virou menu de três pontos com opções para **Ativar/Desativar** e **Excluir empresa** (a última apenas para o proprietário da plataforma).
+- Exclusão permanente exige cadastro inativo, nome exato digitado, permissão de owner e confirmação explícita. Dados financeiros com faturas ou contratos externos impedem a exclusão; registros dos outros tenants ficam intocados. O UUID, autor e tipo de ação ficam preservados em auditoria administrativa.
+- O banner e a logo têm ícones de lápis diretamente sobre a imagem. É possível selecionar e salvar outra foto imediatamente, com a mesma validação de PNG/JPEG/WebP e otimização do editor existente.
+- Removido o selo redundante “Cadastro ativo/inativo” do cabeçalho, mantendo a situação da empresa no indicador próprio abaixo.
+- Testes de API com banco temporário cobrem nome incorreto, empresa ativa, autorização, isolamento, histórico e cobrança. Verificação estática de UI adicionada; testes reais de navegador ainda não executados.
+
 ## 21/11/2026 · Editor de perfil com menos textos
 
 - Removidos subtítulo visível redundante, etiqueta duplicada de prévia, descrição fictícia, explicação dos formatos de imagem e nota desnecessária sob os campos.

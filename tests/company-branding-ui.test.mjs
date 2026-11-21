@@ -78,3 +78,22 @@ test('detalhes exibem banner e logo sem liberar operações sem permissão',()=>
   assert.match(client,/export type CompanyBranding/)
   assert.match(client,/branding: CompanyBranding/)
 })
+
+test('detalhes exibem lápis para troca rápida de banner/logo e ações em menu',()=>{
+  const media = source('src/components/superadmin/company-profile-media.tsx')
+  const details = source('src/components/superadmin/company-details-page.tsx')
+  const dashboard = source('src/components/superadmin/dashboard.tsx')
+  const client = source('src/lib/auth-client.ts')
+  for(const key of ['data-company-quick-banner','data-company-quick-logo',
+    'onEditBanner','onEditLogo','aria-label="Alterar banner da empresa"','aria-label="Alterar logo da empresa"']) {
+    assert.ok(media.includes(key),key)
+  }
+  for(const key of ['data-company-actions-menu','DropdownMenuTrigger','DropdownMenuItem',
+    'Excluir empresa','data-company-delete-dialog','confirmName !== data.company.name',
+    'adminClient.deleteCompany(companyId, confirmName)','prepareCompanyImage(file, kind)']) {
+    assert.ok(details.includes(key),key)
+  }
+  assert.ok(!details.includes('>Cadastro ativo</Badge>'))
+  assert.match(dashboard,/canDelete=\{user\.platformRole === "owner"\}/)
+  assert.match(client,/deleteCompany: \(id: string, confirmName: string\)/)
+})

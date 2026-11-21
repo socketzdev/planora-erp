@@ -15,7 +15,7 @@ import {
   normalizeWhatsappPhone, whatsappEnabled, startWhatsappOtp, finishWhatsappOtp, unlinkWhatsapp,
   dispatchWhatsappOutbox, sendViaMeta,
 } from './whatsapp.mjs'
-import { adminOverview, createCompany, listCompanies, listCompanyActivity, updateCompanyStatus, getAdminCompanyDetails } from './admin.mjs'
+import { adminOverview, createCompany, listCompanies, listCompanyActivity, updateCompanyStatus, deleteCompany, getAdminCompanyDetails } from './admin.mjs'
 import { billingOverview, changeSubscription, expireSubscriptions } from './subscriptions.mjs'
 import { queueRecoveryNotices, grantRecoveryGrace } from './billing-recovery.mjs'
 import { saveBillingPlan, archiveBillingPlan, listBillingPlans } from './billing-plans.mjs'
@@ -950,6 +950,28 @@ export function createApiServer({ config, db }) {
         return
       }
       const companyStatusPath = /^\/api\/admin\/companies\/([a-f0-9-]{36})$/i.exec(path)
+      if (companyStatusPath && req.method === 'DELETE') {
+        if (req.headers.origin !== config.origin) throw new ApiError(403, 'ORIGIN_REJECTED', 'Origem não permitida.')
+        const user = requireSuperadmin(db, req, config, 'write')
+        const body = await readJson(req)
+        const result = deleteCompany(db, user, companyStatusPath[1], body, config)
+        if (result.error) {
+          const status = result.error === 'UNAUTHENTICATED' ? 401 :
+            ['FORBIDDEN', 'ADMIN_READ_ONLY', 'MFA_ENROLLMENT_REQUIRED'].includes(result.error) ? 403 :
+            result.error === 'COMPANY_NOT_FOUND' ? 404 :
+            ['COMPANY_MUST_BE_INACTIVE', 'COMPANY_HAS_BILLING_RECORDS'].includes(result.error) ? 409 : 400
+          const message = result.error === 'COMPANY_MUST_BE_INACTIVE'
+            ? 'Desative a empresa antes de excluí-la.' :
+            result.error === 'COMPANY_HAS_BILLING_RECORDS'
+            ? 'Esta empresa possui registros financeiros que precisam ser preservados.' :
+            result.error === 'COMPANY_NAME_MISMATCH'
+            ? 'Digite o nome exato da empresa para confirmar.' :
+            'Não foi possível excluir a empresa.'
+          throw new ApiError(status, result.error, message)
+        }
+        respond(res, 200, result)
+        return
+      }
       if (companyStatusPath && req.method === 'PATCH') {
         if (req.headers.origin !== config.origin) throw new ApiError(403, 'ORIGIN_REJECTED', 'Origem não permitida.')
         const user = requireSuperadmin(db, req, config, 'write')

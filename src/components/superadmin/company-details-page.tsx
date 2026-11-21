@@ -1,7 +1,7 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react"
 import {
   ArrowLeft, ArrowRight, Building2, CalendarDays, CheckCircle2, Database,
-  ExternalLink, Globe2, LockKeyhole, Pencil, RefreshCw, Settings2, ShieldCheck,
+  Ellipsis, ExternalLink, Globe2, LockKeyhole, Pencil, RefreshCw, Settings2, ShieldCheck, Trash2,
   UsersRound,
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { prepareCompanyImage } from "@/lib/company-branding-image"
 import { Skeleton } from "@/components/ui/skeleton"
 import { TeamManagement } from "@/components/tenant/team-management"
 import { adminClient, AuthApiError, type AdminCompanyDetails } from "@/lib/auth-client"
@@ -20,6 +22,7 @@ type Props = {
   companyId: string
   view: "details" | "panel"
   readOnly: boolean
+  canDelete: boolean
   refreshKey: number
   onBack: () => void
   onDetails: () => void
@@ -68,7 +71,7 @@ function accessStatus(data: AdminCompanyDetails) {
 }
 
 export function CompanyDetailsPage({
-  companyId, view, readOnly, refreshKey, onBack, onDetails,
+  companyId, view, readOnly, canDelete, refreshKey, onBack, onDetails,
   onOpenPanel, onUpdated, onAccessRevoked,
 }: Props) {
   const [data, setData] = useState<AdminCompanyDetails | null>(null)
@@ -77,6 +80,11 @@ export function CompanyDetailsPage({
   const [revision, setRevision] = useState(0)
   const [editing, setEditing] = useState(false)
   const [statusDialog, setStatusDialog] = useState(false)
+  const [deleteDialog, setDeleteDialog] = useState(false)
+  const [confirmName, setConfirmName] = useState("")
+  const [deleteError, setDeleteError] = useState("")
+  const logoInput = useRef<HTMLInputElement>(null)
+  const bannerInput = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState("")
   const [timezone, setTimezone] = useState("")
@@ -151,6 +159,46 @@ export function CompanyDetailsPage({
     } finally { setBusy(false) }
   }
 
+  async function updateProfileImage(event: ChangeEvent<HTMLInputElement>, kind: "logo" | "banner") {
+    const file = event.target.files?.[0]
+    event.target.value = ""
+    if (!file || !data || readOnly || busy) return
+    setBusy(true)
+    setActionError("")
+    try {
+      const image = await prepareCompanyImage(file, kind)
+      await adminClient.updateCompany(companyId, kind === "logo" ? { logo: image } : { banner: image })
+      reload()
+    } catch (reason) {
+      if (reason instanceof AuthApiError &&
+          ["UNAUTHENTICATED", "FORBIDDEN", "MFA_ENROLLMENT_REQUIRED"].includes(reason.code)) {
+        onAccessRevoked()
+      } else {
+        setActionError(reason instanceof Error ? reason.message : "Não foi possível atualizar a imagem.")
+      }
+    } finally { setBusy(false) }
+  }
+
+  async function confirmDelete() {
+    if (!data || busy || readOnly || !canDelete || data.company.status !== "inactive" ||
+        confirmName !== data.company.name) return
+    setBusy(true)
+    setDeleteError("")
+    try {
+      await adminClient.deleteCompany(companyId, confirmName)
+      setDeleteDialog(false)
+      onUpdated()
+      onBack()
+    } catch (reason) {
+      if (reason instanceof AuthApiError &&
+          ["UNAUTHENTICATED", "FORBIDDEN", "MFA_ENROLLMENT_REQUIRED"].includes(reason.code)) {
+        onAccessRevoked()
+      } else {
+        setDeleteError(reason instanceof Error ? reason.message : "Não foi possível excluir a empresa.")
+      }
+    } finally { setBusy(false) }
+  }
+
   const active = data?.company.status === "active"
   const workspace = data?.isolation.workspace
   const settings = data?.isolation.settings
@@ -195,13 +243,19 @@ export function CompanyDetailsPage({
       {data && !loading && <div className="space-y-5">
         <div data-company-details-profile className="overflow-hidden rounded-[22px] border border-[#e2eae4] bg-white">
           <CompanyProfileMedia name={data.company.name}
-            logo={data.branding?.logo} banner={data.branding?.banner}/>
+            logo={data.branding?.logo} banner={data.branding?.banner}
+            onEditLogo={!readOnly ? () => logoInput.current?.click() : undefined}
+            onEditBanner={!readOnly ? () => bannerInput.current?.click() : undefined}
+            imageBusy={busy}/>
+          {!readOnly && <>
+            <input type="file" className="hidden" ref={logoInput} accept="image/png,image/jpeg,image/webp"
+              aria-label="Selecionar nova logo" onChange={event => void updateProfileImage(event, "logo")}/>
+            <input type="file" className="hidden" ref={bannerInput} accept="image/png,image/jpeg,image/webp"
+              aria-label="Selecionar novo banner" onChange={event => void updateProfileImage(event, "banner")}/>
+          </>}
           <div className="flex flex-col gap-5 px-5 pb-6 pt-2 sm:px-7 lg:flex-row lg:items-end lg:justify-between">
             <div className="min-w-0">
-              <div className="mb-3 flex flex-wrap items-center gap-2">
-                <Badge variant={active ? "success" : "muted"}>{active ? "Cadastro ativo" : "Cadastro inativo"}</Badge>
-                {panel && <Badge variant="outline">Visão administrativa</Badge>}
-              </div>
+              {panel && <div className="mb-3"><Badge variant="outline">Visão administrativa</Badge></div>}
               <h1 className="max-w-full break-words text-[26px] font-semibold tracking-[-.055em] sm:text-[30px]">
                 {data.company.name}
               </h1>
@@ -264,10 +318,27 @@ export function CompanyDetailsPage({
                   <Info label="Idioma">{settings?.locale ?? "Não informado"}</Info>
                   <Info label="Fuso horário">{settings?.timezone ?? "Não informado"}</Info>
                 </dl>
-                {!readOnly && <div className="border-t border-border/70 pt-4">
-                  <Button size="sm" variant="outline" onClick={() => setStatusDialog(true)}>
-                    {active ? "Desativar cadastro" : "Ativar cadastro"}
-                  </Button>
+                {!readOnly && <div className="flex justify-end border-t border-border/70 pt-4">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button size="icon-sm" variant="outline" aria-label="Ações da empresa" title="Ações da empresa"
+                        data-company-actions-menu className="size-9 rounded-xl border-zinc-200 bg-white">
+                        <Ellipsis className="size-4" aria-hidden="true"/>
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="min-w-48">
+                      <DropdownMenuItem disabled={busy} onSelect={() => setStatusDialog(true)}>
+                        {active ? "Desativar empresa" : "Ativar empresa"}
+                      </DropdownMenuItem>
+                      {canDelete && <>
+                        <DropdownMenuSeparator/>
+                        <DropdownMenuItem disabled={busy} className="text-red-600 focus:bg-red-50 focus:text-red-700"
+                          onSelect={() => { setConfirmName(""); setDeleteError(""); setDeleteDialog(true) }}>
+                          <Trash2 className="size-4" aria-hidden="true"/> Excluir empresa
+                        </DropdownMenuItem>
+                      </>}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>}
               </CardContent>
             </Card>
@@ -402,6 +473,38 @@ export function CompanyDetailsPage({
       <EditCompanyDialog company={editing ? data?.company ?? null : null}
         onClose={() => setEditing(false)} onAccessRevoked={onAccessRevoked}
         onUpdated={() => { setEditing(false); reload() }} />
+
+      <Dialog open={deleteDialog} onOpenChange={open => {
+        if (!busy) { setDeleteDialog(open); if (!open) { setConfirmName(""); setDeleteError("") } }
+      }}>
+        <DialogContent className="max-w-md rounded-2xl" data-company-delete-dialog>
+          <DialogTitle className="text-[18px] font-semibold">Excluir empresa definitivamente?</DialogTitle>
+          <DialogDescription className="text-[12px] leading-relaxed">
+            Esta ação apaga o cadastro e os dados vinculados de maneira irreversível.
+            Empresas com faturas ou contratos de pagamento não podem ser excluídas por aqui.
+          </DialogDescription>
+          {data && <>
+            {active && <p role="status" className="rounded-lg bg-amber-50 p-3 text-[12px] text-amber-800">
+              Desative a empresa antes de continuar.
+            </p>}
+            <label htmlFor="confirm-delete-company-name" className="text-[12px] font-medium">
+              Digite <strong className="select-all">{data.company.name}</strong> para confirmar
+            </label>
+            <Input id="confirm-delete-company-name" value={confirmName} autoComplete="off" autoCapitalize="off"
+              spellCheck={false} placeholder="Nome exato da empresa" disabled={busy}
+              onChange={event => {setConfirmName(event.target.value);setDeleteError("")}}
+              className="h-11 rounded-xl border-zinc-200" />
+          </>}
+          {deleteError && <p role="alert" className="text-[12px] text-destructive">{deleteError}</p>}
+          <div className="flex justify-end gap-2 pt-3">
+            <Button variant="outline" disabled={busy} onClick={() => setDeleteDialog(false)}>Cancelar</Button>
+            <Button variant="destructive" disabled={busy || !data || active || confirmName !== data.company.name}
+              onClick={() => void confirmDelete()}>
+              {busy ? "Excluindo..." : "Excluir definitivamente"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={statusDialog} onOpenChange={open => { if (!busy) setStatusDialog(open) }}>
         <DialogContent className="max-w-sm rounded-2xl">
