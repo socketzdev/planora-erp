@@ -1,3 +1,7 @@
+## Retomada · Auditoria de migração e compilação (21/11/2026)
+
+Na branch `fix/verify-v16-backup-tests-20261121`, após a primeira correção foram reproduzidas e corrigidas mais três expectativas antigas de migração v15. Compilação falhava em `platform-invitations-panel.tsx` devido a comparação duplicada após narrowing; mantida a proteção externa, removida a condição interna redundante. Validação: 232/232 testes Node, produção 9/9, recovery 4/4, stress 7/7, 22/22 E2E de API, build, lint e npm audit de produção sem vulnerabilidades. E2E visual não completado: Chromium Playwright ausente e Chromium do sistema encerra por `socket() Operation not permitted`; sem confirmação CircleCI no SHA final. Nenhuma declaração de homologação visual ou de produção.
+
 ## Retomada · Correção dos testes de migração v16 (21/11/2026)
 
 Na branch `fix/verify-v16-backup-tests-20261121`, dois testes falhavam porque esperavam apenas as migrações 1–15, embora a main inclua a v16. Atualizados para incluir a v16; o teste de backup criptografado também verifica notificações e preferências restauradas. `node --test tests/admin-hardening.test.mjs tests/stress/recovery-concurrency.test.mjs`: 8/8 passaram em Node 24.22.3 com cópia parcial das fontes do HEAD `d0f6bab5`. Suíte completa, build, E2E e CircleCI do HEAD final não verificados.
