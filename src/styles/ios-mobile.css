@@ -111,40 +111,6 @@
     max-width: 100%;
   }
 
-  /* Pagination must fit inside 280–320px content areas, not the whole screen. */
-  [data-planora-company-pagination] {
-    display: grid;
-    width: 100%;
-    min-width: 0;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    gap: 5px;
-    align-items: center;
-  }
-
-  [data-planora-company-pagination] [data-slot="button"] {
-    min-width: 0;
-    padding-inline: 6px;
-    font-size: 11px;
-  }
-
-  [data-planora-company-pagination] > span {
-    min-width: 44px;
-    font-size: 11px;
-  }
-
-  [data-planora-billing-pagination] {
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
-    padding-inline: 12px;
-  }
-
-  [data-planora-billing-pagination] [data-slot="button"] {
-    min-width: 0;
-    padding-inline: 9px;
-    font-size: 11px;
-  }
-
   /* Touch affordance on the phone, without changing the dense desktop controls. */
   [data-planora-ios-mobile] [data-slot="button"]:not([data-size="xs"]):not([data-size="icon-xs"]) {
     min-height: 44px;
@@ -205,6 +171,11 @@
   [data-planora-ios-header] [data-planora-header-actions] {
     min-width: 0;
     flex-shrink: 0;
+  }
+
+  /* At 640–767px Tailwind's sm:block would otherwise show a name inside a 44px avatar button. */
+  [data-planora-ios-header] [data-planora-header-user-label] {
+    display: none;
   }
 
   /* Floating iOS-style toolbar: safe-area aware, without a fake status bar. */
@@ -382,31 +353,6 @@
   [data-planora-ios-tenant] [data-slot="button"] {
     min-height: 44px;
     border-radius: 13px;
-  }
-
-  /*
-   * The tenant's two account actions plus its brand exceed 320px if kept on
-   * one row. Stack the actions below the brand on iPhone, not on desktop.
-   */
-  [data-planora-ios-tenant] > header > div {
-    flex-wrap: wrap;
-    gap: 10px;
-    padding-inline: 14px;
-  }
-
-  [data-planora-ios-tenant] > header > div > div:last-child {
-    display: flex;
-    width: 100%;
-    min-width: 0;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  [data-planora-ios-tenant] > header > div > div:last-child [data-slot="button"] {
-    min-width: 0;
-    flex: 1 1 auto;
-    padding-inline: 10px;
-    white-space: normal;
   }
 
   /* Company wizard is already a tall, scrollable dialog; keep its flow intact. */
@@ -648,6 +594,70 @@
   [data-sidebar="sidebar"][data-mobile="true"] [data-planora-sidebar-highlight] {
     display: none;
   }
+}
+
+/* Compact handset only: keep wider mobile screens on their original layout. */
+@media (max-width: 480px) {
+  /* Pagination must fit inside 280–320px content areas, not the whole screen. */
+  [data-planora-company-pagination] {
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 5px;
+    align-items: center;
+  }
+
+  [data-planora-company-pagination] [data-slot="button"] {
+    min-width: 0;
+    padding-inline: 6px;
+    font-size: 11px;
+  }
+
+  [data-planora-company-pagination] > span {
+    min-width: 44px;
+    font-size: 11px;
+  }
+
+  [data-planora-billing-pagination] {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    padding-inline: 12px;
+  }
+
+  [data-planora-billing-pagination] [data-slot="button"] {
+    min-width: 0;
+    padding-inline: 9px;
+    font-size: 11px;
+  }
+
+
+  /*
+   * The tenant's two account actions plus its brand exceed 320px if kept on
+   * one row. Stack the actions below the brand on iPhone, not on desktop.
+   */
+  [data-planora-ios-tenant] > header > div {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-inline: 14px;
+  }
+
+  [data-planora-ios-tenant] > header > div > div:last-child {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  [data-planora-ios-tenant] > header > div > div:last-child [data-slot="button"] {
+    min-width: 0;
+    flex: 1 1 auto;
+    padding-inline: 10px;
+    white-space: normal;
+  }
+
 }
 
 /* Extra-small phones need space for all header actions and readable titles. */
