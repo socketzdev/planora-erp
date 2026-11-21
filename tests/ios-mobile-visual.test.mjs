@@ -10,6 +10,27 @@ const mobile = read("src/styles/ios-mobile.css")
 const index = read("src/index.css")
 const viewport = read("index.html")
 
+test("all iOS stylesheet rules are truly contained in mobile-only media blocks", () => {
+  // Merely finding one mobile @media doesn't prove later rules are mobile-only.
+  // Check every top-level block and its balanced braces independently.
+  let rest = mobile.replace(/\/\*[\s\S]*?\*\//g, "").trim()
+  let blocks = 0
+  while (rest) {
+    const header = /^@media \(max-width: (?:767|480|400|359)px\)(?: and \([^)]*\))?\s*\{/.exec(rest)
+    assert.ok(header, "Unexpected unscoped CSS: " + rest.slice(0, 90))
+    let depth = 1
+    let cursor = header[0].length
+    for (; cursor < rest.length && depth > 0; cursor++) {
+      if (rest[cursor] === "{") depth++
+      if (rest[cursor] === "}") depth--
+    }
+    assert.equal(depth, 0, "Unbalanced mobile CSS block")
+    rest = rest.slice(cursor).trim()
+    blocks++
+  }
+  assert.ok(blocks >= 7)
+})
+
 test("all iPhone visual CSS is gated below the unchanged desktop breakpoint", () => {
   assert.match(mobile, /@media \(max-width: 767px\) \{/)
   assert.match(mobile, /@media \(max-width: 767px\) and \(prefers-reduced-motion: reduce\)/)
