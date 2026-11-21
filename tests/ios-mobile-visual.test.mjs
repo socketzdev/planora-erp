@@ -155,3 +155,57 @@ test("320–767px responsive contract prevents hard-coded wide page and paginati
   assert.match(mobile, /overflow-wrap: anywhere/)
   assert.doesNotMatch(mobile, /@media \(min-width:/)
 })
+
+
+test("native iOS content material is grouped, while Liquid Glass belongs to navigation", () => {
+  const pages = new Map([
+    ["src/components/dashboard.tsx", "overview"],
+    ["src/components/superadmin/companies-page.tsx", "companies"],
+    ["src/components/superadmin/reports-page.tsx", "reports"],
+    ["src/components/superadmin/billing-page.tsx", "billing"],
+    ["src/components/superadmin/security-page.tsx", "security"],
+    ["src/components/superadmin/platform-team-page.tsx", "team"],
+    ["src/components/superadmin/integrations-page.tsx", "integrations"],
+    ["src/components/superadmin/company-details-page.tsx", "company-details"],
+  ])
+  for (const [path, key] of pages) {
+    assert.ok(read(path).includes('data-planora-ios-page="' + key + '"'), path)
+  }
+  assert.match(mobile, /--planora-ios-canvas: #f2f2f7/)
+  assert.match(mobile, /--planora-ios-surface: #ffffff/)
+  assert.match(mobile, /\[data-planora-ios-mobile\] \[data-planora-ios-page\] \[data-slot="card"\]/)
+  assert.match(mobile, /background: var\(--planora-ios-surface\)/)
+  assert.match(mobile, /\[data-planora-ios-tabbar\] button\[aria-current="page"\] \[data-ios-tab-icon\]/)
+  assert.match(nav, /data-ios-tab-icon="true"/)
+  assert.match(nav, /aria-current=\{moreSelected \? "page" : undefined\}/)
+})
+
+test("iPhone dialogs and real invitation routes use mobile sheets and grouped content", () => {
+  const invited = read("src/components/superadmin/accept-platform-invitation.tsx")
+  const teamInvite = read("src/components/tenant/accept-invite.tsx")
+  const details = read("src/components/superadmin/company-details-page.tsx")
+  const invitations = read("src/components/superadmin/platform-invitations-panel.tsx")
+  const team = read("src/components/tenant/team-management.tsx")
+  assert.match(invited, /data-planora-ios-invite="true"/)
+  assert.match(teamInvite, /data-planora-ios-invite="true"/)
+  assert.match(details, /data-planora-ios-page="company-details"/)
+  assert.match(invitations, /data-planora-ios-group="invitations"/)
+  assert.match(team, /data-planora-ios-group="tenant-team"/)
+  assert.match(mobile, /\[data-planora-ios-dialog\]:not\(\[data-company-create-wizard\]\)/)
+  assert.match(mobile, /\[data-planora-ios-dialog\]\[data-company-create-wizard\]/)
+  assert.match(mobile, /translate: -50% 0/)
+  assert.match(mobile, /padding-bottom: calc\(12px \+ env\(safe-area-inset-bottom, 0px\)\)/)
+  assert.match(mobile, /max-height: calc\(100dvh - env\(safe-area-inset-top, 0px\)\)/)
+})
+
+test("Apple accessibility preferences remain respected for glass, animation and touch", () => {
+  assert.match(mobile, /prefers-reduced-transparency: reduce/)
+  assert.match(mobile, /prefers-reduced-motion: reduce/)
+  assert.match(mobile, /\[data-planora-notifications\] \[data-slot="sheet-header"\]/)
+  assert.match(mobile, /\[data-slot="dropdown-menu-content"\]/)
+  assert.match(mobile, /-webkit-backdrop-filter: none/)
+  assert.match(mobile, /animation: none/)
+  assert.match(mobile, /min-height: 44px/)
+  assert.match(mobile, /visibility: hidden/)
+  assert.match(mobile, /\[data-planora-ios-header\] \[data-planora-notification-bell\]:focus-visible/)
+})
