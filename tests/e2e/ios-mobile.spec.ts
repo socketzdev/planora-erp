@@ -32,8 +32,12 @@ for (const width of [320, 375, 390, 430]) {
     const search = page.getByRole("textbox", { name: "Buscar empresas" })
     await search.focus()
     await expect(tabs).toHaveCSS("opacity", "0")
+    await expect(tabs).toHaveCSS("visibility", "hidden")
+    await expect(tabs).toBeHidden()
     await search.blur()
     await expect(tabs).toHaveCSS("opacity", "1")
+    await expect(tabs).toHaveCSS("visibility", "visible")
+    await expect(tabs).toBeVisible()
 
     await expect(tabs.getByRole("button", { name: "Empresas" })).toHaveAttribute("aria-current", "page")
     for (const [destination, path] of [
