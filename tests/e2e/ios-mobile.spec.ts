@@ -185,7 +185,14 @@ test("iPhone 390px: real company card actions work end-to-end", async ({ page })
   await card.getByRole("button", { name: "Desativar " + name }).click()
   await page.getByRole("dialog").getByRole("button", { name: "Confirmar" }).click()
   await expect(card.getByText("Inativa", { exact: true })).toBeVisible()
-  await card.getByRole("button", { name: "Abrir detalhes de " + name }).click()
+  const mobileRowTrigger = card.getByRole("button", { name: "Abrir detalhes de " + name })
+  const mobileRowSize = await mobileRowTrigger.evaluate(node => {
+    const rect = node.getBoundingClientRect()
+    return { width: rect.width, height: rect.height }
+  })
+  expect(mobileRowSize.height).toBeGreaterThanOrEqual(44)
+  expect(mobileRowSize.width).toBeGreaterThanOrEqual(180)
+  await mobileRowTrigger.click()
   await expect(page.getByRole("heading", { name })).toBeVisible()
   await expect(page).toHaveURL(/\/superadmin\/companies\/[a-f0-9-]{36}$/)
 })
@@ -509,3 +516,68 @@ test("iPhone mobile uses Apple system type on every app layer, desktop keeps ori
   expect(desktopVariable).toBe("")
   await expect(page.locator("[data-planora-ios-tabbar]")).toBeHidden()
 })
+
+
+for (const width of [320, 390, 767, 1024, 1440]) {
+  test("company management keeps its compact toolbar readable at "+width+"px", async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 844 })
+    await signIn(page)
+    await page.goto("/superadmin/companies")
+    const companies = page.locator('[data-planora-ios-page="companies"]')
+    const toolbar = companies.locator("[data-planora-company-toolbar]")
+    await expect(toolbar).toBeVisible()
+    await expect(companies.getByRole("heading", { name: "Todas as empresas" })).toBeVisible()
+    await expect(companies.locator("[data-planora-company-count]")).toBeVisible()
+
+    const search = companies.getByRole("textbox", { name: "Buscar empresas" })
+    const filter = companies.getByRole("combobox", { name: "Filtrar por status" })
+    const exportCsv = companies.getByRole("link", { name: "Exportar empresas em CSV" })
+    const refresh = companies.getByRole("button", { name: "Atualizar empresas" })
+    for (const control of [search, filter, exportCsv, refresh]) await expect(control).toBeVisible()
+
+    const layout = await toolbar.evaluate(el => {
+      const rect = el.getBoundingClientRect()
+      return {
+        width: el.clientWidth,
+        scroll: el.scrollWidth,
+        left: rect.left,
+        right: rect.right,
+        viewport: document.documentElement.scrollWidth,
+      }
+    })
+    expect(layout.left).toBeGreaterThanOrEqual(-1)
+    expect(layout.right).toBeLessThanOrEqual(width + 1)
+    expect(layout.scroll).toBeLessThanOrEqual(layout.width + 1)
+    expect(layout.viewport).toBeLessThanOrEqual(width + 1)
+    await expect(companies.getByRole("navigation", { name: "Paginação de empresas" })).toBeVisible()
+
+    if (width < 768) {
+      await expect(companies.locator("[data-planora-company-mobile-list]")).toBeVisible()
+      await expect(companies.locator("[data-planora-company-desktop-table]")).toBeHidden()
+      const sizes = await Promise.all([search, filter, exportCsv, refresh].map(control =>
+        control.evaluate(node => ({ width: node.getBoundingClientRect().width, height: node.getBoundingClientRect().height }))
+      ))
+      for (const size of sizes) {
+        expect(size.height).toBeGreaterThanOrEqual(44)
+        expect(size.width).toBeGreaterThanOrEqual(44)
+      }
+    } else {
+      await expect(companies.locator("[data-planora-company-desktop-table]")).toBeVisible()
+      await expect(companies.locator("[data-planora-company-mobile-list]")).toBeHidden()
+      await expect(companies.getByRole("columnheader", { name: "Ações" })).toBeVisible()
+    }
+
+    if (width === 390 || width === 1440) {
+      await testInfo.attach("companies-refined-"+width+"px.png", {
+        body: await page.screenshot({ animations: "disabled", fullPage: false }),
+        contentType: "image/png",
+      })
+    }
+
+    await filter.click()
+    await page.getByRole("option", { name: "Ativas", exact: true }).click()
+    await expect(filter).toContainText("Ativas")
+    await search.fill("Pizzaria")
+    await expect(exportCsv).toHaveAttribute("href", /search=Pizzaria.*status=active/)
+  })
+}

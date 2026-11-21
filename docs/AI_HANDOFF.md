@@ -1,3 +1,11 @@
+## Revisão da página Empresas (desktop e iPhone) · 21/11/2026
+
+O usuário forneceu screenshot de `/superadmin/companies` e pediu melhorar a apresentação excessivamente espaçada da tabela e a responsividade mobile. Criada branch `style/companies-table-mobile-responsive-polish-20261121` sobre `main`. Modificada a renderização de `src/components/superadmin/companies-page.tsx`: toolbar compartilhada com busca, status, CSV e reload; card/cabeçalho com CTA e contagem real; tabela desktop mais organizada; agrupamento de metadados e ações mobile; cabeçalho inteiro do cartão é botão de detalhes com alvo maior; rodapé de paginação sem conteúdo solto.
+
+Preservados todos os contratos operacionais: `adminClient.listCompanies`, debounce e paginação, `adminClient.setCompanyStatus`, diálogos de edição/isolation, CSV com query/status e permissões `readOnly`. Não modificar server/API, dependências nem visual de outras páginas. Atualizados `tests/ios-mobile-visual.test.mjs` e `tests/e2e/ios-mobile.spec.ts` com novas invariantes, comportamento e cinco breakpoints, além de captura quando executados. **QA runtime, Safari e CircleCI devem ser verificados; não há execução real confirmada nesta sessão.** Não fazer merge automático sem gate válido.
+
+---
+
 ## Unificação de fonte em toda a interface mobile (21/11/2026)
 
 Após o merge da PR #157 (squash `f112052deb620637d6caf794a73f8b63c8b4387a`), o usuário solicitou **mudar todas as fontes apenas no mobile**. Foi criada a branch `style/iphone-system-font-mobile-only-20261121` a partir da `main`. A fonte escolhida é a San Francisco nativa no iOS via `-apple-system`, com alternativas `system-ui` em outros celulares. Em `src/styles/ios-mobile.css` a variável `--planora-ios-font` e o seletor mobile `body, body *` uniformizam textos de todas as páginas, incluindo elementos Radix portaled. Dados técnicos em code/pre/font-mono utilizam SF Mono/fallback monoespaçado. Não adicionar arquivos licenciados de fontes Apple ao repositório.
