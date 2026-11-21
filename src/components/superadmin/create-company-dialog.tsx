@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import {
-  ArrowLeft, ArrowRight, Building2, CheckCircle2, ChevronDown, ChevronRight, House,
+  ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, House,
   LoaderCircle, Scissors,
   ShoppingBag, UtensilsCrossed, XCircle,
 } from "lucide-react"
@@ -310,12 +310,6 @@ export function CreateCompanyDialog({
             <form onSubmit={submit} aria-label="Formulário de criação de empresa" noValidate
               className="flex min-h-0 min-w-0 flex-1 flex-col bg-white">
               <div className="shrink-0 border-b border-zinc-100 px-4 pb-4 pt-5 pr-12 sm:px-7 sm:pb-5 sm:pt-7 sm:pr-14">
-                <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-                  <Building2 className="size-3.5 text-zinc-500" aria-hidden="true"/>
-                  <span>Nova organização</span>
-                  <ChevronRight className="size-3" aria-hidden="true"/>
-                  <span className="font-medium text-[#478458]">Etapa {step} de 4</span>
-                </div>
                 <DialogTitle className="mt-2 text-[22px] font-semibold tracking-tight text-foreground sm:text-[26px]">
                   Criar empresa
                 </DialogTitle>

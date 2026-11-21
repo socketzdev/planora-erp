@@ -67,18 +67,18 @@ function getSessionCookie(req, config) {
   return null
 }
 
-async function readJson(req) {
+async function readJson(req, maxBytes = MAX_BODY_BYTES) {
   if (!/^application\/json(?:\s*;|\s*$)/i.test(String(req.headers['content-type'] ?? ''))) {
     throw new ApiError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Envie JSON no corpo da requisição.')
   }
-  if (Number(req.headers['content-length'] ?? 0) > MAX_BODY_BYTES) {
+  if (Number(req.headers['content-length'] ?? 0) > maxBytes) {
     throw new ApiError(413, 'PAYLOAD_TOO_LARGE', 'Corpo de requisição muito grande.')
   }
   const chunks = []
   let size = 0
   for await (const chunk of req) {
     size += chunk.length
-    if (size > MAX_BODY_BYTES) throw new ApiError(413, 'PAYLOAD_TOO_LARGE', 'Corpo de requisição muito grande.')
+    if (size > maxBytes) throw new ApiError(413, 'PAYLOAD_TOO_LARGE', 'Corpo de requisição muito grande.')
     chunks.push(chunk)
   }
   try {
@@ -953,7 +953,9 @@ export function createApiServer({ config, db }) {
       if (companyStatusPath && req.method === 'PATCH') {
         if (req.headers.origin !== config.origin) throw new ApiError(403, 'ORIGIN_REJECTED', 'Origem não permitida.')
         const user = requireSuperadmin(db, req, config, 'write')
-        const body = await readJson(req)
+        // Larger limit applies ONLY to this authenticated, same-origin branding PATCH.
+        // The validator still enforces independent per-image maximums and MIME signatures.
+        const body = await readJson(req, 1_500_000)
         const result = updateCompanyStatus(db, user, companyStatusPath[1], body, config)
         if (result.error) {
           throw new ApiError(result.error === 'UNAUTHENTICATED' ? 401 : result.error === 'ADMIN_READ_ONLY' ? 403 : result.error === 'COMPANY_NOT_FOUND' ? 404 : 400, result.error, 'Não foi possível atualizar a empresa.')

@@ -1,3 +1,11 @@
+## 21/11/2026 · Perfil visual completo por empresa (Superadmin)
+
+- Removidos o breadcrumb "Nova organização" e o indicador textual "Etapa 1 de 4" do modal de criação. Progresso acessível de quatro etapas permanece.
+- Cards mobile e área livre inteira das linhas desktop abrem detalhes, preservando o funcionamento isolado dos botões de ação.
+- Editor de cadastro ampliado com pré-visualização estilo perfil, logo circular, banner, uploads e remoção, nome, telefone, descrição e site HTTPS.
+- Detalhes agora exibem a identidade visual persistida; banco recebe migração v17 separada e API de alteração com validação de raster, autenticação e auditoria sem dados de imagem.
+- Testes de integração, UI e fluxo E2E adicionados ou atualizados. Resultados automatizados e visual em navegador precisam de execução em ambiente com checkout.
+
 ## 21/11/2026 · Ajuste de acentos verdes suaves no modal Criar empresa
 
 - Mantido o wizard clean de quatro etapas, sem alterações de formulário, backend ou responsividade.

@@ -239,10 +239,14 @@ export function CompaniesPage({
           <div className="space-y-3 md:hidden" data-planora-company-mobile-list="true">
             {data?.companies.map(company => (
               <article key={company.id} data-company-mobile-row="true"
-                className="min-w-0 overflow-hidden rounded-[19px] border border-[#e5ebe5] bg-white shadow-[0_4px_16px_rgba(20,35,25,.045)]">
+                onClick={event => {
+                  if (!(event.target as HTMLElement).closest("button,a,input,select,textarea")) onOpenDetails(company.id)
+                }}
+                className="group relative min-w-0 overflow-hidden rounded-[19px] border border-[#e5ebe5] bg-white shadow-[0_4px_16px_rgba(20,35,25,.045)] transition-colors hover:border-[#bedec5] hover:bg-[#fbfefb]">
                 <button type="button" onClick={() => onOpenDetails(company.id)}
                   aria-label={"Abrir detalhes de " + company.name}
-                  className="flex w-full min-w-0 items-center gap-3 px-3.5 py-3.5 text-left transition-colors hover:bg-[#f7fbf8] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#16814e]">
+                  data-company-card-open className="absolute inset-0 z-0 cursor-pointer rounded-[19px] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#16814e]"/>
+                <div className="flex w-full min-w-0 items-center gap-3 px-3.5 py-3.5 text-left">
                   <span className="flex size-11 shrink-0 items-center justify-center rounded-[13px] bg-[#e4f7e9] text-[#16814e]">
                     <Building2 className="size-[21px]" aria-hidden="true" />
                   </span>
@@ -261,7 +265,7 @@ export function CompaniesPage({
                       ? "size-1.5 rounded-full bg-[#13a259]" : "size-1.5 rounded-full bg-[#9aa39c]"} />
                     {company.status === "active" ? "Ativa" : "Inativa"}
                   </Badge>
-                </button>
+                </div>
                 <div data-planora-company-metadata="true"
                   className="space-y-2.5 border-t border-[#f0f3ef] px-3.5 py-3 text-[12px] text-[#617166]">
                   <div className="flex min-w-0 items-center gap-2.5">
@@ -276,7 +280,7 @@ export function CompaniesPage({
                   </div>
                 </div>
                 <div data-planora-company-mobile-actions="true"
-                  className={"grid grid-cols-2 gap-2 border-t border-[#eff2ee] px-3 py-3 min-[390px]:grid-cols-3 " +
+                  className={"relative z-10 grid grid-cols-2 gap-2 border-t border-[#eff2ee] px-3 py-3 min-[390px]:grid-cols-3 " +
                     (whatsappChatUrl(company.phone) ? "min-[390px]:grid-cols-2" : "")}>
                   {whatsappChatUrl(company.phone) && (
                     <Button asChild variant="outline" size="sm"
@@ -336,17 +340,21 @@ export function CompaniesPage({
               <TableBody>
                 {data?.companies.map(company => (
                   <TableRow key={company.id}
-                    className="border-[#edf1ed] hover:bg-[#f5faf6]">
+                    onClick={event => {
+                      if (!(event.target as HTMLElement).closest("button,a,input,select,textarea")) onOpenDetails(company.id)
+                    }}
+                    className="group relative cursor-pointer border-[#edf1ed] hover:bg-[#f5faf6]">
                     <TableCell className="py-3.5 pl-4 pr-2">
+                      <button type="button" onClick={() => onOpenDetails(company.id)}
+                        aria-label={"Abrir detalhes de " + company.name} data-company-row-open
+                        className="absolute inset-0 z-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#16814e]"/>
                       <div className="flex min-w-0 items-center gap-2.5">
                         <span className="flex size-9 shrink-0 items-center justify-center rounded-[11px] bg-[#e5f7e9] text-[#14814c]">
                           <Building2 className="size-4" aria-hidden="true" />
                         </span>
-                        <button type="button" onClick={() => onOpenDetails(company.id)}
-                          aria-label={"Abrir detalhes de " + company.name}
-                          className="max-w-[220px] truncate text-left text-[12px] font-semibold text-[#23362a] underline-offset-4 transition-colors hover:text-[#13804e] hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b9a67]">
+                        <span className="pointer-events-none relative max-w-[220px] truncate text-[12px] font-semibold text-[#23362a] group-hover:text-[#13804e]">
                           {company.name}
-                        </button>
+                        </span>
                       </div>
                     </TableCell>
                     <TableCell className="text-[12px] text-[#718076]">
@@ -375,7 +383,7 @@ export function CompaniesPage({
                         {company.setupStatus === "ready" ? "Estrutura preparada" : "Não configurado"}
                       </span>
                     </TableCell>
-                    <TableCell className="pr-4 text-right">
+                    <TableCell className="relative z-10 pr-4 text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         {whatsappChatUrl(company.phone) && (
                           <Button asChild variant="outline" size="icon-sm"

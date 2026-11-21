@@ -497,6 +497,22 @@ export function openDatabase(filePath) {
       db.prepare('INSERT INTO schema_migrations(version,description,applied_at) VALUES(16,?,?)')
         .run('Persistent private Superadmin notifications, delivery deduplication and preferences',stamp)
     }
+    if (!recorded.has(17)) {
+      // Visual identity is separate from the small company rows used by lists.
+      // Only explicit Superadmin details requests retrieve image data.
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS company_branding (
+          company_id TEXT PRIMARY KEY REFERENCES companies(id) ON DELETE CASCADE,
+          logo_data TEXT,
+          banner_data TEXT,
+          description TEXT NOT NULL DEFAULT '',
+          website TEXT NOT NULL DEFAULT '',
+          updated_at INTEGER NOT NULL
+        );
+      `)
+      db.prepare('INSERT INTO schema_migrations(version,description,applied_at) VALUES(17,?,?)')
+        .run('Persistent company profile branding with validated image data',stamp)
+    }
   })
   return db
 }

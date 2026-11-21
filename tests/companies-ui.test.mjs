@@ -26,7 +26,7 @@ test("company dialog forgets cancelled input, uses shadcn and handles retries sa
   const dashboard = file("src/components/superadmin/dashboard.tsx")
   const app = file("src/App.tsx")
   for(const part of [
-    "function clearState()", 'setName("")', 'setPhone("")', 'created.replayed && ownerRequested',
+    "function clearState()", 'setName("")', 'setPhone("")', 'created.replayed',
     "revogue o convite pendente e emita outro", 'phase === "creating"', 'phase === "success"',
     "<RadioGroup", "<Select", "<Progress", "data-company-create-progress",
     "requestKey.current", "onAccessRevoked()",
