@@ -387,7 +387,7 @@ export function CreateCompanyDialog({
                             if (number >= step) return
                             setStep(number)
                             setValidationError("")
-                                                  }}
+                          }}
                           className={"flex w-full items-center justify-center gap-1.5 rounded-md px-1 py-1.5 text-[10px] font-medium transition-colors sm:text-[11px] " +
                             (number === step ? "bg-primary/10 text-primary" :
                               number < step ? "text-foreground hover:bg-muted/70" : "cursor-default text-muted-foreground/60")}>
@@ -408,11 +408,13 @@ export function CreateCompanyDialog({
                 <section key={step} className="flex min-h-0 flex-col gap-5 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-2 motion-safe:duration-200"
                   aria-labelledby="company-step-title">
                   <div className="flex flex-col gap-1.5">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
-                        {steps[step - 1]}
-                      </span>
-                    </div>
+                    {step > 1 && (
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
+                          {steps[step - 1]}
+                        </span>
+                      </div>
+                    )}
                     <h3 id="company-step-title" tabIndex={-1} ref={stepTitleRef}
                       className="text-[19px] font-semibold tracking-tight outline-none">
                       {step === 1 ? "Qual é o tipo de empresa?" :
