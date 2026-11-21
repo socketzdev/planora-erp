@@ -213,7 +213,7 @@ export function NotificationCenter({ user, onNavigate, onOpenCompany }: {
           aria-label={unread ? `Notificações, ${unread} não lidas` : "Notificações"}
           title="Notificações" data-planora-notification-bell>
           <Bell className="size-4" aria-hidden="true" />
-          {unread > 0 && <span className="absolute -right-1.5 -top-1.5 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-semibold leading-none text-primary-foreground ring-2 ring-[#f5f5f7]" aria-hidden="true">
+          {unread > 0 && <span className="absolute -right-1.5 -top-1.5 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-semibold leading-none text-primary-foreground max-md:ring-2 max-md:ring-[#f5f5f7]" aria-hidden="true">
             {unreadLabel}
           </span>}
         </Button>
@@ -226,7 +226,7 @@ export function NotificationCenter({ user, onNavigate, onOpenCompany }: {
               <Bell className="size-4"/>
             </span>
             <div className="min-w-0">
-              <SheetTitle className="flex min-w-0 flex-wrap items-center gap-2 text-[17px] tracking-tight">
+              <SheetTitle className="flex items-center gap-2 text-[17px] tracking-tight max-md:min-w-0 max-md:flex-wrap">
                 Notificações
                 {unread > 0 && <Badge variant="secondary" className="text-[11px]">{unreadLabel} não lidas</Badge>}
               </SheetTitle>
