@@ -1,3 +1,11 @@
+## Reconstrução real da página Empresas a partir do segundo mockup (21/11/2026)
+
+O usuário rejeitou a aparência da PR #159 e escolheu o **segundo mockup** com quatro indicadores, tabela moderna e versão iPhone. Pediu explicitamente **CÓDIGO, não outra imagem**. Criada branch `style/companies-screenshot-ui-rebuild-20261121` a partir da main após o merge da PR #159. Alteradas `src/components/superadmin/dashboard.tsx` (passagem do `overview.summary` real) e `src/components/superadmin/companies-page.tsx` (KPI + novo diretório com ações desktop e cartões iOS). As estatísticas vêm do overview autenticado, não da lista paginada; estrutura pronta é apenas provisionamento técnico (`total - notConfigured`). Mantidos filtros, CSV, edição, status, readOnly e demais fluxos originais. Atualizados CSS mobile e regressões estáticas/Playwright, incluindo comparação com `/api/admin/overview` em 7 larguras. Sem dados mock ou arquivo de imagem gerado.
+
+**Gate:** inspeções estáticas em andamento; `npm ci`, build, Playwright, WebKit e CircleCI ainda não executados por indisponibilidade de checkout remoto no container (DNS). Não relatar como visualmente homologado sem screenshot de navegador executado. Trabalhar com PR draft e não mergear sem validação.
+
+---
+
 ## Revisão da página Empresas (desktop e iPhone) · 21/11/2026
 
 O usuário forneceu screenshot de `/superadmin/companies` e pediu melhorar a apresentação excessivamente espaçada da tabela e a responsividade mobile. Criada branch `style/companies-table-mobile-responsive-polish-20261121` sobre `main`. Modificada a renderização de `src/components/superadmin/companies-page.tsx`: toolbar compartilhada com busca, status, CSV e reload; card/cabeçalho com CTA e contagem real; tabela desktop mais organizada; agrupamento de metadados e ações mobile; cabeçalho inteiro do cartão é botão de detalhes com alvo maior; rodapé de paginação sem conteúdo solto.

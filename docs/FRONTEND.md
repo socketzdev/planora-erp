@@ -2,6 +2,16 @@
 
 **Fonte:** `src/App.tsx`, `src/lib/auth-client.ts`, `src/components/`, `src/index.css`. Esta página é a descrição **como o código está**, não proposta de redesign.
 
+## Empresas: implementação baseada no mockup aprovado (21/11/2026)
+
+A interface `/superadmin/companies` foi **reconstruída em React no repositório**, em vez de gerar outra imagem. A referência visual escolhida apresenta quatro cartões de indicadores reais na parte superior, um diretório de empresas com busca/filtro e ações compactas no desktop, e cartões agrupados no iPhone. Nosso tema permanece branco e verde com vidro discreto, sem alterar a sidebar nem a tabbar compartilhadas.
+
+**Dados e contratos:** os indicadores `Total de empresas`, `Ativas`, `Inativas` e `Estruturas prontas` usam exclusivamente `overview.summary` fornecido pelo `SuperadminDashboard`. O quarto é derivado de `totalCompanies - notConfiguredCompanies` e descreve apenas bootstrap técnico, **não uma operação Food ativa**. Se o overview não está disponível, exibe `—`, nunca um número fictício. Lista de empresas, paginação SQL, filtros debounce, CSV seguro, alteração de status, detalhes e dialogs conservam as funções anteriores.
+
+No iPhone, os cartões usam toque em toda a linha para abrir detalhes, nome/status/telefone real, metadados de cadastro e estrutura, e ações responsivas com tratamento de `readOnly`. No desktop, a tabela continua completa, com ações por ícones rotulados para leitores de tela e tooltip nativa. Nenhum CNPJ, taxa de crescimento, empresa fictícia, cobrança ou gráfico falso foi introduzido.
+
+Teste E2E adicional verifica os KPIs comparando texto com `GET /api/admin/overview` autenticado, com variantes de viewport **320/375/390/430/767/1024/1440px**; testes estáticos confirmam proveniência e preservação de ações. **Execução em navegador e CircleCI continua pendente de comprovação** neste runtime sem checkout.
+
 ## Empresas: tabela e cartões responsivos (21/11/2026)
 
 A tela `src/components/superadmin/companies-page.tsx` foi refinada mantendo a arquitetura shadcn/React existente, sem modificar rotas nem operações. O cabeçalho agrupa título, descrição e CTA Criar empresa; o card agora exibe total real de empresas e uma toolbar única com busca, filtro de status, CSV e atualização. A tabela desktop tem divisórias, densidade e hierarquia de ações refinadas, com rolagem local quando a largura for insuficiente. O rodapé de paginação tem uma área própria e rótulo acessível.

@@ -40,6 +40,12 @@ Regressões adicionadas: prova de escopo mobile e ausência de `@font-face` em `
 
 Referência: [Apple Human Interface Guidelines · Typography](https://developer.apple.com/design/human-interface-guidelines/typography).
 
+## Recriação do diretório de empresas com referência visual (21/11/2026)
+
+O design específico de Empresas passa a usar a hierarquia aprovada no **segundo mockup**, sem copiar números artificiais ou CNPJs de exemplo. Os quatro indicadores apresentados são genuínos via `AdminOverview.summary`, inclusive contagem de workspaces preparados; para falta de API, exibir `—`, e não zero enganoso. A tabela desktop apresenta nomes/contatos/datas/status/estrutura e ações por ícone. Os cartões mobile apresentam conteúdo real em lista agrupada e botões de ação acessíveis, sem mudar a tabbar global.
+
+Em 320–767px mantém a fonte de sistema iOS, controles com alvos de toque adequados, card e listagem em largura fluida. Ajustes de cor semântica diferenciam Ativar (verde) e Desativar (vermelho discreto). Em 768px+ permanece a tabela desktop e a sidebar do Planora. Não houve desenvolvimento Food, inclusão de lib ou alteração de autorização.
+
 ## Refinamento dos cartões de Empresas (21/11/2026)
 
 A mesma tela Empresas agora usa toolbar consistente nas larguras mobile, filtros e exportação acessíveis, metadados de cadastro/ambiente em duas colunas a partir de 360px (uma em telas menores), quatro ações em grade com redistribuição quando WhatsApp não está disponível e um cabeçalho de empresa totalmente clicável para entrar nos detalhes. O desktop apresenta uma tabela refinada, sem substituir as colunas por cards, com scroll local quando necessário. Paginação tem próprio container sem ultrapassar a viewport. Os marcadores `data-planora-company-mobile-list`, `data-company-mobile-row` e `data-planora-company-desktop-table` foram mantidos para testes.
