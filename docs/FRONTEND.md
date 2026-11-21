@@ -1,3 +1,9 @@
+## Modal Criar empresa: quatro passos, visual neutro e telefone brasileiro (21/11/2026)
+
+O fluxo atual substitui o wizard anterior de cinco etapas: **Produto → Empresa → Plano → Revisão**. A etapa de convite do responsável foi retirada apenas do modal; o provisionamento de workspace continua sem proprietário inicial e a gestão de equipe segue por seus fluxos próprios. O telefone opcional ganhou prefixo visual fixo **+55**, máscara local para DDD e número (10/11 dígitos), aceita colagem com DDI e é enviado ao backend já com prefixo internacional. Não foi adicionada dependência.
+
+Os cards Food e Outros segmentos, progresso, rodapé, seleção do catálogo de planos e revisão usam base branca/cinza-zinco com verde mínimo. As três explicações redundantes da etapa Empresa foram removidas. Mantidos idempotência, validação, mensagens de erro, recuperação de falha, foto externa com fallback e layout mobile. Testes estáticos/E2E atualizados, mas executar `npm test`, `npm run build` e Playwright no checkout antes de homologar.
+
 # Frontend e experiência do Superadmin (estado atual)
 
 **Fonte:** `src/App.tsx`, `src/lib/auth-client.ts`, `src/components/`, `src/index.css`. Esta página é a descrição **como o código está**, não proposta de redesign.

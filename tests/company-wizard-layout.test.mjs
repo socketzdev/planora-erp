@@ -5,10 +5,10 @@ import { readFileSync } from 'node:fs'
 const source = path => readFileSync(new URL('../' + path, import.meta.url),'utf8')
 const wizard = source('src/components/superadmin/create-company-dialog.tsx')
 
-test('criação em cinco etapas mantém modal shadcn amplo, hero e navegação acessível',()=>{
+test('criação em quatro etapas mantém modal shadcn amplo, hero e navegação acessível',()=>{
   for(const token of [
     'data-company-create-wizard','data-company-product-hero','data-company-mobile-illustration',
-    'const steps = ["Produto", "Empresa", "Responsável", "Plano", "Revisão"]',
+    'const steps = ["Produto", "Empresa", "Plano", "Revisão"]',
     'aria-current={number === step ? "step" : undefined}',
     'aria-label="Etapas da criação de empresa"',
     'function nextStep()','function previousStep()',
@@ -20,8 +20,27 @@ test('criação em cinco etapas mantém modal shadcn amplo, hero e navegação a
   assert.match(wizard,/step === 2 &&/)
   assert.match(wizard,/step === 3 &&/)
   assert.match(wizard,/step === 4 &&/)
-  assert.match(wizard,/step === 5 &&/)
   assert.match(wizard,/flex-col-reverse/)
+})
+
+test('novo visual clean possui DDI fixo e quatro etapas sem responsável',()=>{
+  assert.match(wizard,/Etapa \{step\} de 4/)
+  assert.match(wizard,/grid-cols-4/)
+  assert.match(wizard,/formatBrazilPhone\(event\.target\.value\)/)
+  assert.match(wizard,/type="tel" autoComplete="tel-national"/)
+  assert.match(wizard,/>\+55<\/span>/)
+  assert.match(wizard,/data-company-plan-overview/)
+  assert.match(wizard,/data-company-review-step/)
+  assert.match(wizard,/rounded-2xl border border-zinc-300 bg-white/)
+  for(const removed of [
+    'Quem vai administrar o negócio?',
+    'O cadastro receberá identificador próprio e configurações iniciais automaticamente.',
+    'Nome visível no diretório administrativo, entre 3 e 100 caracteres.',
+    'Telefone de contato da empresa. Pode ser cadastrado depois.',
+    'company-owner-email',
+    'company-owner-phone',
+    'step === 5',
+  ]) assert.ok(!wizard.includes(removed),'remover '+removed)
 })
 
 test('hero usa uma foto de restaurante e segmentos futuros ficam recolhidos',()=>{
@@ -45,7 +64,7 @@ test('painel da fotografia fica limpo, sem títulos ou avisos sobrepostos',()=>{
   const hero = wizard.match(/<aside className="relative hidden[\s\S]*?<\/aside>/)?.[0]
   assert.ok(hero,'painel ilustrativo do desktop existe')
   assert.match(hero, /<ProductArtwork\/>/)
-  assert.match(hero, /className="relative m-7 min-h-\[250px\] flex-1/)
+  assert.match(hero, /className="relative m-6 min-h-\[250px\] flex-1/)
   for(const content of [
     'Tudo começa com uma boa estrutura.',
     'O essencial para preparar sua empresa com organização e segurança.',
@@ -57,15 +76,13 @@ test('painel da fotografia fica limpo, sem títulos ou avisos sobrepostos',()=>{
 test('validação das etapas impede avançar com campos incompletos e mantém segurança real',()=>{
   for(const token of [
     'validForStep(step)','nameValid && companyPhoneValid',
-    'const ownerValid = !ownerRequested','emailPattern.test(ownerEmail.trim())',
-    'whatsappPattern.test(ownerPhone.trim())','planValid',
-    'if (step < 5) { nextStep(); return }',
+    'companyPhoneDigits === 10 || companyPhoneDigits === 11','planValid',
+    'if (step < 4) { nextStep(); return }',
     'if (!eligible) { setValidationError(', 
     'requestKey.current ?? crypto.randomUUID()',
     'adminClient.createCompany(','data-company-create-progress',
     'setPhase("creating")','setPhase("success")','setPhase("error")',
-    'created.replayed && ownerRequested',
-    'ownerInvitation','onAccessRevoked()',
+    'onAccessRevoked()',
   ]) assert.ok(wizard.includes(token),token)
   const validation=wizard.slice(0,wizard.indexOf('  return (\n    <>\n'))
   assert.ok(validation.indexOf('const result = await adminClient.createCompany') <
@@ -99,7 +116,7 @@ test('foto externa tem fallback e o processamento não pode ser fechado antes da
 
 test('validação de telefone do wizard acompanha criação e edição no backend',()=>{
   const server=source('server/admin.mjs')
-  assert.match(wizard,/companyPhoneDigits >= 8 && companyPhoneDigits <= 15/)
+  assert.match(wizard,/companyPhoneDigits === 10 \|\| companyPhoneDigits === 11/)
   assert.match(wizard,/const normalizedName = name\.trim\(\)\.replace/)
   assert.match(wizard,/document\.getElementById\(invalidField\)\?\.focus/)
   assert.match(server,/function validCompanyPhone\(phone\)/)

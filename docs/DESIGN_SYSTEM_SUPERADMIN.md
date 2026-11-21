@@ -1,3 +1,7 @@
+## Atualização atual do modal Criar empresa (21/11/2026)
+
+O wizard atual tem **4 etapas: Produto, Empresa, Plano, Revisão**, e não solicita responsável/convite no cadastro. Painel fotográfico e selector Food com branco/cinza neutro, apenas acentos verdes discretos. Formulário opcional de telefone nacional usa prefixo visual +55 e máscara de DDD, evitando descrições excessivas. Plano e revisão exibem informações essenciais em blocos clean. O texto abaixo sobre 5 etapas/DrawKit é histórico e foi substituído por esta especificação e pelas entradas recentes em `docs/FRONTEND.md`.
+
 # Design system canônico do Planora Superadmin
 
 > Especificação **do que existe hoje** e direção aprovada para melhorias. Para estrutura real dos componentes leia [FRONTEND.md](FRONTEND.md). Snapshot inicial: 2026-11-16, `fd9dff4`.
