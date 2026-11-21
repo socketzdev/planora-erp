@@ -131,7 +131,7 @@ export function BillingPage({ readOnly, onAccessRevoked, refreshKey = 0 }: {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div data-planora-ios-kpis="true" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
           {label:"Empresas cadastradas",value:data?.summary.totalCompanies,icon:CreditCard},
           {label:"Licenças com acesso",value:data?.summary.accessibleCompanies,icon:ShieldCheck},
@@ -260,7 +260,7 @@ export function BillingPage({ readOnly, onAccessRevoked, refreshKey = 0 }: {
           {loading && !data && <div className="space-y-3 p-5">{[1,2,3].map(i=><Skeleton className="h-12 w-full" key={i}/>)}</div>}
         </div>
         {data && data.pages > 1 && (
-          <div className="flex items-center justify-end gap-3 border-t border-border/70 px-5 py-3">
+          <div data-planora-billing-pagination="true" className="flex items-center justify-end gap-3 border-t border-border/70 px-5 py-3">
             <span className="text-[11px] text-muted-foreground">Página {data.page} de {data.pages}</span>
             <Button variant="outline" size="sm" disabled={data.page <= 1 || loading}
               onClick={() => setPage(p => Math.max(1,p-1))}>Anterior</Button>
