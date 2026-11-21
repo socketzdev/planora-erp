@@ -1,3 +1,9 @@
+## Gate de testes iPhone/WebKit para PR #156 (21/11/2026)
+
+Incluído `webkit-iphone` (`devices["iPhone 15"]`) em `playwright.compat.config.ts`, testes mobile/desktop em `browser-compat.spec.ts`, capturas reais programadas com `testInfo.attach` (6 cenários Chromium/desktop e 2 WebKit/iPhone). A CircleCI `planora-ci` já executa test:e2e e test:compat e publica `test-results` e `playwright-report`; arquivos de imagem existirão somente após o job. **Não foi possível executar aqui:** checkout do GitHub privado falha em DNS, sandbox Vercel 402 (cota Hobby esgotada até 01/12/2026), CI GitHub status 403. `main` não foi alterada; PR draft deve permanecer não mergeada até CircleCI verde no HEAD e inspeção de screenshots. Documento: `docs/IOS_MOBILE_VISUAL_2026-11-21.md`.
+
+---
+
 ## Revisão de fidelidade iOS 27 (21/11/2026)
 
 A PR #156 agora cobre portais Radix de diálogo, select e dropdown (CSS móvel não alcançava esses componentes), tela Segurança em linhas agrupadas somente mobile, menu Mais grouped, switches 51x31px, segmentos e Liquid Glass restrito às barras, com base em Apple HIG/WWDC26 iOS 27. Navegação desktop da Segurança foi restaurada no próprio componente. Ainda **não homologado em build/Playwright/Safari/CircleCI**. Leia `docs/IOS_MOBILE_VISUAL_2026-11-21.md`.
