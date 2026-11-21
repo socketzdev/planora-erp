@@ -197,12 +197,15 @@ test("erro real de plano retorna à etapa certa e modal criando não fecha à fo
 test("conflito de idempotência não incentiva criar duplicata", async ({page}) => {
   await signIn(page)
   const wizard=await openWizard(page)
-  await goToStep4(wizard,"Restaurante com chave conflitante")
+  await goToPlan(wizard,"Restaurante com chave conflitante")
   await wizard.getByRole("button",{name:"Continuar"}).click()
-  await page.route("**/api/admin/companies",route => route.fulfill({
-    status:409,contentType:"application/json",
-    body:JSON.stringify({code:"IDEMPOTENCY_CONFLICT",message:"Conflito de chave idempotente."}),
-  }))
+  await page.route("**/api/admin/companies", route => {
+    if (route.request().method() !== "POST") return route.continue()
+    return route.fulfill({
+      status:409,contentType:"application/json",
+      body:JSON.stringify({code:"IDEMPOTENCY_CONFLICT",message:"Conflito de chave idempotente."}),
+    })
+  })
   await wizard.getByRole("button",{name:"Criar empresa"}).click()
   const progress=page.locator("[data-company-create-progress]")
   await expect(progress.getByRole("heading",{name:"Não foi possível criar a empresa"})).toBeVisible()
@@ -210,4 +213,6 @@ test("conflito de idempotência não incentiva criar duplicata", async ({page}) 
   await expect(progress.getByRole("button",{name:"Fechar e conferir empresas"})).toBeVisible()
   await progress.getByRole("button",{name:"Fechar e conferir empresas"}).click()
   await expect(progress).not.toBeVisible()
+  await expect(page).toHaveURL(/\/superadmin\/companies$/)
+  await expect(page.getByRole("heading", {name:"Todas as empresas"})).toBeVisible()
 })

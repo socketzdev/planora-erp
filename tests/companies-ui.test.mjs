@@ -27,10 +27,11 @@ test("company dialog forgets cancelled input, uses shadcn and handles retries sa
   const app = file("src/App.tsx")
   for(const part of [
     "function clearState()", 'setName("")', 'setPhone("")', 'created.replayed',
-    "revogue o convite pendente e emita outro", 'phase === "creating"', 'phase === "success"',
+    'phase === "creating"', 'phase === "success"',
     "<RadioGroup", "<Select", "<Progress", "data-company-create-progress",
     "requestKey.current", "onAccessRevoked()",
   ]) assert.ok(dialog.includes(part), part)
+  assert.doesNotMatch(dialog, /payload\.owner|Link de acesso do proprietário/)
   assert.match(dashboard, /reason.code==="FORBIDDEN"/)
   assert.match(app, /startupError/)
   assert.match(app, /React|lazy\(/)

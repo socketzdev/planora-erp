@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react"
-import { ImagePlus, LoaderCircle, Save, Trash2, Building2 } from "lucide-react"
+import { ImagePlus, LoaderCircle, Save, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -25,35 +25,35 @@ export function EditCompanyDialog({ company, onClose, onUpdated, onAccessRevoked
   const [banner, setBanner] = useState<string | null>(null)
   const [description, setDescription] = useState("")
   const [website, setWebsite] = useState("")
-  const [readyCompanyId, setReadyCompanyId] = useState<string | null>(null)
+  const [original, setOriginal] = useState<{ company: Company; branding: CompanyBranding } | null>(null)
   const [saving, setSaving] = useState(false)
   const [processing, setProcessing] = useState<"logo" | "banner" | null>(null)
   const [error, setError] = useState("")
-  const originalBrand = useRef<CompanyBranding>(EMPTY_BRAND)
   const logoInput = useRef<HTMLInputElement>(null)
   const bannerInput = useRef<HTMLInputElement>(null)
+  const companyId = company?.id
 
   useEffect(() => {
-    if (!company) return
+    if (!companyId) return
     let alive = true
-    setName(company.name)
-    setPhone(company.phone)
+    setName("")
+    setPhone("")
     setLogo(null)
     setBanner(null)
     setDescription("")
     setWebsite("")
     setError("")
-    setReadyCompanyId(null)
-    originalBrand.current = EMPTY_BRAND
-    adminClient.companyDetails(company.id).then(({ details }) => {
+    setOriginal(null)
+    adminClient.companyDetails(companyId).then(({ details }) => {
       if (!alive) return
       const branding = details.branding ?? EMPTY_BRAND
+      setName(details.company.name)
+      setPhone(details.company.phone)
       setLogo(branding.logo)
       setBanner(branding.banner)
       setDescription(branding.description)
       setWebsite(branding.website)
-      originalBrand.current = branding
-      setReadyCompanyId(company.id)
+      setOriginal({ company: details.company, branding })
     }).catch(reason => {
       if (!alive) return
       if (reason instanceof AuthApiError && ["UNAUTHENTICATED", "FORBIDDEN", "MFA_ENROLLMENT_REQUIRED"].includes(reason.code)) {
@@ -63,7 +63,7 @@ export function EditCompanyDialog({ company, onClose, onUpdated, onAccessRevoked
       }
     })
     return () => { alive = false }
-  }, [company?.id, onAccessRevoked])
+  }, [companyId, onAccessRevoked])
 
   async function handleImage(event: ChangeEvent<HTMLInputElement>, kind: "logo" | "banner") {
     const file = event.target.files?.[0]
@@ -84,7 +84,7 @@ export function EditCompanyDialog({ company, onClose, onUpdated, onAccessRevoked
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!company || saving || processing || readyCompanyId !== company.id) return
+    if (!original || original.company.id !== companyId || saving || processing) return
     const normalizedName = name.trim().replace(/\s+/g, " ")
     const normalizedPhone = phone.trim()
     const normalizedDescription = description.trim()
@@ -116,18 +116,18 @@ export function EditCompanyDialog({ company, onClose, onUpdated, onAccessRevoked
     }
 
     const changes: {name?: string;phone?: string;logo?: string | null;banner?: string | null;description?: string;website?: string} = {}
-    if (normalizedName !== company.name) changes.name = normalizedName
-    if (normalizedPhone !== company.phone) changes.phone = normalizedPhone
-    if (logo !== originalBrand.current.logo) changes.logo = logo
-    if (banner !== originalBrand.current.banner) changes.banner = banner
-    if (normalizedDescription !== originalBrand.current.description) changes.description = normalizedDescription
-    if (normalizedWebsite !== originalBrand.current.website) changes.website = normalizedWebsite
+    if (normalizedName !== original.company.name) changes.name = normalizedName
+    if (normalizedPhone !== original.company.phone) changes.phone = normalizedPhone
+    if (logo !== original.branding.logo) changes.logo = logo
+    if (banner !== original.branding.banner) changes.banner = banner
+    if (normalizedDescription !== original.branding.description) changes.description = normalizedDescription
+    if (normalizedWebsite !== original.branding.website) changes.website = normalizedWebsite
     if (Object.keys(changes).length === 0) { onClose(); return }
 
     setSaving(true)
     setError("")
     try {
-      const result = await adminClient.updateCompany(company.id, changes)
+      const result = await adminClient.updateCompany(companyId, changes)
       onUpdated(result.company)
       onClose()
     } catch (reason) {
@@ -141,7 +141,7 @@ export function EditCompanyDialog({ company, onClose, onUpdated, onAccessRevoked
     }
   }
 
-  const ready = Boolean(company && readyCompanyId === company.id)
+  const ready = Boolean(original && original.company.id === companyId)
   return (
     <Dialog open={company !== null} onOpenChange={open => { if (!open && !saving && !processing) onClose() }}>
       <DialogContent data-company-edit-profile showCloseButton={!saving && !processing}

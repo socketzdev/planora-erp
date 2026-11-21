@@ -88,11 +88,12 @@ export function formatBrazilPhone(value: string) {
 }
 
 export function CreateCompanyDialog({
-  open, onOpenChange, onCreated, onAccessRevoked, canAssignPlan,
+  open, onOpenChange, onCreated, onCheckCompanies, onAccessRevoked, canAssignPlan,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   onCreated: (companyName: string) => void
+  onCheckCompanies: () => void
   onAccessRevoked: () => void
   canAssignPlan: boolean
 }) {
@@ -239,7 +240,7 @@ export function CreateCompanyDialog({
     onOpenChange(false)
     try {
       const result = await adminClient.createCompany(
-        payload.name, payload.phone, payload.key, payload.owner, payload.planCode
+        payload.name, payload.phone, payload.key, undefined, payload.planCode
       )
       setCreated(result)
       requestKey.current = null
@@ -638,6 +639,7 @@ export function CreateCompanyDialog({
               <Button type="button" className="h-10 w-full" onClick={() => {
                 clearState()
                 onOpenChange(false)
+                onCheckCompanies()
               }}>Fechar e conferir empresas</Button>
             ) : <div className="flex w-full flex-col gap-2 sm:flex-row">
               <Button type="button" variant="outline" className="h-10 flex-1" onClick={backToForm}>Voltar e revisar</Button>

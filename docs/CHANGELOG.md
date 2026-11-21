@@ -1,3 +1,10 @@
+## 21/11/2026 · Correções após a revisão da main
+
+- Restaurada a compilação do cadastro em quatro etapas e do editor de perfil.
+- O editor carrega o perfil atual antes de liberar a edição. A ação do aviso de conflito no cadastro abre e atualiza o diretório de empresas.
+- Os ícones de atualizar e de notificações voltam a usar o mesmo formato circular no cabeçalho mobile.
+- Suítes de migração e backup verificam o schema v17 e a restauração do perfil. Playwright permite executar o projeto Chromium pelo nome e verifica os fluxos de edição e exclusão no navegador.
+
 ## 21/11/2026 · Página Detalhes da empresa responsiva no mobile
 
 - Cabeçalho compacto nos celulares: botão voltar de toque fácil, atualizar com ícone acessível, banner menor e logo proporcional com lápis de edição rápida preservados.

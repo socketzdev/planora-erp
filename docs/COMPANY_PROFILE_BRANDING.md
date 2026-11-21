@@ -5,6 +5,7 @@
 - O cadastro rápido de empresas continua em quatro etapas e não pede imagens. O cabeçalho redundante "Nova organização / Etapa 1 de 4" foi removido.
 - Em Empresas, o card mobile e **toda a área livre de cada linha da tabela desktop** abrem os detalhes, não apenas o nome. O acionamento é um botão HTML real sobreposto ao fundo; as ações Editar, Estrutura, WhatsApp e status ficam em camada separada e não acionam a navegação.
 - Editar cadastro abre um modal amplo com prévia estilo perfil: **banner panorâmico e logo circular sobreposto**, uploads e remoção independentes, nome, telefone, descrição curta e website HTTPS. As alterações são persistidas ao salvar, não apenas na prévia local.
+- Ao abrir o editor, os campos vêm dos detalhes atuais consultados no servidor. Somente os campos alterados em relação a essa consulta seguem no PATCH.
 - Detalhes da empresa exibem banner, logo, descrição e link do site vindos do servidor, com placeholder clean para registros sem imagens.
 
 ## Dados e API

@@ -22,5 +22,7 @@ test("Branding de produtos aparece somente no seletor explícito de criação", 
   assert.match(modal, /Planora Serviços/)
   assert.match(modal, /Planora Comércio/)
   assert.match(modal, /Planora Imóveis/)
-  assert.match(modal, /disabled=\{!available\}/)
+  assert.match(modal, /products\.filter\(item => !item\.available\)/)
+  assert.equal([...modal.matchAll(/<RadioGroupItem\b/g)].length, 1)
+  assert.match(modal, /<RadioGroupItem\b[^>]*value="food"/)
 })

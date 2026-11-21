@@ -1,7 +1,8 @@
 import { defineConfig, devices } from "@playwright/test"
 import main from "./playwright.config"
 
-export default defineConfig(main, {
+export default defineConfig({
+  ...main,
   testIgnore: [],
   testMatch: "**/browser-compat.spec.ts",
   projects: [
