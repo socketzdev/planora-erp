@@ -1,3 +1,11 @@
+## 21/11/2026 · Recriação da página Empresas baseada no mockup (PR em revisão)
+
+- Transformado o layout de Empresas em visão com quatro indicadores globais de dados reais (total, ativas, inativas e estruturas preparadas), sem números ou percentuais inventados.
+- Refeito o cabeçalho, diretório, toolbar e tabela desktop com badge de status, ambiente técnico e ações compactas acessíveis.
+- Mobile com cartões iPhone distintos, contato/datas/estrutura reais, ações em grade responsiva e indicador de página ativo; nenhum overflow pretendido em 320px.
+- Resumo reutiliza `overview.summary` autenticado já carregado; Atualizar reutiliza callback do dashboard, sem refetch redundante.
+- Testes estáticos ampliados e Playwright contra API real em 7 larguras, ainda não executados em browser/CI neste ambiente. Nenhuma alteração server/lock.
+
 ## 21/11/2026 · Refino de Empresas desktop e mobile (PR em revisão)
 
 - Cabeçalho e CTA Criar empresa mais consistentes; toolbar única para busca, status, CSV e atualizar; total real contextualizado.
