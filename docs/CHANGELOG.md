@@ -1,3 +1,10 @@
+## 21/11/2026 · Editor de perfil com menos textos
+
+- Removidos subtítulo visível redundante, etiqueta duplicada de prévia, descrição fictícia, explicação dos formatos de imagem e nota desnecessária sob os campos.
+- A descrição no cartão de prévia aparece somente quando preenchida. Mantidos rótulos de campos, ações e mensagens de erro essenciais.
+- O modal preserva acessibilidade por descrição oculta para leitores de tela. Layout aprovado, uploads, persistência e API não foram modificados.
+- Adicionados testes de regressão estático e E2E; execução automatizada completa pendente de CI.
+
 ## 21/11/2026 · Ajustes de proporção no editor visual da empresa
 
 - Corrigida a altura rígida do modal `Editar perfil da empresa` que criava grande vazio sob a prévia e rolamento interno desnecessário em telas de notebook.
