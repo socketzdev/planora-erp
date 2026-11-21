@@ -6,8 +6,39 @@
  * Apple HIG reference: safe areas, grouped content, touch, translucency.
  */
 @media (max-width: 767px) {
+  /*
+   * One consistent font across every mobile route, including Radix portals,
+   * native HTML controls and auth / invitation screens outside AppShell.
+   *
+   * iOS/macOS resolve -apple-system to Apple's San Francisco (SF Pro).
+   * Android/other phones use their modern native system font. No proprietary
+   * Apple font files are copied, downloaded, hosted or bundled.
+   */
+  :root {
+    --planora-ios-font: -apple-system, BlinkMacSystemFont, "SF Pro Text",
+      "SF Pro Display", system-ui, "Helvetica Neue", Arial, sans-serif;
+    --planora-ios-mono: "SFMono-Regular", "SF Mono", ui-monospace,
+      "Menlo", "Consolas", monospace;
+  }
+
+  body,
+  body * {
+    font-family: var(--planora-ios-font) !important;
+  }
+
+  /* Apple also uses a distinct system monospaced face for technical data. */
+  body :is(code, pre, kbd, samp, .font-mono) {
+    font-family: var(--planora-ios-mono) !important;
+  }
+
+  body {
+    -webkit-font-smoothing: antialiased;
+    font-kerning: normal;
+    font-optical-sizing: auto;
+  }
+
   [data-planora-ios-mobile] {
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--planora-ios-font);
     background: #f5f5f7;
     color: #1c1c1e;
     border-left: 0;
@@ -270,7 +301,7 @@
 
   /* Login and company access keep the same behavior, but feel at home on iOS. */
   [data-planora-ios-auth] {
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--planora-ios-font);
     padding-top: max(28px, env(safe-area-inset-top, 0px));
     padding-bottom: max(28px, env(safe-area-inset-bottom, 0px));
   }
@@ -313,7 +344,7 @@
   }
 
   [data-planora-ios-tenant] {
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--planora-ios-font);
     color: #1c1c1e;
     -webkit-font-smoothing: antialiased;
   }
@@ -362,7 +393,7 @@
   }
 
   [data-planora-notifications] {
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--planora-ios-font);
   }
 
 
@@ -371,7 +402,7 @@
    * A descendant selector under data-planora-ios-mobile cannot reach portals.
    */
   [data-planora-ios-dialog] {
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--planora-ios-font);
     background: #ffffff;
     border-color: rgba(60, 60, 67, 0.1);
     border-radius: 27px;
@@ -421,7 +452,7 @@
 
   [data-slot="dropdown-menu-content"],
   [data-slot="select-content"] {
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--planora-ios-font);
     max-width: calc(100vw - 24px);
     max-height: min(70dvh, 540px);
     overflow: auto;
@@ -1021,7 +1052,7 @@
     padding-top: max(28px, env(safe-area-inset-top, 0px));
     padding-bottom: max(28px, env(safe-area-inset-bottom, 0px));
     background: #f2f2f7;
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--planora-ios-font);
     -webkit-font-smoothing: antialiased;
   }
 
