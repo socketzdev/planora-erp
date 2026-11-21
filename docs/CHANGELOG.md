@@ -1,3 +1,8 @@
+## 21/11/2026 · Avisos de suspensão após carência
+
+- Corrigida a deduplicação da fila local: uma nova suspensão após carência agora usa o prazo efetivo e gera aviso próprio. Avisos legados já emitidos após o prazo estendido permanecem deduplicados.
+- Testes reproduzem a falha e a compatibilidade com registros antigos. Fila local não significa envio ao cliente.
+
 ## 21/11/2026 · Otimização do Superadmin
 
 - Distribuição de notificações passa a buscar administradores e preferências em uma consulta e reutilizar a instrução de inserção, mantendo destinatários, preferências, deduplicação e transações.
