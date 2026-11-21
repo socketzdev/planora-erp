@@ -1,3 +1,9 @@
+## 21/11/2026 · Cards de indicadores de Empresas iguais aos de Financeiro no desktop
+
+- Alinhada a apresentação dos quatro KPIs de Empresas ao padrão do Financeiro apenas em >=768px: número à esquerda, ícone verde à direita, raio `rounded-xl`, borda discreta, sem sombra, valor 24px e rótulo 11px.
+- Layout, ícones, espaçamento e tipografia dos cards iPhone (<768px) preservados; nenhum código de Financeiro nem backend foi alterado.
+- Testes estáticos e Playwright em 390/1024/1440px adicionados. Execução de browser/build/CircleCI ainda sem confirmação.
+
 ## 21/11/2026 · Recriação da página Empresas baseada no mockup (PR em revisão)
 
 - Transformado o layout de Empresas em visão com quatro indicadores globais de dados reais (total, ativas, inativas e estruturas preparadas), sem números ou percentuais inventados.

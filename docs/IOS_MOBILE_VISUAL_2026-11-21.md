@@ -40,6 +40,10 @@ Regressões adicionadas: prova de escopo mobile e ausência de `@font-face` em `
 
 Referência: [Apple Human Interface Guidelines · Typography](https://developer.apple.com/design/human-interface-guidelines/typography).
 
+## Cards KPI de Empresas: desktop igual ao Financeiro (21/11/2026)
+
+Os KPIs de Empresas receberam classes responsivas `md:` para usar exatamente a linguagem de cards do Financeiro em desktop >=768px. O visual **mobile permanece como antes**: ícone à esquerda, rótulo e valor agrupados à direita, fonte iOS e cantos originais. É uma correção de apresentação isolada, sem alterar valores ou dados da API. Regressão visual/geométrica é preparada em Playwright para 390/1024/1440px, mas falta execução no navegador.
+
 ## Recriação do diretório de empresas com referência visual (21/11/2026)
 
 O design específico de Empresas passa a usar a hierarquia aprovada no **segundo mockup**, sem copiar números artificiais ou CNPJs de exemplo. Os quatro indicadores apresentados são genuínos via `AdminOverview.summary`, inclusive contagem de workspaces preparados; para falta de API, exibir `—`, e não zero enganoso. A tabela desktop apresenta nomes/contatos/datas/status/estrutura e ações por ícone. Os cartões mobile apresentam conteúdo real em lista agrupada e botões de ação acessíveis, sem mudar a tabbar global.

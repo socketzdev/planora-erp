@@ -2,6 +2,12 @@
 
 **Fonte:** `src/App.tsx`, `src/lib/auth-client.ts`, `src/components/`, `src/index.css`. Esta página é a descrição **como o código está**, não proposta de redesign.
 
+## Indicadores de Empresas padronizados com Financeiro no PC (21/11/2026)
+
+Na página `/superadmin/companies`, os **quatro cards de indicadores** agora usam a mesma composição visual dos quatro cards de resumo do Financeiro no desktop (`src/components/superadmin/billing-page.tsx`): `rounded-xl`, borda semântica `border-border/80`, fundo branco, `shadow-none`, 16px de padding, rótulo discreto com 11px, número com 24px e ícone verde de 32px à direita. A alteração usa somente variantes **`md:` (>=768px)** sobre os cards existentes. O mobile preserva a apresentação anterior com ícone à esquerda, dimensões e tipografia iPhone.
+
+Sem mudanças em valores/endereços de API, lógica de KPIs, Financeiro, outros componentes, login ou permissões. Regressões estáticas conferem o contrato de classes com o Financeiro e Playwright foi ampliado para 390, 1024 e 1440px; execução real de `npm test`, build, navegador e CircleCI depende de CI externo.
+
 ## Empresas: implementação baseada no mockup aprovado (21/11/2026)
 
 A interface `/superadmin/companies` foi **reconstruída em React no repositório**, em vez de gerar outra imagem. A referência visual escolhida apresenta quatro cartões de indicadores reais na parte superior, um diretório de empresas com busca/filtro e ações compactas no desktop, e cartões agrupados no iPhone. Nosso tema permanece branco e verde com vidro discreto, sem alterar a sidebar nem a tabbar compartilhadas.

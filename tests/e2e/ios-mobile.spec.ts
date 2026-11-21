@@ -641,3 +641,42 @@ for (const width of [320, 375, 390, 430, 767, 1024, 1440]) {
     }
   })
 }
+
+
+for (const width of [390, 1024, 1440]) {
+  test("company KPI card follows Financeiro at desktop while iPhone layout remains unchanged, "+width+"px", async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await signIn(page)
+    await page.goto("/superadmin/companies")
+    const metric = page.locator('[data-planora-company-stat="total"]')
+    await expect(metric).toBeVisible()
+    const appearance = await metric.evaluate(el => {
+      const icon = el.querySelector("span")
+      const text = el.querySelector("div")
+      const label = text?.querySelector("p")
+      const value = label?.nextElementSibling
+      return {
+        radius: getComputedStyle(el).borderTopLeftRadius,
+        shadow: getComputedStyle(el).boxShadow,
+        iconOrder: icon ? getComputedStyle(icon).order : "",
+        iconSize: icon?.getBoundingClientRect().width ?? 0,
+        iconRight: icon?.getBoundingClientRect().right ?? 0,
+        textOrder: text ? getComputedStyle(text).order : "",
+        textLeft: text?.getBoundingClientRect().left ?? 0,
+        valueFontSize: value ? getComputedStyle(value).fontSize : "",
+      }
+    })
+    if (width >= 768) {
+      expect(appearance.radius).toBe("12px")
+      expect(appearance.shadow).toBe("none")
+      expect(appearance.iconOrder).toBe("2")
+      expect(appearance.textOrder).toBe("1")
+      expect(appearance.iconSize).toBe(32)
+      expect(appearance.valueFontSize).toBe("24px")
+    } else {
+      expect(appearance.iconOrder).toBe("0")
+      expect(appearance.iconSize).toBe(36)
+      expect(appearance.iconRight).toBeLessThanOrEqual(appearance.textLeft + 1)
+    }
+  })
+}
