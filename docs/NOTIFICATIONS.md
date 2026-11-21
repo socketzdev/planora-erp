@@ -1,3 +1,7 @@
+## Avaliação inicial no cadastro de empresa
+
+Quando um proprietário cria uma empresa com plano, o evento `subscription.trial_started` gera notificações financeiras na mesma transação. Apenas proprietários ativos com a preferência financeira habilitada recebem; replay idempotente não gera nova notificação. Uma falha na inserção reverte também o cadastro e a avaliação. Os avisos são internos e não enviam mensagens externas.
+
 # Central de notificações do Superadmin
 
 **Implementação:** branch `feat/superadmin-notification-center-20261120`, revisão de 20/11/2026. Escopo: **apenas Superadmin do Planora**. A caixa de entrada recebe eventos reais da plataforma, persistidos no SQLite. Não cria um sistema de notificações de pedidos, funcionários de empresas, clientes ou Planora Food.
