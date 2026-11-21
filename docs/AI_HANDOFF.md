@@ -1,3 +1,13 @@
+## Estado atual: responsividade iPhone e notificações (PR #157 · 21/11/2026)
+
+A PR **#156 foi integrada à main** no squash `f557a8999e2edec89113adcc84f5381dbc145698`. A PR **#157** utiliza a branch `fix/ios-mobile-responsive-header-all-pages-20261121` e implementa a correção pedida após teste em iPhone: o sino estava sem fundo porque o gatilho Radix `SheetTrigger asChild` muda o `data-slot`; o CSS só contemplava `button`. O novo seletor abrange ambos com a mesma superfície Liquid Glass e alvo 44px.
+
+Revisados os breakpoints de cabeçalho/títulos (<=400px), avatar (640–767px), KPIs de Visão Geral/Relatórios/Financeiro (<=359px), paginação e cabeçalho do `TenantWorkspace` (<=480px), min-content de cartões, texto e formulários; desktop >=768px preservado. E2E em `tests/e2e/ios-mobile.spec.ts` percorre sete rotas em cinco larguras e verifica sino, scroll e cabeçalho do usuário de empresa. Testes estáticos adicionais em `tests/ios-mobile-visual.test.mjs`. **Testes escritos, não rodados aqui** porque o ambiente local não acessa Github; CI remoto não confirmado. PR #157 draft, não mergear sem evidência.
+
+Os registros abaixo sobre o estado DRAFT da PR #156 são históricos anteriores ao seu merge.
+
+---
+
 ## Bugs corrigidos no mobile da PR #156 (21/11/2026)
 
 Após auditoria do próprio código, corrigidos o foco/clique invisível da tabbar durante digitação (`visibility:hidden`), ausência de botão fechar no menu Mais (novo controle mobile de 44px) e alvo de toque 16px no fechamento do centro de notificações (44px). Estendido o tamanho mínimo de `icon-lg`. Testes `ios-mobile.spec.ts` agora verificam foco, fechamento de menu/notificações e fluxo completo da lista mobile com empresa sintética criada no wizard, estrutura, desativação e detalhes. Foram corrigidos regex de rota e serialização de DOMRect nos testes. Todos os commits estão na mesma PR #156, ainda **DRAFT** e sem homologação real de Chromium/WebKit/CircleCI. A `main` permanece intacta visualmente.
