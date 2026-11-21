@@ -8,7 +8,7 @@ import { requireBillingOwner } from './billing-authorization.mjs'
 import { audit, normalizeEmail, platformWriteAllowed, sessionIsActive } from './store.mjs'
 import { normalizeWhatsappPhone } from './whatsapp.mjs'
 import { createFirstOwnerInvitationTx } from './team.mjs'
-import { notifyCompanyAudit } from './notifications.mjs'
+import { notifyBillingEvent, notifyCompanyAudit } from './notifications.mjs'
 
 const monthFormatter = new Intl.DateTimeFormat('pt-BR', { month: 'short', timeZone: 'UTC' })
 const weekFormatter = new Intl.DateTimeFormat('pt-BR', {
@@ -252,8 +252,10 @@ export function createCompany(db, user, body, config = null) {
       const endsAt = now + 14 * 86_400_000
       db.prepare('INSERT INTO billing_subscriptions(company_id,plan_code,plan_version_id,status,source,period_end,grace_until,created_at,updated_at,updated_by) VALUES(?,?,?,\'trialing\',\'trial\',?,NULL,?,?,?)')
         .run(id,planCode,selectedPlan.id,endsAt,now,now,user.id)
+      const eventId = randomUUID()
       db.prepare('INSERT INTO billing_events(id,company_id,actor_id,event,details_json,created_at) VALUES(?,?,?,?,?,?)')
-        .run(randomUUID(),id,user.id,'subscription.trial_started',JSON.stringify({planCode,source:'trial',endsAt}),now)
+        .run(eventId,id,user.id,'subscription.trial_started',JSON.stringify({planCode,source:'trial',endsAt}),now)
+      notifyBillingEvent(db,eventId,'subscription.trial_started',now)
       initialTrial = {planCode,endsAt,status:'trialing'}
     }
     return { company: publicCompany({ id, name, phone, platform: 'food', status: 'active', setup_status: 'ready', created_at: now }),
