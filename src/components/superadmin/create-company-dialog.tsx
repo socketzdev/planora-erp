@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import {
-  ArrowLeft, ArrowRight, Building2, Check, CheckCircle2, ChevronDown, ChevronRight, Copy, House,
-  Info, LoaderCircle, LockKeyhole, Mail, Phone, Scissors, ShieldCheck,
-  ShoppingBag, Sparkles, UtensilsCrossed, XCircle,
+  ArrowLeft, ArrowRight, Building2, CheckCircle2, ChevronDown, ChevronRight, House,
+  Info, LoaderCircle, Scissors,
+  ShoppingBag, UtensilsCrossed, XCircle,
 } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
@@ -26,7 +25,6 @@ type Product = "food" | "services" | "commerce" | "real-estate"
 type Payload = {
   name: string
   phone: string
-  owner?: { ownerEmail: string; ownerPhone: string }
   planCode?: string
   key: string
 }
@@ -34,7 +32,6 @@ type CreationResult = {
   company: Company
   replayed: boolean
   initialTrial?: { planCode: string; endsAt: number; status: "trialing" }
-  ownerInvitation?: { token: string; email: string }
 }
 const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" })
 const date = new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeZone: "America/Sao_Paulo" })
@@ -76,9 +73,20 @@ function ProductArtwork({ compact = false }: { compact?: boolean }) {
 }
 
 const steps = ["Produto", "Empresa", "Responsável", "Plano", "Revisão"] as const
-const phonePattern = /^\+?[\d()\s-]{8,25}$/
-const whatsappPattern = /^\+[1-9][0-9]{9,14}$/
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+// Máscara local com DDD (10 ou 11 dígitos), sem dependência externa.
+const steps = ["Produto", "Empresa", "Plano", "Revisão"] as const
+
+export function formatBrazilPhone(value: string) {
+  let digits = value.replace(/\D/g, "")
+  if (digits.startsWith("55") && digits.length > 11) digits = digits.slice(2)
+  digits = digits.slice(0, 11)
+  if (!digits) return ""
+  if (digits.length < 3) return "(" + digits + (digits.length === 2 ? ") " : "")
+  const area = digits.slice(0, 2)
+  const local = digits.slice(2)
+  const prefixSize = local.length > 8 ? 5 : 4
+  return "(" + area + ") " + local.slice(0, prefixSize) + (local.length > prefixSize ? "-" + local.slice(prefixSize) : "")
+}
 
 export function CreateCompanyDialog({
   open, onOpenChange, onCreated, onAccessRevoked, canAssignPlan,
@@ -97,8 +105,6 @@ export function CreateCompanyDialog({
   const stepTitleRef = useRef<HTMLHeadingElement | null>(null)
   const [name, setName] = useState("")
   const [phone, setPhone] = useState("")
-  const [ownerEmail, setOwnerEmail] = useState("")
-  const [ownerPhone, setOwnerPhone] = useState("")
   const [plans, setPlans] = useState<BillingPlan[]>([])
   const [planCode, setPlanCode] = useState("")
   const [plansLoading, setPlansLoading] = useState(false)
@@ -106,40 +112,31 @@ export function CreateCompanyDialog({
   const [error, setError] = useState("")
   const [apiErrorCode, setApiErrorCode] = useState<string | null>(null)
   const [created, setCreated] = useState<CreationResult | null>(null)
-  const [inviteLink, setInviteLink] = useState("")
-  const [copied, setCopied] = useState(false)
   const requestKey = useRef<string | null>(null)
   const pending = useRef<Payload | null>(null)
   const inFlight = useRef(false)
-  const ownerRequested = Boolean(ownerEmail.trim() || ownerPhone.trim())
   const availablePlans = plans.filter(plan => !plan.archived)
   const selectedPlan = availablePlans.find(plan => plan.code === planCode)
   const normalizedName = name.trim().replace(/\s+/g, " ")
   const nameValid = normalizedName.length >= 3 && normalizedName.length <= 100 &&
     !/[\x00-\x1f\x7f]/.test(normalizedName)
   const companyPhoneDigits = phone.replace(/\D/g, "").length
-  const companyPhoneValid = !phone.trim() ||
-    (phone.trim().length <= 25 && phonePattern.test(phone.trim()) &&
-      companyPhoneDigits >= 8 && companyPhoneDigits <= 15)
-  const ownerValid = !ownerRequested ||
-    (emailPattern.test(ownerEmail.trim()) && whatsappPattern.test(ownerPhone.trim()))
+  const companyPhoneValid = !phone.trim() || companyPhoneDigits === 10 || companyPhoneDigits === 11
   const planValid = !canAssignPlan || (!plansLoading && !plansError && Boolean(selectedPlan))
-  const eligible = nameValid && companyPhoneValid && ownerValid && planValid && product === "food"
+  const eligible = nameValid && companyPhoneValid && planValid && product === "food"
 
   function validForStep(index: number) {
     if (index === 1) return product === "food"
     if (index === 2) return nameValid && companyPhoneValid
-    if (index === 3) return ownerValid
-    if (index === 4) return planValid
+    if (index === 3) return planValid
     return eligible
   }
 
   function validationMessage(index: number) {
     if (index === 2) return !nameValid
       ? "Informe um nome entre 3 e 100 caracteres."
-      : "Informe um telefone com 8 a 15 dígitos ou deixe o campo vazio."
-    if (index === 3) return "Para convidar o proprietário, informe e-mail e WhatsApp no formato internacional (+55...). Ou deixe ambos vazios."
-    if (index === 4) return plansError || "Selecione um plano disponível para continuar."
+      : "Informe um telefone brasileiro com DDD (10 ou 11 dígitos), ou deixe vazio."
+    if (index === 3) return plansError || "Selecione um plano disponível para continuar."
     return "Revise os dados antes de continuar."
   }
 
@@ -147,13 +144,12 @@ export function CreateCompanyDialog({
     if (!validForStep(step)) {
       setValidationError(validationMessage(step))
       const invalidField = step === 2 ? (!nameValid ? "company-name" : "company-phone")
-        : step === 3 ? (!emailPattern.test(ownerEmail.trim()) ? "company-owner-email" : "company-owner-phone")
-          : step === 4 ? "company-plan" : null
+        : step === 3 ? "company-plan" : null
       if (invalidField) document.getElementById(invalidField)?.focus()
       return
     }
     setValidationError("")
-    setStep(current => Math.min(5, current + 1))
+    setStep(current => Math.min(4, current + 1))
   }
 
   function previousStep() {
@@ -165,7 +161,6 @@ export function CreateCompanyDialog({
     if (!open || phase !== "editing") return
     if (scrollRef.current) scrollRef.current.scrollTop = 0
     if (step === 2) document.getElementById("company-name")?.focus()
-    else if (step === 3) document.getElementById("company-owner-email")?.focus()
     else if (step > 1) stepTitleRef.current?.focus()
   }, [step, open, phase])
 
@@ -201,15 +196,11 @@ export function CreateCompanyDialog({
     setValidationError("")
     setName("")
     setPhone("")
-    setOwnerEmail("")
-    setOwnerPhone("")
     setPlanCode("")
     setPlansError("")
     setError("")
     setApiErrorCode(null)
     setCreated(null)
-    setInviteLink("")
-    setCopied(false)
     requestKey.current = null
     pending.current = null
   }
@@ -227,8 +218,6 @@ export function CreateCompanyDialog({
     setStep(1)
     setValidationError("")
     setCreated(null)
-    setInviteLink("")
-    setCopied(false)
     setError("")
     setApiErrorCode(null)
     pending.current = null
@@ -237,8 +226,6 @@ export function CreateCompanyDialog({
     if (completedName) onCreated(completedName)
     setName("")
     setPhone("")
-    setOwnerEmail("")
-    setOwnerPhone("")
     setProduct("food")
     setPlanCode("")
   }
@@ -256,9 +243,6 @@ export function CreateCompanyDialog({
         payload.name, payload.phone, payload.key, payload.owner, payload.planCode
       )
       setCreated(result)
-      setInviteLink(result.ownerInvitation
-        ? window.location.origin + "/#invite=" + result.ownerInvitation.token : "")
-      setCopied(false)
       requestKey.current = null
       setPhase("success")
     } catch (reason) {
@@ -272,7 +256,6 @@ export function CreateCompanyDialog({
           INVALID_PLAN: "Este plano não está mais disponível. Volte à etapa de plano e escolha outra opção.",
           INVALID_COMPANY_NAME: "O nome foi recusado. Volte à etapa Empresa para corrigir.",
           INVALID_PHONE: "O telefone foi recusado. Volte à etapa Empresa para corrigir.",
-          INVALID_COMPANY_OWNER: "O convite está inválido. Revise o e-mail e o WhatsApp do responsável.",
           MFA_ENROLLMENT_REQUIRED: "Para atribuir o plano em produção, ative o autenticador na área Segurança e tente novamente.",
           IDEMPOTENCY_CONFLICT: "Esta chave já foi usada com dados diferentes. Feche e confira na lista de empresas antes de iniciar outro cadastro.",
         }
@@ -288,15 +271,14 @@ export function CreateCompanyDialog({
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (inFlight.current) return
-    if (step < 5) { nextStep(); return }
-    if (!eligible) { setValidationError(validationMessage(5)); return }
+    if (step < 4) { nextStep(); return }
+    if (!eligible) { setValidationError(validationMessage(4)); return }
     const key = requestKey.current ?? crypto.randomUUID()
     requestKey.current = key
     // Retry uses the exact old payload. Returning to the form can revise it,
     // but reuses the key to avoid duplicating an uncertain prior request.
     pending.current = {
-      name: normalizedName, phone: phone.trim(), key,
-      ...(ownerRequested ? {owner: {ownerEmail: ownerEmail.trim(), ownerPhone: ownerPhone.trim()}} : {}),
+      name: normalizedName, phone: phone.trim() ? "+55 " + phone.trim() : "", key,
       ...(canAssignPlan && selectedPlan ? {planCode: selectedPlan.code} : {}),
     }
     void create(pending.current)
@@ -307,21 +289,10 @@ export function CreateCompanyDialog({
     // Keep the same idempotency key after uncertain network failures.
     // Editing input will receive a conflict if the first request was committed.
     setPhase("editing")
-    if (apiErrorCode === "INVALID_PLAN") setStep(4)
+    if (apiErrorCode === "INVALID_PLAN") setStep(3)
     else if (["INVALID_COMPANY_NAME", "INVALID_PHONE"].includes(apiErrorCode ?? "")) setStep(2)
-    else if (apiErrorCode === "INVALID_COMPANY_OWNER") setStep(3)
     setValidationError("")
     onOpenChange(true)
-  }
-
-  async function copyInvite() {
-    try {
-      await navigator.clipboard.writeText(inviteLink)
-      setCopied(true)
-      setError("")
-    } catch {
-      setError("Não foi possível copiar automaticamente. Selecione o link no campo para copiar.")
-    }
   }
 
   return (
