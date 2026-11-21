@@ -1,6 +1,6 @@
 ## Retomada • Visual iPhone apenas no mobile (21/11/2026)
 
-Branch `style/ios-mobile-only-superadmin-20261121`: pedido de visual mobile inspirado em Apple iOS sem qualquer alteração de desktop. Barra de 5 destinos (incluindo Mais → sidebar original), CSS escopado até 767px, cabeçalho responsivo **único** (evita notificações duplicadas), login/tenant/wizard/notification sheet adaptados, safe areas. PC mantém sidebar Efferd, cor branca e zoom 1.05. Detalhes e fontes: `docs/IOS_MOBILE_VISUAL_2026-11-21.md`. Testes adicionados, npm/Playwright/CircleCI ainda não comprovados verdes. Não promover a `main` sem gate.
+Branch `style/ios-mobile-only-superadmin-20261121`: pedido de visual mobile inspirado em Apple iOS sem qualquer alteração de desktop. Cartões agrupados mobile em Empresas preservam ações e a tabela PC; teclados escondem tabbar e acessibilidade usa 44px, alto contraste e transparência reduzida. Barra de 5 destinos (incluindo Mais → sidebar original), CSS escopado até 767px, cabeçalho responsivo **único** (evita notificações duplicadas), login/tenant/wizard/notification sheet adaptados, safe areas. PC mantém sidebar Efferd, cor branca e zoom 1.05. Detalhes e fontes: `docs/IOS_MOBILE_VISUAL_2026-11-21.md`. Testes adicionados, npm/Playwright/CircleCI ainda não comprovados verdes. Não promover a `main` sem gate.
 
 ---
 
