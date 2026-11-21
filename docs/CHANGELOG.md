@@ -1,3 +1,12 @@
+## 21/11/2026 · Aparência iPhone exclusivamente no mobile (PR em revisão)
+
+- Superadmin, login e acesso às empresas com apresentação mobile inspirada nas Human Interface Guidelines: grupos, tipografia, vidro sutil, safe areas, controles de toque e barra de navegação inferior com rotas existentes.
+- Refatoração do cabeçalho **sem duplicar** notificações. Design e zoom do PC mantidos por breakpoint <768px; nenhuma alteração de API, banco ou autenticação.
+- Testes estáticos e E2E mobile/desktop adicionados; npm/build/Playwright/CircleCI **não executados no SHA exato**, aguardam homologação.
+- Detalhes: [IOS_MOBILE_VISUAL_2026-11-21.md](IOS_MOBILE_VISUAL_2026-11-21.md).
+
+---
+
 ## 21/11/2026 · Revisão do cadastro, notificações e manutenção
 
 - O cadastro de empresas avança do plano para a revisão e envia os dados somente na confirmação final.
