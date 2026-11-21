@@ -310,3 +310,36 @@ test("Apple accessibility preferences remain respected for glass, animation and 
   assert.match(mobile, /visibility: hidden/)
   assert.match(mobile, /\[data-planora-ios-header\] \[data-planora-notification-bell\]:focus-visible/)
 })
+
+
+test("desktop Companies KPI cards match Financeiro styling without changing iPhone", () => {
+  const companies = read("src/components/superadmin/companies-page.tsx")
+  const billing = read("src/components/superadmin/billing-page.tsx")
+  assert.match(billing, /className="gap-1 rounded-xl border-border\/80 bg-white py-4 shadow-none"/)
+  assert.match(billing, /className="flex items-start justify-between gap-2 px-4"/)
+  assert.match(billing, /className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-\[#edf7ef\] text-\[#207e4d\]"/)
+  assert.match(billing, /className="mt-2 text-\[24px\] font-semibold tracking-tight tabular-nums"/)
+
+  const metric = companies.slice(
+    companies.indexOf('data-planora-company-stat={metric.key}'),
+    companies.indexOf('</article>', companies.indexOf('data-planora-company-stat={metric.key}')),
+  )
+  for (const token of [
+    "md:justify-between", "md:gap-2", "md:rounded-xl",
+    "md:border-border/80", "md:px-4", "md:py-4", "md:shadow-none",
+    "md:order-2", "md:size-8", "md:rounded-lg",
+    "md:bg-[#edf7ef]", "md:text-[#207e4d]", "md:size-4",
+    "md:order-1", "md:space-y-2",
+    "md:text-[11px]", "md:text-muted-foreground",
+    "md:mt-2", "md:text-[24px]", "md:font-semibold", "md:tracking-tight",
+  ]) assert.ok(metric.includes(token), token)
+
+  // Existing mobile CSS classes are kept verbatim and desktop overrides use md:.
+  for (const token of [
+    "gap-2.5 rounded-[18px]", "bg-white p-3",
+    "sm:gap-3 sm:rounded-[19px] sm:p-4",
+    "flex size-9", "rounded-xl sm:size-11",
+    "size-[18px] sm:size-5",
+    "mt-1 text-[23px] font-bold", "sm:text-[29px]",
+  ]) assert.ok(metric.includes(token), token)
+})
