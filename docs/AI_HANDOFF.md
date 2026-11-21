@@ -1,3 +1,11 @@
+## Pedido posterior: cards de Empresas iguais aos do Financeiro só no PC (21/11/2026)
+
+O usuário pediu especificamente a apresentação dos **quatro cards KPI** na tela Empresas igual à do Financeiro no desktop, mantendo o design Apple do celular, e autorizou merge imediato na main. Na branch `style/companies-desktop-kpis-match-financeiro-20261121` foram adicionadas exclusivamente classes Tailwind `md:` (>=768px) ao bloco `companyMetrics.map` em `src/components/superadmin/companies-page.tsx`, replicando o Financeiro (`billing-page.tsx`): contorno arredondado 12px, sombra nenhuma, rótulo em 11px, número em 24px, ícone verde 32px à direita. As classes de mobile existentes não foram removidas e os dados reais permanecem intactos. Testes em `tests/ios-mobile-visual.test.mjs` e `tests/e2e/ios-mobile.spec.ts` cobrem comparação de estilo e geometria em 390,1024,1440px.
+
+Não houve mudanças nos outros componentes, rotas, backend ou dependências. Verificar CI no SHA integrado quando disponível, pois execução real de build/Playwright não é acessível no ambiente atual.
+
+---
+
 ## Reconstrução real da página Empresas a partir do segundo mockup (21/11/2026)
 
 O usuário rejeitou a aparência da PR #159 e escolheu o **segundo mockup** com quatro indicadores, tabela moderna e versão iPhone. Pediu explicitamente **CÓDIGO, não outra imagem**. Criada branch `style/companies-screenshot-ui-rebuild-20261121` a partir da main após o merge da PR #159. Alteradas `src/components/superadmin/dashboard.tsx` (passagem do `overview.summary` real) e `src/components/superadmin/companies-page.tsx` (KPI + novo diretório com ações desktop e cartões iOS). As estatísticas vêm do overview autenticado, não da lista paginada; estrutura pronta é apenas provisionamento técnico (`total - notConfigured`). Mantidos filtros, CSV, edição, status, readOnly e demais fluxos originais. Atualizados CSS mobile e regressões estáticas/Playwright, incluindo comparação com `/api/admin/overview` em 7 larguras. Sem dados mock ou arquivo de imagem gerado.
