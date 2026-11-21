@@ -188,29 +188,29 @@ export function CompaniesPage({
             {data?.companies.map(company => (
               <article key={company.id} data-company-mobile-row="true"
                 className="group min-w-0 overflow-hidden rounded-[20px] border border-[#e6ece8] bg-white shadow-[0_2px_10px_rgba(20,30,23,.03)]">
-                <div className="flex min-w-0 items-center gap-3 px-3.5 py-3.5">
+                <button type="button" onClick={() => onOpenDetails(company.id)}
+                  aria-label={"Abrir detalhes de " + company.name}
+                  className="flex w-full min-w-0 items-center gap-3 px-3.5 py-3.5 text-left transition-colors hover:bg-[#f8fbf9] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#278257]">
                   <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-[#e6f4e9] text-[#147b4a]">
                     <Building2 className="size-5" aria-hidden="true" />
                   </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
-                      <button type="button" onClick={() => onOpenDetails(company.id)}
-                        aria-label={"Abrir detalhes de " + company.name}
-                        className="min-w-0 max-w-full break-words text-left text-[15px] font-semibold leading-5 text-[#1c1c1e] focus-visible:rounded focus-visible:outline-2 focus-visible:outline-[#278257]">
+                  <span className="min-w-0 flex-1">
+                    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
+                      <span className="min-w-0 max-w-full break-words text-[15px] font-semibold leading-5 text-[#1c1c1e]">
                         {company.name}
-                      </button>
+                      </span>
                       <Badge variant="outline" className={company.status === "active"
                         ? "shrink-0 rounded-full border-emerald-200 bg-emerald-50 text-emerald-800"
                         : "shrink-0 rounded-full border-border bg-muted text-muted-foreground"}>
                         {company.status === "active" ? "Ativa" : "Inativa"}
                       </Badge>
-                    </div>
-                    <p className="mt-1 text-[12px] leading-5 text-[#797981] [overflow-wrap:anywhere]">
+                    </span>
+                    <span className="mt-1 block text-[12px] leading-5 text-[#797981] [overflow-wrap:anywhere]">
                       {company.phone || "Sem telefone informado"}
-                    </p>
-                  </div>
+                    </span>
+                  </span>
                   <ChevronRight className="size-4 shrink-0 text-[#a8afa9]" aria-hidden="true" />
-                </div>
+                </button>
                 <div data-planora-company-metadata="true"
                   className="grid min-w-0 grid-cols-1 gap-3 border-y border-[#edf0ed] bg-[#fafbfa] px-3.5 py-3 min-[360px]:grid-cols-2">
                   <div className="min-w-0">
