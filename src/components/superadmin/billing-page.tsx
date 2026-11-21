@@ -113,7 +113,7 @@ export function BillingPage({ readOnly, onAccessRevoked, refreshKey = 0 }: {
   const pendingPlan = data?.plans.find(plan => plan.code === pending?.plan)
 
   return (
-    <section className="space-y-5 pb-8" aria-labelledby="billing-title">
+    <section className="space-y-5 pb-8" aria-labelledby="billing-title" data-planora-ios-page="billing">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 id="billing-title" className="text-[22px] font-semibold tracking-tight">Financeiro</h1>
