@@ -29,7 +29,24 @@ for (const width of [320, 375, 390, 430]) {
     await expect(page.locator("[data-planora-company-mobile-list]")).toBeVisible()
     await expect(page.locator("[data-planora-company-desktop-table]")).toBeHidden()
     await expect(page.getByRole("link", { name: "Exportar empresas em CSV" })).toBeVisible()
+    const search = page.getByRole("textbox", { name: "Buscar empresas" })
+    await search.focus()
+    await expect(tabs).toHaveCSS("opacity", "0")
+    await search.blur()
+    await expect(tabs).toHaveCSS("opacity", "1")
+
     await expect(tabs.getByRole("button", { name: "Empresas" })).toHaveAttribute("aria-current", "page")
+    for (const [destination, path] of [
+      ["Relatórios", /\\/superadmin\\/reports$/],
+      ["Financeiro", /\\/superadmin\\/financeiro$/],
+      ["Início", /\\/superadmin$/],
+    ] as const) {
+      await tabs.getByRole("button", { name: destination }).click()
+      await expect(page).toHaveURL(path)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1)
+    }
+    await tabs.getByRole("button", { name: "Empresas" }).click()
+
 
     await tabs.getByRole("button", { name: "Mais seções" }).click()
     await expect(page.locator('[data-sidebar="sidebar"][data-mobile="true"]')).toBeVisible()
