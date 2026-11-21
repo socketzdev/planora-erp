@@ -57,7 +57,7 @@ export function TenantWorkspace({user,onLogout,busy,onSessionExpired}:Props) {
 
   const company = companies.find(item => item.id === selected) ?? null
   return (
-    <div className="min-h-svh bg-white text-foreground">
+    <div data-planora-ios-tenant className="min-h-svh bg-white text-foreground max-md:bg-[#f5f5f7]">
       <header className="border-b border-border/80 bg-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-4">
           <div className="flex items-center gap-2.5">
