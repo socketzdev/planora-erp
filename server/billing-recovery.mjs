@@ -30,7 +30,11 @@ export function queueRecoveryNotices(db, now = Date.now()) {
         now >= row.period_end ? 'grace_period' : null
       if (!kind) continue
       const id = randomUUID()
-      const changes = insert.run(id, row.company_id, kind, row.period_end, now).changes
+      // Suspension may happen again after an owner grants a grace extension.
+      // Deduplicate each suspension by its effective access deadline, while
+      // expiry/grace notices remain tied to the original subscription period.
+      const noticeDeadline = kind === 'access_suspended' ? cutoff : row.period_end
+      const changes = insert.run(id, row.company_id, kind, noticeDeadline, now).changes
       queued += changes
       if (changes) notifyBillingRecovery(db, id, kind, now)
     }
@@ -78,3 +82,4 @@ export function grantRecoveryGrace(db, actor, body, config = null, now = Date.no
     return response
   })
 }
+
