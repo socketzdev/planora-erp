@@ -321,7 +321,7 @@ export function updateCompanyStatus(db, user, id, body, config = null) {
   )) return { error: 'INVALID_DESCRIPTION' }
   const website = Object.hasOwn(body, 'website') ? validBrandWebsite(body.website) : undefined
   if (website === null) return { error: 'INVALID_WEBSITE' }
-    if (Object.hasOwn(body, 'status') && !['active', 'inactive'].includes(body.status)) {
+  if (Object.hasOwn(body, 'status') && !['active', 'inactive'].includes(body.status)) {
     return { error: 'INVALID_STATUS' }
   }
   return inTransaction(db, () => {
@@ -336,17 +336,23 @@ export function updateCompanyStatus(db, user, id, body, config = null) {
     if (nextName !== current.name) changedFields.push('name')
     if (nextPhone !== current.phone) changedFields.push('phone')
     if (nextStatus !== current.status) changedFields.push('status')
-    const stored = db.prepare('SELECT * FROM company_branding WHERE company_id=?').get(id)
+    // Status and contact edits must not load multi-megabyte images unnecessarily.
+    const brandingRequested = ['logo','banner','description','website'].some(key => Object.hasOwn(body, key))
+    const stored = brandingRequested
+      ? db.prepare('SELECT * FROM company_branding WHERE company_id=?').get(id)
+      : null
     const nextBrand = {
       logo: Object.hasOwn(body,'logo') ? body.logo : (stored?.logo_data ?? null),
       banner: Object.hasOwn(body,'banner') ? body.banner : (stored?.banner_data ?? null),
       description: Object.hasOwn(body,'description') ? body.description.trim() : (stored?.description ?? ''),
       website: website === undefined ? (stored?.website ?? '') : website,
     }
-    if (nextBrand.logo !== (stored?.logo_data ?? null)) changedFields.push('logo')
-    if (nextBrand.banner !== (stored?.banner_data ?? null)) changedFields.push('banner')
-    if (nextBrand.description !== (stored?.description ?? '')) changedFields.push('description')
-    if (nextBrand.website !== (stored?.website ?? '')) changedFields.push('website')
+    if (brandingRequested) {
+      if (nextBrand.logo !== (stored?.logo_data ?? null)) changedFields.push('logo')
+      if (nextBrand.banner !== (stored?.banner_data ?? null)) changedFields.push('banner')
+      if (nextBrand.description !== (stored?.description ?? '')) changedFields.push('description')
+      if (nextBrand.website !== (stored?.website ?? '')) changedFields.push('website')
+    }
     if (changedFields.length) {
       if (changedFields.some(field => ['name','phone','status'].includes(field))) {
         db.prepare('UPDATE companies SET name = ?, phone = ?, status = ? WHERE id = ?')
