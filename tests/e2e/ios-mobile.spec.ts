@@ -451,3 +451,61 @@ test("iOS notifications read as a full-screen inbox with segmented navigation", 
   await inbox.locator(":scope > button").click()
   await expect(inbox).not.toBeVisible()
 })
+
+
+test("iPhone mobile uses Apple system type on every app layer, desktop keeps original font", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/")
+  await expect(page.getByLabel("E-mail")).toBeVisible()
+
+  const loginFonts = await page.evaluate(() => {
+    const login = document.querySelector("[data-planora-ios-login]")
+    const input = document.querySelector('input[type="email"]') ?? document.querySelector("input")
+    return {
+      variable: getComputedStyle(document.documentElement).getPropertyValue("--planora-ios-font").trim(),
+      body: getComputedStyle(document.body).fontFamily,
+      login: login ? getComputedStyle(login).fontFamily : "",
+      input: input ? getComputedStyle(input).fontFamily : "",
+    }
+  })
+  expect(loginFonts.variable).toContain("-apple-system")
+  for (const key of ["body", "login", "input"] as const) {
+    expect(loginFonts[key], key).toContain("-apple-system")
+  }
+
+  await signIn(page)
+  const shellFonts = await page.evaluate(() => {
+    const header = document.querySelector("[data-planora-ios-header]")
+    const title = document.querySelector("[data-planora-header-title]")
+    const tabs = document.querySelector("[data-planora-ios-tabbar]")
+    return [header, title, tabs].map(el => el ? getComputedStyle(el).fontFamily : "")
+  })
+  expect(shellFonts).toHaveLength(3)
+  expect(shellFonts.every(font => font.includes("-apple-system"))).toBe(true)
+
+  await page.locator("[data-planora-notification-bell]").click()
+  const notifications = page.locator("[data-planora-notifications]")
+  await expect(notifications).toBeVisible()
+  expect(await notifications.evaluate(el => getComputedStyle(el).fontFamily)).toContain("-apple-system")
+  await notifications.locator(":scope > button").click()
+
+  await page.goto("/superadmin/companies")
+  await page.getByRole("combobox", { name: "Filtrar por status" }).click()
+  const popover = page.locator('[data-slot="select-content"]')
+  await expect(popover).toBeVisible()
+  expect(await popover.evaluate(el => getComputedStyle(el).fontFamily)).toContain("-apple-system")
+  await page.keyboard.press("Escape")
+
+  await page.getByRole("button", { name: "Criar empresa", exact: true }).last().click()
+  const wizard = page.locator("[data-company-create-wizard]")
+  await expect(wizard).toBeVisible()
+  expect(await wizard.evaluate(el => getComputedStyle(el).fontFamily)).toContain("-apple-system")
+  await page.keyboard.press("Escape")
+
+  await page.setViewportSize({ width: 1024, height: 900 })
+  const desktopVariable = await page.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue("--planora-ios-font").trim()
+  )
+  expect(desktopVariable).toBe("")
+  await expect(page.locator("[data-planora-ios-tabbar]")).toBeHidden()
+})
