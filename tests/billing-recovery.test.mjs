@@ -66,6 +66,22 @@ test('expiration transitions enqueue suspended notice only once, preserve compan
   assert.equal(f.db.prepare('SELECT kind FROM billing_recovery_notices').get().kind,'access_suspended')
   f.db.close()
 })
+test('a suspension after an extension creates a new notice for the new deadline',()=>{
+  const f=fixture()
+  try {
+    changeSubscription(f.db,f.owner,{companyId:f.companyId,planCode:'core',action:'trial',idempotencyKey:randomUUID()},null,f.now)
+    const firstDeadline=f.now+14*DAY
+    assert.equal(expireSubscriptions(f.db,firstDeadline),1)
+    assert.equal(queueRecoveryNotices(f.db,firstDeadline),1)
+    assert.equal(queueRecoveryNotices(f.db,firstDeadline),0)
+    assert.equal(grantRecoveryGrace(f.db,f.owner,{companyId:f.companyId,days:7,idempotencyKey:randomUUID()},null,firstDeadline+1000).graceUntil,firstDeadline+7*DAY)
+    assert.equal(expireSubscriptions(f.db,firstDeadline+7*DAY),1)
+    assert.equal(queueRecoveryNotices(f.db,firstDeadline+7*DAY),1)
+    assert.equal(queueRecoveryNotices(f.db,firstDeadline+7*DAY),0)
+    const notices=f.db.prepare("SELECT period_end FROM billing_recovery_notices WHERE company_id=? AND kind='access_suspended' ORDER BY period_end").all(f.companyId)
+    assert.deepEqual(notices.map(row=>row.period_end),[firstDeadline,firstDeadline+7*DAY])
+  } finally { f.db.close() }
+})
 test('Financeiro recovery counter spans pages and excludes inactive companies',()=>{
   const f=fixture()
   const other=randomUUID()
@@ -94,3 +110,4 @@ test('recovery action is tightly validated and cannot renew very old trials',()=
   assert.equal(grantRecoveryGrace(f.db,f.owner,{...body,companyId:randomUUID()},null,f.now).error,'SUBSCRIPTION_NOT_FOUND')
   f.db.close()
 })
+
