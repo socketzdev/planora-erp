@@ -62,6 +62,18 @@ Após os ajustes de portais, listas e controles, foram executadas **52/52 verifi
 **Não foram executados testes de runtime.** Git clone no ambiente local não resolve github.com, o projeto privado não está ligado ao projeto Vercel disponível e a API de status de CI do GitHub devolve 403. Não há evidência de `npm run build`, Playwright ou visual real Safari nesta branch. Deixar a PR em draft até execução da CircleCI e do navegador. As 52 verificações são revisão estática de código, não 52 casos automatizados de navegador.
 
 
+### Auditoria corretiva da PR #156 (21/11/2026)
+
+Defeitos comprovados por inspeção do código e corrigidos nesta branch:
+
+1. **Barra inferior invisível ainda clicável/focalizável:** ao focar `input`/`textarea`, a regra anterior aplicava `opacity:0` e `pointer-events:none` ao `<nav>`, mas o filho tinha `pointer-events:auto`. Isso podia criar uma região de cliques invisíveis sobre o conteúdo e não removia botões da ordem de foco. Adicionado `visibility:hidden` ao nav durante foco e uma regressão Playwright para garantir que fique oculto e reapareça no blur.
+2. **“Mais” sem controle explícito de fechar no iPhone:** o `SheetContent` padrão oculta seu botão de fechar na sidebar. Adicionado botão “Fechar menu” de 44px apenas mobile, sem mudança no menu desktop. Teste verifica fechamento pelo botão e por Escape.
+3. **Fechar notificações com alvo pequeno:** o `SheetPrimitive.Close` tinha apenas SVG de 16px sem dimensão de clique. Estilo móvel agora proporciona alvo 44 × 44px; teste confere tamanho e fechamento.
+4. **Alguns botões de ícone grandes não tinham largura mínima de 44px:** seletor mobile foi estendido a `data-size="icon-lg"`.
+5. **Cobertura não exercitava ações reais dos cartões de empresas:** acrescentado teste de integração E2E em viewport 390px com empresa sintética, finalização do wizard, pesquisa, visualização de estrutura, desativação e navegação para detalhes. Corrigida a expressão regular de rota usada no teste e normalizada a serialização de `DOMRect` dos alvos de toque.
+
+**Tipo de evidência:** correções e testes foram **salvos e revistos no GitHub**, mas execução real de `npm test`/`npm run test:e2e`/WebKit e CI permanece pendente por bloqueios relatados abaixo. Não confundir com bugs reproduzidos em Safari físico.
+
 ### Homologação executável adicionada à CircleCI
 
 A configuração **já existente** de `planora-ci` executa `npm ci`, `npm test`, `npm run lint`, `npm run build`, `npm run test:e2e` e `npm run test:compat`. Os scripts não foram removidos ou substituídos.
