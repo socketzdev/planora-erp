@@ -1,3 +1,9 @@
+## Revisão de fidelidade iOS 27 (21/11/2026)
+
+A PR #156 agora cobre portais Radix de diálogo, select e dropdown (CSS móvel não alcançava esses componentes), tela Segurança em linhas agrupadas somente mobile, menu Mais grouped, switches 51x31px, segmentos e Liquid Glass restrito às barras, com base em Apple HIG/WWDC26 iOS 27. Navegação desktop da Segurança foi restaurada no próprio componente. Ainda **não homologado em build/Playwright/Safari/CircleCI**. Leia `docs/IOS_MOBILE_VISUAL_2026-11-21.md`.
+
+---
+
 ## Retomada • Visual iPhone apenas no mobile (21/11/2026)
 
 Branch `style/ios-mobile-only-superadmin-20261121`: pedido de visual mobile inspirado em Apple iOS sem qualquer alteração de desktop. Cartões agrupados mobile em Empresas preservam ações e a tabela PC; teclados escondem tabbar e acessibilidade usa 44px, alto contraste e transparência reduzida. Barra de 5 destinos (incluindo Mais → sidebar original), CSS escopado até 767px, cabeçalho responsivo **único** (evita notificações duplicadas), login/tenant/wizard/notification sheet adaptados, safe areas. PC mantém sidebar Efferd, cor branca e zoom 1.05. Detalhes e fontes: `docs/IOS_MOBILE_VISUAL_2026-11-21.md`. Testes adicionados, npm/Playwright/CircleCI ainda não comprovados verdes. Não promover a `main` sem gate.
