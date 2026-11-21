@@ -1,3 +1,10 @@
+## 21/11/2026 · Refino de Empresas desktop e mobile (PR em revisão)
+
+- Cabeçalho e CTA Criar empresa mais consistentes; toolbar única para busca, status, CSV e atualizar; total real contextualizado.
+- Tabela desktop com cabeçalho e linhas refinados, botões de ação compactos, estados vazio/carregamento preservados e paginação equilibrada.
+- Cartões iPhone com cabeçalho inteiro acessível ao toque, status e metadados legíveis até 320px e ações em duas colunas, sem rolagem lateral prevista.
+- Mantidos filtros, exportação, leitura e edições existentes; criadas regressões de layout e fluxos em cinco larguras. CI/Playwright real não verificado.
+
 ## 21/11/2026 · Fonte SF Pro de sistema em todo o mobile (PR em revisão)
 
 - Padronizada a família tipográfica até 767px com `-apple-system` (San Francisco nativa do iPhone), incluindo páginas, login, convites, formulários, notificações e portais Radix; fallback moderno `system-ui` para Android/outros dispositivos.
