@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 
 const source = path => readFileSync(new URL('../' + path, import.meta.url),'utf8')
 const wizard = source('src/components/superadmin/create-company-dialog.tsx')
+  + source('src/components/superadmin/company-creation-progress.tsx')
 
 test('criação em quatro etapas mantém modal shadcn amplo, hero e navegação acessível',()=>{
   for(const token of [
@@ -138,9 +139,10 @@ test('validação de telefone do wizard acompanha criação e edição no backen
 
 
 test('timeout de criação não deixa o modal travado e preserva idempotência',()=>{
-  const client=source('src/lib/auth-client.ts')
+  const client=source('src/lib/api/companies.ts')
+  const request=source('src/lib/api/request.ts')
   assert.match(client,/AbortSignal\.timeout\(45_000\)/)
-  assert.match(client,/AuthApiError\('TIMEOUT'/)
+  assert.match(request,/AuthApiError\('TIMEOUT'/)
   assert.match(wizard,/requestKey\.current \?\? crypto\.randomUUID\(\)/)
   assert.match(wizard,/if \(pending\.current\) void create\(pending\.current\)/)
   assert.match(wizard,/Fechar e conferir empresas/)

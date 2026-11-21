@@ -1,0 +1,248 @@
+@media (max-width: 767px) {
+  /*
+   * shadcn/Radix dialogs render in document.body, outside AppShell.
+   * Native-like bottom sheets on narrow screens; the form handlers, focus
+   * traps, close semantics and all desktop dialogs remain unchanged.
+   */
+  [data-planora-ios-dialog] {
+    border: 1px solid rgba(255, 255, 255, .94);
+    background: white;
+    box-shadow: 0 -10px 45px rgba(16, 18, 30, .18);
+  }
+
+  [data-planora-ios-dialog]:not([data-company-create-wizard]) {
+    top: auto;
+    bottom: 0;
+    left: 50%;
+    translate: -50% 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(91dvh - env(safe-area-inset-top, 0px));
+    margin: 0;
+    padding: 28px 18px calc(22px + env(safe-area-inset-bottom, 0px));
+    border-radius: 29px 29px 0 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  [data-planora-ios-dialog][data-company-create-wizard] {
+    top: auto;
+    bottom: 0;
+    left: 50%;
+    translate: -50% 0;
+    width: 100%;
+    max-width: 100%;
+    height: min(95dvh, 900px);
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px));
+    margin: 0;
+    border-radius: 29px 29px 0 0;
+  }
+
+  [data-planora-ios-dialog][data-company-create-wizard] form > footer {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  [data-planora-ios-dialog] > [aria-label="Fechar"] {
+    width: 44px;
+    height: 44px;
+    top: 9px;
+    right: 10px;
+    background: #f2f2f7;
+    color: #63636b;
+  }
+
+  [data-planora-ios-dialog] :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]) {
+    min-height: 46px;
+    font-size: 16px;
+    border: 1px solid #dedee4;
+    background: white;
+  }
+
+  /* Notifications: immersive inbox sheet rather than a floating desktop panel. */
+  [data-planora-notifications] {
+    border-left: 0;
+    background: #f2f2f7;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  [data-planora-notifications] [data-slot="sheet-header"] {
+    border-bottom: 1px solid rgba(60, 60, 67, .095);
+    background: rgba(250, 250, 252, .86);
+  }
+
+  [data-planora-notifications] [data-slot="tabs-list"] {
+    border-radius: 13px;
+    background: #e6e6eb;
+  }
+
+  [data-planora-notifications] [data-slot="tabs-trigger"] {
+    border-radius: 10px;
+  }
+
+  [data-planora-notifications] article {
+    background: white;
+  }
+
+  [data-planora-notifications] article + article {
+    border-top: 1px solid rgba(60, 60, 67, .075);
+  }
+
+  /* "Mais" is a grouped list; no desktop rail or promotional card on iPhone. */
+  [data-sidebar="sidebar"][data-mobile="true"] {
+    background: #f2f2f7;
+    border-color: rgba(60, 60, 67, .085);
+  }
+
+  [data-sidebar="sidebar"][data-mobile="true"] [data-sidebar="menu"] {
+    border-radius: 20px;
+    padding: 4px;
+    border-color: rgba(60, 60, 67, .065);
+  }
+
+  [data-sidebar="sidebar"][data-mobile="true"] [data-sidebar="menu-button"] {
+    min-height: 52px;
+    font-size: 14px;
+    border-radius: 13px;
+  }
+
+  [data-sidebar="sidebar"][data-mobile="true"] [data-sidebar="menu-button"] > svg:first-child {
+    width: 32px;
+    height: 32px;
+    padding: 7px;
+    border-radius: 10px;
+    background: #e4f4e9;
+    color: #1b8150;
+    stroke-width: 2;
+  }
+
+  [data-sidebar="sidebar"][data-mobile="true"] [data-sidebar="menu-sub-button"] {
+    min-height: 44px;
+    font-size: 13px;
+  }
+
+  [data-sidebar="sidebar"][data-mobile="true"] [data-sidebar="footer"] {
+    background: #f2f2f7;
+  }
+
+  /* Login and tenant also use the same grouped content material. */
+  [data-planora-ios-login] [data-slot="card"] {
+    border-radius: 28px;
+    border-color: rgba(60, 60, 67, .08);
+    box-shadow: 0 12px 34px rgba(23, 26, 35, .055);
+  }
+
+  [data-planora-ios-tenant] {
+    background: #f2f2f7;
+  }
+
+  [data-planora-ios-tenant] [data-slot="card"] {
+    border-color: rgba(60, 60, 67, .08);
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(20, 20, 35, .025);
+  }
+
+  /* Detail, team and invitation workflows use the same grouped language. */
+  [data-planora-ios-mobile] [data-planora-ios-page="company-details"] dl > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  [data-planora-ios-mobile] [data-planora-ios-page="company-details"] [data-slot="card"] {
+    border-radius: 22px;
+    background: #fff;
+  }
+
+  [data-planora-ios-mobile] [data-planora-ios-group="invitations"] [data-invitations-mobile-list] {
+    overflow: hidden;
+    border-radius: 0 0 20px 20px;
+    background: #fff;
+  }
+
+  [data-planora-ios-mobile] [data-planora-ios-group="invitations"] [data-invitations-mobile-list] > div {
+    min-width: 0;
+    border-bottom: 1px solid rgba(60, 60, 67, .095);
+    padding-inline: 16px;
+  }
+
+  [data-planora-ios-mobile] [data-planora-ios-group="invitations"] [data-invitations-mobile-list] > div:last-child {
+    border-bottom: 0;
+  }
+
+  [data-planora-ios-tenant] [data-planora-ios-group="tenant-team"] {
+    min-width: 0;
+  }
+
+  [data-planora-ios-tenant] [data-planora-ios-group="tenant-team"] :is(input, button) {
+    touch-action: manipulation;
+  }
+
+  /* Direct invitation routes live outside AppShell but remain mobile-first. */
+  [data-planora-ios-invite] {
+    padding-top: max(28px, env(safe-area-inset-top, 0px));
+    padding-bottom: max(28px, env(safe-area-inset-bottom, 0px));
+    background: #f2f2f7;
+    font-family: var(--planora-ios-font);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  [data-planora-ios-invite] > div {
+    min-width: 0;
+    border: 1px solid rgba(60, 60, 67, .075);
+    border-radius: 28px;
+    background: #fff;
+    padding: 20px 16px;
+    box-shadow: 0 8px 30px rgba(22, 23, 32, .04);
+  }
+
+  [data-planora-ios-invite] :is(input, textarea, select) {
+    max-width: 100%;
+    min-height: 46px;
+    font-size: 16px;
+    border-radius: 13px;
+  }
+
+  [data-planora-ios-invite] button {
+    min-height: 44px;
+    border-radius: 13px;
+    touch-action: manipulation;
+  }
+
+  /* Dense invitation metrics should never force sideways scrolling. */
+  [data-planora-ios-invite] .grid-cols-2 > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* Keep compact shadcn icon actions reachable without altering desktop density. */
+  [data-planora-ios-mobile] [data-slot="button"][data-size="icon-xs"] {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  [data-sidebar="sidebar"][data-mobile="true"] [data-sidebar="menu-action"] {
+    top: 4px;
+    right: 4px;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+  }
+
+  /*
+   * Native iPhone switches are 51x31 visually. Extend the invisible hit area
+   * vertically rather than distorting the track and thumb to 44px high.
+   */
+  [data-slot="switch"] {
+    position: relative;
+  }
+
+  [data-slot="switch"]::after {
+    position: absolute;
+    content: "";
+    inset: -7px 0;
+  }
+
+  /* The promotional desktop banner is not part of the iPhone navigation. */
+  [data-sidebar="sidebar"][data-mobile="true"] [data-planora-sidebar-highlight] {
+    display: none;
+  }
+}
