@@ -60,7 +60,10 @@ for (const width of [320, 375, 390, 430]) {
     await expect(moreDrawer.locator("[data-planora-sidebar-highlight]")).toBeHidden()
     const closeMenu = moreDrawer.getByRole("button", { name: "Fechar menu" })
     await expect(closeMenu).toBeVisible()
-    const closeSize = await closeMenu.evaluate(el => el.getBoundingClientRect())
+    const closeSize = await closeMenu.evaluate(el => {
+      const rect = el.getBoundingClientRect()
+      return { width: rect.width, height: rect.height }
+    })
     expect(closeSize.width).toBeGreaterThanOrEqual(44)
     expect(closeSize.height).toBeGreaterThanOrEqual(44)
     await closeMenu.click()
