@@ -16,6 +16,12 @@ test("login, dashboard, businesses and account security are compatible", async (
     await expect(tabbar).toBeVisible()
     await expect(tabbar.getByRole("button")).toHaveCount(5)
     if (testInfo.project.name === "webkit-iphone") {
+      const systemFont = await page.locator("[data-planora-ios-header]").evaluate(el => getComputedStyle(el).fontFamily)
+      expect(systemFont).toContain("-apple-system")
+      const portalFontVariable = await page.evaluate(() =>
+        getComputedStyle(document.documentElement).getPropertyValue("--planora-ios-font").trim()
+      )
+      expect(portalFontVariable).toContain("-apple-system")
       const glass = await tabbar.evaluate(el => {
         const layer = el.firstElementChild
         if (!layer) return { blur: "none", bottom: -1, width: 0 }
