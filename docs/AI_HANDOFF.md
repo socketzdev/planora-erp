@@ -1,3 +1,9 @@
+## Bugs corrigidos no mobile da PR #156 (21/11/2026)
+
+Após auditoria do próprio código, corrigidos o foco/clique invisível da tabbar durante digitação (`visibility:hidden`), ausência de botão fechar no menu Mais (novo controle mobile de 44px) e alvo de toque 16px no fechamento do centro de notificações (44px). Estendido o tamanho mínimo de `icon-lg`. Testes `ios-mobile.spec.ts` agora verificam foco, fechamento de menu/notificações e fluxo completo da lista mobile com empresa sintética criada no wizard, estrutura, desativação e detalhes. Foram corrigidos regex de rota e serialização de DOMRect nos testes. Todos os commits estão na mesma PR #156, ainda **DRAFT** e sem homologação real de Chromium/WebKit/CircleCI. A `main` permanece intacta visualmente.
+
+---
+
 ## Gate de testes iPhone/WebKit para PR #156 (21/11/2026)
 
 Incluído `webkit-iphone` (`devices["iPhone 15"]`) em `playwright.compat.config.ts`, testes mobile/desktop em `browser-compat.spec.ts`, capturas reais programadas com `testInfo.attach` (6 cenários Chromium/desktop e 2 WebKit/iPhone). A CircleCI `planora-ci` já executa test:e2e e test:compat e publica `test-results` e `playwright-report`; arquivos de imagem existirão somente após o job. **Não foi possível executar aqui:** checkout do GitHub privado falha em DNS, sandbox Vercel 402 (cota Hobby esgotada até 01/12/2026), CI GitHub status 403. `main` não foi alterada; PR draft deve permanecer não mergeada até CircleCI verde no HEAD e inspeção de screenshots. Documento: `docs/IOS_MOBILE_VISUAL_2026-11-21.md`.
