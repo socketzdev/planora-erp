@@ -119,6 +119,103 @@
     touch-action: manipulation;
   }
 
+  /* Login and company access keep the same behavior, but feel at home on iOS. */
+  [data-planora-ios-auth] {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", ui-sans-serif, system-ui, sans-serif;
+    padding-top: max(28px, env(safe-area-inset-top, 0px));
+    padding-bottom: max(28px, env(safe-area-inset-bottom, 0px));
+  }
+
+  [data-planora-ios-login] {
+    width: 100%;
+    max-width: 430px;
+  }
+
+  [data-planora-ios-login] [data-slot="card"] {
+    border-radius: 27px;
+    border-color: rgba(60, 60, 67, .08);
+    background: #fff;
+    box-shadow: 0 16px 50px rgba(20, 20, 28, .055);
+  }
+
+  [data-planora-ios-login] h1 {
+    font-size: 29px;
+    font-weight: 700;
+    letter-spacing: -.045em;
+    line-height: 1.15;
+  }
+
+  [data-planora-ios-login] :is([data-slot="input"], [data-slot="button"]) {
+    min-height: 46px;
+    border-radius: 13px;
+    font-size: 16px;
+  }
+
+  [data-planora-ios-login] [role="group"][aria-label="Forma de entrar"] {
+    padding: 4px;
+    gap: 4px;
+    border-radius: 15px;
+    background: #f2f2f7;
+  }
+
+  [data-planora-ios-login] [role="group"][aria-label="Forma de entrar"] button {
+    border-radius: 12px;
+    box-shadow: none;
+  }
+
+  [data-planora-ios-tenant] {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", ui-sans-serif, system-ui, sans-serif;
+    color: #1c1c1e;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  [data-planora-ios-tenant] > header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(245, 245, 247, .88);
+    border-bottom-color: rgba(60, 60, 67, .08);
+    backdrop-filter: blur(18px) saturate(1.25);
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  [data-planora-ios-tenant] main {
+    padding: 24px 16px calc(42px + env(safe-area-inset-bottom, 0px));
+  }
+
+  [data-planora-ios-tenant] main h1 {
+    font-size: 32px;
+    letter-spacing: -.045em;
+    line-height: 1.13;
+  }
+
+  [data-planora-ios-tenant] [data-slot="card"] {
+    border-radius: 22px;
+    border-color: rgba(60, 60, 67, .08);
+    box-shadow: 0 3px 18px rgba(20, 20, 28, .03);
+  }
+
+  [data-planora-ios-tenant] :is([data-slot="input"], [data-slot="select-trigger"]) {
+    min-height: 44px;
+    border-radius: 13px;
+    font-size: 16px;
+  }
+
+  [data-planora-ios-tenant] [data-slot="button"] {
+    min-height: 42px;
+    border-radius: 13px;
+  }
+
+  /* Company wizard is already a tall, scrollable dialog; keep its flow intact. */
+  [data-company-create-wizard] {
+    border-radius: 27px;
+    border-color: rgba(60, 60, 67, .08);
+  }
+
+  [data-planora-notifications] {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", ui-sans-serif, system-ui, sans-serif;
+  }
+
   /* Reuse the real navigation menu as an iPhone-style drawer. */
   [data-sidebar="sidebar"][data-mobile="true"] {
     width: min(88vw, 340px);
