@@ -154,15 +154,15 @@ export function CompaniesPage({
         className="grid min-w-0 grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         {companyMetrics.map(metric => (
           <article key={metric.key} data-planora-company-stat={metric.key}
-            className="flex min-w-0 items-start gap-2.5 rounded-[18px] border border-[#e7eee8] bg-white p-3 shadow-[0_3px_16px_rgba(34,56,39,.035)] sm:gap-3 sm:rounded-[19px] sm:p-4">
-            <span className={"flex size-9 shrink-0 items-center justify-center rounded-xl sm:size-11 " + metric.iconClass}>
-              <metric.icon className="size-[18px] sm:size-5" aria-hidden="true" />
+            className="flex min-w-0 items-start gap-2.5 rounded-[18px] border border-[#e7eee8] bg-white p-3 shadow-[0_3px_16px_rgba(34,56,39,.035)] sm:gap-3 sm:rounded-[19px] sm:p-4 md:justify-between md:gap-2 md:rounded-xl md:border-border/80 md:px-4 md:py-4 md:shadow-none">
+            <span className={"flex size-9 shrink-0 items-center justify-center rounded-xl sm:size-11 md:order-2 md:size-8 md:rounded-lg md:bg-[#edf7ef] md:text-[#207e4d] " + metric.iconClass}>
+              <metric.icon className="size-[18px] sm:size-5 md:size-4" aria-hidden="true" />
             </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-medium leading-4 text-[#748078] sm:text-[12px]">
+            <div className="min-w-0 flex-1 md:order-1 md:space-y-2">
+              <p className="text-[11px] font-medium leading-4 text-[#748078] sm:text-[12px] md:text-[11px] md:font-normal md:leading-normal md:text-muted-foreground">
                 {metric.label}
               </p>
-              <p className="mt-1 text-[23px] font-bold leading-none tracking-[-.05em] tabular-nums text-[#1d3024] sm:text-[29px]"
+              <p className="mt-1 text-[23px] font-bold leading-none tracking-[-.05em] tabular-nums text-[#1d3024] sm:text-[29px] md:mt-2 md:text-[24px] md:font-semibold md:leading-normal md:tracking-tight md:text-foreground"
                 aria-label={metric.value === null ? metric.label + ": dados indisponíveis" : metric.label + ": " + formatNumber.format(metric.value)}>
                 {metric.value === null ? "—" : formatNumber.format(metric.value)}
               </p>
