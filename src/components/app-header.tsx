@@ -9,7 +9,7 @@ import type { ShellProps } from "@/components/app-shell"
 export function AppHeader({ user, activeSection, onNavigate, onOpenCompany, onRefresh, refreshing, onLogout, loggingOut }: ShellProps) {
   const title = activeSection === "companies" ? "Empresas" : activeSection === "reports" ? "Relatórios" : activeSection === "security" ? "Segurança" : activeSection === "integrations" ? "Integrações" : activeSection === "team" ? "Equipe administrativa" : activeSection === "billing" ? "Financeiro" : "Visão geral"
   return (
-    <header data-planora-ios-header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border/80 bg-card px-4 md:px-6 max-md:border-white/70 max-md:bg-[#f5f5f7]/85 max-md:px-3.5 max-md:backdrop-blur-xl">
+    <header data-planora-ios-header="true" className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border/80 bg-card px-4 md:px-6 max-md:border-white/70 max-md:bg-[#f5f5f7]/85 max-md:px-3.5 max-md:backdrop-blur-xl">
       <div className="flex min-w-0 items-center gap-3">
         <SidebarTrigger aria-label="Recolher ou expandir navegação" className="-ml-1 size-8 rounded-md max-md:ml-0 max-md:size-10 max-md:rounded-full max-md:border max-md:border-[#e7e7ec] max-md:bg-white/90" />
         <Separator orientation="vertical" className="h-4 max-md:hidden" />
