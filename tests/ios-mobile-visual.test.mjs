@@ -96,7 +96,7 @@ test("iPhone company list is native-sized while desktop table stays available", 
   const card = companies.slice(companies.indexOf("data-planora-company-mobile-list"),
     companies.indexOf('data-planora-company-desktop-table'))
   assert.match(companies, /space-y-2\.5 md:hidden" data-planora-company-mobile-list/)
-  assert.match(companies, /hidden md:block" data-planora-company-desktop-table/)
+  assert.match(companies, /hidden[^"]*md:block"\s+data-planora-company-desktop-table/)
   assert.match(companies, /<Table className="min-w-\[740px\]">/)
   for (const token of [
     "onOpenDetails(company.id)", "setEditing(company)",
@@ -112,6 +112,40 @@ test("iPhone company list is native-sized while desktop table stays available", 
   assert.match(mobile, /\[data-slot="switch"\]\[data-state="checked"\]/)
   assert.match(mobile, /\[data-slot="switch-thumb"\]\[data-state="checked"\]/)
   assert.match(mobile, /prefers-contrast: more/)
+})
+
+test("companies filters, actions, table and pagination share one responsive layout", () => {
+  const companies = read("src/components/superadmin/companies-page.tsx")
+  assert.match(companies, /data-planora-company-toolbar="true"/)
+  assert.match(companies, /grid-cols-1 gap-2/)
+  assert.match(companies, /sm:grid-cols-\[minmax\(0,1fr\)_170px\]/)
+  assert.match(companies, /xl:grid-cols-\[minmax\(0,1fr\)_170px_auto\]/)
+  assert.match(companies, /data-planora-company-count="true"/)
+  assert.match(companies, /data-planora-company-mobile-actions="true"/)
+  assert.match(companies, /data-planora-company-metadata="true"/)
+  assert.match(companies, /min-\[360px\]:grid-cols-2/)
+  assert.match(companies, /data-planora-company-footer="true"/)
+  assert.match(companies, /aria-label="Paginação de empresas"/)
+  assert.match(companies, /data-planora-company-empty="true"/)
+  // The API, filtering, export endpoint, pagination and mutation handlers stay real.
+  for (const token of [
+    "adminClient.listCompanies({ search: debouncedQuery, status, page, limit: 20 })",
+    '"/api/admin/companies/export.csv"',
+    "changeQuery(event.target.value)",
+    "changeStatus(value as CompanyStatusFilter)",
+    "setReload(value => value + 1)",
+    "onOpenDetails(company.id)",
+    "setEditing(company)",
+    "setDetailsCompany(company)",
+    "setPending(company)",
+    "onCreate",
+    "!readOnly",
+    "disabled={saving}",
+    "setPage(value => Math.max(1, value - 1))",
+    "setPage(value => value + 1)",
+  ]) assert.ok(companies.includes(token), token)
+  assert.match(companies, /hidden[^"]*md:block"\s+data-planora-company-desktop-table/)
+  assert.match(companies, /<Table className="min-w-\[740px\]">/)
 })
 
 test("iOS visual theme reaches portal-hosted dialogs, select menus and Security grouping", () => {
