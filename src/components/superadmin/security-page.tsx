@@ -239,7 +239,7 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
           <span data-ios-settings-icon className="hidden shrink-0 items-center justify-center rounded-[9px] text-white max-md:inline-flex max-md:size-8">
             <Icon className="size-[17px]" aria-hidden="true" />
           </span>
-          <span className="min-w-0 flex-1">{title}</span>
+          <span className="max-md:min-w-0 max-md:flex-1">{title}</span>
           <ArrowUpRight className="size-3 max-md:hidden" aria-hidden="true" />
           <ChevronRight className="hidden size-[17px] text-[#b1b1b6] max-md:block" aria-hidden="true" />
         </a>)}
