@@ -454,7 +454,76 @@
 
   [data-sidebar="sidebar"][data-mobile="true"] [data-sidebar="group-label"] {
     color: #8e8e93;
-    letter-spacing: .015em;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .035em;
+  }
+
+  [data-sidebar="sidebar"][data-mobile="true"] [data-sidebar="header"] {
+    padding: 16px 16px 9px;
+  }
+
+  [data-sidebar="sidebar"][data-mobile="true"] [data-sidebar="content"] {
+    padding-inline: 5px;
+    gap: 1px;
+  }
+
+  [data-sidebar="sidebar"][data-mobile="true"] [data-sidebar="group"] {
+    padding: 5px 9px 10px;
+  }
+
+  [data-sidebar="sidebar"][data-mobile="true"] [data-sidebar="menu"] {
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid rgba(60,60,67,.085);
+    border-radius: 17px;
+    background: #ffffff;
+    padding: 4px;
+  }
+
+  [data-sidebar="sidebar"][data-mobile="true"] [data-sidebar="menu-item"] + [data-sidebar="menu-item"] {
+    border-top: 1px solid rgba(60,60,67,.055);
+  }
+
+  [data-sidebar="sidebar"][data-mobile="true"] [data-sidebar="menu-button"] {
+    min-height: 45px;
+    padding-inline: 11px;
+    font-size: 13.5px;
+    border-radius: 12px;
+  }
+
+  [data-sidebar="sidebar"][data-mobile="true"] [data-sidebar="menu-button"][data-active="true"] {
+    background: #e8f5eb;
+    color: #17734b;
+  }
+
+  [data-sidebar="sidebar"][data-mobile="true"] [data-sidebar="menu-action"] {
+    top: 7px;
+    right: 7px;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+  }
+
+  [data-sidebar="sidebar"][data-mobile="true"] [data-sidebar="menu-sub"] {
+    margin: 4px 0 5px 10px;
+    padding-left: 11px;
+    border-left: 1px solid #e5e5ea;
+  }
+
+  [data-sidebar="sidebar"][data-mobile="true"] [data-sidebar="menu-sub-button"] {
+    min-height: 42px;
+    font-size: 13px;
+    border-radius: 10px;
+  }
+
+  [data-sidebar="sidebar"][data-mobile="true"] [data-sidebar="footer"] {
+    padding: 10px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* The promotional desktop banner is not part of the iPhone navigation. */
+  [data-sidebar="sidebar"][data-mobile="true"] [data-planora-sidebar-highlight] {
+    display: none;
   }
 }
 
