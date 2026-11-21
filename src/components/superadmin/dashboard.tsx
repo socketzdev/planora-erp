@@ -98,7 +98,7 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
   }
 
   return (
-    <DashboardShell user={user} activeSection={activeSection} onNavigate={navigate}
+    <DashboardShell user={user} activeSection={activeSection} onNavigate={navigate} onOpenCompany={id => openCompany(id)}
       onCreate={()=>{ if (user.platformRole !== "viewer") setDialogOpen(true) }} onRefresh={refresh} refreshing={loading}
       onLogout={onLogout} loggingOut={busy}>
       <div className="space-y-4" data-planora-design="efferd-dashboard-3-white">

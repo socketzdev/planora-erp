@@ -8,6 +8,7 @@ import { requireBillingOwner } from './billing-authorization.mjs'
 import { audit, normalizeEmail, platformWriteAllowed, sessionIsActive } from './store.mjs'
 import { normalizeWhatsappPhone } from './whatsapp.mjs'
 import { createFirstOwnerInvitationTx } from './team.mjs'
+import { notifyCompanyAudit } from './notifications.mjs'
 
 function publicCompany(row) {
   return {
@@ -26,8 +27,10 @@ export function auditCompany(db, event, userId, companyId, details = null) {
   // Writes take place inside the caller's SQLite transaction.
   const last = db.prepare('SELECT MAX(created_at) AS stamp FROM admin_audit').get().stamp ?? 0
   const stamp = Math.max(Date.now(), last + 1)
+  const id = randomUUID()
   db.prepare('INSERT INTO admin_audit (id, actor_id, entity_type, entity_id, event, details_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .run(randomUUID(), userId, 'company', companyId, event, details ? JSON.stringify(details) : null, stamp)
+    .run(id, userId, 'company', companyId, event, details ? JSON.stringify(details) : null, stamp)
+  notifyCompanyAudit(db, id, event, companyId, stamp)
 }
 
 // The reporting period uses UTC throughout. Date labels in the UI use UTC too.

@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { inTransaction } from './db.mjs'
 import { requireBillingOwner } from './billing-authorization.mjs'
 import { listBillingPlans, findAssignablePlan } from './billing-plans.mjs'
+import { notifyBillingEvent } from './notifications.mjs'
 export { PLAN_CATALOG } from './plan-catalog.mjs'
 
 // Prices are integer centavos. Annual billing charges ten monthly installments
@@ -13,8 +14,10 @@ const PLAN_CODE = /^[a-z][a-z0-9-]{2,23}$/
 const ACTIONS = new Set(['trial', 'courtesy', 'cancel'])
 
 function recordEvent(db, companyId, actorId, event, details, now) {
+  const id = randomUUID()
   db.prepare('INSERT INTO billing_events (id,company_id,actor_id,event,details_json,created_at) VALUES (?,?,?,?,?,?)')
-    .run(randomUUID(), companyId, actorId, event, JSON.stringify(details), now)
+    .run(id, companyId, actorId, event, JSON.stringify(details), now)
+  notifyBillingEvent(db, id, event, now)
 }
 
 function effective(row, now) {

@@ -1,6 +1,7 @@
 import { createHmac, createHash, randomBytes, randomUUID } from 'node:crypto'
 import { isIP } from 'node:net'
 import { inTransaction } from './db.mjs'
+import { notifySecurityAudit, pruneNotifications } from './notifications.mjs'
 import { matchingTotpStep, recoveryCodeHash, decryptSecret } from './mfa.mjs'
 
 const SESSION_IDLE_MS = 60 * 60 * 1000
@@ -25,7 +26,9 @@ export function nextAdminAuditStamp(db, now = Date.now()) {
 }
 
 export function audit(db, event, userId = null) {
-  db.prepare('INSERT INTO auth_audit (id, user_id, event, created_at) VALUES (?, ?, ?, ?)').run(randomUUID(), userId, event, Date.now())
+  const id = randomUUID(), now = Date.now()
+  db.prepare('INSERT INTO auth_audit (id, user_id, event, created_at) VALUES (?, ?, ?, ?)').run(id, userId, event, now)
+  notifySecurityAudit(db, id, event, userId, now)
 }
 
 function digestToken(token) { return createHash('sha256').update(token).digest('hex') }
@@ -179,6 +182,7 @@ export function pruneOldData(db, now = Date.now()) {
   db.prepare('DELETE FROM login_limits WHERE window_start < ? AND blocked_until < ?').run(now - LIMIT_WINDOW_MS, now)
   db.prepare('DELETE FROM auth_audit WHERE created_at < ?').run(now - 90 * 24 * 60 * 60 * 1000)
   pruneExpiredInvitations(db, now)
+  pruneNotifications(db, now)
   // Keep platform invitation metadata for at most 30 days after expiry.
   db.prepare('DELETE FROM platform_admin_invitations WHERE expires_at <= ?')
     .run(now - 30 * 24 * 60 * 60 * 1000)

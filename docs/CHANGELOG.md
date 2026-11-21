@@ -32,6 +32,17 @@
 
 ---
 
+## 20/11/2026 · Central de notificações Superadmin com eventos reais (PR em revisão)
+
+- Migração **SQLite v16**: caixa de entrada persistida por destinatário e evento, deduplicação, estados de leitura/arquivamento e preferências individuais, sem alertas fabricados.
+- Backend `server/notifications.mjs` e APIs `/api/admin/notifications`: paginação, filtros, contador de não lidas, ações individuais/em lote, preferências e rigor de sessão, permissões e Origin. Eventos de empresas, equipe, segurança, planos, licenças e avisos de recuperação entram na mesma transação de auditoria/negócio.
+- Sino do `AppHeader` agora abre painel lateral shadcn com abas Todas/Não lidas/Arquivadas/Ajustes, badge, estados vazios, navegação contextual e responsividade, atualização por polling de 30 segundos, sem push ou WebSockets.
+- Criado `Switch` shadcn Radix; sem SDKs novos ou dependência de serviço de notificações externo.
+- Testes Node (migração nova/legada, isolamento/CSRF, role, preferências, idempotência e retenção) e Playwright mobile/Desktop adicionados, e guia [NOTIFICATIONS.md](NOTIFICATIONS.md).
+- **Verificação estática e sintática de arquivos JS; npm/build/Playwright/CircleCI e QA visual ainda não validados no ambiente indisponível. PR permanecerá draft até concluir os gates.**
+
+---
+
 ## 20/11/2026 · Correção exclusiva do mobile da Equipe administrativa (PR em revisão)
 
 - O proprietário esclareceu que os últimos pedidos de refinamento eram **para o celular, não para mudar a organização do PC**.

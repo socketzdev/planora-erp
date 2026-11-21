@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { inTransaction } from './db.mjs'
 import { validCompanyId } from './tenancy.mjs'
 import { platformWriteAllowed, sessionIsActive } from './store.mjs'
+import { notifyCompanyAudit } from './notifications.mjs'
 
 // 'ready' means that the isolated workspace foundation exists, NOT that the
 // restaurant product (ordering, POS, kitchen, payments) is operational.
@@ -31,9 +32,11 @@ export function workspaceStatus(db, companyId) {
 function auditProvision(db, userId, companyId, replayed) {
   if (replayed) return
   const last = db.prepare('SELECT MAX(created_at) AS stamp FROM admin_audit').get().stamp ?? 0
+  const id = randomUUID(), stamp = Math.max(Date.now(), last+1)
   db.prepare(`INSERT INTO admin_audit(id,actor_id,entity_type,entity_id,event,details_json,created_at)
-    VALUES(?,?,?,?,?,?,?)`).run(randomUUID(),userId,'company',companyId,'admin.company_workspace_provisioned',
-      JSON.stringify({schemaVersion:1}),Math.max(Date.now(),last+1))
+    VALUES(?,?,?,?,?,?,?)`).run(id,userId,'company',companyId,'admin.company_workspace_provisioned',
+      JSON.stringify({schemaVersion:1}),stamp)
+  notifyCompanyAudit(db, id, 'admin.company_workspace_provisioned', companyId, stamp)
 }
 
 // Call this only inside the surrounding BEGIN IMMEDIATE / COMMIT transaction.

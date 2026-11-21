@@ -68,6 +68,30 @@ export type BillingOverview = {
   pages: number
 }
 
+export type NotificationCategory = 'companies' | 'team' | 'billing' | 'security'
+export type NotificationFilter = 'all' | 'unread' | 'archived'
+export type PlatformNotification = {
+  id: string
+  category: NotificationCategory
+  title: string
+  body: string
+  href: string | null
+  createdAt: number
+  readAt: number | null
+  archivedAt: number | null
+}
+export type NotificationPreferences = { companies: boolean; team: boolean; billing: boolean; security: true }
+export type NotificationList = {
+  notifications: PlatformNotification[]
+  total: number
+  unread: number
+  page: number
+  pages: number
+  limit: number
+  filter: NotificationFilter
+  category: NotificationCategory | 'all'
+}
+
 export type PlatformAdminRole = 'owner' | 'admin' | 'viewer'
 export type PlatformTeamMember = {
   userId: string
@@ -404,6 +428,21 @@ export const teamClient = {
     teamRequest<{ membership: { companyId: string; role: TeamRole; email: string; registered: boolean } }>(
       "/api/team/invitations/accept", "POST",
       password === undefined ? { token } : { token, password, ...(code ? {code} : {}) }),
+}
+
+/** Personal inbox for authenticated Superadmins, scoped server-side to the session. */
+export const notificationClient = {
+  count: () => teamRequest<{unread:number}>('/api/admin/notifications/count'),
+  list: (filter:NotificationFilter='all',category:NotificationCategory|'all'='all',page=1) =>
+    teamRequest<NotificationList>('/api/admin/notifications?filter='+encodeURIComponent(filter)+
+      '&category='+encodeURIComponent(category)+'&page='+encodeURIComponent(String(page))+'&limit=20'),
+  preferences: () => teamRequest<{preferences:NotificationPreferences}>('/api/admin/notifications/preferences'),
+  savePreferences: (settings: Pick<NotificationPreferences, 'companies'|'team'|'billing'>) =>
+    teamRequest<{preferences:NotificationPreferences}>('/api/admin/notifications/preferences','PATCH',settings),
+  update: (id:string, action:'read'|'archive'|'restore') =>
+    teamRequest<{updated:boolean;unread:number}>('/api/admin/notifications/'+encodeURIComponent(id),'PATCH',{action}),
+  bulk: (action:'read_all'|'archive_read') =>
+    teamRequest<{updated:number;unread:number}>('/api/admin/notifications/bulk','POST',{action}),
 }
 
 /** The platform team is NOT a tenant team. Mutations require fresh password and MFA. */
