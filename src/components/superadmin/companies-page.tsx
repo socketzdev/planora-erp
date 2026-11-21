@@ -309,7 +309,7 @@ export function CompaniesPage({
             <p className="text-[12px] text-muted-foreground" aria-live="polite">
               {data ? "Exibindo " + first + "–" + last + " de " + data.total + " empresas" : "Carregando..."}
             </p>
-            <div className="flex items-center gap-2">
+            <div data-planora-company-pagination="true" className="flex items-center gap-2">
               <Button variant="outline" size="sm" disabled={loading || page <= 1}
                 onClick={() => setPage(value => Math.max(1, value - 1))} aria-label="Página anterior">
                 <ChevronLeft className="size-4" /> Anterior
