@@ -56,6 +56,24 @@ test("mobile safe areas, touch controls and auth/tenant scoping are explicit", (
   assert.match(read("src/components/tenant/tenant-workspace.tsx"), /data-planora-ios-tenant/)
 })
 
+test("iPhone company list is native-sized while desktop table stays available", () => {
+  const companies = read("src/components/superadmin/companies-page.tsx")
+  const card = companies.slice(companies.indexOf("data-planora-company-mobile-list"),
+    companies.indexOf('data-planora-company-desktop-table'))
+  assert.match(companies, /space-y-2\.5 md:hidden" data-planora-company-mobile-list/)
+  assert.match(companies, /hidden md:block" data-planora-company-desktop-table/)
+  assert.match(companies, /<Table className="min-w-\[740px\]">/)
+  for (const token of [
+    "onOpenDetails(company.id)", "setEditing(company)",
+    "setDetailsCompany(company)", "setPending(company)",
+    "whatsappChatUrl(company.phone)", "!readOnly", "disabled={saving}",
+  ]) assert.ok(card.includes(token), token)
+  assert.match(mobile, /min-height: 44px/)
+  assert.match(mobile, /input:focus/)
+  assert.match(mobile, /prefers-reduced-transparency/)
+  assert.match(mobile, /prefers-contrast: more/)
+})
+
 test("visual-only scope keeps API, authorization and provisioning outside the diff", () => {
   assert.doesNotMatch(mobile, /fetch\(|localStorage|Bearer|api\/admin/)
   assert.doesNotMatch(nav, /fetch\(|localStorage|adminClient|tenantClient/)
