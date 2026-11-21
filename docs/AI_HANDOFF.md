@@ -1,3 +1,13 @@
+## Implementação aprofundada Apple-like no celular (PR #157 · 21/11/2026)
+
+O pedido posterior foi aproximar ainda mais o design dos padrões atuais de iPhone em **todas** as telas existentes sem alterar qualquer apresentação de PC. Foram consultados Apple HIG (tab bars, materials, sheets, buttons), documentação shadcn Drawer e skill público frontend-design da Vercel Labs. Não houve instalação de dependências nem geração de imagens.
+
+Alterações na branch `fix/ios-mobile-responsive-header-all-pages-20261121`: `MobileTabBar` com state no ícone, material de navegação translúcido, CSS de conteúdo agrupado e tipografia nativa nas oito páginas do Superadmin e detalhes; login, tenant, convites, equipe e notificações harmonizados; dialogs portaled e wizard como bottom sheets com safe areas. Toda regra CSS permanece dentro de `@media (max-width: 767px)` ou breakpoints menores. Os handlers, rotas e permissões ficam intactos; desktop 768px+ não recebe novos estilos. Tests E2E mobile/WebKit/iPhone adicionados; regressões estáticas aprimoradas.
+
+**Status de QA:** inspeção de fonte e verificações estáticas feitas; nenhum npm build/Playwright/CircleCI executado neste ambiente devido ao DNS `github.com` indisponível no container. PR #157 continua DRAFT e não foi mergeada. Não declarar homologação visual até obter artefatos reais.
+
+---
+
 ## Estado atual: responsividade iPhone e notificações (PR #157 · 21/11/2026)
 
 A PR **#156 foi integrada à main** no squash `f557a8999e2edec89113adcc84f5381dbc145698`. A PR **#157** utiliza a branch `fix/ios-mobile-responsive-header-all-pages-20261121` e implementa a correção pedida após teste em iPhone: o sino estava sem fundo porque o gatilho Radix `SheetTrigger asChild` muda o `data-slot`; o CSS só contemplava `button`. O novo seletor abrange ambos com a mesma superfície Liquid Glass e alvo 44px.
