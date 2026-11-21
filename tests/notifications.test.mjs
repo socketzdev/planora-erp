@@ -9,7 +9,7 @@ import { openDatabase } from '../server/db.mjs'
 import { hashPassword } from '../server/password.mjs'
 import {
   notifyCompanyAudit, notificationUnreadCount, notificationPreferences,
-  notifySecurityAudit, pruneNotifications,
+  notifySecurityAudit, notifyBillingEvent, notifyPlatformAudit, pruneNotifications,
 } from '../server/notifications.mjs'
 import { audit } from '../server/store.mjs'
 import { grantPlatformAdmin } from '../server/platform-team.mjs'
@@ -56,6 +56,34 @@ async function fixture(t) {
   const outsider=await login('outsider@notifications.test')
   return {db,ids,owner,owner2,viewer,outsider,call,config,password}
 }
+
+test('platform delivery preserves eligibility, preferences, deduplication and rollback', () => {
+  const db = openDatabase(':memory:')
+  try {
+    const now = Date.now()
+    const add = db.prepare('INSERT INTO users(id,email,password_hash,role,platform_role,active,created_at,password_changed_at) VALUES(?,?,?,?,?,?,?,?)')
+    const users = ['owner', 'muted', 'viewer', 'disabled', 'outsider'].map(() => randomUUID())
+    add.run(users[0], 'owner@delivery.test', 'unused', 'superadmin', 'owner', 1, now, now)
+    add.run(users[1], 'muted@delivery.test', 'unused', 'superadmin', 'owner', 1, now, now)
+    add.run(users[2], 'viewer@delivery.test', 'unused', 'superadmin', 'viewer', 1, now, now)
+    add.run(users[3], 'disabled@delivery.test', 'unused', 'superadmin', 'owner', 0, now, now)
+    add.run(users[4], 'outsider@delivery.test', 'unused', 'user', 'viewer', 1, now, now)
+    db.prepare('INSERT INTO platform_notification_preferences(user_id,companies_enabled,team_enabled,billing_enabled,updated_at) VALUES(?,0,1,0,?)').run(users[1], now)
+    const companyEvent = randomUUID(), teamEvent = randomUUID(), billingEvent = randomUUID()
+    notifyCompanyAudit(db, companyEvent, 'admin.company_created', randomUUID(), now)
+    notifyCompanyAudit(db, companyEvent, 'admin.company_created', randomUUID(), now)
+    notifyPlatformAudit(db, teamEvent, 'platform.admin_granted', now)
+    notifyBillingEvent(db, billingEvent, 'subscription.trial_started', now)
+    const recipients = category => db.prepare('SELECT recipient_id FROM platform_notifications WHERE category=? ORDER BY recipient_id').all(category).map(row => row.recipient_id)
+    assert.deepEqual(recipients('companies'), [users[0], users[2]].sort())
+    assert.deepEqual(recipients('team'), [users[0], users[1], users[2]].sort())
+    assert.deepEqual(recipients('billing'), [users[0]])
+    db.exec('BEGIN')
+    notifyCompanyAudit(db, randomUUID(), 'admin.company_created', randomUUID(), now)
+    db.exec('ROLLBACK')
+    assert.deepEqual(recipients('companies'), [users[0], users[2]].sort())
+  } finally { db.close() }
+})
 
 test('schema v16, cascade delete and baseline preferences are additive',()=>{
   const db=openDatabase(':memory:')
@@ -206,3 +234,4 @@ test('pagination and retention cap old records without removing new alerts',asyn
   assert.equal(pruneNotifications(f.db,Date.now()),1)
   assert.equal(notificationUnreadCount(f.db,f.ids.owner).unread,26)
 })
+

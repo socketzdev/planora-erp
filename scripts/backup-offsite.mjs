@@ -1,6 +1,6 @@
 // Optional encrypted offsite backup. Never send raw SQLite data or plaintext snapshots.
 import { randomBytes } from 'node:crypto'
-import { spawn } from 'node:child_process'
+import { execFile } from 'node:child_process'
 import { mkdir } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -28,14 +28,13 @@ export function validateOffsiteConfiguration(env) {
 
 // No shell, interpolated commands, credential arguments or provider output in logs.
 export function invokeRclone(binary, args) {
-  return new Promise((resolvePromise, reject) => {
-    const child = spawn(binary, args, {shell:false, stdio:'ignore', timeout:600_000})
-    let settled = false
-    const fail = () => { if (!settled) { settled=true; reject(new Error('Upload ou verificação do backup externo falhou')) } }
-    child.once('error', fail)
-    child.once('close', code => {
-      if (code !== 0) { fail(); return }
-      if (!settled) { settled=true; resolvePromise() }
+  return new Promise((resolveOutput, reject) => {
+    execFile(binary, args, { shell: false, timeout: 600_000, maxBuffer: 64 * 1024 }, (error, stdout) => {
+      if (error) {
+        reject(new Error('Upload ou verificação do backup externo falhou'))
+        return
+      }
+      resolveOutput(stdout)
     })
   })
 }
@@ -50,7 +49,11 @@ export async function runOffsiteBackup(env, invoke = invokeRclone) {
   await verifyEncryptedBackup(archive,key)
   // Do not overwrite another archive; verify actual remotely downloaded bytes.
   await invoke('rclone',['copyto',archive,remote+'/'+filename,'--immutable','--retries','3'])
-  await invoke('rclone',['check',directory,remote,'--include',filename,'--one-way','--download'])
+  const matches = await invoke('rclone', [
+    'check', directory, remote, '--include', '/' + filename, '--one-way', '--download', '--match', '-',
+  ])
+  if (typeof matches !== 'string' || matches.trim() !== filename)
+    throw new Error('A verificação externa não confirmou o arquivo esperado')
   return {verified:true,filename,bytes:saved.bytes}
 }
 
@@ -63,3 +66,4 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exitCode=1
   })
 }
+

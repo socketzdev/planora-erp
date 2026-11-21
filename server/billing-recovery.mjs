@@ -18,6 +18,9 @@ export function queueRecoveryNotices(db, now = Date.now()) {
       "INSERT OR IGNORE INTO billing_recovery_notices" +
       "(id,company_id,kind,period_end,created_at,status) VALUES(?,?,?,?,?,'queued')"
     )
+    const legacySuspension = db.prepare(
+      "SELECT 1 FROM billing_recovery_notices WHERE company_id=? AND kind='access_suspended' AND period_end=? AND created_at>=?"
+    )
     let queued = 0
     for (const row of rows) {
       if (row.source === 'gateway' && row.status === 'active' && row.period_end < now) {
@@ -30,7 +33,15 @@ export function queueRecoveryNotices(db, now = Date.now()) {
         now >= row.period_end ? 'grace_period' : null
       if (!kind) continue
       const id = randomUUID()
-      const changes = insert.run(id, row.company_id, kind, row.period_end, now).changes
+      // Suspension may happen again after an owner grants a grace extension.
+      // Deduplicate each suspension by its effective access deadline, while
+      // expiry/grace notices remain tied to the original subscription period.
+      const noticeDeadline = kind === 'access_suspended' ? cutoff : row.period_end
+      // Older versions keyed even extended suspensions by the original period.
+      // A notice created after the extended deadline already represents it.
+      if (kind === 'access_suspended' && cutoff !== row.period_end &&
+          legacySuspension.get(row.company_id, row.period_end, cutoff)) continue
+      const changes = insert.run(id, row.company_id, kind, noticeDeadline, now).changes
       queued += changes
       if (changes) notifyBillingRecovery(db, id, kind, now)
     }
@@ -40,7 +51,8 @@ export function queueRecoveryNotices(db, now = Date.now()) {
 
 export function grantRecoveryGrace(db, actor, body, config = null, now = Date.now()) {
   if (!body || Array.isArray(body) || typeof body !== 'object' ||
-    !UUID.test(body.companyId ?? '') || !UUID.test(body.idempotencyKey ?? '') ||
+    typeof body.companyId !== 'string' || !UUID.test(body.companyId) ||
+    typeof body.idempotencyKey !== 'string' || !UUID.test(body.idempotencyKey) ||
     body.days !== 7 || Object.keys(body).some(key =>
       !['companyId','idempotencyKey','days'].includes(key))) {
     return {error:'INVALID_RECOVERY'}
@@ -78,3 +90,4 @@ export function grantRecoveryGrace(db, actor, body, config = null, now = Date.no
     return response
   })
 }
+

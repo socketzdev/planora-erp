@@ -33,13 +33,17 @@ export function updateNotificationPreferences(db, userId, body, now = Date.now()
   return { preferences: notificationPreferences(db, userId) }
 }
 
-function publish(db, recipientId, eventKey, category, title, body, href = null, now = Date.now()) {
+function validateNotification(eventKey, category, title, body, href) {
   if (!CATEGORIES.has(category) || typeof eventKey !== 'string' || !eventKey ||
       typeof title !== 'string' || typeof body !== 'string' ||
       title.length > 120 || body.length > 300 ||
       (href !== null && (typeof href !== 'string' || !/^\/superadmin(?:\/|$)/.test(href)))) {
     throw new Error('Invalid internal notification')
   }
+}
+
+function publish(db, recipientId, eventKey, category, title, body, href = null, now = Date.now()) {
+  validateNotification(eventKey, category, title, body, href)
   const active = db.prepare("SELECT id FROM users WHERE id=? AND role='superadmin' AND active=1").get(recipientId)
   if (!active) return false
   if (category !== 'security' && !notificationPreferences(db, recipientId)[category]) return false
@@ -50,9 +54,21 @@ function publish(db, recipientId, eventKey, category, title, body, href = null, 
 }
 
 function publishToPlatform(db, eventKey, category, title, body, href, ownersOnly = false, now = Date.now()) {
-  const admins = db.prepare("SELECT id FROM users WHERE role='superadmin' AND active=1" +
-    (ownersOnly ? " AND platform_role='owner'" : '')).all()
-  for (const user of admins) publish(db, user.id, eventKey, category, title, body, href, now)
+  validateNotification(eventKey, category, title, body, href)
+  const admins = db.prepare(
+    'SELECT u.id,p.companies_enabled,p.team_enabled,p.billing_enabled FROM users u ' +
+    'LEFT JOIN platform_notification_preferences p ON p.user_id=u.id ' +
+    "WHERE u.role='superadmin' AND u.active=1" +
+    (ownersOnly ? " AND u.platform_role='owner'" : '')
+  ).all()
+  const insert = db.prepare(
+    'INSERT OR IGNORE INTO platform_notifications ' +
+    '(id,recipient_id,event_key,category,title,body,href,created_at) VALUES (?,?,?,?,?,?,?,?)'
+  )
+  for (const user of admins) {
+    if (category !== 'security' && user[category + '_enabled'] === 0) continue
+    insert.run(randomUUID(), user.id, eventKey, category, title, body, href, now)
+  }
 }
 
 const COMPANY_EVENTS = Object.freeze({
@@ -198,3 +214,4 @@ export function pruneNotifications(db, now = Date.now()) {
   return db.prepare('DELETE FROM platform_notifications WHERE created_at < ?')
     .run(now - RETENTION_MS).changes
 }
+

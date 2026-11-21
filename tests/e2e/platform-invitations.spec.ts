@@ -19,7 +19,7 @@ test("convite administrativo shadcn: proprietário cria, conta existente confirm
   const link=await copy.getByRole("textbox",{name:"Link do convite administrativo"}).inputValue()
   expect(link).toContain("/#platform-invite=")
   await copy.getByRole("button",{name:"Concluir"}).click()
-  await expect(page.getByText("playwright-invite-recipient@example.test").first()).toBeVisible()
+  await expect(page.getByRole("row",{name:/playwright-invite-recipient@example.test.*Pendente/})).toBeVisible()
 
   const context=await browser.newContext()
   try{
@@ -44,5 +44,6 @@ test("convite administrativo shadcn: proprietário cria, conta existente confirm
     expect(requests.every(url=>!url.includes(bearer))).toBe(true)
   }finally{await context.close()}
   await page.getByRole("button",{name:"Atualizar convites"}).click()
-  await expect(page.getByRole("row",{name:/playwright-invite-recipient@example.test/}).last()).toBeVisible()
+  await expect(page.getByRole("row",{name:/playwright-invite-recipient@example.test.*Aceito/})).toBeVisible()
 })
+

@@ -97,8 +97,12 @@ export function changeSubscription(db, actor, body, config = null, now = Date.no
     if (body.action === 'trial' && db.prepare(
       "SELECT 1 FROM billing_events WHERE company_id=? AND event='subscription.trial_started' LIMIT 1"
     ).get(body.companyId)) return {error:'TRIAL_ALREADY_USED'}
+    if (body.action === 'trial' && effective(previous, now).canWrite)
+      return { error: 'LICENSE_ALREADY_ACTIVE' }
     if (body.action === 'cancel' && (!previous || previous.plan_code !== body.planCode))
       return {error:'SUBSCRIPTION_NOT_FOUND'}
+    if (body.action === 'cancel' && previous.status === 'canceled')
+      return {error:'SUBSCRIPTION_CANCELED'}
     const planVersionId = body.action === 'cancel' ? previous.plan_version_id :
       findAssignablePlan(db,body.planCode)?.id
     if (!planVersionId) return {error:'INVALID_BILLING_ACTION'}
@@ -210,3 +214,4 @@ export function billingOverview(db, {now=Date.now(),page=1,limit=25,search=''}={
     total,page:safePage,limit,pages,
   }
 }
+

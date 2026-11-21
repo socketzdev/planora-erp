@@ -1,10 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomBytes, randomUUID } from 'node:crypto'
+import { EventEmitter } from 'node:events'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { createApiServer } from '../server/app.mjs'
 import { openDatabase } from '../server/db.mjs'
 import { hashPassword } from '../server/password.mjs'
-import { csvCell, parseCompanyExportFilters } from '../server/integrations.mjs'
+import { csvCell, parseCompanyExportFilters, writeCompaniesCsv } from '../server/integrations.mjs'
 
 async function fixture(t) {
   const config = { mode: 'test', origin: 'http://localhost:5173', encryptionKey: randomBytes(32), trustedProxyIp: '' }
@@ -27,8 +31,8 @@ async function fixture(t) {
     assert.equal(res.status, 200)
     return res.headers.get('set-cookie').split(';')[0]
   }
-  async function get(path, cookie) {
-    return fetch(origin + path, { headers: cookie ? { Cookie: cookie } : {}, redirect: 'manual' })
+  async function get(path, cookie, signal) {
+    return fetch(origin + path, { headers: cookie ? { Cookie: cookie } : {}, redirect: 'manual', signal })
   }
   return { db, login, get }
 }
@@ -89,3 +93,50 @@ test('role revocation immediately blocks exported data', async t => {
   db.prepare("UPDATE users SET role='user' WHERE email='admin@example.test'").run()
   assert.equal((await get('/api/admin/companies/export.csv', admin)).status, 403)
 })
+
+test('CSV retains the original rows when an admin edits a company during download', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'planora-export-'))
+  const db = openDatabase(join(dir, 'export.sqlite'))
+  t.after(() => { db.close(); rmSync(dir, { recursive: true, force: true }) })
+  const owner = randomUUID(), recent = randomUUID(), older = randomUUID()
+  db.prepare('INSERT INTO users(id,email,password_hash,created_at,password_changed_at) VALUES(?,?,?,?,?)')
+    .run(owner, 'csv-owner@example.test', 'unused', 1, 1)
+  const insert = db.prepare('INSERT INTO companies(id,name,slug,created_at,created_by) VALUES(?,?,?,?,?)')
+  insert.run(recent, 'Empresa recente', 'recente', 2, owner)
+  insert.run(older, 'Empresa original', 'original', 1, owner)
+
+  const res = new EventEmitter()
+  const chunks = []
+  res.setHeader = () => {}
+  res.end = () => {}
+  res.write = line => {
+    chunks.push(line)
+    return chunks.length !== 2
+  }
+  const download = writeCompaniesCsv(db, res, { status: 'active', search: '' })
+  assert.match(chunks[1], /Empresa recente/)
+  db.prepare("UPDATE companies SET name=?,status='inactive' WHERE id=?").run('Empresa alterada', older)
+  res.emit('drain')
+  await download
+
+  assert.match(chunks.join(''), /Empresa original/)
+  assert.doesNotMatch(chunks.join(''), /Empresa alterada/)
+})
+
+test('a legacy date outside the supported range does not interrupt the CSV', async t => {
+  const { db, login, get } = await fixture(t)
+  const admin = await login('admin@example.test')
+  const owner = db.prepare("SELECT id FROM users WHERE email='admin@example.test'").get().id
+  const insert = db.prepare('INSERT INTO companies(id,name,slug,created_at,created_by) VALUES(?,?,?,?,?)')
+  insert.run(randomUUID(), 'Empresa legada', 'legada', Number.MAX_SAFE_INTEGER, owner)
+  insert.run(randomUUID(), 'Empresa com data maior', 'fora-do-intervalo', 9223372036854775807n, owner)
+  insert.run(randomUUID(), 'Empresa atual', 'atual', Date.now(), owner)
+
+  const response = await get('/api/admin/companies/export.csv', admin, AbortSignal.timeout(1500))
+  assert.equal(response.status, 200)
+  const csv = await response.text()
+  assert.match(csv, /"Empresa legada";"";"Ativa";"Não configurado";""\r\n/)
+  assert.match(csv, /"Empresa com data maior";"";"Ativa";"Não configurado";""\r\n/)
+  assert.match(csv, /Empresa atual/)
+})
+

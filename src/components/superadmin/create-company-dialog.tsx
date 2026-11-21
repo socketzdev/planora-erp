@@ -670,7 +670,7 @@ export function CreateCompanyDialog({
                     <ArrowLeft className="size-3.5" aria-hidden="true"/> Voltar
                   </Button>}
                 </div>
-                {step < 5 ? <Button type="button" size="sm" onClick={nextStep}
+                {step < 5 ? <Button type="submit" size="sm"
                   className="h-10 w-full gap-1.5 px-4 text-[12px] sm:w-auto sm:px-5">
                   Continuar <ArrowRight className="size-3.5" aria-hidden="true"/>
                 </Button> : <Button type="submit" disabled={!eligible}
@@ -788,3 +788,4 @@ export function CreateCompanyDialog({
     </>
   )
 }
+

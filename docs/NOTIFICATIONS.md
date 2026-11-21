@@ -1,3 +1,7 @@
+## Avaliação inicial no cadastro de empresa
+
+Quando um proprietário cria uma empresa com plano, o evento `subscription.trial_started` gera notificações financeiras na mesma transação. Apenas proprietários ativos com a preferência financeira habilitada recebem; replay idempotente não gera nova notificação. Uma falha na inserção reverte também o cadastro e a avaliação. Os avisos são internos e não enviam mensagens externas.
+
 # Central de notificações do Superadmin
 
 **Implementação:** branch `feat/superadmin-notification-center-20261120`, revisão de 20/11/2026. Escopo: **apenas Superadmin do Planora**. A caixa de entrada recebe eventos reais da plataforma, persistidos no SQLite. Não cria um sistema de notificações de pedidos, funcionários de empresas, clientes ou Planora Food.
@@ -21,7 +25,7 @@
 
 Os criadores de eventos chamam `server/notifications.mjs` dentro das **mesmas transações** que inserem os eventos de auditoria. Se a ação reverter, a notificação reverte. Um ID de auditoria/aviso pré-existente torna a entrega idempotente, evitando mensagens duplicadas em retries.
 
-Retenção: `pruneNotifications` remove entradas com mais de **180 dias** quando a limpeza periódica `pruneOldData` for executada. Isso não altera `admin_audit`, `billing_events` ou outros registros canônicos. Notificações antigas não podem ser tomadas como arquivo de auditoria definitivo.
+Retenção: `pruneNotifications` remove entradas com mais de **180 dias** na limpeza `pruneOldData`, executada na inicialização e a cada 15 minutos durante a operação da API, mesmo sem tráfego de autenticação. Respostas antigas de consulta não sobrescrevem uma atualização mais recente do contador. Isso não altera `admin_audit`, `billing_events` ou outros registros canônicos. Notificações antigas não podem ser tomadas como arquivo de auditoria definitivo.
 
 ### Gatilhos reais implementados
 

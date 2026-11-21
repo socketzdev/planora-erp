@@ -13,7 +13,7 @@ test("notificações reais: evento, contador, leitura, arquivamento e restauraç
   await enterSuperadmin(page)
   const bell=page.getByRole("button",{name:/^Notificações/})
   const created=await page.request.post("/api/admin/companies",{
-    data:{name,idempotencyKey:randomUUID()},
+    data:{name:`Empresa de notificações ${randomUUID()}`,idempotencyKey:randomUUID()},
     headers:{Origin:new URL(page.url()).origin},
   })
   expect(created.status()).toBe(201)
@@ -55,3 +55,38 @@ test("notificações: preferências Radix e painel acessível no mobile", async 
   await sheet.getByRole("tab",{name:"Não lidas"}).click()
   await expect(sheet.getByLabel("Filtrar categoria")).toBeVisible()
 })
+
+test("um contador atrasado não desfaz a leitura de notificações", async ({ page }) => {
+  await enterSuperadmin(page)
+  const created = await page.request.post("/api/admin/companies", {
+    data: { name: `Empresa para contador ${randomUUID()}`, idempotencyKey: randomUUID() },
+    headers: { Origin: new URL(page.url()).origin },
+  })
+  expect(created.status()).toBe(201)
+  await page.getByRole("button", { name: /^Notificações/ }).click()
+  const sheet = page.locator("[data-planora-notifications]")
+  const readAll = sheet.getByRole("button", { name: "Ler todas" })
+  await expect(readAll).toBeEnabled()
+
+  const counted = Promise.withResolvers<void>()
+  const release = Promise.withResolvers<void>()
+  await page.route("**/api/admin/notifications/count", async route => {
+    const response = await route.fetch()
+    counted.resolve()
+    await release.promise
+    await route.fulfill({ response })
+  }, { times: 1 })
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")))
+  try {
+    await counted.promise
+    await readAll.click()
+    await expect(readAll).toBeDisabled()
+    await expect(sheet.getByText(/não lidas$/)).toHaveCount(0)
+    const delayedResponse = page.waitForResponse("**/api/admin/notifications/count")
+    release.resolve()
+    await (await delayedResponse).finished()
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+    await expect(readAll).toBeDisabled()
+  } finally { release.resolve() }
+})
+

@@ -204,9 +204,9 @@ export function PlatformInvitationsPanel({user,open,onOpenChange,onAccessRevoked
                 <span>Até {date.format(new Date(item.expiresAt))}</span>
               </div>
               {(item.status !== "accepted") && <div className="flex flex-wrap gap-2 border-t border-border/60 pt-3">
-                {item.status !== "accepted" && <Button variant="outline" size="sm" className="h-9 flex-1" onClick={()=>reissue(item)}>
+                <Button variant="outline" size="sm" className="h-9 flex-1" onClick={()=>reissue(item)}>
                   Reemitir
-                </Button>}
+                </Button>
                 {item.status === "pending" && <Button variant="outline" size="sm" className="h-9 flex-1" disabled={busy}
                   aria-label={"Revogar convite de "+item.email} onClick={()=>{setError("");setTarget(item)}}>
                   Revogar
@@ -357,3 +357,4 @@ export function PlatformInvitationsPanel({user,open,onOpenChange,onAccessRevoked
     </Dialog>
   </section>
 }
+

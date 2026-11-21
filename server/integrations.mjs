@@ -1,3 +1,5 @@
+import { DatabaseSync } from 'node:sqlite'
+
 // Same-origin, Superadmin-only export. No external OAuth/account is necessary.
 const CSV_HEADER = ['ID', 'Empresa', 'Telefone', 'Status', 'Ambiente', 'Cadastro UTC']
 
@@ -20,13 +22,15 @@ export function csvCell(value) {
 }
 
 function companyCsvLine(row) {
+  const stamp = row.created_at
+  const date = new Date(typeof stamp === 'number' || typeof stamp === 'bigint' ? Number(stamp) : NaN)
   return [
     row.id,
     row.name,
     row.phone ?? '',
     row.status === 'active' ? 'Ativa' : 'Inativa',
     row.setup_status === 'ready' ? 'Pronto' : 'Não configurado',
-    new Date(row.created_at).toISOString(),
+    Number.isFinite(date.getTime()) ? date.toISOString() : '',
   ].map(csvCell).join(';') + '\r\n'
 }
 
@@ -42,7 +46,8 @@ function waitForDrainOrClose(res) {
   })
 }
 
-// Stream SQLite rows; no unbounded .all() allocation or external network requests.
+// A dedicated reader keeps the same SQLite snapshot across backpressure waits.
+// The in-memory test database cannot be opened from another connection.
 export async function writeCompaniesCsv(db, res, filters) {
   const where = []
   const args = []
@@ -58,12 +63,29 @@ export async function writeCompaniesCsv(db, res, filters) {
     (where.length ? ' WHERE ' + where.join(' AND ') : '') +
     ' ORDER BY created_at DESC, id DESC'
 
-  res.setHeader('Content-Type', 'text/csv; charset=utf-8')
-  res.setHeader('Content-Disposition', 'attachment; filename="planora-empresas.csv"')
-  res.write('\ufeff' + CSV_HEADER.map(csvCell).join(';') + '\r\n')
-  for (const row of db.prepare(sql).iterate(...args)) {
-    if (res.destroyed) break
-    if (!res.write(companyCsvLine(row))) await waitForDrainOrClose(res)
+  const path = db.location()
+  const reader = path === null ? null : new DatabaseSync(path, { readOnly: true })
+  let rows
+  try {
+    const statement = (reader ?? db).prepare(sql)
+    statement.setReadBigInts(true)
+    rows = reader ? statement.iterate(...args) : statement.all(...args).values()
+    // Start the read before the response can pause on the outgoing header.
+    let current = rows.next()
+    if (res.destroyed) return
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8')
+    res.setHeader('Content-Disposition', 'attachment; filename="planora-empresas.csv"')
+    if (!res.write('\ufeff' + CSV_HEADER.map(csvCell).join(';') + '\r\n') && !res.destroyed)
+      await waitForDrainOrClose(res)
+    while (!res.destroyed && !current.done) {
+      if (!res.write(companyCsvLine(current.value)) && !res.destroyed)
+        await waitForDrainOrClose(res)
+      if (!res.destroyed) current = rows.next()
+    }
+    if (!res.destroyed) res.end()
+  } finally {
+    try { rows?.return?.() }
+    finally { reader?.close() }
   }
-  if (!res.destroyed) res.end()
 }
+

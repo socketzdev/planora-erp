@@ -360,7 +360,11 @@ async function logoutAll(db, req, res, config, body) {
 }
 
 export function createApiServer({ config, db }) {
-  let requestCount = 0
+  const maintenanceTimer = setInterval(() => {
+    try { pruneOldData(db) }
+    catch { console.error('Planora data retention cleanup failed; will retry.') }
+  }, 15 * 60_000)
+  maintenanceTimer.unref()
   // Outbox is persistent. Periodic dispatch resumes OTP sends after restart
   // without ever waiting for Meta inside a public login HTTP request.
   let dispatching = false
@@ -821,7 +825,7 @@ export function createApiServer({ config, db }) {
         requireSuperadmin(db, req, config)
         const numeric = (key, fallback) => {
           const value = requestUrl.searchParams.get(key)
-          return value === null ? fallback : /^[1-9]\\d*$/.test(value) ? Number(value) : NaN
+          return value === null ? fallback : /^[1-9][0-9]*$/.test(value) ? Number(value) : NaN
         }
         const result = billingOverview(db, {
           page: numeric('page', 1),
@@ -892,6 +896,10 @@ export function createApiServer({ config, db }) {
         const body = await readJson(req)
         const result = changeSubscription(db, user, body, config)
         if (result.error) {
+          if (result.error === 'LICENSE_ALREADY_ACTIVE')
+            throw new ApiError(409, result.error, 'A empresa já tem uma licença vigente.')
+          if (result.error === 'SUBSCRIPTION_CANCELED')
+            throw new ApiError(409, result.error, 'A licença já foi cancelada.')
           const status = result.error === 'UNAUTHENTICATED' ? 401 :
             ['FORBIDDEN', 'ADMIN_READ_ONLY', 'MFA_ENROLLMENT_REQUIRED'].includes(result.error) ? 403 :
             result.error === 'COMPANY_NOT_FOUND' || result.error === 'SUBSCRIPTION_NOT_FOUND' ? 404 :
@@ -983,8 +991,6 @@ export function createApiServer({ config, db }) {
       // Same-origin JSON only, including login. No wildcard CORS or state-changing GET endpoints.
       if (req.headers.origin !== config.origin) throw new ApiError(403, 'ORIGIN_REJECTED', 'Origem não permitida.')
       const body = await readJson(req)
-      requestCount++
-      if (requestCount % 100 === 0) pruneOldData(db)
       switch (path) {
         case '/api/auth/login': await login(db, req, res, config, body); break
         case '/api/auth/whatsapp/login/start': {
@@ -1088,6 +1094,10 @@ export function createApiServer({ config, db }) {
       if (error instanceof ApiError) { respond(res, error.status, { code: error.code, message: error.message }); return }
       if (error?.code === 'ABORT_ERR' || error?.code === 'ECONNRESET') return
       console.error('Unexpected authentication server error:', error instanceof Error ? error.name : 'Unknown error')
+      if (res.headersSent) {
+        res.destroy()
+        return
+      }
       respond(res, 500, { code: 'INTERNAL_ERROR', message: 'Erro interno. Tente novamente.' })
     }
   })
@@ -1099,6 +1109,11 @@ export function createApiServer({ config, db }) {
   server.keepAliveTimeout = 5_000
   server.maxHeadersCount = 64
   server.maxRequestsPerSocket = 1_000
-  server.on('close', () => { if (outboxTimer) clearInterval(outboxTimer); clearInterval(billingTimer) })
+  server.on('close', () => {
+    clearInterval(maintenanceTimer)
+    clearInterval(billingTimer)
+    if (outboxTimer) clearInterval(outboxTimer)
+  })
   return server
 }
+

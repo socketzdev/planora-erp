@@ -36,8 +36,9 @@ test('offsite archive is encrypted, copied, remotely byte-verified and restorabl
       await copyFile(args[1],join(remote,args[2].split('/').at(-1)))
     } else if(args[0]==='check') {
       assert.ok(args.includes('--download'))
-      const file=args[args.indexOf('--include')+1]
+      const file=args[args.indexOf('--include')+1].replace(/^\//, '')
       assert.deepEqual(await readFile(join(args[1],file)),await readFile(join(remote,file)))
+      return file + '\n'
     } else throw new Error('Unknown command')
   }
   const result=await runOffsiteBackup(env,invoke)
@@ -70,3 +71,13 @@ test('failed remote verification is not reported as a successful backup',async t
   }),/remote mismatch/)
   assert.equal(checks,1)
 })
+
+test('offsite backup rejects a successful check that matched no archive or a different path', async t => {
+  const { env } = await fixture(t)
+  for (const report of ['', 'nested/another.encrypted\n']) {
+    await assert.rejects(runOffsiteBackup(env, async (_bin, args) => {
+      if (args[0] === 'check') return report
+    }), /arquivo esperado/)
+  }
+})
+

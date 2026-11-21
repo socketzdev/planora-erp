@@ -69,6 +69,55 @@ test('billing mutation rejects forged origin, unknown company and reused idempot
   assert.equal(f.db.prepare('SELECT COUNT(*) AS total FROM billing_events').get().total,1)
 })
 
+test('starting a first trial cannot replace an active courtesy license', async t => {
+  const f = await fixture(t)
+  const path = '/api/admin/billing/subscriptions'
+  const courtesy = await f.call(path, 'POST', {
+    companyId: f.companyId, planCode: 'prime', action: 'courtesy', idempotencyKey: randomUUID(),
+  })
+  assert.equal(courtesy.status, 200)
+  const trial = await f.call(path, 'POST', {
+    companyId: f.companyId, planCode: 'core', action: 'trial', idempotencyKey: randomUUID(),
+  })
+  assert.equal(trial.status, 409)
+  assert.equal(trial.body.code, 'LICENSE_ALREADY_ACTIVE')
+  assert.deepEqual(accessForCompany(f.db, f.companyId), courtesy.body.subscription)
+  assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM billing_events').get().n, 1)
+  assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM billing_actions').get().n, 1)
+})
+
+test('repeating a cancellation with a new key keeps the original cancellation and audit', async t => {
+  const f = await fixture(t)
+  const path = '/api/admin/billing/subscriptions'
+  const base = { companyId: f.companyId, planCode: 'pro' }
+  assert.equal((await f.call(path, 'POST', {
+    ...base, action: 'courtesy', idempotencyKey: randomUUID(),
+  })).status, 200)
+  const cancel = { ...base, action: 'cancel', idempotencyKey: randomUUID() }
+  const first = await f.call(path, 'POST', cancel)
+  assert.equal(first.status, 200)
+  assert.deepEqual(await f.call(path, 'POST', cancel), first)
+
+  const duplicate = await f.call(path, 'POST', { ...cancel, idempotencyKey: randomUUID() })
+  assert.equal(duplicate.status, 409)
+  assert.equal(duplicate.body.code, 'SUBSCRIPTION_CANCELED')
+  assert.deepEqual(accessForCompany(f.db, f.companyId), first.body.subscription)
+  assert.equal(f.db.prepare("SELECT COUNT(*) AS n FROM billing_events WHERE event='subscription.canceled'").get().n, 1)
+  assert.equal(f.db.prepare("SELECT COUNT(*) AS n FROM platform_notifications WHERE title='Licença cancelada'").get().n, 1)
+})
+
+test('recovery rejects non-string identifiers as invalid input', async t => {
+  const f = await fixture(t)
+  const path = '/api/admin/billing/recovery/grace'
+  const body = { companyId: f.companyId, idempotencyKey: randomUUID(), days: 7 }
+  for (const field of ['companyId', 'idempotencyKey']) {
+    const result = await f.call(path, 'POST', { ...body, [field]: [body[field]] })
+    assert.equal(result.status, 400)
+    assert.equal(result.body.code, 'INVALID_RECOVERY')
+  }
+  assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM billing_actions').get().n, 0)
+})
+
 test('role demotion and logout-all invalidate billing writes using existing cookie',async t=>{
   const f=await fixture(t)
   f.db.prepare("UPDATE users SET platform_role='viewer' WHERE id=?").run(f.people.owner)
@@ -88,3 +137,22 @@ test('read pagination and empty search reject unsafe filters',async t=>{
   assert.equal((await f.call('/api/admin/billing?search=Restaurante')).body.total,1)
   assert.equal((await f.call('/api/admin/billing?search=Inexistente')).body.total,0)
 })
+
+test('billing accepts explicit numeric pagination used by the Superadmin', async t => {
+  const f = await fixture(t)
+  const insert = f.db.prepare('INSERT INTO companies(id,name,slug,created_at,created_by) VALUES(?,?,?,?,?)')
+  for (let i = 0; i < 26; i++)
+    insert.run(randomUUID(), `Empresa ${i}`, `empresa-pagina-${i}`, Date.now(), f.people.owner)
+
+  const first = await f.call('/api/admin/billing?page=1&limit=25')
+  assert.equal(first.status, 200)
+  assert.equal(first.body.companies.length, 25)
+  assert.equal(first.body.total, 27)
+  const next = await f.call('/api/admin/billing?page=2&limit=25')
+  assert.equal(next.status, 200)
+  assert.equal(next.body.page, 2)
+  assert.equal(next.body.companies.length, 2)
+  assert.equal((await f.call('/api/admin/billing?page=01&limit=25')).status, 400)
+  assert.equal((await f.call('/api/admin/billing?page=1&limit=2e1')).status, 400)
+})
+

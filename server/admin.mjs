@@ -8,7 +8,12 @@ import { requireBillingOwner } from './billing-authorization.mjs'
 import { audit, normalizeEmail, platformWriteAllowed, sessionIsActive } from './store.mjs'
 import { normalizeWhatsappPhone } from './whatsapp.mjs'
 import { createFirstOwnerInvitationTx } from './team.mjs'
-import { notifyCompanyAudit } from './notifications.mjs'
+import { notifyBillingEvent, notifyCompanyAudit } from './notifications.mjs'
+
+const monthFormatter = new Intl.DateTimeFormat('pt-BR', { month: 'short', timeZone: 'UTC' })
+const weekFormatter = new Intl.DateTimeFormat('pt-BR', {
+  day: '2-digit', month: 'short', timeZone: 'UTC',
+})
 
 function publicCompany(row) {
   return {
@@ -53,7 +58,6 @@ export function adminOverview(db, now = Date.now()) {
     "FROM companies WHERE created_at >= ? AND created_at < ? GROUP BY month"
   ).all(firstMonth, afterLastMonth)
   const counts = new Map(monthly.map(row => [row.month, row.total]))
-  const formatter = new Intl.DateTimeFormat('pt-BR', { month: 'short', timeZone: 'UTC' })
   let cumulative = previousCount
   const trend = Array.from({ length: 12 }, (_, index) => {
     const date = new Date(Date.UTC(current.getUTCFullYear(), current.getUTCMonth() - 11 + index, 1))
@@ -62,7 +66,7 @@ export function adminOverview(db, now = Date.now()) {
     cumulative += newCompanies
     return {
       month,
-      label: formatter.format(date).replace('.', ''),
+      label: monthFormatter.format(date).replace('.', ''),
       total: cumulative,
       newCompanies,
     }
@@ -76,11 +80,8 @@ export function adminOverview(db, now = Date.now()) {
     'FROM companies WHERE created_at >= ? AND created_at <= ? GROUP BY week_index'
   ).all(firstWeek, firstWeek, now)
   const weeklyCounts = new Map(weeklyRows.map(row => [row.week_index, row.total]))
-  const weeklyFormatter = new Intl.DateTimeFormat('pt-BR', {
-    day: '2-digit', month: 'short', timeZone: 'UTC',
-  })
   const weeklyTrend = Array.from({ length: 7 }, (_, index) => ({
-    label: weeklyFormatter.format(new Date(firstWeek + index * 604800000)),
+    label: weekFormatter.format(new Date(firstWeek + index * 604800000)),
     newCompanies: weeklyCounts.get(index) ?? 0,
   }))
   const recent = db.prepare(
@@ -214,11 +215,9 @@ export function createCompany(db, user, body, config = null) {
         }
         // A retry after a lost HTTP response must show the existing trial
         // accurately, never issue another subscription or re-expose invite tokens.
-        const currentTrial = planCode ? db.prepare(
-          "SELECT plan_code,status,source,period_end FROM billing_subscriptions WHERE company_id=?"
-        ).get(existing.id) : null
+        const currentTrial = planCode ? accessForCompany(db, existing.id) : null
         const initialTrial = currentTrial?.status === 'trialing' && currentTrial?.source === 'trial'
-          ? { planCode:currentTrial.plan_code,endsAt:currentTrial.period_end,status:'trialing' }
+          ? { planCode: currentTrial.planCode, endsAt: currentTrial.endsAt, status: 'trialing' }
           : null
         return { company: publicCompany(existing), replayed: true,
           ...(initialTrial ? {initialTrial} : {}) }
@@ -251,8 +250,10 @@ export function createCompany(db, user, body, config = null) {
       const endsAt = now + 14 * 86_400_000
       db.prepare('INSERT INTO billing_subscriptions(company_id,plan_code,plan_version_id,status,source,period_end,grace_until,created_at,updated_at,updated_by) VALUES(?,?,?,\'trialing\',\'trial\',?,NULL,?,?,?)')
         .run(id,planCode,selectedPlan.id,endsAt,now,now,user.id)
+      const eventId = randomUUID()
       db.prepare('INSERT INTO billing_events(id,company_id,actor_id,event,details_json,created_at) VALUES(?,?,?,?,?,?)')
-        .run(randomUUID(),id,user.id,'subscription.trial_started',JSON.stringify({planCode,source:'trial',endsAt}),now)
+        .run(eventId,id,user.id,'subscription.trial_started',JSON.stringify({planCode,source:'trial',endsAt}),now)
+      notifyBillingEvent(db,eventId,'subscription.trial_started',now)
       initialTrial = {planCode,endsAt,status:'trialing'}
     }
     return { company: publicCompany({ id, name, phone, platform: 'food', status: 'active', setup_status: 'ready', created_at: now }),
@@ -337,3 +338,4 @@ export function listCompanyActivity(db, id, params) {
     id: row.id, event: row.event, createdAt: row.created_at, actorEmail: row.actor_email,
   })), total, page: effectivePage, pages, limit }
 }
+

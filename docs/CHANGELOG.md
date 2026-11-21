@@ -1,3 +1,50 @@
+## 21/11/2026 · Revisão do cadastro, notificações e manutenção
+
+- O cadastro de empresas avança do plano para a revisão e envia os dados somente na confirmação final.
+- Respostas atrasadas do contador de notificações não desfazem uma leitura confirmada.
+- A paginação explícita do Financeiro aceita os parâmetros padrão usados pela tela.
+- Cancelamento repetido com outra chave preserva a data e o histórico originais.
+- A limpeza dos dados antigos roda a cada 15 minutos, inclusive sem tráfego de login.
+- A verificação de backup externo exige que o Rclone confirme o arquivo esperado mesmo quando o comando termina com sucesso.
+
+## 21/11/2026 · Consistência da exportação de empresas
+
+- O CSV mantém a visão de dados do início da consulta durante edições simultâneas. Datas de cadastro inválidas deixam a célula de data vazia, preservando as demais linhas.
+- Uma falha inesperada após o início da resposta interrompe a conexão do download.
+
+## 21/11/2026 · Consistência das licenças no Superadmin
+
+- Repetir o cadastro de uma empresa consulta o estado efetivo da avaliação antes de exibi-la no resultado.
+- Uma solicitação de avaliação recebe 409 se já houver licença vigente. A licença e o histórico existentes são preservados.
+- A prorrogação retorna 400 para identificadores com tipos inválidos.
+
+## 21/11/2026 · Notificação da avaliação inicial
+
+- Ao criar empresa com plano, o evento de início da avaliação agora gera notificação financeira aos proprietários elegíveis na mesma transação. Replay não duplica o aviso; falha ao registrar reverte a criação.
+
+## 21/11/2026 · Avisos de suspensão após carência
+
+- Corrigida a deduplicação da fila local: uma nova suspensão após carência agora usa o prazo efetivo e gera aviso próprio. Avisos legados já emitidos após o prazo estendido permanecem deduplicados.
+- Testes reproduzem a falha e a compatibilidade com registros antigos. Fila local não significa envio ao cliente.
+
+## 21/11/2026 · Otimização do Superadmin
+
+- Distribuição de notificações passa a buscar administradores e preferências em uma consulta e reutilizar a instrução de inserção, mantendo destinatários, preferências, deduplicação e transações.
+- Reutilizados os formatadores UTC do resumo administrativo; rótulos e resposta permanecem iguais.
+- Comparação sintética local: mediana de 14 eventos para 500 destinatários de 23,43 ms para 6,96 ms; 1.000 resumos em banco sintético de 481,08 ms para 186,04 ms. Resultados não representam garantia de produção.
+- Testes: Node 233/233, produção 9/9, recovery 4/4, stress 7/7, E2E API 22/22, build/lint aprovados. E2E visual bloqueado por restrição de Chromium neste ambiente; CircleCI remoto não verificado.
+
+## 21/11/2026 · Continuação da auditoria de migração e compilação
+
+- Corrigidas mais três expectativas de versão desatualizadas nos testes de migração financeira, persistência e segurança.
+- Removida condição redundante no painel móvel de convites que impedia a compilação TypeScript; a regra externa e o comportamento permanecem.
+- Suíte Node 232/232, produção 9/9, recovery 4/4, stress 7/7, 22 testes E2E de API, build e lint passaram. Auditoria npm de produção não apontou vulnerabilidades. Navegador visual bloqueado pelo ambiente; CircleCI remoto não verificado.
+
+## 21/11/2026 · Correção dos testes de migração v16
+
+- Atualizados os testes de migração de banco legado e restauração criptografada para incluir a migração 16 da central de notificações.
+- O teste de recuperação também verifica a preservação de notificações e preferências após backup/restauração. As duas suítes específicas passaram: 8/8 testes. Suíte completa e CircleCI ainda não verificados nesta revisão.
+
 ## 20/11/2026 · Auditoria e correções de segurança, dados e UX no wizard (PR #147 em revisão)
 
 - Corrigido import `Check` ausente que poderia impedir o build; removida uma expectativa E2E de SVG que não existe mais.

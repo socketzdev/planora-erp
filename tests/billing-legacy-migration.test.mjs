@@ -74,7 +74,7 @@ test('v13 commercial contracts and ledger survive the atomic v15 upgrade', t => 
     assert.equal(version.annual_cents,149900)
     assert.equal(version.max_users,15)
     assert.equal(db.prepare('SELECT status FROM billing_invoices WHERE id=?').get(invoice).status,'paid')
-    assert.equal(db.prepare('SELECT MAX(version) AS v FROM schema_migrations').get().v,15)
+    assert.equal(db.prepare('SELECT MAX(version) AS v FROM schema_migrations').get().v,16)
     assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[])
     assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok')
   } finally {db.close()}
@@ -85,3 +85,4 @@ test('v13 commercial contracts and ledger survive the atomic v15 upgrade', t => 
     assert.equal(reopened.prepare('SELECT COUNT(*) AS n FROM billing_invoices').get().n,1)
   } finally {reopened.close()}
 })
+

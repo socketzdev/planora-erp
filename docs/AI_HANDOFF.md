@@ -1,3 +1,35 @@
+## Retomada · Revisão do Superadmin e operação local (21/11/2026)
+
+Branch `fix/superadmin-e2e-maintenance-20261121` baseada no PR #154. Reproduzidos seis defeitos. O formulário envia somente na revisão final. O contador de notificações descarta resultados anteriores ao último aplicado. A rota Financeiro aceita `page` e `limit` numéricos explícitos. Cancelamentos já aplicados preservam histórico e prazo. A API executa a retenção a cada 15 minutos sem depender de logins. O backup offsite confirma a correspondência do arquivo específico com o Rclone. Testes de navegador foram executados em Chromium 153 headless com configuração local temporária, com reexecuções direcionadas após os ajustes. A prova de backup usou dois diretórios locais e restauração com dados sintéticos. Compatibilidade Firefox/WebKit, provedor de backup real e CircleCI remoto seguem pendentes.
+
+## Retomada · Consistência do CSV (21/11/2026)
+
+Branch `fix/company-csv-consistent-download-20261121` sobre PR #153. Reproduzidos dois defeitos de exportação: edição simultânea removia linha de CSV que aguardava a rede e data legada inválida interrompia o download após os cabeçalhos. `server/integrations.mjs` mantém a consulta em uma conexão SQLite de leitura separada nos bancos persistentes e preserva linhas com datas inválidas. Em memória, a visão é capturada sincronicamente antes de enviar a resposta. `server/app.mjs` encerra a conexão após erro inesperado se a resposta já começou. Verificação com 242 testes principais, 22 Playwright de API, 9 de modo produção, 4 de recuperação e 7 de estresse. Instalação, build, lint e auditoria de dependências de produção passaram. Teste visual bloqueado ao iniciar o Chromium. CircleCI remoto pendente.
+
+## Retomada · Consistência de avaliações e recuperação (21/11/2026)
+
+Branch `fix/billing-consistency-audit-20261121` sobre PR #152. Três regressões reproduzidas por HTTP e corrigidas: repetição do cadastro reportava avaliação vencida até o processador de expiração rodar, avaliação podia substituir cortesia vigente e identificadores da prorrogação com tipo incorreto passavam pela coerção implícita da regex. O cadastro reutiliza o estado efetivo da licença. A proteção de licença vigente fica na transação de assinatura e retorna `LICENSE_ALREADY_ACTIVE` (409). A validação de recuperação exige UUIDs em strings e retorna `INVALID_RECOVERY` (400). Validação local com 240 testes Node, 22 Playwright de API, 9 de produção, 4 de recuperação, 7 de estresse, build, lint e auditoria npm de produção. Testes visuais e CircleCI remoto pendentes.
+
+## Retomada · Avaliação inicial e notificação financeira (21/11/2026)
+
+Branch `fix/initial-trial-billing-notification-20261121` sobre PR #151. `createCompany` inseria `subscription.trial_started` diretamente sem chamar `notifyBillingEvent`, faltando aviso financeiro. Corrigido em `server/admin.mjs` dentro da transação existente. Testes HTTP demonstram entrega exclusiva a owners ativos com preferência habilitada, replay sem duplicação e rollback ao falhar inserção de notificação. Node 237/237, produção 9/9, recovery 4/4, stress 7/7, build/lint passaram. CircleCI e testes visuais não verificados. Não é envio externo nem homologação de produção.
+
+## Retomada · Auditoria da fila de recuperação (21/11/2026)
+
+Branch `fix/billing-recovery-repeat-suspension-20261121`, sobre PR #150. Confirmada falha: a chave `company_id,kind,period_end` tratava a segunda suspensão após carência como duplicada. Avisos `access_suspended` passam a usar o prazo efetivo de acesso em `period_end`; demais tipos continuam usando o fim original. Para dados legados, aviso indexado pelo prazo anterior com `created_at` no ou após o prazo estendido é tratado como já registrado; não é possível distinguir perfeitamente históricos antigos ambíguos. Testes reproduzem suspensão, prorrogação, nova suspensão, replay e compatibilidade legada. Fila continua local, sem transporte. Visual não alterado; CircleCI e navegador não verificados.
+
+## Retomada · Otimização do Superadmin (21/11/2026)
+
+Branch `perf/superadmin-notifications-overview-20261121` baseada no PR #149. `server/notifications.mjs` busca destinatários e preferências em uma única consulta e reutiliza INSERT; teste dedicado valida categorias, destinatários, usuários inativos, preferências, duplicação e rollback. `server/admin.mjs` reutiliza formatadores UTC; comparação integral antes/depois em quatro datas resultou idêntica. Benchmark sintético local: 500 destinatários, 14 rodadas, mediana 23,43 → 6,96 ms; 1.000 chamadas do resumo 481,08 → 186,04 ms. Não extrapolar para produção. Verificados: 233/233 Node, produção 9/9, recovery 4/4, stress 7/7, 22/22 E2E API, build/lint. E2E visual bloqueado por Chromium/socket do ambiente; CircleCI HEAD não verificado. Sem alterações de visual nem homologação de produção.
+
+## Retomada · Auditoria de migração e compilação (21/11/2026)
+
+Na branch `fix/verify-v16-backup-tests-20261121`, após a primeira correção foram reproduzidas e corrigidas mais três expectativas antigas de migração v15. Compilação falhava em `platform-invitations-panel.tsx` devido a comparação duplicada após narrowing; mantida a proteção externa, removida a condição interna redundante. Validação: 232/232 testes Node, produção 9/9, recovery 4/4, stress 7/7, 22/22 E2E de API, build, lint e npm audit de produção sem vulnerabilidades. E2E visual não completado: Chromium Playwright ausente e Chromium do sistema encerra por `socket() Operation not permitted`; sem confirmação CircleCI no SHA final. Nenhuma declaração de homologação visual ou de produção.
+
+## Retomada · Correção dos testes de migração v16 (21/11/2026)
+
+Na branch `fix/verify-v16-backup-tests-20261121`, dois testes falhavam porque esperavam apenas as migrações 1–15, embora a main inclua a v16. Atualizados para incluir a v16; o teste de backup criptografado também verifica notificações e preferências restauradas. `node --test tests/admin-hardening.test.mjs tests/stress/recovery-concurrency.test.mjs`: 8/8 passaram em Node 24.22.3 com cópia parcial das fontes do HEAD `d0f6bab5`. Suíte completa, build, E2E e CircleCI do HEAD final não verificados.
+
 ## Complemento da auditoria: timeout e reprocessamento seguro (20/11/2026)
 
 `src/lib/auth-client.ts` agora aceita sinal de aborto opcional em `request()` e usa `AbortSignal.timeout(45_000)` apenas na criação de empresas. Erro de timeout vira `AuthApiError('TIMEOUT')`; a API pode ter concluído o cadastro apesar da perda de resposta. O wizard mantém exatamente o mesmo payload/idempotencyKey no retry, e o backend no replay devolve os dados de avaliação existentes sem duplicar assinatura nem reexpor convite. Não confundir timeout da requisição com prova de falha no backend. Build/CI runtime pendentes.

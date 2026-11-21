@@ -1,3 +1,7 @@
+## Correção da transição para revisão (21/11/2026)
+
+As etapas usam o mesmo fluxo de envio do formulário. Até a etapa 4, o botão Continuar apenas valida os dados da etapa e avança. A requisição de cadastro ocorre na etapa 5, mediante confirmação. O teste de navegação valida a tela de revisão antes de observar a requisição real.
+
 # Novo fluxo de criação de empresa no Superadmin
 
 **Revisão:** 20/11/2026. **Base:** PR #146 mesclada. **Atualização de layout:** `style/company-wizard-illustrated-steps-20261120`. Fonte da implementação: `src/components/superadmin/create-company-dialog.tsx`, `server/admin.mjs`, `server/app.mjs`, `server/billing-plans.mjs` e `src/lib/auth-client.ts`.
@@ -12,7 +16,7 @@ Revisão da PR #147 após a seleção de imagens externas. Além das cinco etapa
 - **Estados:** o plano selecionado é limpo ao concluir uma criação, evitando reaproveitamento por engano. Respostas inválidas de plano/nome/telefone/proprietário oferecem mensagens úteis e retornam ao passo correto.
 - **Segurança e recuperação:** `DialogContent` ganhou opção `showCloseButton` (default true); durante `Criando sua empresa` o X desaparece, e Escape/clique externo não fecham a solicitação. Conflito de idempotência **não oferece retry cego**: orienta conferir empresas antes de iniciar outro cadastro.
 - **Timeout finito do cliente:** criação tem limite de 45 segundos via `AbortSignal.timeout`; se o servidor não responder, o modal libera retry usando a **mesma chave idempotente**, pois a empresa pode ter sido criada antes da perda da resposta.
-- **Replay:** com uma chave existente, `createCompany` passa a retornar a avaliação inicial persistida, **somente se** a requisição anterior solicitava plano e a assinatura atual ainda está em avaliação; sem reemitir convite ou criar outra assinatura.
+- **Replay:** com uma chave existente, `createCompany` passa a retornar a avaliação inicial persistida, **somente se** a requisição anterior solicitava plano e a licença atual ainda está em avaliação efetiva, considerando o vencimento e o estado da empresa; sem reemitir convite ou criar outra assinatura.
 - **Testes:** E2E corrigido após troca de SVG por DrawKit; URLs externas testadas de forma determinística em Playwright, com cenário adicional de CDN offline, erro de plano, proteção do modal e conflito idempotente. Testes HTTP incluem validação de telefone e replay com licença.
 
 **Nota de licença:** a [licença geral DrawKit](https://www.drawkit.com/license) permite uso comercial de ilustrações obtidas pela plataforma, mas as URLs utilizadas são **imagens de prévia de coleções hospedadas no site**, não os arquivos individuais de um pacote adquirido/baixado. Antes da publicação comercial, confirmar com a DrawKit se a reutilização direta dessas thumbnails/hotlinks está autorizada e estável. A leitura da licença geral, isoladamente, não garante esses direitos específicos. O sistema depende de internet/CDN.
