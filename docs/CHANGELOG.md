@@ -1,3 +1,10 @@
+## 21/11/2026 · Ajustes de proporção no editor visual da empresa
+
+- Corrigida a altura rígida do modal `Editar perfil da empresa` que criava grande vazio sob a prévia e rolamento interno desnecessário em telas de notebook.
+- Layout compacto e proporcional (até 990px), com colunas equilibradas, campos com espaçamento consistente, título de seção mais legível e prévia visual valorizada.
+- Controles de banner/logo agrupados, removida caixa de orientação pesada e rolagem agora limitada a telas menores ou conteúdo extra. O botão Salvar permanece fixo no rodapé do modal.
+- Adicionados testes de layout estático, verificação de scroll no desktop 1366×768 e acessibilidade visual mobile 390px. Persistência, uploads, permissões e backend permanecem inalterados.
+
 ## 21/11/2026 · Perfil visual completo por empresa (Superadmin)
 
 - Removidos o breadcrumb "Nova organização" e o indicador textual "Etapa 1 de 4" do modal de criação. Progresso acessível de quatro etapas permanece.
