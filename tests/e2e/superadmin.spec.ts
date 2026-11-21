@@ -206,6 +206,12 @@ test("perfil da empresa salva logo, banner e bio e abre detalhes pelo fundo da l
   const editor = page.locator("[data-company-edit-profile]")
   await expect(editor).toBeVisible()
   await expect(editor.getByRole("heading", {name:"Editar perfil da empresa"})).toBeVisible()
+  await page.setViewportSize({width:1366,height:768})
+  const body = editor.locator("[data-company-profile-editor-body]")
+  await expect(body).toBeVisible()
+  // Laptop screens should not need an internal scrollbar when no optional image is set.
+  const scrollOverflow = await body.evaluate(element => element.scrollHeight - element.clientHeight)
+  expect(scrollOverflow).toBeLessThanOrEqual(6)
   await expect(editor.getByRole("button", {name:"Alterar banner"})).toBeEnabled()
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGOs2NfDwMDAxMDAwMDAAAAVLgHGvYBZ9QAAAABJRU5ErkJggg==", "base64")
   await editor.locator('input[aria-label="Selecionar logo"]').setInputFiles({name:"logo.png",mimeType:"image/png",buffer:png})
