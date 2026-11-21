@@ -61,3 +61,16 @@ Após os ajustes de portais, listas e controles, foram executadas **52/52 verifi
 
 **Não foram executados testes de runtime.** Git clone no ambiente local não resolve github.com, o projeto privado não está ligado ao projeto Vercel disponível e a API de status de CI do GitHub devolve 403. Não há evidência de `npm run build`, Playwright ou visual real Safari nesta branch. Deixar a PR em draft até execução da CircleCI e do navegador. As 52 verificações são revisão estática de código, não 52 casos automatizados de navegador.
 
+
+### Homologação executável adicionada à CircleCI
+
+A configuração **já existente** de `planora-ci` executa `npm ci`, `npm test`, `npm run lint`, `npm run build`, `npm run test:e2e` e `npm run test:compat`. Os scripts não foram removidos ou substituídos.
+
+- `playwright.compat.config.ts` inclui agora **`webkit-iphone` (Playwright `devices["iPhone 15"]`)**, além de Chromium, Firefox e WebKit desktop e Pixel 7 no Chrome.
+- `browser-compat.spec.ts` verifica no iPhone/WebKit barra de vidro, posição na viewport, alvos de toque de 44px, navegação e listas agrupadas, e captura `webkit-iphone-companies.png` e `webkit-iphone-security.png`.
+- `ios-mobile.spec.ts` captura seis cenas complementares a 390px Chromium e 1440px desktop: Início, Empresas, Segurança, wizard de criação e os dois correspondentes desktop. Usa os usuários artificiais da suíte, não clientes reais.
+- As capturas são anexadas com `testInfo.attach` aos resultados Playwright; a CircleCI já faz `store_artifacts` de `test-results` e `playwright-report` no job `planora-quality`. Abrir o job do commit, conferir a execução e inspecionar as imagens. **Arquivos de captura só existem depois de um run que realmente alcance esses testes.**
+- Critérios de aprovação: mesmos recursos de produção, visual iPhone consistente em WebKit, nenhuma rolagem horizontal indevida, modal seguro ao abrir e fechar, tabs e ações funcionais, telas desktop 768/1024/1440 sem diferenças visuais regressivas, build/lint e CircleCI verdes **no mesmo SHA**.
+
+**Bloqueios do ambiente desta revisão:** `git ls-remote` falhou por falta de DNS para `github.com` (não há checkout privado local), o Vercel Sandbox respondeu HTTP 402 por cota Hobby esgotada até 01/12/2026, e a API de status/check-runs do GitHub respondeu HTTP 403 por permissão da integração. A CircleCI exige autenticação via token no seu endpoint privado e não há conector conectado para ela. Esses bloqueios impedem afirmar que o build e os testes de navegador rodaram. A PR permanece draft; **não foi feito merge**.
+
