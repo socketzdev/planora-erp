@@ -152,3 +152,8 @@ No desktop, `CreateCompanyDialog` combina **painel de ilustração à esquerda (
 
 O componente `ProductArtwork` mantém URLs externas de DrawKit e exibe aviso acessível se a imagem falhar, inclusive no celular. Validação de nome e telefone coincide com o servidor (8–15 dígitos reais); foco move-se ao campo inválido. A criação trata plano alterado, convite inválido e outros erros retornando ao passo correspondente. Em conflitos idempotentes não há novo envio automático. O modal `Criando sua empresa` oculta o botão X via `DialogContent.showCloseButton=false` e não fecha por Escape ou clique externo durante a operação. Após sucesso, plano e campos são limpos. 
 O cliente `adminClient.createCompany` usa timeout de 45 segundos; resposta ausente não é interpretada como falha definitiva, e a repetição mantém a chave de idempotência. Testes regressivos no guia [COMPANY_CREATION_WORKFLOW.md](COMPANY_CREATION_WORKFLOW.md).
+
+
+## iPhone visual somente no mobile (21/11/2026)
+
+Abaixo de 768px, `src/styles/ios-mobile.css` e `src/components/mobile-tab-bar.tsx` aproximam a UI web das HIG da Apple: superfícies grouped, tabbar com safe area, tipografia nativa, alvos de toque e cabeçalho responsivo único. Na tabbar, Mais usa a sidebar existente, incluindo Segurança, Equipe e Integrações. Login/tenant/wizard/inbox têm retoques sem alteração de fluxo. O desktop permanece com sidebar Efferd, layout branco e zoom 105%. QA e links em [IOS_MOBILE_VISUAL_2026-11-21.md](IOS_MOBILE_VISUAL_2026-11-21.md). Não declarar build/Playwright/CircleCI aprovados até executar.
