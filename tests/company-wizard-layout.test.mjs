@@ -31,7 +31,7 @@ test('novo visual clean possui DDI fixo e quatro etapas sem responsável',()=>{
   assert.match(wizard,/>\+55<\/span>/)
   assert.match(wizard,/data-company-plan-overview/)
   assert.match(wizard,/data-company-review-step/)
-  assert.match(wizard,/rounded-2xl border border-zinc-300 bg-white/)
+  assert.match(wizard,/rounded-2xl border border-\[#c2dfc7\] bg-\[#fbfefb\]/)
   for(const removed of [
     'Quem vai administrar o negócio?',
     'O cadastro receberá identificador próprio e configurações iniciais automaticamente.',
@@ -41,6 +41,16 @@ test('novo visual clean possui DDI fixo e quatro etapas sem responsável',()=>{
     'company-owner-phone',
     'step === 5',
   ]) assert.ok(!wizard.includes(removed),'remover '+removed)
+})
+
+test('acentos suaves do Planora sem preencher todo o modal de verde',()=>{
+  assert.match(wizard,/bg-\[#a7df91\]/)
+  assert.match(wizard,/text-\[#245336\]/)
+  assert.match(wizard,/bg-\[#eff8f0\] text-\[#34794b\]/)
+  assert.match(wizard,/progress-indicator\]\]:bg-\[#91ca9b\]/)
+  assert.match(wizard,/border-\[#c2dfc7\] bg-\[#fbfefb\]/)
+  assert.match(wizard,/border-zinc-200 bg-white/)
+  assert.doesNotMatch(wizard,/bg-zinc-900/)
 })
 
 test('hero usa uma foto de restaurante e segmentos futuros ficam recolhidos',()=>{
