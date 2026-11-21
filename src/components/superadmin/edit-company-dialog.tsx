@@ -94,11 +94,11 @@ export function EditCompanyDialog({ company, onClose, onUpdated, onAccessRevoked
       return
     }
     if (normalizedPhone && (!/^[+\d()\s-]{8,25}$/.test(normalizedPhone) ||
-      ![10,11,12,13].includes(normalizedPhone.replace(/\D/g, "").length))) {
+      (normalizedPhone.replace(/\D/g, "").length < 8 || normalizedPhone.replace(/\D/g, "").length > 15))) {
       setError("Informe um telefone brasileiro com DDD ou deixe vazio.")
       return
     }
-    if (normalizedDescription.length > 280 || /[\x00-\x1f\x7f]/.test(normalizedDescription) ||
+    if (normalizedDescription.length > 280 || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(normalizedDescription) ||
         /<\/?[a-z!]/i.test(normalizedDescription)) {
       setError("A descrição deve ter até 280 caracteres e não pode conter HTML.")
       return
