@@ -20,8 +20,6 @@ async function openWizardOnCompanyDetails(page: import("@playwright/test").Page)
 async function confirmWizardCreation(page: import("@playwright/test").Page) {
   const wizard = page.locator("[data-company-create-wizard]")
   await wizard.getByRole("button", { name: "Continuar" }).click()
-  await expect(wizard.getByLabel("E-mail do primeiro proprietário")).toBeVisible()
-  await wizard.getByRole("button", { name: "Continuar" }).click()
   await expect(wizard.getByLabel("Plano da empresa")).toBeEnabled()
   await wizard.getByRole("button", { name: "Continuar" }).click()
   await expect(wizard.getByRole("heading", { name: "Tudo pronto para criar?" })).toBeVisible()
