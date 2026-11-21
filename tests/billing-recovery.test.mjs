@@ -82,6 +82,19 @@ test('a suspension after an extension creates a new notice for the new deadline'
     assert.deepEqual(notices.map(row=>row.period_end),[firstDeadline,firstDeadline+7*DAY])
   } finally { f.db.close() }
 })
+test('a legacy notice recorded after the extended deadline is not duplicated on upgrade',()=>{
+  const f=fixture()
+  try {
+    changeSubscription(f.db,f.owner,{companyId:f.companyId,planCode:'core',action:'trial',idempotencyKey:randomUUID()},null,f.now)
+    const deadline=f.now+14*DAY, extended=deadline+7*DAY
+    assert.equal(grantRecoveryGrace(f.db,f.owner,{companyId:f.companyId,days:7,idempotencyKey:randomUUID()},null,f.now).graceUntil,extended)
+    expireSubscriptions(f.db,extended)
+    f.db.prepare("INSERT INTO billing_recovery_notices(id,company_id,kind,period_end,created_at,status) VALUES(?,?,'access_suspended',?,?,'queued')")
+      .run(randomUUID(),f.companyId,deadline,extended)
+    assert.equal(queueRecoveryNotices(f.db,extended+1),0)
+    assert.equal(f.db.prepare("SELECT COUNT(*) AS n FROM billing_recovery_notices WHERE company_id=? AND kind='access_suspended'").get(f.companyId).n,1)
+  } finally { f.db.close() }
+})
 test('Financeiro recovery counter spans pages and excludes inactive companies',()=>{
   const f=fixture()
   const other=randomUUID()
