@@ -92,6 +92,14 @@ export function AppSidebar({ user, activeSection, onNavigate, onCreate }: ShellP
   return (
     <Sidebar collapsible="icon" variant="inset" className="border-r border-sidebar-border/70">
       <SidebarHeader className="gap-2 pb-1 pt-3">
+        <div className="flex items-center justify-between px-1 md:hidden">
+          <span className="text-[19px] font-semibold tracking-tight text-[#1c1c1e]">Mais</span>
+          <Button type="button" variant="ghost" size="icon"
+            onClick={() => setOpenMobile(false)} aria-label="Fechar menu"
+            className="size-11 rounded-full bg-white text-[#55555c] hover:bg-[#eaeaee]">
+            <X className="size-5" aria-hidden="true" />
+          </Button>
+        </div>
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" tooltip="Planora" onClick={() => navigate("overview")} className="h-11 gap-2.5 rounded-lg">
