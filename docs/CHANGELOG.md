@@ -1,3 +1,9 @@
+## 21/11/2026 · Continuação da auditoria de migração e compilação
+
+- Corrigidas mais três expectativas de versão desatualizadas nos testes de migração financeira, persistência e segurança.
+- Removida condição redundante no painel móvel de convites que impedia a compilação TypeScript; a regra externa e o comportamento permanecem.
+- Suíte Node 232/232, produção 9/9, recovery 4/4, stress 7/7, 22 testes E2E de API, build e lint passaram. Auditoria npm de produção não apontou vulnerabilidades. Navegador visual bloqueado pelo ambiente; CircleCI remoto não verificado.
+
 ## 21/11/2026 · Correção dos testes de migração v16
 
 - Atualizados os testes de migração de banco legado e restauração criptografada para incluir a migração 16 da central de notificações.
