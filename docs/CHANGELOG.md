@@ -1,3 +1,9 @@
+## 21/11/2026 · Fonte SF Pro de sistema em todo o mobile (PR em revisão)
+
+- Padronizada a família tipográfica até 767px com `-apple-system` (San Francisco nativa do iPhone), incluindo páginas, login, convites, formulários, notificações e portais Radix; fallback moderno `system-ui` para Android/outros dispositivos.
+- Preservado SF Mono/monospace em códigos e identificadores técnicos. Nenhum arquivo proprietário de fonte ou dependência adicionado.
+- Novas regressões estáticas, Playwright e WebKit iPhone; fonte do desktop permanece inalterada em 768px+. Execução de build e CI ainda pendente de confirmação.
+
 ## 21/11/2026 · Padronização nativa Apple-like em todo o mobile (PR #157)
 
 - Atualizados os cinco itens da tab bar para estado ativo no ícone e cápsula translúcida, preservando todos os destinos existentes.

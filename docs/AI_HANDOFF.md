@@ -1,3 +1,11 @@
+## Unificação de fonte em toda a interface mobile (21/11/2026)
+
+Após o merge da PR #157 (squash `f112052deb620637d6caf794a73f8b63c8b4387a`), o usuário solicitou **mudar todas as fontes apenas no mobile**. Foi criada a branch `style/iphone-system-font-mobile-only-20261121` a partir da `main`. A fonte escolhida é a San Francisco nativa no iOS via `-apple-system`, com alternativas `system-ui` em outros celulares. Em `src/styles/ios-mobile.css` a variável `--planora-ios-font` e o seletor mobile `body, body *` uniformizam textos de todas as páginas, incluindo elementos Radix portaled. Dados técnicos em code/pre/font-mono utilizam SF Mono/fallback monoespaçado. Não adicionar arquivos licenciados de fontes Apple ao repositório.
+
+Testes de escopo e de fonte computada em login, shell, notificações, selects, wizard e WebKit iPhone foram adicionados. Desktop >=768px não recebe variável/tipografia novas. **CI/build/Playwright ainda não executados nem homologados nesse ambiente; não alegar conclusão de QA.**
+
+---
+
 ## Implementação aprofundada Apple-like no celular (PR #157 · 21/11/2026)
 
 O pedido posterior foi aproximar ainda mais o design dos padrões atuais de iPhone em **todas** as telas existentes sem alterar qualquer apresentação de PC. Foram consultados Apple HIG (tab bars, materials, sheets, buttons), documentação shadcn Drawer e skill público frontend-design da Vercel Labs. Não houve instalação de dependências nem geração de imagens.

@@ -10,6 +10,12 @@ Os seletores novos estão em `src/styles/ios-mobile.css`, todos sob `@media (max
 
 Os testes em `tests/e2e/ios-mobile.spec.ts`, `tests/e2e/browser-compat.spec.ts` e `tests/ios-mobile-visual.test.mjs` cobrem a estrutura e os efeitos. **Execução de build, WebKit/Safari e CircleCI ainda não confirmada no SHA desta PR.** Ver detalhes em `docs/IOS_MOBILE_VISUAL_2026-11-21.md`.
 
+## Fonte Apple exclusiva da interface mobile
+
+Em telas até **767px**, a tipografia passa a usar o token `--planora-ios-font` em `src/styles/ios-mobile.css`, com `-apple-system` (SF Pro nativa do iPhone) e `system-ui` moderno como fallback em outros sistemas. A regra alcança inclusive Radix Portals, login e rotas diretas de convites. Para `pre/code/.font-mono`, a prioridade é SF Mono (se instalada), com alternativas monoespaçadas. Sem `@font-face`, sem font file distribuído e sem nova dependência.
+
+A alteração ocorre apenas no breakpoint móvel; **PC 768px+ permanece idêntico**. Testes E2E e estáticos verificam o escopo e a consistência, mas aguardam execução na CircleCI no SHA dessa branch.
+
 ## Stack e restrições
 
 React 19 + TS + Vite 8, Tailwind 4 + shadcn/ui `radix-nova`/Radix, Lucide icons, Recharts, preset `b2pjIZwOW`. Registro visual Efferd Dashboard 3 adaptado à Planora. Layout claro permanentemente, corpo branco puro, verde como acento, **sem tela em dark mode automático**.

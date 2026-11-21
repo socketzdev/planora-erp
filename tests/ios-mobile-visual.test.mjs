@@ -10,6 +10,18 @@ const mobile = read("src/styles/ios-mobile.css")
 const index = read("src/index.css")
 const viewport = read("index.html")
 
+test("Apple system typography reaches all mobile text without embedding font files", () => {
+  assert.match(mobile, /--planora-ios-font: -apple-system, BlinkMacSystemFont, "SF Pro Text"/)
+  assert.match(mobile, /"SF Pro Display", system-ui, "Helvetica Neue", Arial, sans-serif/)
+  assert.match(mobile, /body,\s*body \* \{\s*font-family: var\(--planora-ios-font\) !important;/)
+  assert.match(mobile, /body :is\(code, pre, kbd, samp, \.font-mono\)/)
+  assert.match(mobile, /font-family: var\(--planora-ios-mono\) !important;/)
+  assert.match(mobile, /font-optical-sizing: auto/)
+  assert.match(mobile, /font-kerning: normal/)
+  assert.doesNotMatch(mobile, /@font-face|\.woff2?|\.ttf|\.otf/)
+  assert.ok(!index.includes("--planora-ios-font"), "Desktop/global index CSS must not define mobile font tokens")
+})
+
 test("all iOS stylesheet rules are truly contained in mobile-only media blocks", () => {
   // Merely finding one mobile @media doesn't prove later rules are mobile-only.
   // Check every top-level block and its balanced braces independently.
