@@ -581,3 +581,63 @@ for (const width of [320, 390, 767, 1024, 1440]) {
     await expect(exportCsv).toHaveAttribute("href", /search=Pizzaria.*status=active/)
   })
 }
+
+
+for (const width of [320, 375, 390, 430, 767, 1024, 1440]) {
+  test("companies screenshot redesign is responsive at "+width+"px", async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 844 })
+    await signIn(page)
+    const response = await page.request.get("/api/admin/overview")
+    expect(response.ok()).toBe(true)
+    const { summary } = await response.json() as { summary: {
+      totalCompanies: number
+      activeCompanies: number
+      inactiveCompanies: number
+      notConfiguredCompanies: number
+    } }
+
+    await page.goto("/superadmin/companies")
+    const screen = page.locator('[data-planora-ios-page="companies"]')
+    const metrics = screen.locator('[data-planora-company-metrics]')
+    await expect(metrics).toBeVisible()
+    await expect(metrics.locator('[data-planora-company-stat]')).toHaveCount(4)
+    const expected = [
+      ["total", summary.totalCompanies],
+      ["active", summary.activeCompanies],
+      ["inactive", summary.inactiveCompanies],
+      ["ready", Math.max(0, summary.totalCompanies - summary.notConfiguredCompanies)],
+    ] as const
+    const format = new Intl.NumberFormat("pt-BR")
+    for (const [key, value] of expected) {
+      await expect(metrics.locator('[data-planora-company-stat="'+key+'"] p').last())
+        .toHaveText(format.format(value))
+    }
+
+    const widthData = await screen.evaluate(el => ({
+      viewportWidth: window.innerWidth,
+      documentWidth: document.documentElement.scrollWidth,
+      screenWidth: el.clientWidth,
+      screenScrollWidth: el.scrollWidth,
+    }))
+    expect(widthData.documentWidth, "document overflow").toBeLessThanOrEqual(width + 1)
+    expect(widthData.screenScrollWidth, "company page overflow").toBeLessThanOrEqual(widthData.screenWidth + 1)
+    await expect(screen.locator('[data-planora-company-directory]')).toBeVisible()
+    await expect(screen.locator('[data-planora-company-toolbar]')).toBeVisible()
+
+    if (width < 768) {
+      await expect(screen.locator('[data-planora-company-mobile-list]')).toBeVisible()
+      await expect(screen.locator('[data-planora-company-desktop-table]')).toBeHidden()
+    } else {
+      await expect(screen.locator('[data-planora-company-desktop-table]')).toBeVisible()
+      await expect(screen.locator('[data-planora-company-mobile-list]')).toBeHidden()
+      await expect(screen.getByRole("columnheader", { name: "Ações" })).toBeVisible()
+    }
+
+    if (width === 390 || width === 1440) {
+      await testInfo.attach("companies-screenshot-rebuild-"+width+".png", {
+        body: await page.screenshot({ animations: "disabled", fullPage: false }),
+        contentType: "image/png",
+      })
+    }
+  })
+}
