@@ -15,6 +15,25 @@ test("login, dashboard, businesses and account security are compatible", async (
     const tabbar = page.getByRole("navigation", { name: "Navegação principal do celular" })
     await expect(tabbar).toBeVisible()
     await expect(tabbar.getByRole("button")).toHaveCount(5)
+    if (testInfo.project.name === "webkit-iphone") {
+      const glass = await tabbar.evaluate(el => {
+        const layer = el.firstElementChild
+        if (!layer) return { blur: "none", bottom: -1, width: 0 }
+        const style = getComputedStyle(layer)
+        return {
+          blur: style.backdropFilter || style.getPropertyValue("-webkit-backdrop-filter"),
+          bottom: el.getBoundingClientRect().bottom,
+          width: layer.getBoundingClientRect().width,
+        }
+      })
+      expect(glass.blur).not.toBe("none")
+      expect(glass.bottom).toBeLessThanOrEqual(page.viewportSize()!.height + 1)
+      expect(glass.width).toBeLessThanOrEqual(page.viewportSize()!.width)
+      const tapSizes = await tabbar.getByRole("button").evaluateAll(items =>
+        items.map(el => ({ width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height }))
+      )
+      expect(tapSizes.every(item => item.width >= 44 && item.height >= 44)).toBe(true)
+    }
   } else {
     await expect(page.locator("[data-planora-company-desktop-table]")).toBeVisible()
     await expect(page.locator("[data-planora-company-mobile-list]")).toBeHidden()
