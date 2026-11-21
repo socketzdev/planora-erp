@@ -202,7 +202,7 @@ export function CompaniesPage({
               </a>
             </Button>
             <Button type="button" variant="outline" size="icon-sm"
-              onClick={() => { setReload(value => value + 1); onUpdated() }}
+              onClick={onUpdated}
               className="size-11 rounded-[11px] border-[#e2e8e3] bg-white shadow-none md:size-10"
               disabled={loading} aria-label="Atualizar empresas">
               <RefreshCw className={loading ? "size-4 animate-spin" : "size-4"} aria-hidden="true" />
@@ -250,8 +250,8 @@ export function CompaniesPage({
                     <span className="block break-words text-[14px] font-semibold leading-5 text-[#1b2b20]">
                       {company.name}
                     </span>
-                    <span className="mt-0.5 block text-[11px] text-[#839087]">
-                      Toque para ver detalhes
+                    <span className="mt-0.5 block break-words text-[11px] text-[#839087]">
+                      {company.phone || "Telefone não informado"}
                     </span>
                   </span>
                   <Badge variant="outline" className={company.status === "active"
@@ -264,10 +264,6 @@ export function CompaniesPage({
                 </button>
                 <div data-planora-company-metadata="true"
                   className="space-y-2.5 border-t border-[#f0f3ef] px-3.5 py-3 text-[12px] text-[#617166]">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <Phone className="size-4 shrink-0 text-[#7f8f83]" aria-hidden="true" />
-                    <span className="min-w-0 break-words">{company.phone || "Telefone não informado"}</span>
-                  </div>
                   <div className="flex min-w-0 items-center gap-2.5">
                     <CalendarDays className="size-4 shrink-0 text-[#7f8f83]" aria-hidden="true" />
                     <span className="min-w-0">Cadastro: {formatDate.format(company.createdAt)} (UTC)</span>
@@ -456,8 +452,11 @@ export function CompaniesPage({
                 onClick={() => setPage(value => Math.max(1, value - 1))} aria-label="Página anterior">
                 <ChevronLeft className="size-4" aria-hidden="true" /> Anterior
               </Button>
-              <span className="min-w-20 text-center text-[12px] font-medium tabular-nums text-[#566359]">
-                {data?.page ?? page} / {data?.pages ?? 1}
+              <span className="inline-flex min-w-11 items-center justify-center gap-1.5 text-center text-[11px] font-medium tabular-nums text-[#66756c]">
+                <strong className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#0a8049] text-[12px] font-semibold text-white">
+                  {data?.page ?? page}
+                </strong>
+                <span className="hidden sm:inline">de {data?.pages ?? 1}</span>
               </span>
               <Button variant="outline" size="sm"
                 className="h-9 rounded-[10px] border-[#dfe7e0] bg-white px-3 text-[12px] shadow-none"
