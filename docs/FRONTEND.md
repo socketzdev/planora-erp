@@ -2,6 +2,14 @@
 
 **Fonte:** `src/App.tsx`, `src/lib/auth-client.ts`, `src/components/`, `src/index.css`. Esta página é a descrição **como o código está**, não proposta de redesign.
 
+## Revisão visual iPhone · PR #157 (apenas mobile)
+
+A experiência do Superadmin até 767px foi harmonizada com padrões de navegação e conteúdo do iPhone: tab bar flutuante com estado ativo no símbolo, navegação secundária “Mais”, páginas em cartões agrupados sobre o canvas cinza-claro, campos de 16px, controles de toque, modais Radix em bottom sheet, notificações em formato inbox, estilos nos convites e no tenant.
+
+Os seletores novos estão em `src/styles/ios-mobile.css`, todos sob `@media (max-width: 767px)` ou subfaixas. O marcador `data-planora-ios-page` foi aplicado aos oito destinos de Superadmin para manter o design organizado por página. Marcações extras em convites e equipe permitem regras mobile sem modificar rotas ou permissões. O desktop >=768px mantém o estilo Efferd branco, com zoom 105% e tabela original.
+
+Os testes em `tests/e2e/ios-mobile.spec.ts`, `tests/e2e/browser-compat.spec.ts` e `tests/ios-mobile-visual.test.mjs` cobrem a estrutura e os efeitos. **Execução de build, WebKit/Safari e CircleCI ainda não confirmada no SHA desta PR.** Ver detalhes em `docs/IOS_MOBILE_VISUAL_2026-11-21.md`.
+
 ## Stack e restrições
 
 React 19 + TS + Vite 8, Tailwind 4 + shadcn/ui `radix-nova`/Radix, Lucide icons, Recharts, preset `b2pjIZwOW`. Registro visual Efferd Dashboard 3 adaptado à Planora. Layout claro permanentemente, corpo branco puro, verde como acento, **sem tela em dark mode automático**.
