@@ -1,3 +1,9 @@
+## 21/11/2026 · Correção de responsividade iPhone e sino Liquid Glass (PR #157)
+
+- Corrigido sino sem fundo no header mobile: `SheetTrigger` do Radix substitui o `data-slot` do `Button`; regra Liquid Glass agora usa também o marcador explícito da notificação, com 44px e badge legível.
+- Revisados cabeçalho/títulos, avatar em 640–767px, KPIs em 320px, paginação de Empresas e Financeiro, campos e textos longos e cabeçalho do usuário de empresa. CSS limitado a <=767px; sem mudanças no backend e no visual PC.
+- Acrescentados testes E2E de 7 rotas em 5 larguras mobile, sino versus atualizar, ausência de overflow e layout da conta tenant; reforçadas as regressões estáticas. Execução npm, Playwright e CircleCI aguardando ambiente com checkout.
+
 ## 21/11/2026 · Aparência iPhone exclusivamente no mobile (PR em revisão)
 
 - Auditoria corretiva do mobile: barra inferior invisível agora realmente não interativa durante digitação; botão de fechar explícito no menu Mais; fechamento das notificações com alvo de 44px; cobertura real de ações nos cartões de empresa com dados sintéticos. Testes ainda aguardam execução no CI.
