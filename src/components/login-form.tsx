@@ -48,7 +48,7 @@ export function LoginForm({
   }
 
   return (
-    <div className={cn("flex flex-col gap-6", className)} {...props}>
+    <div data-planora-ios-login="true" className={cn("flex flex-col gap-6", className)} {...props}>
       <Card>
         <CardHeader>
           <CardTitle><h1 className="text-lg">{step === "mfa" ? "Verifique sua identidade" : mode === "whatsapp" ? "Entrar com WhatsApp" : "Entrar no Planora"}</h1></CardTitle>

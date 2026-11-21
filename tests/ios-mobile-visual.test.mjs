@@ -1,0 +1,119 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+
+const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8")
+const shell = read("src/components/app-shell.tsx")
+const header = read("src/components/app-header.tsx")
+const nav = read("src/components/mobile-tab-bar.tsx")
+const mobile = read("src/styles/ios-mobile.css")
+const index = read("src/index.css")
+const viewport = read("index.html")
+
+test("all iPhone visual CSS is gated below the unchanged desktop breakpoint", () => {
+  assert.match(mobile, /@media \(max-width: 767px\) \{/)
+  assert.match(mobile, /@media \(max-width: 767px\) and \(prefers-reduced-motion: reduce\)/)
+  assert.doesNotMatch(mobile, /@media \(min-width:/)
+  assert.match(index, /@import "\.\/styles\/ios-mobile\.css";/)
+  assert.match(viewport, /viewport-fit=cover/)
+  assert.match(viewport, /theme-color" content="#ffffff" media="\(min-width: 768px\)"/)
+  assert.match(viewport, /theme-color" content="#f5f5f7" media="\(max-width: 767px\)"/)
+  assert.match(shell, /\[zoom:1\.05\] max-md:w-full max-md:\[zoom:1\]/)
+  assert.match(shell, /md:peer-data-\[variant=inset\]:ml-0/)
+  assert.match(shell, /data-planora-ios-mobile/)
+})
+
+test("mobile uses existing authenticated routes and sidebar, never a second navigation system", () => {
+  for (const item of ["overview", "companies", "reports", "billing"]) {
+    assert.ok(nav.includes('section: "' + item + '"'), item)
+  }
+  assert.match(nav, /setOpenMobile\(true\)/)
+  assert.match(nav, /onNavigate\(section\)/)
+  assert.match(nav, /aria-current=\{selected \? "page" : undefined\}/)
+  assert.match(nav, /aria-expanded=\{openMobile\}/)
+  assert.match(nav, /min-h-\[51px\]/)
+  assert.match(nav, /md:hidden/)
+})
+
+test("no duplicate notification polling, desktop header and desktop inset preserved", () => {
+  assert.equal((header.match(/<NotificationCenter /g) ?? []).length, 1)
+  assert.equal((header.match(/<NavUser /g) ?? []).length, 1)
+  assert.match(header, /Recolher ou expandir navegação/)
+  assert.match(header, /hidden text-muted-foreground md:inline/)
+  assert.match(header, /max-md:backdrop-blur-xl/)
+  assert.match(shell, /<AppSidebar \{\.\.\.props\} \/>/)
+  assert.match(shell, /<SidebarInset/)
+  assert.match(shell, /<MobileTabBar activeSection=\{props\.activeSection\} onNavigate=\{props\.onNavigate\}/)
+})
+
+test("mobile safe areas, touch controls and auth/tenant scoping are explicit", () => {
+  for (const token of [
+    "safe-area-inset-bottom", "safe-area-inset-top",
+    'data-planora-ios-tabbar', 'data-planora-ios-auth', 'data-planora-ios-login',
+    'data-planora-ios-tenant', 'data-planora-notifications',
+    'data-company-create-wizard', 'font-size: 16px', 'min-height: 44px',
+  ]) assert.ok(mobile.includes(token), token)
+  assert.match(read("src/App.tsx"), /data-planora-ios-auth/)
+  assert.match(read("src/components/login-form.tsx"), /data-planora-ios-login/)
+  assert.match(read("src/components/tenant/tenant-workspace.tsx"), /data-planora-ios-tenant/)
+})
+
+test("iPhone company list is native-sized while desktop table stays available", () => {
+  const companies = read("src/components/superadmin/companies-page.tsx")
+  const card = companies.slice(companies.indexOf("data-planora-company-mobile-list"),
+    companies.indexOf('data-planora-company-desktop-table'))
+  assert.match(companies, /space-y-2\.5 md:hidden" data-planora-company-mobile-list/)
+  assert.match(companies, /hidden md:block" data-planora-company-desktop-table/)
+  assert.match(companies, /<Table className="min-w-\[740px\]">/)
+  for (const token of [
+    "onOpenDetails(company.id)", "setEditing(company)",
+    "setDetailsCompany(company)", "setPending(company)",
+    "whatsappChatUrl(company.phone)", "!readOnly", "disabled={saving}",
+  ]) assert.ok(card.includes(token), token)
+  assert.match(mobile, /min-height: 44px/)
+  assert.match(mobile, /input:focus/)
+  assert.match(mobile, /prefers-reduced-transparency/)
+  assert.match(mobile, /-webkit-backdrop-filter: none/)
+  assert.match(mobile, /background: #f5f5f7/)
+  assert.match(mobile, /\[data-sidebar="sidebar"\]\[data-mobile="true"\] \[data-sidebar="menu"\]/)
+  assert.match(mobile, /\[data-slot="switch"\]\[data-state="checked"\]/)
+  assert.match(mobile, /\[data-slot="switch-thumb"\]\[data-state="checked"\]/)
+  assert.match(mobile, /prefers-contrast: more/)
+})
+
+test("iOS visual theme reaches portal-hosted dialogs, select menus and Security grouping", () => {
+  const dialog = read("src/components/ui/dialog.tsx")
+  const security = read("src/components/superadmin/security-page.tsx")
+  assert.match(dialog, /data-planora-ios-dialog/)
+  assert.match(mobile, /\[data-planora-ios-dialog\] \:is\(/)
+  assert.match(mobile, /\[data-slot="dropdown-menu-content"\]/)
+  assert.match(mobile, /\[data-slot="select-content"\]/)
+  assert.match(mobile, /\[data-slot="dropdown-menu-item"\]/)
+  assert.match(mobile, /\[data-slot="select-item"\]/)
+  assert.match(mobile, /\[data-planora-ios-dialog\]\[data-company-create-wizard\]/)
+  assert.match(security, /data-planora-ios-settings-nav/)
+  assert.match(mobile, /\[data-planora-ios-settings-nav\] a/)
+  assert.match(mobile, /\[data-planora-ios-tabbar\] button\[aria-current="page"\]/)
+  for (const section of ["security-mfa", "security-whatsapp", "security-password", "security-sessions"]) {
+    assert.ok(security.includes("#"+section), section)
+  }
+})
+
+test("typing, More drawer and notifications keep all iPhone controls reachable", () => {
+  const sidebar = read("src/components/app-sidebar.tsx")
+  assert.match(mobile, /body:has\(input:focus/)
+  assert.match(mobile, /visibility: hidden/)
+  assert.match(mobile, /pointer-events: none/)
+  assert.match(sidebar, /aria-label="Fechar menu"/)
+  assert.match(sidebar, /md:hidden/)
+  assert.match(sidebar, /setOpenMobile\(false\)/)
+  assert.match(mobile, /\[data-planora-notifications\] > button/)
+  assert.match(mobile, /width: 44px/)
+  assert.match(mobile, /height: 44px/)
+  assert.match(mobile, /\[data-size="icon-lg"\]/)
+})
+
+test("visual-only scope keeps API, authorization and provisioning outside the diff", () => {
+  assert.doesNotMatch(mobile, /fetch\(|localStorage|Bearer|api\/admin/)
+  assert.doesNotMatch(nav, /fetch\(|localStorage|adminClient|tenantClient/)
+})

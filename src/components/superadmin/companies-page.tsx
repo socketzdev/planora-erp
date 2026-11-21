@@ -159,6 +159,73 @@ export function CompaniesPage({
 
           {error && <p role="alert" className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-[12px] text-destructive">{error}</p>}
 
+          {/* iPhone-only grouped rows. Desktop table and actions remain unchanged. */}
+          <div className="space-y-2.5 md:hidden" data-planora-company-mobile-list="true">
+            {data?.companies.map(company => (
+              <article key={company.id} data-company-mobile-row="true"
+                className="min-w-0 overflow-hidden rounded-[18px] border border-[#e9e9ed] bg-white">
+                <div className="flex min-w-0 items-start gap-3 px-3.5 pb-3 pt-3.5">
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-[#e9f6ed] text-[#147b4a]">
+                    <Building2 className="size-5" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <button type="button" onClick={() => onOpenDetails(company.id)}
+                      aria-label={"Abrir detalhes de " + company.name}
+                      className="block w-full text-left text-[15px] font-semibold leading-5 text-[#1c1c1e] [overflow-wrap:anywhere] focus-visible:rounded focus-visible:outline-2 focus-visible:outline-[#278257]">
+                      {company.name}
+                    </button>
+                    <p className="mt-1 text-[12px] text-[#797981]">{company.phone || "Sem telefone informado"}</p>
+                  </div>
+                  <Badge variant="outline" className={company.status === "active"
+                    ? "shrink-0 border-emerald-200 bg-emerald-50 text-emerald-800"
+                    : "shrink-0 border-border bg-muted text-muted-foreground"}>
+                    {company.status === "active" ? "Ativa" : "Inativa"}
+                  </Badge>
+                </div>
+                <div className="grid grid-cols-2 gap-3 border-y border-[#f0f0f2] bg-[#fafafa] px-3.5 py-2.5 text-[11px]">
+                  <div className="min-w-0">
+                    <p className="text-[#8e8e93]">Cadastro (UTC)</p>
+                    <p className="mt-0.5 font-medium text-[#3a3a3c]">{formatDate.format(company.createdAt)}</p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[#8e8e93]">Ambiente</p>
+                    <p className="mt-0.5 font-medium text-[#3a3a3c]">
+                      {company.setupStatus === "ready" ? "Estrutura preparada" : "Não configurado"}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2 px-3 py-3">
+                  {whatsappChatUrl(company.phone) && (
+                    <Button asChild variant="outline" size="sm" className="h-10 rounded-xl text-[12px]">
+                      <a href={whatsappChatUrl(company.phone) ?? undefined} target="_blank" rel="noopener noreferrer"
+                        aria-label={"Conversar com " + company.name + " no WhatsApp"}>
+                        <MessageCircle className="size-4" /> WhatsApp
+                      </a>
+                    </Button>
+                  )}
+                  {!readOnly && (
+                    <Button type="button" variant="outline" size="sm" className="h-10 rounded-xl text-[12px]"
+                      onClick={() => setEditing(company)} aria-label={"Editar " + company.name}>
+                      <Pencil className="size-4" /> Editar
+                    </Button>
+                  )}
+                  <Button type="button" variant="outline" size="sm" className="h-10 rounded-xl text-[12px]"
+                    onClick={() => setDetailsCompany(company)} aria-label={"Ver estrutura de " + company.name}>
+                    Estrutura
+                  </Button>
+                  {!readOnly && (
+                    <Button type="button" variant="outline" size="sm" className="h-10 rounded-xl text-[12px]"
+                      disabled={saving} onClick={() => setPending(company)}
+                      aria-label={(company.status === "active" ? "Desativar " : "Ativar ") + company.name}>
+                      {company.status === "active" ? "Desativar" : "Ativar"}
+                    </Button>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <div className="hidden md:block" data-planora-company-desktop-table="true">
           <Table className="min-w-[740px]">
             <TableHeader>
               <TableRow>
@@ -226,6 +293,7 @@ export function CompaniesPage({
               ))}
             </TableBody>
           </Table>
+          </div>
 
           {!loading && data?.companies.length === 0 && (
             <div className="py-10 text-center">

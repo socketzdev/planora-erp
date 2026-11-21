@@ -209,7 +209,7 @@ export function NotificationCenter({ user, onNavigate, onOpenCompany }: {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="outline" size="icon-sm" className="relative shrink-0 shadow-none"
+        <Button variant="outline" size="icon-sm" className="relative shrink-0 shadow-none max-md:size-10 max-md:rounded-full max-md:border-transparent max-md:bg-transparent"
           aria-label={unread ? `Notificações, ${unread} não lidas` : "Notificações"}
           title="Notificações" data-planora-notification-bell>
           <Bell className="size-4" aria-hidden="true" />
@@ -218,7 +218,7 @@ export function NotificationCenter({ user, onNavigate, onOpenCompany }: {
           </span>}
         </Button>
       </SheetTrigger>
-      <SheetContent side="right" className="w-full max-w-none gap-0 overflow-hidden p-0 sm:w-[440px] sm:max-w-[440px]"
+      <SheetContent side="right" className="w-full max-w-none gap-0 overflow-hidden p-0 sm:w-[440px] sm:max-w-[440px] max-md:bg-[#f5f5f7] max-md:pt-[env(safe-area-inset-top)]"
         data-planora-notifications>
         <SheetHeader className="shrink-0 border-b border-border/70 px-5 py-5 pr-12">
           <div className="flex items-center gap-2.5">

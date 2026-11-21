@@ -9,6 +9,7 @@ export default defineConfig(main, {
     { name: "firefox-desktop", use: { ...devices["Desktop Firefox"] } },
     { name: "webkit-desktop", use: { ...devices["Desktop Safari"] } },
     { name: "chromium-mobile", use: { ...devices["Pixel 7"] } },
+    { name: "webkit-iphone", use: { ...devices["iPhone 15"] } },
   ],
   reporter: process.env.CI
     ? [["list"], ["junit", { outputFile: "test-results/compat-junit.xml" }]]

@@ -1,3 +1,27 @@
+## Bugs corrigidos no mobile da PR #156 (21/11/2026)
+
+Após auditoria do próprio código, corrigidos o foco/clique invisível da tabbar durante digitação (`visibility:hidden`), ausência de botão fechar no menu Mais (novo controle mobile de 44px) e alvo de toque 16px no fechamento do centro de notificações (44px). Estendido o tamanho mínimo de `icon-lg`. Testes `ios-mobile.spec.ts` agora verificam foco, fechamento de menu/notificações e fluxo completo da lista mobile com empresa sintética criada no wizard, estrutura, desativação e detalhes. Foram corrigidos regex de rota e serialização de DOMRect nos testes. Todos os commits estão na mesma PR #156, ainda **DRAFT** e sem homologação real de Chromium/WebKit/CircleCI. A `main` permanece intacta visualmente.
+
+---
+
+## Gate de testes iPhone/WebKit para PR #156 (21/11/2026)
+
+Incluído `webkit-iphone` (`devices["iPhone 15"]`) em `playwright.compat.config.ts`, testes mobile/desktop em `browser-compat.spec.ts`, capturas reais programadas com `testInfo.attach` (6 cenários Chromium/desktop e 2 WebKit/iPhone). A CircleCI `planora-ci` já executa test:e2e e test:compat e publica `test-results` e `playwright-report`; arquivos de imagem existirão somente após o job. **Não foi possível executar aqui:** checkout do GitHub privado falha em DNS, sandbox Vercel 402 (cota Hobby esgotada até 01/12/2026), CI GitHub status 403. `main` não foi alterada; PR draft deve permanecer não mergeada até CircleCI verde no HEAD e inspeção de screenshots. Documento: `docs/IOS_MOBILE_VISUAL_2026-11-21.md`.
+
+---
+
+## Revisão de fidelidade iOS 27 (21/11/2026)
+
+A PR #156 agora cobre portais Radix de diálogo, select e dropdown (CSS móvel não alcançava esses componentes), tela Segurança em linhas agrupadas somente mobile, menu Mais grouped, switches 51x31px, segmentos e Liquid Glass restrito às barras, com base em Apple HIG/WWDC26 iOS 27. Navegação desktop da Segurança foi restaurada no próprio componente. Ainda **não homologado em build/Playwright/Safari/CircleCI**. Leia `docs/IOS_MOBILE_VISUAL_2026-11-21.md`.
+
+---
+
+## Retomada • Visual iPhone apenas no mobile (21/11/2026)
+
+Branch `style/ios-mobile-only-superadmin-20261121`: pedido de visual mobile inspirado em Apple iOS sem qualquer alteração de desktop. Cartões agrupados mobile em Empresas preservam ações e a tabela PC; teclados escondem tabbar e acessibilidade usa 44px, alto contraste e transparência reduzida. Barra de 5 destinos (incluindo Mais → sidebar original), CSS escopado até 767px, cabeçalho responsivo **único** (evita notificações duplicadas), login/tenant/wizard/notification sheet adaptados, safe areas. PC mantém sidebar Efferd, cor branca e zoom 1.05. Detalhes e fontes: `docs/IOS_MOBILE_VISUAL_2026-11-21.md`. Testes adicionados, npm/Playwright/CircleCI ainda não comprovados verdes. Não promover a `main` sem gate.
+
+---
+
 ## Retomada · Revisão do Superadmin e operação local (21/11/2026)
 
 Branch `fix/superadmin-e2e-maintenance-20261121` baseada no PR #154. Reproduzidos seis defeitos. O formulário envia somente na revisão final. O contador de notificações descarta resultados anteriores ao último aplicado. A rota Financeiro aceita `page` e `limit` numéricos explícitos. Cancelamentos já aplicados preservam histórico e prazo. A API executa a retenção a cada 15 minutos sem depender de logins. O backup offsite confirma a correspondência do arquivo específico com o Rclone. Testes de navegador foram executados em Chromium 153 headless com configuração local temporária, com reexecuções direcionadas após os ajustes. A prova de backup usou dois diretórios locais e restauração com dados sintéticos. Compatibilidade Firefox/WebKit, provedor de backup real e CircleCI remoto seguem pendentes.
