@@ -8,6 +8,8 @@ Pedido do proprietário: **somente visual de celular, com linguagem semelhante �
 
 - Ativado **somente até 767px**. A detecção mobile do shadcn usa o mesmo breakpoint de 768px. Acima de 767px mantém sidebar desktop, header, fundo branco, zoom interno de 105%, densidade, funcionalidades e layout originais.
 - Código mobile em `src/styles/ios-mobile.css`, importado por `src/index.css`; classes `max-md:`/ `md:hidden` nos componentes existentes. Nenhuma mudança em `server/`, banco, permissões, billing ou provisionamento.
+- Na listagem de empresas, `CompaniesPage` mostra cartões agrupados com nome, status, contato, data, ambiente e ações reais **somente no mobile**. A tabela original de 740px foi mantida byte a byte para desktop; em celular não é mais necessário rolar essa tabela horizontalmente.
+- Os controles mobile priorizam área de toque de 44px, a barra inferior se oculta durante foco em campos de texto (evita conflito com teclado) e existem alternativas para transparência reduzida e alto contraste.
 - `src/components/mobile-tab-bar.tsx`: barra inferior flutuante, quatro destinos existentes (Início, Empresas, Relatórios, Financeiro) e **Mais** para abrir o menu original. As páginas Segurança, Equipe e Integrações continuam acessíveis pela sidebar original. Não são criadas rotas ou endpoints novos.
 - Cabeçalho único responsivo: mesma instância do centro de notificações e do menu de usuário. Não duplicar polling ao esconder componentes.
 - Tipografia do sistema (-apple-system e fallback), cards grouped, cinza iOS `#f5f5f7` no celular, acento verde do Planora, bordas suaves, entradas com 16px (evita zoom do Safari), alvos de toque >=44px nos controles de navegação, foco visível e respeito a `prefers-reduced-motion`.
