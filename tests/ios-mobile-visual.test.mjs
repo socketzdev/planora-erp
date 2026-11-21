@@ -99,6 +99,20 @@ test("iOS visual theme reaches portal-hosted dialogs, select menus and Security 
   }
 })
 
+test("typing, More drawer and notifications keep all iPhone controls reachable", () => {
+  const sidebar = read("src/components/app-sidebar.tsx")
+  assert.match(mobile, /body:has\(input:focus/)
+  assert.match(mobile, /visibility: hidden/)
+  assert.match(mobile, /pointer-events: none/)
+  assert.match(sidebar, /aria-label="Fechar menu"/)
+  assert.match(sidebar, /md:hidden/)
+  assert.match(sidebar, /setOpenMobile\(false\)/)
+  assert.match(mobile, /\[data-planora-notifications\] > button/)
+  assert.match(mobile, /width: 44px/)
+  assert.match(mobile, /height: 44px/)
+  assert.match(mobile, /\[data-size="icon-lg"\]/)
+})
+
 test("visual-only scope keeps API, authorization and provisioning outside the diff", () => {
   assert.doesNotMatch(mobile, /fetch\(|localStorage|Bearer|api\/admin/)
   assert.doesNotMatch(nav, /fetch\(|localStorage|adminClient|tenantClient/)
