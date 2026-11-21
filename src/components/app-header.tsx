@@ -32,7 +32,7 @@ export function AppHeader({ user, activeSection, onNavigate, onOpenCompany, onRe
     </header>
     <header data-planora-ios-header className="relative z-30 flex h-[66px] shrink-0 items-center justify-between gap-3 border-b border-white/70 bg-[#f5f5f7]/85 px-3.5 backdrop-blur-xl md:hidden">
       <div className="flex min-w-0 items-center gap-2.5">
-        <SidebarTrigger aria-label="Abrir menu do Planora" className="size-10 shrink-0 rounded-full border border-[#e7e7ec] bg-white/90 shadow-[0_1px_3px_rgba(0,0,0,.04)]" />
+        <SidebarTrigger aria-label="Recolher ou expandir navegação" className="size-10 shrink-0 rounded-full border border-[#e7e7ec] bg-white/90 shadow-[0_1px_3px_rgba(0,0,0,.04)]" />
         <div className="min-w-0">
           <p className="text-[12px] font-semibold tracking-[-.03em] text-[#137a4c]">Planora</p>
           <p className="truncate text-[17px] font-semibold tracking-[-.035em] text-[#1c1c1e]">{title}</p>
