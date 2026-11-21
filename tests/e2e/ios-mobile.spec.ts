@@ -48,7 +48,12 @@ for (const width of [320, 375, 390, 430]) {
     await tabs.getByRole("button", { name: "Empresas" }).click()
 
     await tabs.getByRole("button", { name: "Mais seções" }).click()
-    await expect(page.locator('[data-sidebar="sidebar"][data-mobile="true"]')).toBeVisible()
+    const moreDrawer = page.locator('[data-sidebar="sidebar"][data-mobile="true"]')
+    await expect(moreDrawer).toBeVisible()
+    await expect(moreDrawer.getByRole("button", { name: "Segurança", exact: true })).toBeVisible()
+    await expect(moreDrawer.getByRole("button", { name: "Integrações", exact: true })).toBeVisible()
+    await expect(moreDrawer.getByRole("button", { name: "Equipe administrativa", exact: true })).toBeVisible()
+    await expect(moreDrawer.locator("[data-planora-sidebar-highlight]")).toBeHidden()
     await page.keyboard.press("Escape")
     await expect(page.locator('[data-sidebar="sidebar"][data-mobile="true"]')).not.toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1)
