@@ -1,3 +1,10 @@
+## 21/11/2026 · Redesign clean do modal Criar empresa em quatro etapas
+
+- Fluxo atual: Produto → Empresa → Plano → Revisão, sem etapa Responsável ou convite dentro do modal; APIs opcionais de convite e gestão de equipe não mudaram.
+- Telefone opcional com prefixo +55, máscara de DDD, 10/11 dígitos nacionais, suporte a colagem e envio com DDI.
+- Cards neutros, pouco verde, plano simplificado, revisão em linhas, rodapé responsivo e três textos auxiliares redundantes removidos.
+- Testes estáticos e Playwright atualizados; execução de build/CI deve ser confirmada no checkout.
+
 ## 21/11/2026 · Modal Criar empresa mais limpo e foto Food melhor (PR em revisão)
 
 - Substituída a colagem externa de ilustrações por foto real de restaurante (Unsplash), recortada com `object-cover` e fallback local em gradiente.
