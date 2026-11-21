@@ -314,7 +314,7 @@ export function CreateCompanyDialog({
                   <Building2 className="size-3.5 text-zinc-500" aria-hidden="true"/>
                   <span>Nova organização</span>
                   <ChevronRight className="size-3" aria-hidden="true"/>
-                  <span className="font-medium text-zinc-600">Etapa {step} de 4</span>
+                  <span className="font-medium text-[#478458]">Etapa {step} de 4</span>
                 </div>
                 <DialogTitle className="mt-2 text-[22px] font-semibold tracking-tight text-foreground sm:text-[26px]">
                   Criar empresa
@@ -323,7 +323,7 @@ export function CreateCompanyDialog({
                   Configure sua empresa em quatro passos.
                 </DialogDescription>
                 <Progress value={(step / 4) * 100} aria-label={"Progresso da criação: etapa " + step + " de 4"}
-                  className="mt-4 h-1 bg-zinc-100 [&_[data-slot=progress-indicator]]:bg-zinc-600"/>
+                  className="mt-4 h-1 bg-[#edf4ee] [&_[data-slot=progress-indicator]]:bg-[#91ca9b]"/>
                 <nav aria-label="Etapas da criação de empresa" className="mt-3">
                   <ol className="grid grid-cols-4 gap-1.5">
                     {steps.map((label, index) => {
@@ -338,10 +338,10 @@ export function CreateCompanyDialog({
                             setValidationError("")
                           }}
                           className={"flex w-full items-center justify-center gap-1.5 rounded-md px-1 py-1.5 text-[10px] font-medium transition-colors sm:text-[11px] " +
-                            (number === step ? "bg-zinc-100 text-zinc-900" :
+                            (number === step ? "bg-[#eff8f0] text-[#34794b]" :
                               number < step ? "text-foreground hover:bg-muted/70" : "cursor-default text-muted-foreground/60")}>
                           <span className={"flex size-4 shrink-0 items-center justify-center rounded-full border text-[9px] " +
-                            (number <= step ? "border-zinc-400 text-zinc-700" : "border-border text-muted-foreground")}>
+                            (number <= step ? "border-[#a4d5aa] text-[#438257]" : "border-border text-muted-foreground")}>
                             {number < step ? <CheckCircle2 className="size-3" aria-hidden="true"/> : number}
                           </span>
                           <span className="hidden truncate min-[400px]:inline">{label}</span>
@@ -389,15 +389,15 @@ export function CreateCompanyDialog({
                       setValidationError("")
                     }} aria-label="Tipo de empresa" className="flex flex-col gap-2.5">
                       <div data-company-selected-product="true"
-                        className="overflow-hidden rounded-2xl border border-zinc-300 bg-white shadow-sm">
+                        className="overflow-hidden rounded-2xl border border-[#c2dfc7] bg-[#fbfefb] shadow-sm">
                         <div className="flex min-w-0 items-center gap-3 p-4">
-                          <span className="flex size-11 shrink-0 items-center justify-center rounded-[13px] bg-zinc-100 text-zinc-700">
+                          <span className="flex size-11 shrink-0 items-center justify-center rounded-[13px] bg-[#eaf6ec] text-[#47865b]">
                             <UtensilsCrossed className="size-5" aria-hidden="true"/>
                           </span>
                           <label htmlFor="company-product-food" className="min-w-0 flex-1 cursor-pointer">
                             <span className="flex flex-wrap items-center gap-2">
                               <span className="text-[14px] font-semibold text-zinc-900">Planora Food</span>
-                              <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-medium text-zinc-600">
+                              <span className="rounded-full bg-[#edf7ee] px-2 py-0.5 text-[10px] font-medium text-[#428154]">
                                 Disponível
                               </span>
                             </span>
@@ -406,7 +406,7 @@ export function CreateCompanyDialog({
                             </span>
                           </label>
                           <RadioGroupItem id="company-product-food" value="food"
-                            aria-label="Planora Food" className="shrink-0 border-zinc-400 text-zinc-800"/>
+                            aria-label="Planora Food" className="shrink-0 border-[#85c996] text-[#4c9b67]"/>
                         </div>
                       </div>
 
@@ -556,10 +556,10 @@ export function CreateCompanyDialog({
                      className="h-10 px-3 text-[12px] text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900">Cancelar</Button>
                  </div>
                  {step < 4 ? <Button type="submit" size="sm"
-                   className="h-10 w-full gap-1.5 rounded-xl bg-zinc-900 px-5 text-[12px] text-white hover:bg-zinc-800 sm:w-auto">
+                   className="h-10 w-full gap-1.5 rounded-xl bg-[#a7df91] px-5 text-[12px] font-semibold text-[#245336] hover:bg-[#96d581] focus-visible:ring-[#84bf82] sm:w-auto">
                    Continuar <ArrowRight className="size-3.5" aria-hidden="true"/>
                  </Button> : <Button type="submit" disabled={!eligible}
-                   className="h-10 w-full gap-1.5 rounded-xl bg-zinc-900 px-5 text-[12px] text-white hover:bg-zinc-800 sm:w-auto">
+                   className="h-10 w-full gap-1.5 rounded-xl bg-[#a7df91] px-5 text-[12px] font-semibold text-[#245336] hover:bg-[#96d581] focus-visible:ring-[#84bf82] sm:w-auto">
                    Criar empresa <ArrowRight className="size-4" aria-hidden="true"/>
                  </Button>}
                </footer>

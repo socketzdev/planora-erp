@@ -1,3 +1,10 @@
+## 21/11/2026 · Ajuste de acentos verdes suaves no modal Criar empresa
+
+- Mantido o wizard clean de quatro etapas, sem alterações de formulário, backend ou responsividade.
+- Botões principais passam de cinza-escuro para verde pastel #a7df91 com texto verde profundo para contraste; hover suavizado.
+- Progresso, etapa ativa e seleção Planora Food recebem realces verdes leves. Fundos principais, campos, demais segmentos e resumos permanecem neutros, evitando excesso de verde.
+- Verificações estáticas do componente e teste de regressão de paleta atualizados. Build e testes E2E devem ser executados no CI.
+
 ## 21/11/2026 · Redesign clean do modal Criar empresa em quatro etapas
 
 - Fluxo atual: Produto → Empresa → Plano → Revisão, sem etapa Responsável ou convite dentro do modal; APIs opcionais de convite e gestão de equipe não mudaram.
