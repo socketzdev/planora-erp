@@ -399,6 +399,20 @@
     backdrop-filter: blur(18px);
   }
 
+  /* Radix sheet close is a bare 16px icon without an adequate mobile tap box. */
+  [data-planora-notifications] > button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    top: calc(9px + env(safe-area-inset-top, 0px));
+    right: 10px;
+    border-radius: 999px;
+    background: #f2f2f7;
+    opacity: 1;
+    touch-action: manipulation;
+  }
+
   /* Real iOS switch proportions, including a reachable touch target. */
   [data-slot="switch"] {
     width: 51px;
