@@ -30,7 +30,8 @@ for (const width of [320, 375, 390, 430]) {
 
     await tabs.getByRole("button", { name: "Mais seções" }).click()
     await expect(page.locator('[data-sidebar="sidebar"][data-mobile="true"]')).toBeVisible()
-    await page.getByRole("button", { name: "Recolher ou expandir navegação" }).last().press("Escape")
+    await page.keyboard.press("Escape")
+    await expect(page.locator('[data-sidebar="sidebar"][data-mobile="true"]')).not.toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1)
   })
 }
