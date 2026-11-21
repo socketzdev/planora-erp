@@ -115,7 +115,8 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
           companyRoute ? (
             <Suspense fallback={<DashboardSkeleton />}>
               <CompanyDetailsPage key={companyRoute.companyId} companyId={companyRoute.companyId}
-                view={companyRoute.view} readOnly={user.platformRole === "viewer"} refreshKey={revision}
+                view={companyRoute.view} readOnly={user.platformRole === "viewer"}
+                canDelete={user.platformRole === "owner"} refreshKey={revision}
                 onBack={() => navigate("companies")}
                 onDetails={() => openCompany(companyRoute.companyId,"details")}
                 onOpenPanel={() => openCompany(companyRoute.companyId,"panel")}
