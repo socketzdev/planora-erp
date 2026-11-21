@@ -28,7 +28,7 @@ export function AppShell(props: ShellProps) {
     >
       <AppSidebar {...props} />
       <SidebarInset
-        data-planora-ios-mobile
+        data-planora-ios-mobile="true"
         className="min-w-0 min-h-0 h-dvh overflow-hidden border-l border-border/70 bg-background shadow-none md:peer-data-[variant=inset]:ml-0 max-md:bg-[#f5f5f7]"
         style={{ marginTop: 0, marginRight: 0, borderTopLeftRadius: 0, borderTopRightRadius: 0 }}
       >
