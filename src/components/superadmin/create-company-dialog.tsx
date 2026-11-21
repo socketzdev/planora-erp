@@ -451,17 +451,18 @@ export function CreateCompanyDialog({
                             <UtensilsCrossed className="size-5" aria-hidden="true"/>
                           </span>
                           <label htmlFor="company-product-food" className="min-w-0 flex-1 cursor-pointer">
-                            <span className="block text-[14px] font-semibold text-[#203c2a]">Planora Food</span>
-                            <span className="mt-0.5 block text-[12px] leading-relaxed text-[#6a7f70]">
+                            <span className="flex flex-wrap items-center gap-2">
+                              <span className="text-[14px] font-semibold text-[#203c2a]">Planora Food</span>
+                              <span className="rounded-full bg-[#e0f2e6] px-2 py-0.5 text-[10px] font-medium text-[#237c4d]">
+                                Disponível
+                              </span>
+                            </span>
+                            <span className="mt-1 block text-[12px] leading-relaxed text-[#6a7f70]">
                               Restaurantes, cafés e alimentação
                             </span>
                           </label>
                           <RadioGroupItem id="company-product-food" value="food"
                             aria-label="Planora Food" className="shrink-0 border-[#2f9b64]"/>
-                        </div>
-                        <div className="flex items-center gap-2 border-t border-[#dceee2] px-4 py-2.5 text-[11px] font-medium text-[#257c4d]">
-                          <CheckCircle2 className="size-4 shrink-0" aria-hidden="true"/>
-                          Disponível para cadastro
                         </div>
                       </div>
 
