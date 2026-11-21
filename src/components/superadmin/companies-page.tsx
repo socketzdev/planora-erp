@@ -111,7 +111,7 @@ export function CompaniesPage({
   const exportUrl = "/api/admin/companies/export.csv" + (exportParams.size ? "?" + exportParams.toString() : "")
 
   return (
-    <section className="space-y-4" aria-label="Gerenciamento de empresas">
+    <section className="space-y-4" aria-label="Gerenciamento de empresas" data-planora-ios-page="companies">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-semibold tracking-tight">Empresas</h1>
