@@ -434,10 +434,6 @@
     box-shadow: 0 1px 3px rgba(0,0,0,.09);
   }
 
-  [data-planora-notifications] [data-slot="tabs-list"] {
-    background: #e9e9ed;
-  }
-
   /* Reuse the real navigation menu as an iPhone-style drawer. */
   [data-sidebar="sidebar"][data-mobile="true"] {
     width: min(88vw, 340px);
