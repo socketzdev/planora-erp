@@ -1,5 +1,15 @@
 # Planora · Aparência iPhone exclusivamente no mobile (21/11/2026)
 
+## Atualização de responsividade e sino de notificações (PR #157)
+
+A PR #156 foi integrada à `main` no commit `f557a8999e2edec89113adcc84f5381dbc145698`. A nova PR [#157](https://github.com/socketzdev/planora-erp/pull/157) parte desse commit, trabalha **somente em mobile** e permanece em revisão, sem merge.
+
+**Problema observado no print:** o botão Atualizar tinha fundo redondo de vidro, enquanto o sino de notificações aparecia sem fundo. O sino utiliza `SheetTrigger asChild` (Radix), cujo `data-slot="sheet-trigger"` não era abrangido pelo seletor de estilo `[data-slot="button"]`. Adicionado seletor explícito `[data-planora-notification-bell]` ao mesmo gradiente do cabeçalho, com dimensões 44x44 px, borda fina e contorno no contador de não lidas.
+
+**Ajustes responsivos feitos:** cabeçalho flexível e título de duas linhas em <=400px, marcação do nome da conta para não aparecer no avatar mobile na faixa 640–767px; indicadores do Superadmin/Relatórios/Financeiro em uma coluna <=359px; paginação de Empresas em três colunas e Financeiro com quebra apenas em <=480px; texto comprido e campos com min-width 0; cabeçalho de funcionários em duas linhas <=480px; conteúdo de cartões sem mínimo intrínseco que force scroll.
+
+**Escopo e validação:** testes Playwright adicionados para sete rotas em 320/375/390/430/767px, incluindo largura do conteúdo e cabeçalho, estilo do sino e tenant em 320px. Testes estáticos reforçados. Não foi possível rodar npm/Playwright/CircleCI neste ambiente por falta de checkout e DNS; nenhuma homologação real em iPhone/Safari foi alegada. Não muda banco, segurança, módulos ou código servidor. O desktop >=768px mantém exatamente o visual anterior.
+
 ## Decisão do produto
 
 Pedido do proprietário: **somente visual de celular, com linguagem semelhante à do iOS/iPhone; não modificar o visual de PC**. O Planora continua um aplicativo web React, não um app nativo da Apple. O uso de referências iOS não declara associação, certificação ou produto oficial Apple.
