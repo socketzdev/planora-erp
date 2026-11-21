@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./styles/shadcn-variants.css";
+@import "./styles/ios-mobile.css";
 
 @custom-variant dark (&:is(.dark *));
 
