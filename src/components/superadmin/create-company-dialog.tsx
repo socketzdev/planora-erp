@@ -125,7 +125,6 @@ export function CreateCompanyDialog({
     (emailPattern.test(ownerEmail.trim()) && whatsappPattern.test(ownerPhone.trim()))
   const planValid = !canAssignPlan || (!plansLoading && !plansError && Boolean(selectedPlan))
   const eligible = nameValid && companyPhoneValid && ownerValid && planValid && product === "food"
-  const visual = products[0]
 
   function validForStep(index: number) {
     if (index === 1) return product === "food"
@@ -331,42 +330,31 @@ export function CreateCompanyDialog({
         <DialogContent data-company-create-wizard
           className="flex h-[min(94dvh,840px)] w-[calc(100vw-1rem)] max-w-[1180px] flex-col gap-0 overflow-hidden rounded-2xl border-border/80 bg-white p-0 shadow-2xl sm:w-[calc(100vw-2rem)] sm:rounded-[26px]">
           <div className="flex min-h-0 flex-1">
-            <aside className="relative hidden w-[46%] shrink-0 flex-col overflow-hidden border-r border-border/70 bg-[#f4f9f3] lg:flex"
-              data-company-product-hero aria-label={"Ilustração de " + visual.name}>
-              <div className="pointer-events-none absolute -left-40 bottom-0 size-[450px] rounded-full bg-white/65 blur-[100px]"/>
-              <div className="pointer-events-none absolute -right-28 -top-32 size-[430px] rounded-full bg-[#e1eedf]/70 blur-[85px]"/>
-              <div className="relative z-10 flex flex-col gap-3 px-9 pt-11">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="outline" className="border-primary/15 bg-white/85 px-3 py-1 text-[11px]">
-                    <Sparkles className="size-3 text-primary"/> {visual.name}
-                  </Badge>
-                  {!visual.available && <Badge variant="secondary">Em breve</Badge>}
-                </div>
-                <h2 className="max-w-[390px] text-[29px] font-semibold leading-[1.18] tracking-[-0.04em] text-[#213d2d]">
-                  {visual.headline}
+            <aside className="relative hidden w-[40%] shrink-0 flex-col overflow-hidden border-r border-[#e9efe9] bg-[#f5faf5] lg:flex"
+              data-company-product-hero aria-label="Apresentação visual do Planora Food">
+              <div className="relative z-10 space-y-3 px-8 pt-10">
+                <Badge variant="outline"
+                  className="w-fit border-[#d9e8de] bg-white px-3 py-1 text-[11px] text-[#236b43]">
+                  <UtensilsCrossed className="size-3.5" aria-hidden="true"/> Planora Food
+                </Badge>
+                <h2 className="max-w-[350px] text-[28px] font-semibold leading-[1.15] tracking-[-.045em] text-[#21422e]">
+                  Tudo começa com uma boa estrutura.
                 </h2>
-                <p className="max-w-[340px] text-[13px] leading-relaxed text-[#6d8374]">
-                  {visual.description}
+                <p className="max-w-[335px] text-[13px] leading-relaxed text-[#6d8273]">
+                  O essencial para preparar sua empresa com organização e segurança.
                 </p>
               </div>
-              <div className="relative min-h-0 flex-1" aria-live="polite">
-                <ProductArtwork key={visual.value} visual={visual}/>
-              </div>
-              <div className="relative z-10 mx-7 mb-7 flex items-center justify-between gap-3 rounded-2xl border border-white/90 bg-white/90 px-4 py-3 shadow-[0_8px_30px_rgba(44,75,57,0.08)] backdrop-blur-xl">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                    <ShieldCheck className="size-4" aria-hidden="true"/>
-                  </div>
+              <div className="relative mx-7 mb-7 mt-7 min-h-[250px] flex-1 overflow-hidden rounded-[23px] bg-[#dce9df] shadow-[0_10px_30px_rgba(32,65,43,.09)]">
+                <ProductArtwork/>
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-start gap-2.5 bg-gradient-to-t from-black/75 via-black/45 to-transparent px-5 pb-5 pt-14 text-white">
+                  <ShieldCheck className="mt-0.5 size-[19px] shrink-0" aria-hidden="true"/>
                   <div className="min-w-0">
-                    <p className="truncate text-[12px] font-semibold text-foreground">
-                      {visual.available ? "Provisionamento automático" : "Prévia de produto"}
-                    </p>
-                    <p className="text-[10px] text-muted-foreground">
-                      {visual.available ? "Workspace técnico isolado e vazio" : "Ainda não disponível para cadastro"}
+                    <p className="text-[13px] font-semibold">Provisionamento automático</p>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-white/85">
+                      Ambiente técnico isolado e vazio
                     </p>
                   </div>
                 </div>
-                <CheckCircle2 className="size-4 shrink-0 text-primary" aria-hidden="true"/>
               </div>
             </aside>
 
@@ -421,7 +409,6 @@ export function CreateCompanyDialog({
                   aria-labelledby="company-step-title">
                   <div className="flex flex-col gap-1.5">
                     <div className="flex items-center gap-2">
-                      <Badge variant="secondary" className="text-[10px]">{String(step).padStart(2, "0")}</Badge>
                       <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
                         {steps[step - 1]}
                       </span>
@@ -434,7 +421,7 @@ export function CreateCompanyDialog({
                         step === 4 ? "Escolha o plano ideal." : "Tudo pronto para criar?"}
                     </h3>
                     <p className="text-[12px] leading-relaxed text-muted-foreground">
-                      {step === 1 ? "Selecione o produto correspondente ao seu negócio. Novos produtos estão a caminho." :
+                      {step === 1 ? "Escolha o produto disponível para o seu cadastro." :
                         step === 2 ? "Cadastre o nome que aparecerá no painel administrativo." :
                         step === 3 ? "Você pode convidar o primeiro proprietário agora ou deixar para depois." :
                         step === 4 ? "Planos são carregados do catálogo real do Planora, sem digitação manual." :
@@ -443,48 +430,66 @@ export function CreateCompanyDialog({
                   </div>
 
                   {step === 1 && <>
-                    <div className="relative flex h-32 items-center justify-center overflow-hidden rounded-xl bg-[#f4f9f3] lg:hidden"
+                    <div className="relative h-32 overflow-hidden rounded-2xl bg-[#e0ece1] lg:hidden"
                       data-company-mobile-illustration>
-                      <ProductArtwork key={visual.value} visual={visual} compact/>
+                      <ProductArtwork compact/>
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-4 pb-3 pt-7 text-[12px] font-semibold text-white">
+                        Planora Food
+                      </div>
                     </div>
+
                     <RadioGroup value={product} onValueChange={value => {
                       setProduct(value as Product)
-                      setPreviewProduct(value as Product)
                       setValidationError("")
-                    }} aria-label="Tipo de empresa" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      {products.map(({value, name: productName, summary, Icon, available}) => (
-                        <div key={value} className={"relative flex min-h-28 flex-col rounded-xl border p-3.5 transition-colors " +
-                          (product === value && available ? "border-primary/50 bg-primary/[0.035]" :
-                            previewProduct === value && !available ? "border-border bg-muted/30" :
-                            "border-border/80 bg-white hover:border-primary/20")}>
-                          <div className="flex min-w-0 items-start gap-2.5">
-                            <RadioGroupItem id={"company-product-"+value} value={value} disabled={!available}
-                              aria-label={productName} className="mt-1"/>
-                            <label htmlFor={"company-product-"+value}
-                              className={"flex min-w-0 flex-1 flex-col gap-1 " + (available ? "cursor-pointer" : "cursor-not-allowed")}>
-                              <span className="flex items-center gap-2 text-[13px] font-semibold">
-                                <Icon className="size-4 shrink-0 text-primary" aria-hidden="true"/>
-                                {productName}
-                              </span>
-                              <span className="text-[11px] leading-relaxed text-muted-foreground">{summary}</span>
-                            </label>
-                          </div>
-                          {available ? <Badge variant="success" className="mt-3 self-start text-[10px]">Disponível</Badge> :
-                            <div className="mt-3 flex items-center justify-between gap-2">
-                              <Badge variant="outline" className="text-[10px]">Em breve</Badge>
-                              <Button type="button" size="sm" variant="ghost" className="h-7 gap-1 px-2 text-[11px]"
-                                aria-label={"Ver ilustração de " + productName}
-                                onClick={() => setPreviewProduct(value)}>
-                                <Eye className="size-3.5" aria-hidden="true"/> Prévia
-                              </Button>
-                            </div>}
+                    }} aria-label="Tipo de empresa" className="flex flex-col gap-3">
+                      <div data-company-selected-product="true"
+                        className="overflow-hidden rounded-[18px] border border-[#9ecfb0] bg-[#f5fbf7] shadow-[0_2px_10px_rgba(21,109,59,.035)]">
+                        <div className="flex min-w-0 items-center gap-3 p-4">
+                          <span className="flex size-11 shrink-0 items-center justify-center rounded-[13px] bg-[#e1f3e6] text-[#167947]">
+                            <UtensilsCrossed className="size-5" aria-hidden="true"/>
+                          </span>
+                          <label htmlFor="company-product-food" className="min-w-0 flex-1 cursor-pointer">
+                            <span className="block text-[14px] font-semibold text-[#203c2a]">Planora Food</span>
+                            <span className="mt-0.5 block text-[12px] leading-relaxed text-[#6a7f70]">
+                              Restaurantes, cafés e alimentação
+                            </span>
+                          </label>
+                          <RadioGroupItem id="company-product-food" value="food"
+                            aria-label="Planora Food" className="shrink-0 border-[#2f9b64]"/>
                         </div>
-                      ))}
+                        <div className="flex items-center gap-2 border-t border-[#dceee2] px-4 py-2.5 text-[11px] font-medium text-[#257c4d]">
+                          <CheckCircle2 className="size-4 shrink-0" aria-hidden="true"/>
+                          Disponível para cadastro
+                        </div>
+                      </div>
+
+                      <details data-company-future-products="true"
+                        className="group min-w-0 overflow-hidden rounded-[15px] border border-[#e7ebe7] bg-white">
+                        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-left marker:hidden focus-visible:outline-2 focus-visible:outline-[#16814e] [&::-webkit-details-marker]:hidden">
+                          <span className="min-w-0">
+                            <span className="block text-[12px] font-semibold text-[#4e6154]">Outros segmentos</span>
+                            <span className="mt-0.5 block text-[11px] text-[#87948a]">Serviços, comércio e imóveis · em breve</span>
+                          </span>
+                          <ChevronDown className="size-4 shrink-0 text-[#8b9890] transition-transform duration-200 group-open:rotate-180" aria-hidden="true"/>
+                        </summary>
+                        <div className="divide-y divide-[#edf0ed] border-t border-[#edf0ed] px-4">
+                          {products.filter(item => !item.available).map(({value, name: productName, summary, Icon}) => (
+                            <div key={value} className="flex min-w-0 items-center gap-3 py-3.5">
+                              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#f3f5f3] text-[#798b80]">
+                                <Icon className="size-[18px]" aria-hidden="true"/>
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <p className="text-[12px] font-medium text-[#516156]">{productName}</p>
+                                <p className="mt-0.5 text-[11px] text-[#94a096]">{summary}</p>
+                              </div>
+                              <Badge variant="outline" className="shrink-0 border-[#e7eae7] bg-[#fafbfa] text-[10px] font-normal text-[#87948a]">
+                                Em breve
+                              </Badge>
+                            </div>
+                          ))}
+                        </div>
+                      </details>
                     </RadioGroup>
-                    {previewProduct !== product && <p className="flex items-start gap-2 text-[11px] leading-relaxed text-muted-foreground" role="status">
-                      <Info className="mt-0.5 size-3.5 shrink-0"/>
-                      Esta é apenas uma prévia visual. O cadastro continua selecionado para Planora Food.
-                    </p>}
                   </>}
 
                   {step === 2 && <FieldGroup className="gap-5">
