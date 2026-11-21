@@ -1,3 +1,7 @@
+## Refinamento visual do Planora mobile (21/11/2026)
+
+A branch `style/iphone-mobile-visual-20261121` parte do PR #172. Os estilos em `src/styles/ios-mobile-*.css` atualizam os títulos, a barra inferior, o menu Mais, o login, os menus portaled e as folhas Radix somente até 767 px. Os atributos adicionados nos componentes servem para aplicar esses estilos. A cobertura Playwright inclui a cápsula ativa, o seletor de login e a geometria da folha Mais. Ver [IOS_MOBILE_VISUAL_2026-11-21.md](IOS_MOBILE_VISUAL_2026-11-21.md).
+
 ## Organização do código (21/11/2026)
 
 A branch `refactor/organize-code-20261121` parte do PR #171, que restaura a compilação. O servidor registra os módulos de `server/routes/` em `server/app.mjs`. Os módulos usam as funções compartilhadas de `server/http.mjs` e `server/http-session.mjs`. O acesso SQLite continua em `server/db.mjs`, que inicializa o schema v17 em `server/db-schema.mjs` e exporta a função de transação existente.

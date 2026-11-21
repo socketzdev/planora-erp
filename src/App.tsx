@@ -89,7 +89,7 @@ export default function App() {
 
   if (startupError) {
     return (
-      <main className="flex min-h-svh items-center justify-center p-6">
+      <main data-planora-ios-auth="error" className="flex min-h-svh items-center justify-center p-6">
         <Card className="w-full max-w-sm">
           <CardHeader>
             <AlertCircle className="mb-2 size-6 text-amber-600" />
@@ -129,7 +129,7 @@ export default function App() {
   }
 
   if (user.role === "superadmin" && user.mustEnrollMfa) {
-    return <main className="min-h-svh bg-white px-4 py-8 sm:px-6" aria-label="Configuração obrigatória de segurança">
+    return <main data-planora-ios-auth="setup" className="min-h-svh bg-white px-4 py-8 sm:px-6" aria-label="Configuração obrigatória de segurança">
       <div className="mx-auto mb-6 flex max-w-4xl items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold">Proteja sua conta de Superadmin</h1>

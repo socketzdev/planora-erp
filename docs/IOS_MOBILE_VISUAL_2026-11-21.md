@@ -1,5 +1,13 @@
 # Planora · Aparência iPhone exclusivamente no mobile (21/11/2026)
 
+## Refinamento de navegação e superfícies mobile
+
+Até 767 px, a barra inferior flutuante usa uma cápsula para destacar a aba ativa. O menu **Mais** mantém suas ações e grupos em uma folha que abre de baixo. Cabeçalho, aba inferior e folhas respeitam as áreas seguras. A barra inferior fica oculta durante digitação e reaparece ao sair do campo.
+
+As telas administrativas usam títulos maiores e superfícies agrupadas. O acesso por e-mail ou WhatsApp usa um controle segmentado. Notificações, convites, área da empresa, cadastro e edição adotam as mesmas cores, bordas e espaçamentos. O acento verde do Planora identifica ações e seleção.
+
+O visual segue as orientações de [materiais](https://developer.apple.com/design/human-interface-guidelines/materials), [tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars), [áreas seguras](https://developer.apple.com/design/human-interface-guidelines/layout) e [sheets](https://developer.apple.com/design/human-interface-guidelines/sheets) da Apple. Os testes verificam folhas, alvos de toque, tipografia, navegação e o limite de 767 px.
+
 ## Atualização de responsividade e sino de notificações (PR #157)
 
 A PR #156 foi integrada à `main` no commit `f557a8999e2edec89113adcc84f5381dbc145698`. A nova PR [#157](https://github.com/socketzdev/planora-erp/pull/157) parte desse commit, trabalha **somente em mobile** e permanece em revisão, sem merge.

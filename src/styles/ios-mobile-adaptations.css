@@ -65,7 +65,7 @@
 /* Extra-small phones need space for all header actions and readable titles. */
 @media (max-width: 400px) {
   [data-planora-ios-header] {
-    padding-inline: 10px;
+    padding-inline: max(10px, env(safe-area-inset-left, 0px)) max(10px, env(safe-area-inset-right, 0px));
   }
 
   [data-planora-ios-header] [data-planora-header-brand] {
@@ -100,6 +100,7 @@
 @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
   [data-planora-ios-tabbar] button,
   [data-planora-ios-tabbar] [data-ios-tab-icon],
+  [data-planora-ios-dialog-scrim],
   [data-planora-ios-dialog],
   [data-planora-notifications],
   [data-sidebar="sidebar"][data-mobile="true"] {
@@ -120,6 +121,11 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     background: #f5f5f7;
+  }
+
+  [data-planora-ios-dialog-scrim] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 @media (max-width: 767px) and (prefers-contrast: more) {
