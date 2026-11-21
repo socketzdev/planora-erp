@@ -72,7 +72,6 @@ function ProductArtwork({ compact = false }: { compact?: boolean }) {
   )
 }
 
-const steps = ["Produto", "Empresa", "Responsável", "Plano", "Revisão"] as const
 // Máscara local com DDD (10 ou 11 dígitos), sem dependência externa.
 const steps = ["Produto", "Empresa", "Plano", "Revisão"] as const
 
@@ -299,34 +298,34 @@ export function CreateCompanyDialog({
     <>
       <Dialog open={open && phase === "editing"} onOpenChange={changeOpen}>
         <DialogContent data-company-create-wizard
-          className="flex h-[min(94dvh,840px)] w-[calc(100vw-1rem)] max-w-[1180px] flex-col gap-0 overflow-hidden rounded-2xl border-border/80 bg-white p-0 shadow-2xl sm:w-[calc(100vw-2rem)] sm:rounded-[26px]">
+          className="flex h-[min(94dvh,840px)] w-[calc(100vw-1rem)] max-w-[1180px] flex-col gap-0 overflow-hidden rounded-2xl border-zinc-200 bg-white p-0 shadow-2xl sm:w-[calc(100vw-2rem)] sm:rounded-[26px]">
           <div className="flex min-h-0 flex-1">
-            <aside className="relative hidden w-[40%] shrink-0 flex-col overflow-hidden border-r border-[#e9efe9] bg-[#f5faf5] lg:flex"
+            <aside className="relative hidden w-[40%] shrink-0 flex-col overflow-hidden border-r border-zinc-100 bg-zinc-50 lg:flex"
               data-company-product-hero aria-label="Fotografia de um restaurante Planora Food">
-              <div className="relative m-7 min-h-[250px] flex-1 overflow-hidden rounded-[23px] bg-[#dce9df] shadow-[0_10px_30px_rgba(32,65,43,.09)]">
+              <div className="relative m-6 min-h-[250px] flex-1 overflow-hidden rounded-2xl bg-zinc-100">
                 <ProductArtwork/>
               </div>
             </aside>
 
             <form onSubmit={submit} aria-label="Formulário de criação de empresa" noValidate
               className="flex min-h-0 min-w-0 flex-1 flex-col bg-white">
-              <div className="shrink-0 border-b border-border/70 px-4 pb-4 pt-5 pr-12 sm:px-7 sm:pb-5 sm:pt-7 sm:pr-14">
+              <div className="shrink-0 border-b border-zinc-100 px-4 pb-4 pt-5 pr-12 sm:px-7 sm:pb-5 sm:pt-7 sm:pr-14">
                 <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-                  <Building2 className="size-3.5 text-primary" aria-hidden="true"/>
+                  <Building2 className="size-3.5 text-zinc-500" aria-hidden="true"/>
                   <span>Nova organização</span>
                   <ChevronRight className="size-3" aria-hidden="true"/>
-                  <span className="font-medium text-primary">Etapa {step} de 5</span>
+                  <span className="font-medium text-zinc-600">Etapa {step} de 4</span>
                 </div>
                 <DialogTitle className="mt-2 text-[22px] font-semibold tracking-tight text-foreground sm:text-[26px]">
                   Criar empresa
                 </DialogTitle>
                 <DialogDescription className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
-                  Configure seu negócio em cinco etapas simples e seguras.
+                  Configure sua empresa em quatro passos.
                 </DialogDescription>
-                <Progress value={(step / 5) * 100} aria-label={"Progresso da criação: etapa " + step + " de 5"}
-                  className="mt-4 h-1.5"/>
+                <Progress value={(step / 4) * 100} aria-label={"Progresso da criação: etapa " + step + " de 4"}
+                  className="mt-4 h-1 bg-zinc-100 [&_[data-slot=progress-indicator]]:bg-zinc-600"/>
                 <nav aria-label="Etapas da criação de empresa" className="mt-3">
-                  <ol className="grid grid-cols-5 gap-1.5">
+                  <ol className="grid grid-cols-4 gap-1.5">
                     {steps.map((label, index) => {
                       const number = index + 1
                       return <li key={label} className="min-w-0">
@@ -339,10 +338,10 @@ export function CreateCompanyDialog({
                             setValidationError("")
                           }}
                           className={"flex w-full items-center justify-center gap-1.5 rounded-md px-1 py-1.5 text-[10px] font-medium transition-colors sm:text-[11px] " +
-                            (number === step ? "bg-primary/10 text-primary" :
+                            (number === step ? "bg-zinc-100 text-zinc-900" :
                               number < step ? "text-foreground hover:bg-muted/70" : "cursor-default text-muted-foreground/60")}>
                           <span className={"flex size-4 shrink-0 items-center justify-center rounded-full border text-[9px] " +
-                            (number <= step ? "border-primary/50 text-primary" : "border-border text-muted-foreground")}>
+                            (number <= step ? "border-zinc-400 text-zinc-700" : "border-border text-muted-foreground")}>
                             {number < step ? <CheckCircle2 className="size-3" aria-hidden="true"/> : number}
                           </span>
                           <span className="hidden truncate min-[400px]:inline">{label}</span>
@@ -369,73 +368,68 @@ export function CreateCompanyDialog({
                       className="text-[19px] font-semibold tracking-tight outline-none">
                       {step === 1 ? "Qual é o tipo de empresa?" :
                         step === 2 ? "Vamos conhecer sua empresa." :
-                        step === 3 ? "Quem vai administrar o negócio?" :
-                        step === 4 ? "Escolha o plano ideal." : "Tudo pronto para criar?"}
+                        step === 3 ? "Escolha o plano ideal." : "Tudo pronto para criar?"}
                     </h3>
                     <p className="text-[12px] leading-relaxed text-muted-foreground">
                       {step === 1 ? "Escolha o produto disponível para o seu cadastro." :
                         step === 2 ? "Cadastre o nome que aparecerá no painel administrativo." :
-                        step === 3 ? "Você pode convidar o primeiro proprietário agora ou deixar para depois." :
-                        step === 4 ? "Planos são carregados do catálogo real do Planora, sem digitação manual." :
-                        "Confira as informações. O servidor validará o cadastro e preparará o ambiente automaticamente."}
+                        step === 3 ? "Selecione a assinatura inicial." :
+                        "Confira os dados antes de finalizar."}
                     </p>
                   </div>
 
                   {step === 1 && <>
-                    <div className="relative h-32 overflow-hidden rounded-2xl bg-[#e0ece1] lg:hidden"
+                    <div className="relative h-28 overflow-hidden rounded-xl bg-zinc-100 lg:hidden"
                       data-company-mobile-illustration>
                       <ProductArtwork compact/>
-                      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-4 pb-3 pt-7 text-[12px] font-semibold text-white">
-                        Planora Food
-                      </div>
                     </div>
 
                     <RadioGroup value={product} onValueChange={value => {
                       setProduct(value as Product)
                       setValidationError("")
-                    }} aria-label="Tipo de empresa" className="flex flex-col gap-3">
+                    }} aria-label="Tipo de empresa" className="flex flex-col gap-2.5">
                       <div data-company-selected-product="true"
-                        className="overflow-hidden rounded-[18px] border border-[#9ecfb0] bg-[#f5fbf7] shadow-[0_2px_10px_rgba(21,109,59,.035)]">
+                        className="overflow-hidden rounded-2xl border border-zinc-300 bg-white shadow-sm">
                         <div className="flex min-w-0 items-center gap-3 p-4">
-                          <span className="flex size-11 shrink-0 items-center justify-center rounded-[13px] bg-[#e1f3e6] text-[#167947]">
+                          <span className="flex size-11 shrink-0 items-center justify-center rounded-[13px] bg-zinc-100 text-zinc-700">
                             <UtensilsCrossed className="size-5" aria-hidden="true"/>
                           </span>
                           <label htmlFor="company-product-food" className="min-w-0 flex-1 cursor-pointer">
                             <span className="flex flex-wrap items-center gap-2">
-                              <span className="text-[14px] font-semibold text-[#203c2a]">Planora Food</span>
-                              <span className="rounded-full bg-[#e0f2e6] px-2 py-0.5 text-[10px] font-medium text-[#237c4d]">
+                              <span className="text-[14px] font-semibold text-zinc-900">Planora Food</span>
+                              <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-medium text-zinc-600">
                                 Disponível
                               </span>
                             </span>
-                            <span className="mt-1 block text-[12px] leading-relaxed text-[#6a7f70]">
+                            <span className="mt-1 block text-[12px] leading-relaxed text-zinc-500">
                               Restaurantes, cafés e alimentação
                             </span>
                           </label>
                           <RadioGroupItem id="company-product-food" value="food"
-                            aria-label="Planora Food" className="shrink-0 border-[#2f9b64]"/>
+                            aria-label="Planora Food" className="shrink-0 border-zinc-400 text-zinc-800"/>
                         </div>
                       </div>
 
                       <details data-company-future-products="true"
-                        className="group min-w-0 overflow-hidden rounded-[15px] border border-[#e7ebe7] bg-white">
-                        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-left marker:hidden focus-visible:outline-2 focus-visible:outline-[#16814e] [&::-webkit-details-marker]:hidden">
+                        className="group min-w-0 overflow-hidden rounded-2xl border border-zinc-200 bg-white">
+                        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-left marker:hidden focus-visible:outline-2 focus-visible:outline-zinc-600 [&::-webkit-details-marker]:hidden">
                           <span className="min-w-0">
-                            <span className="block text-[12px] font-semibold text-[#4e6154]">Outros segmentos</span>
-                            <span className="mt-0.5 block text-[11px] text-[#87948a]">Serviços, comércio e imóveis · em breve</span>
+                            <span className="block text-[12px] font-medium text-zinc-700">Outros segmentos</span>
+                            <span className="mt-0.5 block text-[11px] text-zinc-400">Serviços, comércio e imóveis · em breve</span>
                           </span>
-                          <ChevronDown className="size-4 shrink-0 text-[#8b9890] transition-transform duration-200 group-open:rotate-180" aria-hidden="true"/>
+                          <ChevronDown className="size-4 shrink-0 text-zinc-400 transition-transform duration-200 group-open:rotate-180" aria-hidden="true"/>
                         </summary>
-                        <div className="divide-y divide-[#edf0ed] border-t border-[#edf0ed] px-4">
+                        <div className="divide-y divide-zinc-100 border-t border-zinc-100 px-4">
                           {products.filter(item => !item.available).map(({value, name: productName, summary, Icon}) => (
                             <div key={value} className="flex min-w-0 items-center gap-3 py-3.5">
-                              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#f3f5f3] text-[#798b80]">
+                              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-500">
                                 <Icon className="size-[18px]" aria-hidden="true"/>
                               </span>
                               <div className="min-w-0 flex-1">
-                                <p className="text-[12px] font-medium text-[#516156]">{productName}</p>
-                                <p className="mt-0.5 text-[11px] text-[#94a096]">{summary}</p>
+                                <p className="text-[12px] font-medium text-zinc-700">{productName}</p>
+                                <p className="mt-0.5 text-[11px] text-zinc-400">{summary}</p>
                               </div>
-                              <Badge variant="outline" className="shrink-0 border-[#e7eae7] bg-[#fafbfa] text-[10px] font-normal text-[#87948a]">
+                              <Badge variant="outline" className="shrink-0 border-zinc-200 bg-zinc-50 text-[10px] font-normal text-zinc-500">
                                 Em breve
                               </Badge>
                             </div>
@@ -458,7 +452,7 @@ export function CreateCompanyDialog({
                        <FieldLabel htmlFor="company-phone">Telefone <span className="font-normal text-muted-foreground">(opcional)</span></FieldLabel>
                        <div className="flex items-center overflow-hidden rounded-xl border border-zinc-200 bg-white transition-shadow focus-within:border-zinc-400 focus-within:ring-2 focus-within:ring-zinc-100">
                          <span className="flex h-11 shrink-0 items-center border-r border-zinc-100 bg-zinc-50 px-3 text-[13px] font-medium text-zinc-600" aria-hidden="true">+55</span>
-                         <Input id="company-phone" type="tel" autoComplete="tel-national" inputMode="numeric" maxLength={15}
+                         <Input id="company-phone" type="tel" autoComplete="tel-national" inputMode="numeric" maxLength={22}
                            placeholder="(17) 99999-9999" value={phone}
                            aria-label="Telefone brasileiro com DDD"
                            aria-invalid={Boolean(validationError) && !companyPhoneValid}
@@ -552,23 +546,23 @@ export function CreateCompanyDialog({
                 </section>
               </div>
 
-              <footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-border/70 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-7 sm:py-4">
-                <div className="flex w-full items-center justify-between gap-1.5 sm:w-auto sm:justify-start">
-                  <Button type="button" variant="ghost" size="sm" onClick={() => changeOpen(false)}
-                    className="h-10 px-2.5 text-[12px]">Cancelar</Button>
-                  {step > 1 && <Button type="button" variant="outline" size="sm" onClick={previousStep}
-                    className="h-10 gap-1.5 px-3 text-[12px]">
-                    <ArrowLeft className="size-3.5" aria-hidden="true"/> Voltar
-                  </Button>}
-                </div>
-                {step < 5 ? <Button type="submit" size="sm"
-                  className="h-10 w-full gap-1.5 px-4 text-[12px] sm:w-auto sm:px-5">
-                  Continuar <ArrowRight className="size-3.5" aria-hidden="true"/>
-                </Button> : <Button type="submit" disabled={!eligible}
-                  className="h-10 w-full gap-1.5 px-3 text-[12px] sm:w-auto sm:px-5">
-                  Criar empresa <ArrowRight className="size-4" aria-hidden="true"/>
-                </Button>}
-              </footer>
+              <footer className="flex shrink-0 flex-col-reverse gap-3 border-t border-zinc-100 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-7 sm:py-4">
+                 <div className="flex items-center justify-between gap-2 sm:justify-start">
+                   {step > 1 && <Button type="button" variant="ghost" size="sm" onClick={previousStep}
+                     className="h-10 gap-1.5 px-3 text-[12px] text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900">
+                     <ArrowLeft className="size-3.5" aria-hidden="true"/> Voltar
+                   </Button>}
+                   <Button type="button" variant="ghost" size="sm" onClick={() => changeOpen(false)}
+                     className="h-10 px-3 text-[12px] text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900">Cancelar</Button>
+                 </div>
+                 {step < 4 ? <Button type="submit" size="sm"
+                   className="h-10 w-full gap-1.5 rounded-xl bg-zinc-900 px-5 text-[12px] text-white hover:bg-zinc-800 sm:w-auto">
+                   Continuar <ArrowRight className="size-3.5" aria-hidden="true"/>
+                 </Button> : <Button type="submit" disabled={!eligible}
+                   className="h-10 w-full gap-1.5 rounded-xl bg-zinc-900 px-5 text-[12px] text-white hover:bg-zinc-800 sm:w-auto">
+                   Criar empresa <ArrowRight className="size-4" aria-hidden="true"/>
+                 </Button>}
+               </footer>
             </form>
           </div>
         </DialogContent>
