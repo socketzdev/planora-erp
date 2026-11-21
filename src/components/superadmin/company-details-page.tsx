@@ -261,10 +261,14 @@ export function CompanyDetailsPage({
               <h1 className="max-w-full break-words text-[22px] font-semibold leading-tight tracking-[-.045em] [overflow-wrap:anywhere] sm:text-[30px]">
                 {data.company.name}
               </h1>
-              <p className="mt-2 max-w-xl whitespace-pre-wrap break-words text-[12px] leading-relaxed text-muted-foreground">
-                {data.branding?.description || (panel ? "Acompanhamento e gestão administrativa desta empresa." :
-                  "Informações registradas, permissões, licença e ambiente da empresa.")}
-              </p>
+              {data.branding?.description
+                ? <p className="mt-2 max-w-xl whitespace-pre-wrap break-words text-[12px] leading-relaxed text-muted-foreground">
+                    {data.branding.description}
+                  </p>
+                : <p className="mt-2 hidden max-w-xl text-[12px] leading-relaxed text-muted-foreground sm:block">
+                    {panel ? "Acompanhamento e gestão administrativa desta empresa." :
+                      "Informações registradas, permissões, licença e ambiente da empresa."}
+                  </p>}
               {data.branding?.website && <a href={data.branding.website} target="_blank" rel="noopener noreferrer"
                 className="mt-2 inline-flex max-w-full items-center gap-1.5 break-all text-[12px] font-medium text-[#3f8c56] underline-offset-4 hover:underline">
                 <Globe2 className="size-3.5 shrink-0" aria-hidden="true" />{data.branding.website}
