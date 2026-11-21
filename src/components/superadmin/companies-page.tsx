@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Building2, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CirclePause, Download, Layers3, MessageCircle, Pencil, Plus, Power, RefreshCw, Search } from "lucide-react"
+import { Building2, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CirclePause, Download, Layers3, MessageCircle, Pencil, Phone, Plus, Power, RefreshCw, Search } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card"
@@ -241,78 +241,82 @@ export function CompaniesPage({
 
           {error && <p role="alert" className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-[12px] text-destructive">{error}</p>}
 
-          {/* Dedicated iPhone cards preserve every desktop table action. */}
-          <div className="space-y-2.5 md:hidden" data-planora-company-mobile-list="true">
+          {/* iOS grouped cards: all values and actions are backed by real company data. */}
+          <div className="space-y-3 md:hidden" data-planora-company-mobile-list="true">
             {data?.companies.map(company => (
               <article key={company.id} data-company-mobile-row="true"
-                className="group min-w-0 overflow-hidden rounded-[20px] border border-[#e6ece8] bg-white shadow-[0_2px_10px_rgba(20,30,23,.03)]">
+                className="min-w-0 overflow-hidden rounded-[19px] border border-[#e5ebe5] bg-white shadow-[0_4px_16px_rgba(20,35,25,.045)]">
                 <button type="button" onClick={() => onOpenDetails(company.id)}
                   aria-label={"Abrir detalhes de " + company.name}
-                  className="flex w-full min-w-0 items-center gap-3 px-3.5 py-3.5 text-left transition-colors hover:bg-[#f8fbf9] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#278257]">
-                  <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-[#e6f4e9] text-[#147b4a]">
-                    <Building2 className="size-5" aria-hidden="true" />
+                  className="flex w-full min-w-0 items-center gap-3 px-3.5 py-3.5 text-left transition-colors hover:bg-[#f7fbf8] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#16814e]">
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-[13px] bg-[#e4f7e9] text-[#16814e]">
+                    <Building2 className="size-[21px]" aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
-                      <span className="min-w-0 max-w-full break-words text-[15px] font-semibold leading-5 text-[#1c1c1e]">
-                        {company.name}
-                      </span>
-                      <Badge variant="outline" className={company.status === "active"
-                        ? "shrink-0 rounded-full border-emerald-200 bg-emerald-50 text-emerald-800"
-                        : "shrink-0 rounded-full border-border bg-muted text-muted-foreground"}>
-                        {company.status === "active" ? "Ativa" : "Inativa"}
-                      </Badge>
+                    <span className="block break-words text-[14px] font-semibold leading-5 text-[#1b2b20]">
+                      {company.name}
                     </span>
-                    <span className="mt-1 block text-[12px] leading-5 text-[#797981] [overflow-wrap:anywhere]">
-                      {company.phone || "Sem telefone informado"}
+                    <span className="mt-0.5 block text-[11px] text-[#839087]">
+                      Toque para ver detalhes
                     </span>
                   </span>
-                  <ChevronRight className="size-4 shrink-0 text-[#a8afa9]" aria-hidden="true" />
+                  <Badge variant="outline" className={company.status === "active"
+                    ? "shrink-0 rounded-full border-[#c9f0d6] bg-[#e9faef] text-[11px] font-semibold text-[#13804b]"
+                    : "shrink-0 rounded-full border-[#e4e6e4] bg-[#f2f3f3] text-[11px] text-[#657069]"}>
+                    <span aria-hidden="true" className={company.status === "active"
+                      ? "size-1.5 rounded-full bg-[#13a259]" : "size-1.5 rounded-full bg-[#9aa39c]"} />
+                    {company.status === "active" ? "Ativa" : "Inativa"}
+                  </Badge>
                 </button>
                 <div data-planora-company-metadata="true"
-                  className="grid min-w-0 grid-cols-1 gap-3 border-y border-[#edf0ed] bg-[#fafbfa] px-3.5 py-3 min-[360px]:grid-cols-2">
-                  <div className="min-w-0">
-                    <p className="text-[11px] text-[#858d86]">Cadastro (UTC)</p>
-                    <p className="mt-1 break-words text-[12px] font-medium leading-4 text-[#39433c]">
-                      {formatDate.format(company.createdAt)}
-                    </p>
+                  className="space-y-2.5 border-t border-[#f0f3ef] px-3.5 py-3 text-[12px] text-[#617166]">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <Phone className="size-4 shrink-0 text-[#7f8f83]" aria-hidden="true" />
+                    <span className="min-w-0 break-words">{company.phone || "Telefone não informado"}</span>
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-[11px] text-[#858d86]">Ambiente</p>
-                    <p className="mt-1 break-words text-[12px] font-medium leading-4 text-[#39433c]">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <CalendarDays className="size-4 shrink-0 text-[#7f8f83]" aria-hidden="true" />
+                    <span className="min-w-0">Cadastro: {formatDate.format(company.createdAt)} (UTC)</span>
+                  </div>
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <Layers3 className="size-4 shrink-0 text-[#7f8f83]" aria-hidden="true" />
+                    <span className="min-w-0 break-words">
                       {company.setupStatus === "ready" ? "Estrutura preparada" : "Não configurado"}
-                    </p>
+                    </span>
                   </div>
                 </div>
-                <div data-planora-company-mobile-actions="true" className="grid grid-cols-2 gap-2 px-3.5 py-3.5">
+                <div data-planora-company-mobile-actions="true"
+                  className={"grid grid-cols-2 gap-2 border-t border-[#eff2ee] px-3 py-3 min-[390px]:grid-cols-3 " +
+                    (whatsappChatUrl(company.phone) ? "min-[390px]:grid-cols-2" : "")}>
                   {whatsappChatUrl(company.phone) && (
                     <Button asChild variant="outline" size="sm"
-                      className="h-11 w-full min-w-0 rounded-xl text-[12px] shadow-none">
+                      className="h-11 w-full min-w-0 gap-1.5 rounded-xl border-[#e0e8e1] bg-white text-[11px] font-medium shadow-none">
                       <a href={whatsappChatUrl(company.phone) ?? undefined} target="_blank" rel="noopener noreferrer"
                         aria-label={"Conversar com " + company.name + " no WhatsApp"}>
-                        <MessageCircle className="size-4" aria-hidden="true" /> WhatsApp
+                        <MessageCircle className="size-3.5" aria-hidden="true" /> WhatsApp
                       </a>
                     </Button>
                   )}
                   {!readOnly && (
                     <Button type="button" variant="outline" size="sm"
-                      className="h-11 w-full min-w-0 rounded-xl text-[12px] shadow-none"
+                      className="h-11 w-full min-w-0 gap-1.5 rounded-xl border-[#e0e8e1] bg-white text-[11px] font-medium shadow-none"
                       onClick={() => setEditing(company)} aria-label={"Editar " + company.name}>
-                      <Pencil className="size-4" aria-hidden="true" /> Editar
+                      <Pencil className="size-3.5" aria-hidden="true" /> Editar
                     </Button>
                   )}
                   <Button type="button" variant="outline" size="sm"
-                    className={"h-11 w-full min-w-0 rounded-xl text-[12px] shadow-none " +
-                      (readOnly && !whatsappChatUrl(company.phone) ? "col-span-2" : "")}
+                    className={"h-11 w-full min-w-0 gap-1.5 rounded-xl border-[#e0e8e1] bg-white text-[11px] font-medium shadow-none " +
+                      (readOnly && !whatsappChatUrl(company.phone) ? "col-span-2 min-[390px]:col-span-3" : "")}
                     onClick={() => setDetailsCompany(company)} aria-label={"Ver estrutura de " + company.name}>
-                    Estrutura
+                    <Layers3 className="size-3.5" aria-hidden="true" /> Estrutura
                   </Button>
                   {!readOnly && (
                     <Button type="button" variant="outline" size="sm"
-                      className={"h-11 w-full min-w-0 rounded-xl text-[12px] shadow-none " +
-                        (!whatsappChatUrl(company.phone) ? "col-span-2" : "")}
+                      className={"h-11 w-full min-w-0 gap-1.5 rounded-xl border-[#eddfdf] bg-[#fffafa] text-[11px] font-medium text-[#aa4c4c] shadow-none hover:bg-[#fff3f3] " +
+                        (!whatsappChatUrl(company.phone) ? "col-span-2 min-[390px]:col-span-1" : "")}
                       disabled={saving} onClick={() => setPending(company)}
                       aria-label={(company.status === "active" ? "Desativar " : "Ativar ") + company.name}>
+                      <Power className="size-3.5" aria-hidden="true" />
                       {company.status === "active" ? "Desativar" : "Ativar"}
                     </Button>
                   )}
