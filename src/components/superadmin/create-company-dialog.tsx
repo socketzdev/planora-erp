@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import {
   ArrowLeft, ArrowRight, Building2, CheckCircle2, ChevronDown, ChevronRight, House,
-  Info, LoaderCircle, Scissors,
+  LoaderCircle, Scissors,
   ShoppingBag, UtensilsCrossed, XCircle,
 } from "lucide-react"
 
