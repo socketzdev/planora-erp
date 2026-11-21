@@ -24,23 +24,21 @@ test('criação em cinco etapas mantém modal shadcn amplo, hero e navegação a
   assert.match(wizard,/flex-col-reverse/)
 })
 
-test('ilustrações externas de fonte licenciada substituem os SVGs caseiros',()=>{
-  const urls = [...wizard.matchAll(/image:\s*"(https:\/\/cdn\.prod\.website-files\.com\/[^"]+\.avif)"/g)]
-    .map(match => match[1])
-  assert.equal(urls.length,4)
-  assert.equal(new Set(urls).size,4)
-  assert.ok(urls.every(url => url.startsWith('https://cdn.prod.website-files.com/')))
-  assert.ok(urls[0].includes('restaurants-main-image_copy.avif'))
-  assert.ok(urls[1].includes('Small_Business_'))
-  assert.ok(urls[2].includes('Online_Shopping_'))
-  assert.ok(urls[3].includes('Landscape_Scenery_'))
-  assert.doesNotMatch(wizard,/image:\s*"\/illustrations\//)
-  assert.match(wizard,/referrerPolicy="no-referrer"/)
-  assert.match(wizard,/setPreviewProduct\(value\)/)
-  assert.match(wizard,/disabled=\{!available\}/)
-  assert.match(wizard,/Esta é apenas uma prévia visual/)
-  assert.match(wizard,/setPreviewProduct\(product\)/)
-  assert.match(wizard,/product === "food"/)
+test('hero usa uma foto de restaurante e segmentos futuros ficam recolhidos',()=>{
+  assert.match(wizard, /const foodPhoto = "https:\/\/images\.unsplash\.com\/photo-1713195959066-8698d2aa817e/)
+  assert.match(wizard, /<ProductArtwork\/>/)
+  assert.match(wizard, /<ProductArtwork compact\/>/)
+  assert.match(wizard, /object-cover object-center/)
+  assert.match(wizard, /referrerPolicy="no-referrer"/)
+  assert.match(wizard, /data-company-selected-product="true"/)
+  assert.match(wizard, /data-company-future-products="true"/)
+  assert.match(wizard, /<details data-company-future-products/)
+  assert.match(wizard, /products\.filter\(item => !item\.available\)/)
+  assert.match(wizard, /value="food"/)
+  assert.match(wizard, /aria-label="Planora Food"/)
+  assert.match(wizard, /product === "food"/)
+  assert.doesNotMatch(wizard, /setPreviewProduct|previewProduct|Ver ilustração de/)
+  assert.doesNotMatch(wizard, /cdn\.prod\.website-files\.com/)
 })
 
 test('validação das etapas impede avançar com campos incompletos e mantém segurança real',()=>{
@@ -69,11 +67,11 @@ test('cadastro anterior mantém testes E2E para vários passos e cancelamento',(
   assert.match(superadmin,/openWizardOnCompanyDetails/)
   assert.match(resilient,/reseta etapas/)
   assert.match(newE2E,/data-company-product-hero/)
-  assert.match(newE2E,/Small_Business_/)
+  assert.match(newE2E,/data-company-future-products/)
   assert.match(newE2E,/width of \[320,375,390\]/)
 })
 
-test('CDN ausente tem fallback e o processamento não pode ser fechado antes da resposta',()=>{
+test('foto externa tem fallback e o processamento não pode ser fechado antes da resposta',()=>{
   const dialog=source('src/components/ui/dialog.tsx')
   for(const token of [
     'function ProductArtwork(', 'onError={() => setFailed(true)}',
