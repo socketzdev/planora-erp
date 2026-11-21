@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Building2, ChevronLeft, ChevronRight, Download, MessageCircle, Pencil, RefreshCw, Search } from "lucide-react"
+import { Building2, ChevronLeft, ChevronRight, Download, MessageCircle, Pencil, Plus, RefreshCw, Search } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card"
@@ -111,42 +111,52 @@ export function CompaniesPage({
   const exportUrl = "/api/admin/companies/export.csv" + (exportParams.size ? "?" + exportParams.toString() : "")
 
   return (
-    <section className="space-y-4" aria-label="Gerenciamento de empresas" data-planora-ios-page="companies">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-[22px] font-semibold tracking-tight">Empresas</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Gerencie cadastros e acompanhe a configuração de cada empresa.</p>
+    <section className="min-w-0 space-y-5" aria-label="Gerenciamento de empresas" data-planora-ios-page="companies">
+      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-[24px] font-semibold tracking-[-.035em]">Empresas</h1>
+          <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-muted-foreground">
+            Gerencie cadastros e acompanhe a configuração de cada empresa.
+          </p>
         </div>
-        {!readOnly && <Button size="sm" onClick={onCreate}>Criar empresa</Button>}
+        {!readOnly && (
+          <Button size="sm" onClick={onCreate}
+            className="h-10 w-full gap-2 rounded-xl px-4 text-[12px] font-semibold sm:w-auto">
+            <Plus className="size-4" aria-hidden="true" />
+            Criar empresa
+          </Button>
+        )}
       </div>
-      <Card className="min-w-0 gap-0 rounded-xl border-border/80 bg-card py-0 shadow-none">
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 px-5 pb-3 pt-5">
-          <div>
-            <h2 className="text-[14px] font-semibold">Todas as empresas</h2>
-            <CardDescription className="mt-1 text-[12px]">Busca e paginação diretamente no banco de dados.</CardDescription>
+
+      <Card className="min-w-0 gap-0 overflow-hidden rounded-[20px] border-[#e6ece8] bg-white py-0 shadow-none">
+        <CardHeader className="flex flex-col gap-3 border-b border-[#edf1ed] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-5">
+          <div className="min-w-0">
+            <h2 className="text-[15px] font-semibold tracking-[-.02em]">Todas as empresas</h2>
+            <CardDescription className="mt-1 text-[12px] leading-relaxed">
+              Encontre e gerencie as empresas cadastradas.
+            </CardDescription>
           </div>
-          <div className="flex items-center gap-2">
-            <Button asChild variant="outline" size="sm" className="h-8 text-[11px]">
-              <a href={exportUrl} download="planora-empresas.csv" aria-label="Exportar empresas em CSV">
-                <Download className="size-3.5" /> Exportar CSV
-              </a>
-            </Button>
-            <Button variant="outline" size="icon-sm" onClick={() => setReload(value => value + 1)}
-              disabled={loading} aria-label="Atualizar empresas">
-              <RefreshCw className={loading ? "size-4 animate-spin" : "size-4"} />
-            </Button>
-          </div>
+          {data && (
+            <span data-planora-company-count="true"
+              className="w-fit shrink-0 rounded-full border border-[#e0e9e2] bg-[#f4faf5] px-3 py-1 text-[11px] font-semibold tabular-nums text-[#277046]">
+              {data.total} {data.total === 1 ? "empresa" : "empresas"}
+            </span>
+          )}
         </CardHeader>
-        <CardContent className="space-y-4 px-5 pb-5 pt-1">
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <div className="relative min-w-0 flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+
+        <CardContent className="min-w-0 space-y-4 px-3 pb-4 pt-4 sm:px-5 sm:pb-5">
+          <div data-planora-company-toolbar="true"
+            className="grid min-w-0 grid-cols-1 gap-2 rounded-[16px] border border-[#e7ede9] bg-[#f8faf9] p-2.5 sm:grid-cols-[minmax(0,1fr)_170px] xl:grid-cols-[minmax(0,1fr)_170px_auto] xl:items-center">
+            <div className="relative min-w-0">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#849087]" aria-hidden="true" />
               <Input value={query} onChange={event => changeQuery(event.target.value)}
                 placeholder="Buscar empresas pelo nome..." aria-label="Buscar empresas"
-                maxLength={100} className="h-9 pl-9 text-[12px]" />
+                maxLength={100}
+                className="h-10 w-full rounded-[11px] border-[#dfe7e0] bg-white pl-10 pr-3 text-[13px] shadow-none" />
             </div>
             <Select value={status} onValueChange={value => changeStatus(value as CompanyStatusFilter)}>
-              <SelectTrigger aria-label="Filtrar por status" className="h-9 w-full text-[12px] sm:w-[170px]">
+              <SelectTrigger aria-label="Filtrar por status"
+                className="h-10 w-full min-w-0 rounded-[11px] border-[#dfe7e0] bg-white text-[12px] shadow-none">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -155,6 +165,20 @@ export function CompaniesPage({
                 <SelectItem value="inactive">Inativas</SelectItem>
               </SelectContent>
             </Select>
+            <div className="flex min-w-0 items-center gap-2 sm:col-span-2 sm:justify-end xl:col-span-1">
+              <Button asChild variant="outline" size="sm"
+                className="h-10 min-w-0 flex-1 rounded-[11px] border-[#dfe7e0] bg-white px-3 text-[12px] font-medium shadow-none sm:flex-none">
+                <a href={exportUrl} download="planora-empresas.csv" aria-label="Exportar empresas em CSV">
+                  <Download className="size-4" aria-hidden="true" />
+                  Exportar CSV
+                </a>
+              </Button>
+              <Button variant="outline" size="icon-sm" onClick={() => setReload(value => value + 1)}
+                className="size-10 shrink-0 rounded-[11px] border-[#dfe7e0] bg-white shadow-none"
+                disabled={loading} aria-label="Atualizar empresas">
+                <RefreshCw className={loading ? "size-4 animate-spin" : "size-4"} aria-hidden="true" />
+              </Button>
+            </div>
           </div>
 
           {error && <p role="alert" className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-[12px] text-destructive">{error}</p>}
