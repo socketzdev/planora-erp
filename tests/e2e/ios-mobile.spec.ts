@@ -26,6 +26,9 @@ for (const width of [320, 375, 390, 430]) {
     await tabs.getByRole("button", { name: "Empresas" }).click()
     await expect(page).toHaveURL(/\/superadmin\/companies$/)
     await expect(page.getByRole("heading", { name: "Todas as empresas" })).toBeVisible()
+    await expect(page.locator("[data-planora-company-mobile-list]")).toBeVisible()
+    await expect(page.locator("[data-planora-company-desktop-table]")).toBeHidden()
+    await expect(page.getByRole("link", { name: "Exportar empresas em CSV" })).toBeVisible()
     await expect(tabs.getByRole("button", { name: "Empresas" })).toHaveAttribute("aria-current", "page")
 
     await tabs.getByRole("button", { name: "Mais seções" }).click()
@@ -47,6 +50,9 @@ test("desktop 1440px: keeps the original sidebar, zoom and header; iOS tab bar h
   )
   expect(Number.parseFloat(zoom)).toBeCloseTo(1.05, 2)
   await expect(page.locator('[data-slot="sidebar-container"]')).toBeVisible()
+  await page.getByRole("button", { name: "Empresas", exact: true }).first().click()
+  await expect(page.locator("[data-planora-company-desktop-table]")).toBeVisible()
+  await expect(page.locator("[data-planora-company-mobile-list]")).toBeHidden()
 })
 
 test("iOS login form keeps native-sized inputs without Safari focus zoom", async ({ page }) => {
