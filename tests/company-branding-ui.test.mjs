@@ -1,0 +1,45 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+const source = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
+
+test('modal de edição é amplo, acessível e possui edição de marca persistente', () => {
+  const editor = source('src/components/superadmin/edit-company-dialog.tsx')
+  const media = source('src/components/superadmin/company-profile-media.tsx')
+  const converter = source('src/lib/company-branding-image.ts')
+  assert.match(editor,/data-company-edit-profile/)
+  assert.match(editor,/max-w-\[1050px\]/)
+  assert.match(editor,/CompanyProfileMedia/)
+  assert.match(editor,/adminClient\.companyDetails\(company\.id\)/)
+  assert.match(editor,/adminClient\.updateCompany\(company\.id, changes\)/)
+  for(const tag of ['Selecionar logo','Selecionar banner','Alterar logo','Alterar banner',
+    'Remover logo','Remover banner','edit-company-description','edit-company-website'])
+    assert.ok(editor.includes(tag),tag)
+  assert.match(media,/data-company-profile-banner/)
+  assert.match(media,/data-company-profile-logo/)
+  assert.match(converter,/image\/webp/)
+  assert.match(converter,/canvas\.toDataURL/)
+})
+
+test('abrir detalhes pelo fundo sem capturar as ações internas',()=>{
+  const listing = source('src/components/superadmin/companies-page.tsx')
+  assert.match(listing,/data-company-row-open/)
+  assert.match(listing,/data-company-card-open/)
+  assert.match(listing,/absolute inset-0 z-0/)
+  assert.match(listing,/relative z-10/)
+  assert.match(listing,/closest\("button,a,input,select,textarea"\)/)
+  assert.match(listing,/onClick=\{\(\) => setEditing\(company\)\}/)
+})
+
+test('detalhes exibem banner e logo sem liberar operações sem permissão',()=>{
+  const details = source('src/components/superadmin/company-details-page.tsx')
+  const client = source('src/lib/auth-client.ts')
+  assert.match(details,/data-company-details-profile/)
+  assert.match(details,/logo=\{data\.branding\?\.logo\}/)
+  assert.match(details,/banner=\{data\.branding\?\.banner\}/)
+  assert.match(details,/data\.branding\?\.description/)
+  assert.match(details,/data\.branding\?\.website/)
+  assert.match(details,/!readOnly && <Button variant="outline" size="sm" onClick=\{\(\) => setEditing\(true\)\}/)
+  assert.match(client,/export type CompanyBranding/)
+  assert.match(client,/branding: CompanyBranding/)
+})
