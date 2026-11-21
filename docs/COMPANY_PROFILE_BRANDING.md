@@ -23,3 +23,12 @@
 - `tests/e2e/superadmin.spec.ts`: criação, upload real, reabertura de detalhes e exclusão de banner.
 
 Executar `npm test`, `npm run typecheck`, `npm run build` e `npm run test:e2e:chromium` em um checkout com dependências antes da homologação. A checagem de fonte não substitui o teste de navegador.
+
+## Ações no detalhe (21/11/2026)
+
+- A tela de detalhes exibe um menu de três pontos, no lugar do botão isolado de ligar/desligar. Ele contém **Ativar/Desativar** e, somente para o platform owner, **Excluir empresa**.
+- O formulário de exclusão solicita `confirmName` idêntico ao nome atual, não apenas um checkbox. A empresa deve estar inativa. O backend revalida proprietário, sessão, MFA quando obrigatório, nome e status dentro da transação SQLite.
+- `DELETE /api/admin/companies/:id` bloqueia empresas com qualquer registro de `billing_invoices` ou assinatura de origem `gateway`. A exclusão remove os registros de `tenant_audit` específicos para liberar a FK RESTRICT, apaga a empresa e usa os relacionamentos em cascata para limpar os dados operacionais. Mantém no `admin_audit` apenas o UUID do cadastro e um evento `admin.company_deleted`, sem dados sensíveis.
+- Lápis no banner e na logo da tela de detalhes ativam um seletor de PNG/JPEG/WebP; imagens são otimizadas pelo conversor já utilizado no editor e persistidas por PATCH. Botões só aparecem para quem tem permissão de edição.
+- O selo "Cadastro ativo" foi removido do cabeçalho; o card Situação continua informando o status. Esta página não altera o editor grande de perfil.
+
