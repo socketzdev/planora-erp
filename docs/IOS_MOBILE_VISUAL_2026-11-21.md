@@ -29,6 +29,19 @@ Pedido do proprietário: **somente visual de celular, com linguagem semelhante �
 
 Essas skills servem como padrões de design, **não** como dependências instaladas no projeto.
 
+## Auditoria adicional das referências oficiais (iOS 27)
+
+A referência atual foi atualizada para **iOS 27, lançado em 14/09/2026**, com Liquid Glass refinado e novas diretrizes para barras de abas, menus e barras laterais. Esta implementação é uma **aproximação CSS em aplicativo web**, não a renderização nativa do material Apple.
+
+- [Apple: novidades de design para iOS/iPadOS 27 (kit oficial)](https://developer.apple.com/design/whats-new/)
+- [Apple WWDC26: Modernize your UIKit app](https://developer.apple.com/videos/play/wwdc2026/278/)
+- [Apple: tab bars e opção Mais](https://developer.apple.com/design/human-interface-guidelines/tab-bars)
+- [Apple: Liquid Glass e separação da camada de navegação](https://developer.apple.com/design/human-interface-guidelines/materials)
+
+**Achados resolvidos:** o CSS anterior não alcançava os diálogos, seletores e menus portais do Radix porque são renderizados diretamente em `document.body`. `DialogContent` agora recebe `data-planora-ios-dialog`, e seletores móveis específicos estilizam seus inputs, folhas, fechamento e menus. A tela Segurança recebe linhas agrupadas de ajustes com ícones e setas em um componente **só mobile**; a navegação original desktop foi preservada textualmente. O menu **Mais** agora se apresenta como seções agrupadas no celular, ocultando o banner promocional da sidebar apenas nessa largura. Os switches seguem proporção do iOS (51x31px), os segmentos têm aparência nativa e o material translúcido fica concentrado nas camadas de navegação, com conteúdo opaco para preservar legibilidade.
+
+Limitação funcional consciente: não imitar o status bar, Dynamic Island nem componentes privados do iOS. O efeito Liquid Glass real é implementado pelo sistema operacional; o navegador só consegue aproximar transparência, desfoque e hierarquia.
+
 ## Verificação e aprovação
 
 Verificação suplementar no conector: **27/27 contratos de código passaram** (leitura e comparação estática, não execução de runtime), incluindo igualdade byte a byte do markup da tabela desktop anterior e nova. Novo teste estático em `tests/ios-mobile-visual.test.mjs` e Playwright em `tests/e2e/ios-mobile.spec.ts` para 320, 375, 390, 430, 768, 1024 e 1440px. Verificam navegação por teclado/toque, safe area, largura sem overflow, menu More, acessibilidade e zoom inalterado no desktop.
