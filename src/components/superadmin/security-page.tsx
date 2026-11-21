@@ -228,7 +228,16 @@ export function SecurityPage({ onAccessRevoked, refreshKey, mfaMandatory = false
         </CardContent>
       </Card>
 
-      <nav data-planora-ios-settings-nav="true" aria-label="Navegação das configurações de segurança" className="flex flex-wrap gap-2">
+      <nav aria-label="Navegação das configurações de segurança" className="hidden flex-wrap gap-2 md:flex">
+        {[
+          ["#security-mfa", "Autenticador"],
+          ["#security-whatsapp", "WhatsApp"],
+          ["#security-password", "Senha"],
+          ["#security-sessions", "Sessões"],
+        ].map(([href, title]) => <a key={href} href={href}
+          className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border/80 bg-white px-3 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#278257]">{title}<ArrowUpRight className="size-3" aria-hidden="true" /></a>)}
+      </nav>
+      <nav data-planora-ios-settings-nav="true" aria-label="Navegação das configurações de segurança" className="flex flex-wrap gap-2 md:hidden">
         {([
           ["#security-mfa", "Autenticador", ShieldCheck],
           ["#security-whatsapp", "WhatsApp", Smartphone],
