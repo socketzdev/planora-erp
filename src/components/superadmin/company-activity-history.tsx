@@ -50,13 +50,13 @@ export function CompanyActivityHistory({ companyId, onAccessRevoked }: {
   }, [companyId, page, revision, onAccessRevoked])
 
   return (
-    <section className="rounded-xl border border-border/80 bg-white p-4 sm:p-5" aria-label="Histórico de alterações da empresa" data-company-activity>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+    <section className="min-w-0 rounded-2xl border border-border/80 bg-white p-3.5 sm:p-5" aria-label="Histórico de alterações da empresa" data-company-activity>
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <Clock3 className="size-4 text-[#188452]" aria-hidden="true" />
           <h3 className="text-[13px] font-semibold">Histórico de alterações</h3>
         </div>
-        <Button size="icon-sm" variant="outline" disabled={loading}
+        <Button size="icon-sm" variant="outline" className="size-11 shrink-0 rounded-xl sm:size-8" disabled={loading}
           onClick={() => setRevision(value => value + 1)} aria-label="Atualizar histórico">
           <RefreshCw className={loading ? "size-4 animate-spin" : "size-4"} />
         </Button>
@@ -71,9 +71,9 @@ export function CompanyActivityHistory({ companyId, onAccessRevoked }: {
           ) : (
             <ol className="mt-3 divide-y divide-border/60">
               {history.events.map(entry => (
-                <li key={entry.id} className="flex flex-col gap-0.5 py-3 first:pt-1">
+                <li key={entry.id} className="min-w-0 flex flex-col gap-1 py-3 first:pt-1">
                   <p className="text-xs font-medium">{eventName(entry.event)}</p>
-                  <div className="flex flex-wrap justify-between gap-x-3 text-[11px] text-muted-foreground">
+                  <div className="flex min-w-0 flex-wrap justify-between gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
                     <span className="min-w-0 break-all">{entry.actorEmail}</span>
                     <time dateTime={new Date(entry.createdAt).toISOString()}>{dateTime.format(entry.createdAt)}</time>
                   </div>
@@ -81,12 +81,12 @@ export function CompanyActivityHistory({ companyId, onAccessRevoked }: {
               ))}
             </ol>
           )}
-          <div className="mt-2 flex items-center justify-between gap-2 border-t border-border/60 pt-3">
-            <p className="text-[11px] text-muted-foreground">{history.total} evento(s) · página {history.page} de {history.pages}</p>
+          <div className="mt-2 flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
+            <p className="min-w-0 text-[11px] text-muted-foreground">{history.total} evento(s) · página {history.page} de {history.pages}</p>
             <div className="flex gap-2">
-              <Button variant="outline" size="icon-sm" aria-label="Histórico anterior" disabled={loading || page <= 1}
+              <Button variant="outline" size="icon-sm" className="size-10 rounded-lg sm:size-8" aria-label="Histórico anterior" disabled={loading || page <= 1}
                 onClick={() => setPage(value => Math.max(1, value - 1))}><ChevronLeft className="size-4" /></Button>
-              <Button variant="outline" size="icon-sm" aria-label="Próxima página do histórico" disabled={loading || page >= history.pages}
+              <Button variant="outline" size="icon-sm" className="size-10 rounded-lg sm:size-8" aria-label="Próxima página do histórico" disabled={loading || page >= history.pages}
                 onClick={() => setPage(value => value + 1)}><ChevronRight className="size-4" /></Button>
             </div>
           </div>

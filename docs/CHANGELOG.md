@@ -1,3 +1,12 @@
+## 21/11/2026 · Página Detalhes da empresa responsiva no mobile
+
+- Cabeçalho compacto nos celulares: botão voltar de toque fácil, atualizar com ícone acessível, banner menor e logo proporcional com lápis de edição rápida preservados.
+- Nome longo com quebra de linha, descrição real exibida quando informada e textos genéricos ocultos no mobile. Ações Editar cadastro/Abrir painel ocupam largura adequada em telas de 320 a 430 px.
+- KPIs adaptáveis (uma coluna em 320 px, duas a partir de 360 px), cards de cadastro/licença configurados para textos longos e menores espaçamentos, sem alterar as colunas desktop.
+- Detalhes e painel organizam conteúdo sem scroll horizontal, inputs e controles de toque com alturas acessíveis, histórico paginado responsivo, diálogos de status/exclusão adequados a telas pequenas.
+- Espaço no fim da página evita sobreposição com a barra inferior do celular. Backend, permissões, exclusão protegida e uploads permanecem inalterados.
+- Novo teste estático e Playwright em 320/375/390/430 px. Build e testes visuais reais devem ser validados no CI antes da homologação.
+
 ## 21/11/2026 · Ações de empresa nos três pontos e edição rápida de imagens
 
 - Na página de detalhes, o botão independente de ativar/desativar cadastro virou menu de três pontos com opções para **Ativar/Desativar** e **Excluir empresa** (a última apenas para o proprietário da plataforma).
