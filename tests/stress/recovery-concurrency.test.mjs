@@ -76,6 +76,15 @@ test('WAL on-disk encrypted backup preserves tenant, team, audit and idempotency
     email: 'invited-backup@example.test', role: 'manager',
   })
   assert.ok(invitation.invitation?.token)
+  const notificationId = randomUUID()
+  db.prepare(`INSERT INTO platform_notifications
+    (id, recipient_id, event_key, category, title, body, created_at, read_at)
+    VALUES (?, ?, ?, 'security', ?, ?, ?, ?)`)
+    .run(notificationId, actor.id, 'backup-test-event', 'Aviso de teste', 'Conteúdo sintético', now, now)
+  db.prepare(`INSERT INTO platform_notification_preferences
+    (user_id, companies_enabled, team_enabled, billing_enabled, updated_at)
+    VALUES (?, 0, 1, 0, ?)`)
+    .run(actor.id, now)
   assert.equal(db.prepare('PRAGMA journal_mode').get().journal_mode, 'wal')
   const originalCounts = {
     companies: db.prepare('SELECT COUNT(*) AS n FROM companies').get().n,
@@ -97,7 +106,15 @@ test('WAL on-disk encrypted backup preserves tenant, team, audit and idempotency
   const restored = openDatabase(target)
   try {
     verifyIntegrity(restored)
-    assert.deepEqual(restored.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map(v => v.version), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15])
+    assert.deepEqual(restored.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map(v => v.version), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16])
+    assert.deepEqual(
+      { ...restored.prepare('SELECT recipient_id, event_key, category, title, body, created_at, read_at FROM platform_notifications WHERE id=?').get(notificationId) },
+      { recipient_id: actor.id, event_key: 'backup-test-event', category: 'security', title: 'Aviso de teste', body: 'Conteúdo sintético', created_at: now, read_at: now },
+    )
+    assert.deepEqual(
+      { ...restored.prepare('SELECT companies_enabled, team_enabled, billing_enabled, updated_at FROM platform_notification_preferences WHERE user_id=?').get(actor.id) },
+      { companies_enabled: 0, team_enabled: 1, billing_enabled: 0, updated_at: now },
+    )
     assert.equal(restored.prepare('SELECT COUNT(*) AS n FROM companies').get().n, originalCounts.companies)
     assert.equal(restored.prepare('SELECT COUNT(*) AS n FROM admin_audit').get().n, originalCounts.audit)
     assert.equal(restored.prepare('SELECT COUNT(*) AS n FROM company_memberships').get().n, originalCounts.member)
@@ -170,3 +187,4 @@ test('8 independent processes replay one idempotency key with exactly one insert
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM admin_audit WHERE event='admin.company_workspace_provisioned'").get().n, 1)
   verifyIntegrity(db)
 })
+
