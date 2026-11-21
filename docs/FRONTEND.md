@@ -6,6 +6,14 @@
 
 React 19 + TS + Vite 8, Tailwind 4 + shadcn/ui `radix-nova`/Radix, Lucide icons, Recharts, preset `b2pjIZwOW`. Registro visual Efferd Dashboard 3 adaptado à Planora. Layout claro permanentemente, corpo branco puro, verde como acento, **sem tela em dark mode automático**.
 
+## Ajustes mobile responsivos, sem alterar desktop (PR #157)
+
+Até **767px** o visual Apple-like é mantido em `src/styles/ios-mobile.css`. O `AppHeader` reserva espaço para três ícones com áreas de toque 44x44 px e adapta títulos longos em telas <=400px. O sino de notificações é um `SheetTrigger` portaled, portanto seu Liquid Glass precisa de um seletor explícito `[data-planora-notification-bell]` além de `[data-slot="button"]`.
+
+A grade de KPIs da Visão Geral, Relatórios e Financeiro passa a uma coluna em largura <=359px. Em <=480px, a paginação e o cabeçalho do `TenantWorkspace` permitem distribuição em múltiplas linhas. Textos longos e containers internos possuem largura mínima zero para reduzir overflow, sem ocultar tabelas que precisam de rolagem própria. O nome do usuário não fica exposto ao lado do avatar entre 640 e 767px.
+
+Testes de `tests/e2e/ios-mobile.spec.ts` verificam a largura da página e do container de conteúdo nas sete rotas do Superadmin em 320, 375, 390, 430 e 767px, assim como sino, cabeçalho e botões do tenant. **Criados, mas não executados neste ambiente**. Cores, densidade, sidebar e zoom desktop (>=768px) permanecem os mesmos.
+
 ## Navegação e rotas
 
 | URL | Tela | Exige |
