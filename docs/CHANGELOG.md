@@ -1,5 +1,6 @@
 ## 21/11/2026 · Aparência iPhone exclusivamente no mobile (PR em revisão)
 
+- Revisão de fidelidade às HIG do iOS 27: Liquid Glass concentrado nas barras, menus/modais em portais Radix adaptados, seções agrupadas de Segurança e menu Mais, switches e controles segmentados com dimensões iPhone. Desktop mantém navegação original.
 - Empresas: nova listagem por cartões iOS no celular com todos os controles originais; tabela do PC inalterada. Barra inferior respeita teclado e preferências de alto contraste/transparência reduzida, com alvos de toque maiores.
 - Superadmin, login e acesso às empresas com apresentação mobile inspirada nas Human Interface Guidelines: grupos, tipografia, vidro sutil, safe areas, controles de toque e barra de navegação inferior com rotas existentes.
 - Refatoração do cabeçalho **sem duplicar** notificações. Design e zoom do PC mantidos por breakpoint <768px; nenhuma alteração de API, banco ou autenticação.
