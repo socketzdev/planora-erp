@@ -331,30 +331,9 @@ export function CreateCompanyDialog({
           className="flex h-[min(94dvh,840px)] w-[calc(100vw-1rem)] max-w-[1180px] flex-col gap-0 overflow-hidden rounded-2xl border-border/80 bg-white p-0 shadow-2xl sm:w-[calc(100vw-2rem)] sm:rounded-[26px]">
           <div className="flex min-h-0 flex-1">
             <aside className="relative hidden w-[40%] shrink-0 flex-col overflow-hidden border-r border-[#e9efe9] bg-[#f5faf5] lg:flex"
-              data-company-product-hero aria-label="Apresentação visual do Planora Food">
-              <div className="relative z-10 space-y-3 px-8 pt-10">
-                <Badge variant="outline"
-                  className="w-fit border-[#d9e8de] bg-white px-3 py-1 text-[11px] text-[#236b43]">
-                  <UtensilsCrossed className="size-3.5" aria-hidden="true"/> Planora Food
-                </Badge>
-                <h2 className="max-w-[350px] text-[28px] font-semibold leading-[1.15] tracking-[-.045em] text-[#21422e]">
-                  Tudo começa com uma boa estrutura.
-                </h2>
-                <p className="max-w-[335px] text-[13px] leading-relaxed text-[#6d8273]">
-                  O essencial para preparar sua empresa com organização e segurança.
-                </p>
-              </div>
-              <div className="relative mx-7 mb-7 mt-7 min-h-[250px] flex-1 overflow-hidden rounded-[23px] bg-[#dce9df] shadow-[0_10px_30px_rgba(32,65,43,.09)]">
+              data-company-product-hero aria-label="Fotografia de um restaurante Planora Food">
+              <div className="relative m-7 min-h-[250px] flex-1 overflow-hidden rounded-[23px] bg-[#dce9df] shadow-[0_10px_30px_rgba(32,65,43,.09)]">
                 <ProductArtwork/>
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-start gap-2.5 bg-gradient-to-t from-black/75 via-black/45 to-transparent px-5 pb-5 pt-14 text-white">
-                  <ShieldCheck className="mt-0.5 size-[19px] shrink-0" aria-hidden="true"/>
-                  <div className="min-w-0">
-                    <p className="text-[13px] font-semibold">Provisionamento automático</p>
-                    <p className="mt-0.5 text-[11px] leading-relaxed text-white/85">
-                      Ambiente técnico isolado e vazio
-                    </p>
-                  </div>
-                </div>
               </div>
             </aside>
 
