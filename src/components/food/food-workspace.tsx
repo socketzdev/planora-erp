@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react"
-import { ArrowLeft, ChefHat, LogOut, UserRound } from "lucide-react"
+import { ArrowLeft, ChefHat, LogOut } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import type { AuthUser } from "@/lib/auth-client"
