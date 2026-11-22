@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { tenantClient, type AuthUser, type TenantCompany, type WorkspaceStatus } from "@/lib/auth-client"
 import { ROLE_LABELS, TeamManagement } from "./team-management"
 import { SecurityPage } from "@/components/superadmin/security-page"
+import { FoodWorkspace } from "@/components/food/food-workspace"
 
 type Props = { user: AuthUser; onLogout: () => Promise<void>; busy: boolean; onSessionExpired: () => void }
 
@@ -17,6 +18,7 @@ export function TenantWorkspace({user,onLogout,busy,onSessionExpired}:Props) {
   const [error,setError] = useState("")
   const [refresh,setRefresh] = useState(0)
   const [showSecurity,setShowSecurity] = useState(false)
+  const [foodOpen,setFoodOpen] = useState(true)
   const [workspace,setWorkspace] = useState<WorkspaceStatus | null>(null)
   const [workspaceError,setWorkspaceError] = useState("")
 
@@ -56,6 +58,12 @@ export function TenantWorkspace({user,onLogout,busy,onSessionExpired}:Props) {
   },[selected,loading,refresh,onSessionExpired])
 
   const company = companies.find(item => item.id === selected) ?? null
+  if (foodOpen && company && workspace?.status === "ready" &&
+      ["owner","manager","waiter","courier"].includes(company.role)) {
+    return <FoodWorkspace key={company.id} company={company} companies={companies} user={user}
+      onSelect={value=>{setSelected(value);setFoodOpen(true)}}
+      onAccount={()=>setFoodOpen(false)} onLogout={onLogout}/>
+  }
   return (
     <div data-planora-ios-tenant="true" className="min-h-svh bg-white text-foreground max-md:bg-[#f5f5f7]">
       <header className="border-b border-border/80 bg-white">
@@ -132,6 +140,8 @@ export function TenantWorkspace({user,onLogout,busy,onSessionExpired}:Props) {
               </>}
             </CardContent>
           </Card>
+          {company && workspace?.status==="ready" && ["owner","manager","waiter","courier"].includes(company.role) &&
+            <Button onClick={()=>setFoodOpen(true)} className="w-full sm:w-fit">Abrir Planora Food <ArrowRight className="size-4"/></Button>}
           {company && ['owner','manager'].includes(company.role) ? (
             <Card className="rounded-2xl border-border/80 shadow-none">
               <CardContent className="p-5 sm:p-6">
