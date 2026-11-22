@@ -99,7 +99,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:st
         <span className="hidden sm:inline">Atualizar</span>
       </Button>
     </div>
-    {error&&<div role="alert" className="mb-5 flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50/60 p-4 text-sm text-red-800">
+    {error&&<div role="alert" className="mb-5 flex items-start gap-2.5 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-red-800">
       <AlertCircle className="mt-0.5 size-4 shrink-0"/><span className="flex-1">{error}</span>
       <Button variant="outline" size="xs" className="border-red-200 bg-white" onClick={()=>void refresh()}>Tentar novamente</Button>
     </div>}
@@ -193,18 +193,18 @@ export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:st
             <FoodTableSetup companyId={companyId} disabled={disabled} onChanged={refresh}/>
             <div data-food-table-grid className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {data.tables.map(table=><Card key={table.id} data-food-table={table.checkId?"occupied":"free"}
-                className="gap-0 overflow-hidden rounded-[20px] border-[#e6ece8] bg-white py-0 shadow-none">
+                className="gap-0 overflow-hidden rounded-xl border-border/70 bg-white py-0 shadow-none">
                 <CardContent className="space-y-4 p-5">
                   <div className="flex items-start justify-between gap-3">
-                    <span className={"flex size-10 items-center justify-center rounded-xl "+(table.checkId?"bg-amber-50 text-amber-700":"bg-[#f0f8f1] text-[#538e62]")}><Armchair className="size-5"/></span>
-                    <Badge variant={table.checkId?"destructive":"success"} className="text-[10px]">{table.checkId?"Ocupada":"Livre"}</Badge>
+                    <span className={"flex size-10 items-center justify-center rounded-xl "+(table.checkId?"bg-muted/65 text-muted-foreground":"bg-muted/65 text-muted-foreground")}><Armchair className="size-5"/></span>
+                    <Badge variant={table.checkId?"secondary":"outline"} className="text-[10px]">{table.checkId?"Ocupada":"Livre"}</Badge>
                   </div>
                   <div className="min-w-0">
-                    <h2 className="text-[18px] font-semibold tracking-tight text-[#263328]">Mesa {table.number}</h2>
-                    <p className="mt-1 truncate text-[12px] text-[#829187]">{table.guestName??"Aguardando atendimento"}</p>
+                    <h2 className="text-[18px] font-semibold tracking-tight text-foreground">Mesa {table.number}</h2>
+                    <p className="mt-1 truncate text-[12px] text-muted-foreground">{table.guestName??"Aguardando atendimento"}</p>
                   </div>
                   <Separator className="bg-[#eef1ee]"/>
-                  <div className="flex items-center gap-1.5 text-[11px] text-[#8d9a91]"><Clock3 className="size-3.5"/>{table.openedAt?elapsed(table.openedAt,clock):"Disponível para atendimento"}</div>
+                  <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><Clock3 className="size-3.5"/>{table.openedAt?elapsed(table.openedAt,clock):"Disponível para atendimento"}</div>
                   {table.checkId&&<div className="grid gap-2">
                     <Button size="sm" variant="outline" className="h-9 rounded-xl border-[#e6ece8]" onClick={()=>setViewing(table.checkId)}>Ver comanda</Button>
                     <Button size="sm" variant="ghost" className="h-9 rounded-xl text-[#66776b]" disabled={disabled} onClick={()=>setClosing(table.checkId)}>Encerrar atendimento</Button>
@@ -220,10 +220,10 @@ export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:st
           {tab==="print"&&<FoodOwnerPrint companyId={companyId} data={data} disabled={disabled} onChanged={refresh}/>}
           {tab==="cashier"&&<Suspense fallback={<Skeleton className="h-64 rounded-2xl"/>}><FoodCashierPanel companyId={companyId} companyName={companyName} role={role}/></Suspense>}
           {tab==="reports"&&<Suspense fallback={<Skeleton className="h-64 rounded-2xl"/>}><FoodOwnerReports companyId={companyId}/></Suspense>}
-          {tab==="team"&&<Card data-food-team-card className="gap-0 rounded-[22px] border-[#e6ece8] bg-white py-0 shadow-none"><CardContent className="p-4 sm:p-6">
+          {tab==="team"&&<Card data-food-team-card className="gap-0 rounded-[22px] border-border/70 bg-white py-0 shadow-none"><CardContent className="p-4 sm:p-6">
             <TeamManagement companyId={companyId} scope="tenant" actorRole={role} currentUserId={userId} onChanged={()=>void refresh()}/>
           </CardContent></Card>}
-          {tab==="logs"&&<Card className="gap-0 rounded-[22px] border-[#e6ece8] bg-white py-0 shadow-none">
+          {tab==="logs"&&<Card className="gap-0 rounded-[22px] border-border/70 bg-white py-0 shadow-none">
             <CardHeader className="px-6 pb-4 pt-6"><CardTitle className="flex items-center gap-2 text-[15px]"><Settings2 className="size-4 text-[#658a70]"/> Histórico auditável</CardTitle></CardHeader>
             <CardContent className="px-6 pb-6">{logs.length===0?<p className="py-5 text-center text-sm text-muted-foreground">Nenhum evento registrado.</p>:
               <div data-food-group className="divide-y divide-[#edf1ee]">
