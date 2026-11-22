@@ -1,6 +1,7 @@
 import { Input } from "@/components/ui/input"
+import { FoodCourierOrderCreator } from "./courier-order-creator"
 import { useCallback, useEffect, useState } from "react"
-import { CheckCircle2, MapPin, PackageCheck, RefreshCw, Truck } from "lucide-react"
+import { CheckCircle2, ClipboardList, History, MapPin, PackageCheck, Plus, RefreshCw, Truck } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -10,6 +11,8 @@ import { brl, foodClient, type FoodDelivery } from "@/lib/api/food"
 
 export function FoodCourierPanel({companyId,companyName}:{companyId:string;companyName:string}){
   const [deliveries,setDeliveries]=useState<FoodDelivery[]>([])
+  const [creating,setCreating]=useState(false)
+  const [notice,setNotice]=useState("")
   const [canWrite,setCanWrite]=useState(false)
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState("")
@@ -79,13 +82,17 @@ export function FoodCourierPanel({companyId,companyName}:{companyId:string;compa
       <Button variant="outline" size="sm" disabled={loading||busy||!hasMore} onClick={()=>setPage(page+1)}>Próxima</Button>
     </nav>}
   </>
-  return <main data-planora-food-mobile="courier" className="mx-auto w-full max-w-2xl space-y-5 px-4 pb-28 pt-7 sm:px-7 lg:pt-9">
+  return <main data-planora-food-mobile="courier" className="mx-auto w-full max-w-5xl space-y-5 px-4 pb-32 pt-6 sm:px-7 md:pb-12 lg:pt-8">
     <div data-food-page-header className="flex items-start justify-between gap-4">
-      <div><p data-food-eyebrow className="text-[11px] font-semibold uppercase tracking-[.13em] text-muted-foreground">MINHAS ENTREGAS</p>
+      <div><p data-food-eyebrow className="text-[11px] font-semibold uppercase tracking-[.13em] text-muted-foreground">Operação · Entregas</p>
         <h1 data-food-title className="mt-1 text-[27px] font-semibold tracking-[-.045em] text-foreground">Rota do dia</h1>
         <p data-food-subtitle className="mt-1 text-sm text-muted-foreground">{companyName}</p></div>
-      <Button data-food-refresh variant="outline" size="icon" className="size-9 rounded-xl border-border bg-white shadow-none" disabled={loading} onClick={()=>void refresh()} aria-label="Atualizar entregas"><RefreshCw className="size-4"/></Button>
+      <div className="flex items-center gap-2">
+        <Button type="button" className="h-10 rounded-xl" onClick={()=>setCreating(true)}><Plus className="size-4"/> Novo pedido</Button>
+        <Button data-food-refresh variant="outline" size="icon" className="size-10 rounded-xl border-border bg-white shadow-none" disabled={loading} onClick={()=>void refresh()} aria-label="Atualizar entregas"><RefreshCw className="size-4"/></Button>
+      </div>
     </div>
+    {notice&&<p role="status" className="rounded-xl border border-border bg-accent/30 px-4 py-3 text-sm text-foreground">{notice}</p>}
     {!canWrite&&!loading&&<p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">As entregas estão temporariamente bloqueadas pela licença. Nada foi marcado como concluído.</p>}
     {error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     <Tabs value={tab} onValueChange={value=>{setTab(value as "active"|"history");setPage(1)}} className="space-y-4">
@@ -100,7 +107,15 @@ export function FoodCourierPanel({companyId,companyName}:{companyId:string;compa
         {tab==="history"&&courierEntries}
       </TabsContent>
     </Tabs>
-    <p className="px-1 text-[11px] text-muted-foreground">Confirmações exigem internet e acesso ativo. O painel não rastreia sua localização.</p>
+    <p className="px-1 text-[11px] text-muted-foreground">Pedidos novos são encaminhados para a gerência atribuir. O painel não rastreia sua localização.</p>
+    <nav data-food-courier-tabbar aria-label="Navegação do entregador" className="fixed inset-x-3 bottom-[max(10px,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-[22px] border border-border/70 bg-background/90 p-1.5 shadow-[0_12px_36px_rgb(20_35_25_/_0.1)] backdrop-blur-2xl md:hidden">
+      <div className="grid grid-cols-3 gap-1">
+        {([{id:"active",label:"Entregas",icon:ClipboardList},{id:"history",label:"Histórico",icon:History}] as const).map(item=><Button key={item.id} type="button" variant="ghost" aria-current={tab===item.id?"page":undefined} onClick={()=>{setTab(item.id);setPage(1)}}
+          className={"flex h-14 flex-col gap-1 rounded-xl text-[11px] "+(tab===item.id?"bg-accent text-accent-foreground":"text-muted-foreground")}><item.icon className="size-5"/>{item.label}</Button>)}
+        <Button type="button" variant="ghost" onClick={()=>setCreating(true)} className="flex h-14 flex-col gap-1 rounded-xl text-[11px] text-primary"><Plus className="size-5"/> Novo</Button>
+      </div>
+    </nav>
+    <FoodCourierOrderCreator companyId={companyId} open={creating} onOpenChange={setCreating} onCreated={()=>{setNotice("Pedido enviado ao restaurante. A gerência fará a atribuição e o despacho.");setTab("active");setPage(1);void refresh()}}/>
     <Dialog open={Boolean(failedId)} onOpenChange={open=>{if(!open&&!busy)setFailedId(null)}}>
       <DialogContent className="max-w-sm">
         <DialogTitle>Entrega não realizada?</DialogTitle>
