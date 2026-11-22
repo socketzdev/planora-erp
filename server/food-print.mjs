@@ -5,8 +5,8 @@ import { failure, foodEvent, foodWrite, isBody, MANAGERS, PRINT_OPERATORS, UUID 
 // become UNCERTAIN, never silently requeued: automatic retry could print twice.
 export function printJobAction(db,actor,companyId,jobId,body) {
   if (!UUID.test(jobId) || !isBody(body,['idempotencyKey','action','confirmed'],['idempotencyKey','action']) ||
-      !['claim','confirm','fail','retry','review'].includes(body.action) ||
-      (['confirm','retry'].includes(body.action) && body.confirmed!==true) ||
+      !['claim','confirm','fail','retry','review','acknowledge'].includes(body.action) ||
+      (['confirm','retry','acknowledge'].includes(body.action) && body.confirmed!==true) ||
       (body.confirmed!==undefined && typeof body.confirmed!=='boolean'))
     return failure('INVALID_PRINT_ACTION')
   const roles=body.action==='retry' ? MANAGERS : PRINT_OPERATORS
@@ -20,6 +20,19 @@ export function printJobAction(db,actor,companyId,jobId,body) {
       return {printJob:{id:jobId,status:'uncertain',requiresReview:true}}
     }
     if (body.action==='review') return failure('PRINT_REVIEW_NOT_NEEDED',409)
+    // A lease may expire after paper physically came out. A human can
+    // acknowledge the uncertain paper instead of triggering duplicate output.
+    if (body.action==='acknowledge') {
+      if (job.status!=='uncertain') return failure('PRINT_ACK_NOT_AVAILABLE',409)
+      if (job.claimed_by!==actorId &&
+        !MANAGERS.includes(db.prepare("SELECT CASE WHEN m.permission='owner' THEN 'owner' ELSE m.tenant_role END AS role FROM company_memberships m WHERE m.company_id=? AND m.user_id=?").get(companyId,actorId)?.role))
+        return failure('PRINT_ACK_FORBIDDEN',403)
+      db.prepare("UPDATE food_print_jobs SET status='confirmed',confirmed_at=?,updated_at=?,lease_until=NULL WHERE company_id=? AND id=?")
+        .run(now,now,companyId,jobId)
+      foodEvent(db,companyId,actorId,'print.uncertain_acknowledged_manually',jobId,
+        {physicalPaperConfirmedByHuman:true,attempts:job.attempts},now)
+      return {printJob:{id:jobId,status:'confirmed',manualUncertainReview:true}}
+    }
     if (body.action==='claim') {
       if (job.order_status==='cancelled') return failure('ORDER_CANCELLED',409)
       if (job.status!=='queued') return failure('PRINT_JOB_NOT_QUEUED',409)
