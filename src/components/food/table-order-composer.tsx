@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { brl, foodClient, type FoodProduct } from "@/lib/api/food"
 
-export type FoodTableOrderActions={review:()=>void}
+export type FoodTableOrderActions={review:()=>void;focusSearch:()=>void}
 
 type Props={
   companyId:string
@@ -25,6 +25,7 @@ export const FoodTableOrderComposer=forwardRef<FoodTableOrderActions,Props>(func
   const [notice,setNotice]=useState("")
   const [search,setSearch]=useState("")
   const lock=useRef(false)
+  const searchRef=useRef<HTMLInputElement>(null)
   const active=products.filter(product=>Boolean(product.active))
   const available=(product:FoodProduct)=>product.stockAvailable!==false&&product.stockAvailable!==0
   const lines=active.filter(product=>(quantities[product.id]??0)>0)
@@ -33,7 +34,7 @@ export const FoodTableOrderComposer=forwardRef<FoodTableOrderActions,Props>(func
     }))
   const total=lines.reduce((sum,line)=>sum+line.quantity*line.product.priceCents,0)
   const visible=active.filter(product=>product.name.toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR")))
-  useImperativeHandle(ref,()=>({review(){
+  useImperativeHandle(ref,()=>({focusSearch(){searchRef.current?.focus()},review(){
     if(disabled||busy)return
     if(lines.length===0){setError("Adicione pelo menos um item antes de finalizar o pedido.");return}
     setError("");setReviewing(true)
@@ -92,7 +93,7 @@ export const FoodTableOrderComposer=forwardRef<FoodTableOrderActions,Props>(func
         </div>
       </div>:
       <>
-        <Input aria-label="Buscar item do cardápio" value={search} onChange={event=>setSearch(event.target.value)}
+        <Input ref={searchRef} aria-label="Buscar item do cardápio" value={search} onChange={event=>setSearch(event.target.value)}
           placeholder="Buscar no cardápio" className="min-h-11" autoComplete="off"/>
         <div className="max-h-[44svh] space-y-2 overflow-y-auto overscroll-contain pr-1">
           {visible.map(product=><div key={product.id} className="rounded-xl border border-border bg-background p-2.5">
