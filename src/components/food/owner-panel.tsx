@@ -302,9 +302,9 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
           </>}
           {tab==="tables"&&<>
             <FoodTableSetup companyId={companyId} disabled={disabled} onChanged={refresh}/>
-            <div data-food-table-grid data-food-square-tables className="grid min-w-0 grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-7 xl:grid-cols-9">
+            <div data-food-table-grid data-food-square-tables className="grid min-w-0 grid-cols-3 gap-2 min-[390px]:grid-cols-4 sm:grid-cols-5 sm:gap-2.5 lg:grid-cols-7 xl:grid-cols-9">
               {data.tables.map(table=><div key={table.id} data-food-table={table.checkId?"occupied":"free"}
-                className={"relative flex aspect-square min-w-0 flex-col overflow-hidden rounded-[18px] border-[1.5px] p-1.5 text-center transition-colors sm:p-2 "+
+                className={"relative flex aspect-square min-w-0 flex-col overflow-hidden rounded-[16px] border-[1.5px] p-1.5 text-center transition-colors sm:p-2 "+
                   (table.checkId?"border-red-400 bg-red-200/75 hover:border-red-500":"border-emerald-400 bg-emerald-200/75 hover:border-emerald-500")}>
                 {table.checkId&&<DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -328,10 +328,10 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                     else {setOpening(table);setGuestName("");setOpeningError("")}
                   }}
                   aria-label={table.checkId?"Abrir comanda da mesa "+table.number:"Abrir mesa "+table.number}
-                  className="flex h-full min-h-0 w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1 text-center hover:bg-transparent focus-visible:ring-2 focus-visible:ring-ring active:scale-[.98]">
+                  className="flex h-full min-h-0 w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1 text-center hover:bg-transparent focus-visible:ring-2 focus-visible:ring-ring">
                   <span data-food-table-number className="w-full truncate text-center text-[28px] font-extrabold leading-none tracking-[-.06em] text-foreground sm:text-[32px]">{table.number}</span>
                   {table.checkId?<>
-                    <span data-food-table-check className="max-w-full truncate rounded-md bg-red-100/90 px-1.5 py-0.5 text-center text-[10px] font-bold text-red-950 shadow-sm sm:text-[11px]" title={"Comanda: "+(table.guestName??"Aberta")}>
+                    <span data-food-table-check className="w-full truncate text-center text-[10px] font-semibold text-red-800 sm:text-[11px]" title={table.guestName??"Comanda aberta"}>
                       {table.guestName??"Comanda aberta"}
                     </span>
                     <span data-food-table-timer aria-label={"Tempo da comanda: "+formatFoodTableTime(table.openedAt,clock)}
@@ -341,7 +341,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                     </span>
                   </>:<>
                     <span className="text-[10px] font-semibold text-emerald-800 sm:text-[11px]">Livre</span>
-                    <span className="text-[9px] text-emerald-900/80 sm:text-[10px]">Toque para abrir</span>
+                    <span className="text-[9px] text-emerald-900/80 sm:text-[10px]">Disponível</span>
                   </>}
                 </Button>
               </div>)}
