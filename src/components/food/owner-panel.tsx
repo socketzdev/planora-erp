@@ -80,7 +80,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:st
   ]:[]
 
   return <SidebarProvider defaultOpen className="min-h-[calc(100svh-64px)] bg-white" style={{"--sidebar-width":"15.5rem","--sidebar-width-icon":"3.5rem"} as CSSProperties}>
-    <FoodOwnerNavigation tab={tab} onChange={setTab}/>
+    <FoodOwnerNavigation tab={tab} onChange={next=>{setTab(next);if(next==="overview")setOrdersPage(1)}}/>
     <SidebarInset className="min-w-0 bg-white">
     <div data-food-page="owner" className="mx-auto w-full max-w-[1450px] px-4 pb-28 pt-7 sm:px-7 md:pb-12 lg:px-10 lg:pt-9">
     <div data-food-page-header data-food-owner-header={tab} className="mb-7 flex flex-wrap items-center justify-between gap-4">
