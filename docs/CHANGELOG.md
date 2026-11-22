@@ -1,3 +1,13 @@
+## 21/11/2026 · Fundação Food em PR, não mesclada na main
+
+- Banco SQLite v18: papel entregador, produtos, mesas, comandas, pedidos, itens com preço capturado no servidor, entregas, auditoria e fila de impressão.
+- RBAC tenant com três painéis independentes: proprietário/gerência, garçom mobile e entregador mobile; isolamento por empresa e por atribuição de entrega.
+- Garçom: mesas verdes livres/vermelhas ocupadas, nome do cliente, cronômetro, revisão e confirmação explícita de itens; fila IndexedDB offline sem reenvio duplicado.
+- Comandas internas: impressão por driver do sistema, perfis 58/80 mm, logs, falhas, status incerto e reimpressão com revisão; não há KDS.
+- NFC-e e emissão fiscal **não implementadas**. Não declarar essa impressão como documento fiscal.
+- Testes de regressão foram escritos. Build, E2E, impressora física e CircleCI **não foram validados nesta branch**.
+- Contrato e limites: `docs/FOOD_ARCHITECTURE_2026-11-21.md`.
+
 ## 21/11/2026 · Remediações da auditoria da main
 
 - Dashboard passa a apresentar eventos de exclusão de empresas no histórico, sem ressuscitar dados pessoais excluídos; a consulta mantém somente eventos de entidade empresa.
