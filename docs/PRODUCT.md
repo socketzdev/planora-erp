@@ -1,3 +1,7 @@
+## Planora Food fase 2 (código em PR #176, 21/11/2026)
+
+A etapa 2 em desenvolvimento habilita caixa manual em turnos, cobrança dividida declarada pelo operador, conferência de dinheiro, saldo de comanda e fechamento com quitação registrada, mas **não** faz pagamento Pix/TEF automático, estorno de banco ou emissão fiscal. A impressão pode ser confirmada manualmente após um job incerto, sem duplicar a comanda. Não tratar funções em branch draft como já publicadas. Guia FOOD_PHASE2_2026-11-21.md.
+
 ## Autorização posterior para iniciar Planora Food (21/11/2026)
 
 O proprietário autorizou expressamente uma primeira implementação operacional em branch de PR, sem KDS. O trabalho inclui mesas, comandas, produtos, pedidos, fluxo de entregas, garçom offline e fila de impressão de comprovantes **não fiscais**. Esta revisão é uma **fundação em desenvolvimento**, não prova de implantação/homologação. As seções históricas abaixo continuam documentando o estado anterior à PR. Mais detalhes: `FOOD_ARCHITECTURE_2026-11-21.md`.
