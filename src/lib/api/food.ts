@@ -44,14 +44,14 @@ export const foodClient={
     requestWithMethod<{check:FoodCheck}>(base(companyId)+"/checks","POST",payload),
   order:(companyId:string,payload:Extract<FoodOfflineCommand,{kind:"order"}>["payload"])=>
     requestWithMethod<{order:Pick<FoodOrder,"id"|"channel"|"checkId"|"customerName"|"totalCents"|"status"|"createdAt"> & {printJobId:string}}>(base(companyId)+"/orders","POST",payload),
-  deliveryOrder:(companyId:string,customerName:string,deliveryAddress:string,items:{productId:string;quantity:number}[])=>
-    requestWithMethod(base(companyId)+"/orders","POST",{channel:"delivery",customerName,deliveryAddress,items,confirmed:true,idempotencyKey:op()}),
+  deliveryOrder:(companyId:string,customerName:string,deliveryAddress:string,items:{productId:string;quantity:number}[],idempotencyKey=op())=>>
+    requestWithMethod(base(companyId)+"/orders","POST",{channel:"delivery",customerName,deliveryAddress,items,confirmed:true,idempotencyKey}),
   status:(companyId:string,orderId:string,status:FoodOrder["status"])=>
     requestWithMethod(base(companyId)+"/orders/"+encodeURIComponent(orderId)+"/status","PATCH",{status,idempotencyKey:op()}),
   assign:(companyId:string,orderId:string,courierId:string)=>
     requestWithMethod(base(companyId)+"/orders/"+encodeURIComponent(orderId)+"/courier","PATCH",{courierId,idempotencyKey:op()}),
-  completeDelivery:(companyId:string,orderId:string)=>
-    requestWithMethod(base(companyId)+"/deliveries/"+encodeURIComponent(orderId)+"/complete","PATCH",{confirmed:true,idempotencyKey:op()}),
+  completeDelivery:(companyId:string,orderId:string,idempotencyKey=op())=>
+    requestWithMethod(base(companyId)+"/deliveries/"+encodeURIComponent(orderId)+"/complete","PATCH",{confirmed:true,idempotencyKey}),
   closeCheck:(companyId:string,checkId:string)=>
     requestWithMethod(base(companyId)+"/checks/"+encodeURIComponent(checkId)+"/close","PATCH",{confirmed:true,idempotencyKey:op()}),
   printPayload:(companyId:string,jobId:string)=>requestWithMethod<{job:{id:string;status:string};receipt:FoodReceipt}>(base(companyId)+"/print-jobs/"+encodeURIComponent(jobId)),
