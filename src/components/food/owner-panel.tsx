@@ -485,7 +485,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                     <Split aria-hidden="true" className="size-4"/> Dividir comanda
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={()=>{setSheetView("history");setSheetError("")}}>
-                    <ClipboardList aria-hidden="true" className="size-4"/> Ver histórico
+                    <ClipboardList aria-hidden="true" className="size-4"/> Consultar pedidos
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={()=>{setViewing(null);setShowOrderComposer(false);setSheetView("orders")}}>
                     <X aria-hidden="true" className="size-4"/> Fechar painel
@@ -512,16 +512,11 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                   setOrderRevision(old=>old+1)
                   await refresh()
                 }}/>:
-              <div className="rounded-2xl border border-border/70 bg-muted/30 p-4 text-sm">
-                <p className="font-semibold">Pedidos da comanda</p>
-                <p className="mt-1 text-[12px] text-muted-foreground">
-                  Adicione itens rapidamente ou consulte os pedidos já enviados à cozinha.
-                </p>
-                <Button type="button" variant="outline" size="sm" className="mt-3 min-h-10 rounded-xl"
-                  onClick={()=>setSheetView("history")}>Consultar pedidos enviados</Button>
-              </div>}
-            {!showOrderComposer&&<FoodCheckHistoryPanel key={viewing+":"+orderRevision}
-              companyId={companyId} checkId={viewing} tables={data.tables} canMove={!disabled} onChanged={refresh}/>}
+              <p data-food-empty-order-hint className="py-6 text-center text-[13px] text-muted-foreground">
+                {data.products.some(product=>Boolean(product.active))
+                  ?"Adicione itens pelo botão abaixo."
+                  :"Nenhum produto cadastrado."}
+              </p>}
           </>}
           {viewing&&data&&sheetView==="history"&&<FoodCheckHistoryPanel
             key={viewing+":"+orderRevision} companyId={companyId} checkId={viewing}

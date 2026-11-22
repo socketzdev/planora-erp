@@ -1,0 +1,60 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import {readFileSync} from "node:fs"
+const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8")
+
+test("owner check defaults to one quiet empty hint without duplicate history or consult button",()=>{
+  const owner=read("src/components/food/owner-panel.tsx")
+  const start=owner.indexOf('{viewing&&data&&sheetView==="orders"&&<>')
+  const end=owner.indexOf('{viewing&&data&&sheetView==="history"&&',start)
+  assert.ok(start>0&&end>start)
+  const orders=owner.slice(start,end)
+  assert.match(orders,/data-food-empty-order-hint/)
+  assert.match(orders,/Adicione itens pelo botão abaixo\./)
+  assert.match(orders,/Nenhum produto cadastrado\./)
+  assert.doesNotMatch(orders,/FoodCheckHistoryPanel|Consultar pedidos enviados|Pedidos da comanda|rounded-2xl border/)
+  const menu=owner.slice(owner.indexOf('<DropdownMenuContent align="end" side="bottom"'))
+  assert.match(menu,/Consultar pedidos/)
+  assert.match(menu,/setSheetView\("history"\)/)
+  assert.equal(owner.split("Consultar pedidos").length-1,1)
+})
+
+test("owner quick composer renders minimal no-products state and search-only no-match message",()=>{
+  const composer=read("src/components/food/table-order-composer.tsx")
+  assert.match(composer,/active\.length===0\?"py-6 text-center":"space-y-3"/)
+  assert.match(composer,/data-food-empty-products role="status"/)
+  assert.match(composer,/Nenhum produto cadastrado\./)
+  assert.match(composer,/visible\.length===0&&<p role="status"/)
+  assert.match(composer,/Nenhum produto encontrado\./)
+  assert.doesNotMatch(composer,/Cadastre produtos no Cardápio para lançar pedidos\./)
+  assert.match(composer,/data-food-order-subtotal/)
+  assert.match(composer,/lines\.length>0&&<p data-food-order-subtotal/)
+})
+
+test("waiter history is only available from overflow and does not overlap product editing",()=>{
+  const waiter=read("src/components/food/waiter-panel.tsx")
+  const menu=waiter.slice(waiter.indexOf('aria-label="Ações da comanda do garçom"'),waiter.indexOf('</DropdownMenuContent>',waiter.indexOf('aria-label="Ações da comanda do garçom"')))
+  assert.match(menu,/Consultar pedidos/)
+  assert.match(menu,/onSelect=\{\(\)=>setShowHistory\(true\)\}/)
+  const body=waiter.slice(waiter.indexOf('data-food-waiter-order-body'),waiter.indexOf('<SheetFooter data-food-waiter-order-footer'))
+  assert.match(body,/showHistory&&!offline&&!offlineOnly\?/)
+  assert.match(body,/FoodCheckHistoryPanel/)
+  assert.doesNotMatch(body,/Histórico da comanda<\/Button>|Itens selecionados|Total da comanda|Revisar e confirmar pedido/)
+  assert.doesNotMatch(body,/rounded-2xl border bg-white p-4/)
+  assert.match(body,/data-food-empty-products/)
+  assert.match(body,/Nenhum produto cadastrado\./)
+  assert.match(body,/lines\.length>0&&<p data-food-order-summary/)
+  const footer=waiter.slice(waiter.indexOf('<SheetFooter data-food-waiter-order-footer'))
+  assert.match(footer,/Voltar aos pedidos/)
+  assert.match(footer,/Adicionar pedido/)
+  assert.match(footer,/Finalizar pedido/)
+  assert.match(waiter,/enqueueFoodCommand/)
+})
+
+test("order history still uses real backend and keeps transfer operations",()=>{
+  const history=read("src/components/food/check-history.tsx")
+  assert.match(history,/foodClient\.checkHistory\(companyId,checkId,page\)/)
+  assert.match(history,/foodClient\.moveCheck\(companyId,checkId,target\.id\)/)
+  assert.match(history,/foodClient\.moveOrder\(companyId,movingOrder,target\.checkId\)/)
+  assert.match(history,/Ainda não há pedidos nesta comanda\./)
+})

@@ -42,7 +42,7 @@ test("top right actions distinguish closing panel from ending check and use real
   assert.match(owner,/aria-label="Ações da comanda"/)
   assert.match(owner,/Transferir mesa/)
   assert.match(owner,/Dividir comanda/)
-  assert.match(owner,/Ver histórico/)
+  assert.match(owner,/Consultar pedidos/)
   assert.match(owner,/Fechar painel/)
   assert.match(owner,/Encerrar atendimento/)
   assert.match(owner,/aria-label="Fechar painel da comanda"/)
@@ -74,7 +74,8 @@ test("table footers visually prioritize adding an order over finalizing without 
   for(const filename of ["owner-panel.tsx","waiter-panel.tsx"]){
     const source=read("src/components/food/"+filename)
     const footer=source.slice(source.indexOf(filename==="owner-panel.tsx"?"<SheetFooter data-food-table-sheet-footer":"<SheetFooter data-food-waiter-order-footer"))
-    const add=footer.slice(footer.indexOf("<Button"),footer.indexOf(">Adicionar pedido</Button>"))
+    const addEnd=footer.indexOf(">Adicionar pedido</Button>")
+    const add=footer.slice(footer.lastIndexOf("<Button",addEnd),addEnd)
     const afterAdd=footer.slice(footer.indexOf(">Adicionar pedido</Button>"))
     const finalize=afterAdd.slice(afterAdd.indexOf("<Button"),afterAdd.indexOf(">Finalizar pedido</Button>"))
     assert.match(add,/flex-\[1\.15\]/)

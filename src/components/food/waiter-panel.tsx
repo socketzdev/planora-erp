@@ -305,6 +305,9 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="min-w-52">
                     <DropdownMenuItem disabled={!selected?.checkId||offline||offlineOnly} onSelect={()=>setShowHistory(true)}>
+                      <ClipboardList aria-hidden="true" className="size-4"/> Consultar pedidos
+                    </DropdownMenuItem>
+                    <DropdownMenuItem disabled={!selected?.checkId||offline||offlineOnly} onSelect={()=>setShowHistory(true)}>
                       Transferir mesa
                     </DropdownMenuItem>
                     <DropdownMenuItem disabled title="Divisão e pagamento são realizados no Caixa">
@@ -321,24 +324,21 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
             </div>
           </SheetHeader>
           <div data-food-waiter-order-body className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
-            <div className="space-y-4">
-        <div className="flex items-center justify-between rounded-2xl border bg-white p-4"><div>
-          <p className="text-sm font-semibold">{selected?"Mesa "+selected.number:"Selecione uma mesa"}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{selected?.guestName??(selected?.checkId?"Comanda aberta":"Volte às mesas para iniciar a comanda.")}</p>
-        </div><Badge variant={selected?.checkId?"success":"secondary"}>{selected?.checkId?"Aberta":"Sem comanda"}</Badge></div>
-        {selected?.checkId&&<>
-          <Button variant="outline" className="min-h-11 w-full" disabled={offline||offlineOnly||
-            queue.some(item=>item.kind==="check"&&item.payload.checkId===selected.checkId&&!item.error)}
-            aria-expanded={showHistory&&!offline} onClick={()=>setShowHistory(value=>!value)}>Histórico da comanda</Button>
-          {showHistory&&!offline&&!offlineOnly&&<FoodCheckHistoryPanel key={selected.checkId} companyId={companyId}
-            checkId={selected.checkId} tables={tables} canMove={Boolean(data.canWrite)&&!busy}
-            onChanged={async tableId=>{await refresh();if(tableId)setSelectedTableId(tableId)}}/>}
-          {activeProducts.length===0?<p className="rounded-xl border p-4 text-sm text-muted-foreground">O cardápio não tem itens ativos.</p>:
+            <div className="space-y-3">
+              {selected?.checkId&&(
+                showHistory&&!offline&&!offlineOnly?
+                  <FoodCheckHistoryPanel key={selected.checkId} companyId={companyId}
+                    checkId={selected.checkId} tables={tables} canMove={Boolean(data.canWrite)&&!busy}
+                    onChanged={async tableId=>{await refresh();if(tableId)setSelectedTableId(tableId)}}/>:
+                  <>
+                    {activeProducts.length===0?<p data-food-empty-products role="status" className="py-6 text-center text-[13px] text-muted-foreground">Nenhum produto cadastrado.</p>:
             <div className="space-y-2">
               <Input ref={orderSearchRef} aria-label="Buscar item do cardápio" className="min-h-11"
                 autoComplete="off" value={orderSearch} placeholder="Buscar produto"
                 onChange={event=>setOrderSearch(event.target.value)}/>
-              <div data-food-group className="space-y-2">{visibleProducts.map(item=><div data-food-row key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-border bg-white p-3">
+              <div data-food-group className="space-y-2">
+                {visibleProducts.length===0&&<p role="status" className="py-6 text-center text-[13px] text-muted-foreground">Nenhum produto encontrado.</p>}
+                {visibleProducts.map(item=><div data-food-row key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-border bg-white p-3">
               <div className="min-w-0"><p className="text-[13px] font-medium">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{brl(item.priceCents)}</p>{(item.stockAvailable===false||item.stockAvailable===0)&&<p className="mt-1 text-[11px] font-medium text-rose-700">Indisponível no estoque</p>}</div>
               <div className="flex shrink-0 items-center gap-2">
                 <Button variant="outline" size="icon" className="size-11 rounded-xl" disabled={!cart[item.id]} aria-label={"Diminuir "+item.name} onClick={()=>setQty(item.id,-1)}><Minus className="size-4"/></Button>
@@ -354,21 +354,22 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
                   }}/>
               </label>}
             </div>)}</div></div>}
-          <Card className="gap-2 rounded-2xl border-border bg-white py-4 shadow-none"><CardContent className="space-y-3">
-            <div className="flex justify-between text-sm"><span>Itens selecionados</span><strong>{lines.reduce((sum,item)=>sum+item.quantity,0)}</strong></div>
-            <div className="flex justify-between border-t pt-3 text-sm font-semibold"><span>Total da comanda</span><span>{brl(total)}</span></div>
-            <Button className="min-h-12 w-full" disabled={!lines.length||lines.some(item=>item.stockAvailable===false||item.stockAvailable===0)||busy||!canDraft} onClick={reviewOrder}><ClipboardList className="size-4"/> Revisar e confirmar pedido</Button>
-          </CardContent></Card>
-        </>}
+                    {lines.length>0&&<p data-food-order-summary className="border-t border-border/60 pt-3 text-right text-[12px] font-medium text-muted-foreground">
+                      {lines.reduce((sum,item)=>sum+item.quantity,0)} itens · <span className="font-semibold tabular-nums text-foreground">{brl(total)}</span>
+                    </p>}
+                  </>
+              )}
             </div>
           </div>
           <SheetFooter data-food-waiter-order-footer
             className="shrink-0 flex-row gap-2 border-t border-border bg-background/95 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+            {showHistory&&!offline&&!offlineOnly?<Button type="button" variant="outline" className="min-h-12 w-full rounded-xl" onClick={()=>setShowHistory(false)}>Voltar aos pedidos</Button>:<>
             <Button type="button" className="min-h-12 min-w-0 flex-[1.15] rounded-xl text-[13px] font-semibold shadow-sm"
               onClick={()=>{setShowHistory(false);orderSearchRef.current?.focus()}}>Adicionar pedido</Button>
             <Button type="button" variant="outline" className="min-h-12 min-w-0 flex-1 rounded-xl text-[12px] font-medium text-muted-foreground hover:text-foreground"
               disabled={!selected?.checkId||!lines.length||lines.some(item=>item.stockAvailable===false||item.stockAvailable===0)||busy||!canDraft}
               onClick={reviewOrder}>Finalizar pedido</Button>
+            </>}
           </SheetFooter>
         </SheetContent>
       </Sheet>}
