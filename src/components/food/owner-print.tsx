@@ -85,7 +85,7 @@ export function FoodOwnerPrint({companyId,data,disabled,onChanged}:Props){
   }
   const jobs=queue?.jobs??[]
   return <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
-    <Card className="gap-4 rounded-[20px] border-[#e6ece8] bg-white shadow-none"><CardHeader><CardTitle className="flex items-center gap-2 text-sm"><Printer className="size-4 text-[#578f67]"/> Fila de comandas</CardTitle></CardHeader>
+    <Card className="gap-4 rounded-xl border-border/70 bg-white shadow-none"><CardHeader><CardTitle className="flex items-center gap-2 text-sm"><Printer className="size-4 text-muted-foreground"/> Fila de comandas</CardTitle></CardHeader>
       <CardContent data-food-group className="space-y-2">
         <div className="flex flex-wrap gap-2">
           <Select value={station} onValueChange={value=>{setLoadingQueue(true);setPage(1);setStation(value)}}>
@@ -96,7 +96,7 @@ export function FoodOwnerPrint({companyId,data,disabled,onChanged}:Props){
             onClick={()=>{setLoadingQueue(true);setPage(1);setReviewOnly(value=>!value)}}>Aguardando conferência</Button>
         </div>
         {loadingQueue?<p role="status" className="text-sm text-muted-foreground">Consultando fila…</p>:jobs.length===0?<p className="py-6 text-center text-sm text-muted-foreground">Nenhuma comanda nesta fila.</p>:
-          jobs.map(job=><div data-food-row key={job.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e9eeea] bg-[#fcfdfc] p-3.5">
+          jobs.map(job=><div data-food-row key={job.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e9eeea] bg-white p-3.5">
             <div><p className="text-sm font-medium">{job.customerName}</p>
               <p className="mt-1 text-xs text-muted-foreground">{stationLabel[job.station]} · {new Date(job.createdAt).toLocaleString("pt-BR")} · {job.attempts} tentativa(s)</p></div>
             <div data-food-wrap className="flex items-center gap-2">
@@ -122,7 +122,7 @@ export function FoodOwnerPrint({companyId,data,disabled,onChanged}:Props){
       </CardContent>
     </Card>
     <div className="space-y-4">
-      <Card className="gap-4 rounded-[20px] border-[#e6ece8] bg-white shadow-none"><CardHeader><CardTitle className="text-sm">Impressora</CardTitle></CardHeader><CardContent className="space-y-3">
+      <Card className="gap-4 rounded-xl border-border/70 bg-white shadow-none"><CardHeader><CardTitle className="text-sm">Impressora</CardTitle></CardHeader><CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground">Selecione a largura de papel e escolha a impressora pelo diálogo do sistema. Nenhum modelo é presumido.</p>
         <Select value={String(paper)} onValueChange={value=>setPaper(Number(value) as 58|80)}>
           <SelectTrigger aria-label="Largura do papel"><SelectValue/></SelectTrigger><SelectContent>
@@ -132,7 +132,7 @@ export function FoodOwnerPrint({companyId,data,disabled,onChanged}:Props){
         <Button variant="outline" className="w-full" disabled={disabled||busy} onClick={()=>void run(()=>foodClient.printer(companyId,paper))}>Salvar preferência</Button>
         <p className="text-xs text-muted-foreground">O navegador não consegue garantir que o papel saiu. Por isso, cada impressão exige confirmação manual e mantém logs.</p>
       </CardContent></Card>
-      <Card className="gap-4 rounded-[20px] border-[#e6ece8] bg-white shadow-none">
+      <Card className="gap-4 rounded-xl border-border/70 bg-white shadow-none">
         <CardHeader><CardTitle className="text-sm">Setor por produto</CardTitle></CardHeader>
         <CardContent className="space-y-3">
           <Select value={productId} onValueChange={id=>{
