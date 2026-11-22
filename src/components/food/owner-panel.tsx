@@ -19,11 +19,16 @@ import { FoodOwnerCatalog, FoodTableSetup } from "./owner-setup"
 import { FoodOwnerOrders } from "./owner-orders"
 import { FoodOwnerPrint } from "./owner-print"
 import { FoodOwnerNavigation, foodOwnerTabLabel, type FoodOwnerTab } from "./owner-navigation"
+import { FoodEmptyArtwork, FoodPageHero, type FoodArtworkKind } from "./food-artwork"
 
 const FoodCashierPanel=lazy(()=>import("./cashier-panel").then(m=>({default:m.FoodCashierPanel})))
 const FoodOwnerInventory=lazy(()=>import("./owner-inventory").then(m=>({default:m.FoodOwnerInventory})))
 const FoodOwnerReports=lazy(()=>import("./owner-reports").then(m=>({default:m.FoodOwnerReports})))
 const FoodOwnerInsights=lazy(()=>import("./owner-insights").then(m=>({default:m.FoodOwnerInsights})))
+const ownerArtwork:Record<FoodOwnerTab,FoodArtworkKind>={
+  overview:"overview",orders:"orders",tables:"tables",cashier:"cashier",catalog:"catalog",
+  inventory:"inventory",reports:"reports",print:"print",team:"team",logs:"logs",
+}
 
 function elapsed(start:number,now:number){
   const minutes=Math.max(0,Math.floor((now-start)/60000))
@@ -139,6 +144,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
         <span>Atualizar</span>
       </Button>
     </div>
+    <div className="mb-5"><FoodPageHero kind={ownerArtwork[tab]}/></div>
     {error&&<div role="alert" className="mb-5 flex items-start gap-2.5 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-red-800">
       <AlertCircle className="mt-0.5 size-4 shrink-0"/><span className="flex-1">{error}</span>
       <Button variant="outline" size="xs" className="border-red-200 bg-white" onClick={()=>void refresh()}>Tentar novamente</Button>
@@ -153,8 +159,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
           <Skeleton className="h-52 rounded-2xl"/>
         </div>:!data?<Card className="rounded-2xl border-dashed bg-white py-10 shadow-none">
           <CardContent className="space-y-3 text-center">
-            <UtensilsCrossed className="mx-auto size-8 text-muted-foreground"/>
-            <p className="text-sm text-muted-foreground">Não foi possível carregar os dados. Tente atualizar.</p>
+            <FoodEmptyArtwork kind="overview" heading="Não foi possível carregar os dados" description="Confira a conexão e tente novamente."/>
             <Button variant="outline" size="sm" onClick={()=>void refresh()}>Tentar novamente</Button>
           </CardContent>
         </Card>:<>
@@ -295,7 +300,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                 </CardContent>
               </Card>)}
             </div>
-            {data.tables.length===0&&<Card className="rounded-2xl border-dashed bg-white shadow-none"><CardContent className="p-10 text-center text-sm text-muted-foreground">Nenhuma mesa cadastrada.</CardContent></Card>}
+            {data.tables.length===0&&<Card className="rounded-2xl border-dashed bg-white shadow-none"><CardContent className="p-2"><FoodEmptyArtwork kind="tables" heading="Nenhuma mesa cadastrada" description="Cadastre as mesas para iniciar o atendimento."/></CardContent></Card>}
           </>}
           {tab==="catalog"&&<FoodOwnerCatalog companyId={companyId} data={data} disabled={disabled} onChanged={refresh}/>}
           {tab==="inventory"&&<Suspense fallback={<Skeleton className="h-64 rounded-2xl"/>}><FoodOwnerInventory companyId={companyId} products={data.products} disabled={disabled} onChanged={refresh}/></Suspense>}
@@ -308,7 +313,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
           </CardContent></Card>}
           {tab==="logs"&&<Card className="gap-0 rounded-[22px] border-border/70 bg-white py-0 shadow-none">
             <CardHeader className="px-6 pb-4 pt-6"><CardTitle className="flex items-center gap-2 text-[15px]"><Settings2 className="size-4 text-primary"/> Histórico auditável</CardTitle></CardHeader>
-            <CardContent className="px-6 pb-6">{logs.length===0?<p className="py-5 text-center text-sm text-muted-foreground">Nenhum evento registrado.</p>:
+            <CardContent className="px-6 pb-6">{logs.length===0?<FoodEmptyArtwork kind="logs" heading="Nenhum evento registrado" description="As ações auditáveis aparecerão aqui."/>:
               <div data-food-group className="divide-y divide-border">
                 {logs.map(item=><div className="flex flex-wrap justify-between gap-3 py-3.5 text-[12px]" key={item.id} data-food-row>
                   <div><p className="font-medium text-foreground">{item.event}</p><p className="mt-1 text-muted-foreground">{item.actorEmail}</p></div>
