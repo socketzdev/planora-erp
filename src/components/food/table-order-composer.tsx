@@ -140,6 +140,9 @@ export const FoodTableOrderComposer=forwardRef<FoodTableOrderActions,Props>(func
       const result=await foodClient.order(companyId,{
         channel:"table",checkId,confirmed:true,idempotencyKey:attempt.key,items:attempt.items,
       })
+      if(!result?.order?.id||!Number.isSafeInteger(result.order.totalCents)){
+        throw new Error("O servidor não confirmou o número do pedido.")
+      }
       onDraftChange(emptyFoodTableOrderDraft())
       setReviewing(false)
       setSearch("")
@@ -150,7 +153,7 @@ export const FoodTableOrderComposer=forwardRef<FoodTableOrderActions,Props>(func
       }
     }catch(reason){
       const code=(reason as {code?:string})?.code
-      if(code==="NETWORK"||code==="TIMEOUT"||code==="UNCONFIRMED_ACK"||code==="INVALID_RESPONSE"){
+      if(!code||code==="REQUEST_FAILED"||code==="NETWORK"||code==="TIMEOUT"||code==="UNCONFIRMED_ACK"||code==="INVALID_RESPONSE"){
         onDraftChange({...draft,pendingAttempt:attempt,uncertain:true})
         setError("O servidor pode ter recebido o pedido. Use Tentar novamente para confirmar sem duplicar.")
       }else{
