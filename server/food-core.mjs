@@ -49,13 +49,14 @@ export function foodWrite(db, user, companyId, roles, operation, body, perform) 
     if (access.error) return access
     const hasWorkspace = db.prepare('SELECT 1 FROM food_workspaces WHERE company_id=?').get(companyId)
     if (!hasWorkspace || access.tenant.setupStatus !== 'ready') return failure('FOOD_NOT_PROVISIONED',409)
-    if (!accessForCompany(db,companyId).canWrite) return failure('FOOD_LICENSE_REQUIRED',403)
-
     const fingerprint = createHash('sha256').update(JSON.stringify([operation,body])).digest('hex')
     const existing = db.prepare('SELECT fingerprint,response_json FROM food_operation_keys WHERE company_id=? AND operation_id=?')
       .get(companyId,body.idempotencyKey)
     if (existing) return existing.fingerprint === fingerprint
       ? JSON.parse(existing.response_json) : failure('IDEMPOTENCY_CONFLICT',409)
+    // A committed command may be acknowledged after the license expires:
+    // this is a read-only replay, NOT permission for a new mutation.
+    if (!accessForCompany(db,companyId).canWrite) return failure('FOOD_LICENSE_REQUIRED',403)
 
     const result = perform({ companyId,actorId:user.id,role:access.tenant.role,now:Date.now() })
     if (result.error) return result
