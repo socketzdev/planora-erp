@@ -1,3 +1,7 @@
+## 22/11/2026 · Confirmação de Fechar Mesa no mobile
+
+A ação **Fechar Mesa** aparece no menu de três pontos da mesa e no menu da comanda. O proprietário/gerente recebe uma confirmação em `SheetContent side="bottom"`, com área segura inferior, rolagem e botões de toque com altura mínima de 48px. Cancelar não encerra a comanda; o servidor só permite fechar após a quitação registrada. O compositor de novos pedidos permanece em sua própria folha com busca, quantidades, observações e confirmação antes de enviar.
+
 # Planora · Aparência iPhone exclusivamente no mobile (21/11/2026)
 
 ## Planora Food · PR #176
