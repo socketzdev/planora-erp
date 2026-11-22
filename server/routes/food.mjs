@@ -1,8 +1,10 @@
+import { randomUUID } from 'node:crypto'
+import { platformWriteAllowed } from '../store.mjs'
 import { moveFoodCheck, moveFoodOrder, readFoodCheckHistory, readFoodSplitOptions, setFoodCheckShares } from '../food-check-service.mjs'
 import { confirmFoodDeliveryReturn, reportFoodDeliveryFailure, saveFoodDeliveryZone } from '../food-delivery-service.mjs'
 import { recordFoodProduction, recordFoodStockCount } from '../food-stock-service.mjs'
 import { ApiError, readJson, requireSameOrigin, respond } from '../http.mjs'
-import { requireUser } from '../http-session.mjs'
+import { requireUser, requireSuperadmin } from '../http-session.mjs'
 import {
   advanceFoodOrder, assignFoodCourier, closeFoodCheck, completeFoodDelivery,
   createFoodCategory, createFoodProduct, createFoodTable, openFoodCheck, submitFoodOrder,
@@ -10,18 +12,37 @@ import {
 import { assignedFoodDeliveries, foodSnapshot, readFoodPrintPayload, readFoodPrintQueue, recentFoodEvents } from '../food-read.mjs'
 import { configureFoodPrinter, printJobAction, setFoodPrintStation } from '../food-print.mjs'
 import { openFoodShift, readFoodRegister, recordFoodPayment, voidFoodPayment, closeFoodShift, recordFoodCashMovement } from '../food-cashier.mjs'
-import { foodAccess } from '../food-core.mjs'
+import { foodAccess, scopedAdminFoodActor } from '../food-core.mjs'
 import { createStockItem, adjustStock, setProductIngredient, readFoodInventory } from '../food-inventory.mjs'
 import { readFoodReport } from '../food-reports.mjs'
 
-// Authentication and tenant membership are checked by every reader and every
-// mutation; never trust the company, price, user or role supplied by the client.
+// Staff membership is checked by every Food reader and mutation. The only
+// alternative is an explicitly scoped Superadmin session validated below.
+// Never trust the company, price, identity or role supplied by the client.
 export async function handleFoodRoutes({req,res,config,db,path,requestUrl}) {
   const match=/^\/api\/tenants\/([a-f0-9-]{36})\/food(?:\/(.*))?$/i.exec(path)
   if (!match) return false
   const companyId=match[1], suffix=(match[2]??'').split('/').filter(Boolean)
-  const user=requireUser(db,req,config)
   const method=req.method
+  // Only this tenant's Food routes understand the explicit Admin Food scope.
+  // Re-check platform identity, role, MFA and scope on EVERY request.
+  // Other tenant routes never accept this delegation.
+  const adminScope=req.headers['x-planora-admin-food']
+  let adminActor=null
+  if(adminScope!==undefined) {
+    if(typeof adminScope!=='string' || adminScope.toLowerCase()!==companyId.toLowerCase())
+      throw new ApiError(403,'ADMIN_FOOD_SCOPE_MISMATCH','O painel administrativo não corresponde à empresa selecionada.')
+    adminActor=requireSuperadmin(db,req,config,method==='GET'?'read':'write')
+    if(method!=='GET' && !platformWriteAllowed(db,adminActor.id,config.mode==='production',adminActor.sessionToken))
+      throw new ApiError(403,'ADMIN_READ_ONLY','Seu cargo não permite alterar a operação desta empresa.')
+  }
+  const user=adminActor ? scopedAdminFoodActor(adminActor,companyId) : requireUser(db,req,config)
+  function auditAdminAction(action){
+    if(!adminActor)return
+    db.prepare("INSERT INTO admin_audit(id,actor_id,entity_type,entity_id,event,details_json,created_at) VALUES(?,?,?,?,?,?,?)")
+      .run(randomUUID(),adminActor.id,'company',companyId,'admin.food_operation',
+        JSON.stringify({method,action}),Date.now())
+  }
 
   if (method==='GET') {
     const query=requestUrl.searchParams
@@ -51,6 +72,7 @@ export async function handleFoodRoutes({req,res,config,db,path,requestUrl}) {
       result=readFoodPrintPayload(db,user,companyId,suffix[1])
     else throw new ApiError(404,'NOT_FOUND','Recurso Food não encontrado.')
     if (result.error) throw new ApiError(result.status??400,result.error,'Operação não permitida.')
+    if (adminActor && suffix.length===1 && suffix[0]==='snapshot') auditAdminAction('snapshot')
     respond(res,200,result)
     return true
   }
@@ -166,6 +188,7 @@ export async function handleFoodRoutes({req,res,config,db,path,requestUrl}) {
     }
     throw new ApiError(result.status??400,result.error,messages[result.error]??'Não foi possível concluir a operação Food.')
   }
+  if(adminActor) auditAdminAction(suffix.join('/'))
   respond(res,method==='POST'?201:200,result)
   return true
 }

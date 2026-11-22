@@ -1,3 +1,19 @@
+## 22/11/2026 · Abrir painel agora abre o próprio Planora Food
+
+- Corrige fluxo do botão "Abrir painel": agora navega para o **FoodWorkspace + FoodOwnerPanel reais**, em tela cheia, sem painel de consulta embutido na sidebar do Superadmin.
+- Inclui botão "Voltar ao Superadmin", navegação por URL/reload e painel do proprietário com todas as telas existentes.
+- Permite operação autorizada via cabeçalho interno autenticado por empresa, conferido em cada requisição no servidor e auditado por conta Superadmin. Sem credenciais do proprietário e sem criar membership falsa.
+- Respeita licenças, validação de origem, MFA em produção, contas viewers somente leitura e isolamento por empresa; equipe usa escopo admin específico.
+- Atualiza testes HTTP e Playwright. Integração e build ainda não foram executados no ambiente remoto.
+
+## 22/11/2026 · Correção de API desatualizada no botão “Abrir painel”
+
+- Diagnóstico: rota nova `food-panel` ausente de processos Node ainda rodando versões anteriores; HTTP 404 sem mensagem produzia erro genérico.
+- API local de desenvolvimento agora reinicia automaticamente com `node --watch` (após a primeira reinicialização manual).
+- Página de detalhes informa 404 de rota não publicada, indisponibilidade de rede, resposta inesperada e falha interna separadamente.
+- Resposta global de endpoint inexistente agora inclui mensagem explicativa; `AuthApiError` preserva status HTTP.
+- Novos testes para 404 JSON e experiência de erro do painel, pendentes de execução completa.
+
 ## 22/11/2026 · Superadmin: "Abrir painel" com operação Food real (em PR)
 
 - Remove o bloco simulado que dizia que PDV/comandas não estavam disponíveis e exibe dados Food de verdade nas abas Resumo, Mesas, Pedidos, Cardápio, Estoque, Impressão e Caixa.
