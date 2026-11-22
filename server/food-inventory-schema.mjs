@@ -44,7 +44,8 @@ export function initializeFoodInventorySchema(db, stamp) {
     " FOREIGN KEY(company_id,order_id) REFERENCES food_orders(company_id,id) ON DELETE CASCADE);",
     "CREATE INDEX food_stock_movements_recent ON food_stock_movements(company_id,created_at DESC);",
     "CREATE INDEX food_stock_movements_item ON food_stock_movements(company_id,stock_item_id,created_at DESC);",
-    "CREATE INDEX food_stock_movements_order ON food_stock_movements(company_id,order_id);"
+    "CREATE INDEX food_stock_movements_order ON food_stock_movements(company_id,order_id);",
+    "CREATE INDEX food_orders_by_created_for_reports ON food_orders(company_id,created_at DESC);"
   ].join('\n'))
 
   db.prepare('INSERT INTO schema_migrations(version,description,applied_at) VALUES(20,?,?)')
