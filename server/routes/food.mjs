@@ -96,6 +96,10 @@ export async function handleFoodRoutes({req,res,config,db,path}) {
       PAYMENT_SHIFT_CLOSED:'O turno foi encerrado. Não é possível alterar lançamentos antigos.',
       PAYMENT_ALREADY_VOIDED:'Este lançamento já foi estornado administrativamente.',
       INSUFFICIENT_CASH:'Esta saída ultrapassa o dinheiro registrado no caixa.',
+      INSUFFICIENT_CASH_TO_VOID:'Há uma retirada de dinheiro já registrada. Reponha o valor no caixa antes de anular esse recebimento.',
+      PRINT_ACK_FORBIDDEN:'Só o operador que retirou a comanda para impressão ou um gerente pode confirmá-la.',
+      PRINT_ACK_NOT_AVAILABLE:'Este trabalho não está marcado como impressão incerta.',
+      PRINT_REVIEW_NOT_NEEDED:'A impressão ainda não venceu ou já foi revisada.',
     }
     throw new ApiError(result.status??400,result.error,messages[result.error]??'Não foi possível concluir a operação Food.')
   }
