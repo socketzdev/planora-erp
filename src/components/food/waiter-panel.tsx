@@ -238,7 +238,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
       return {...old,[checkId]:next}
     })
   }
-  return <main data-planora-food-mobile="waiter" className="mx-auto w-full max-w-2xl space-y-5 px-4 pb-36 pt-7 sm:px-7 lg:pt-9">
+  return <main data-planora-food-mobile="waiter" className="mx-auto w-full max-w-5xl space-y-5 px-4 pb-36 pt-6 sm:px-7 md:pb-12 lg:pt-8">
     <div data-food-page-header className="flex items-start justify-between gap-3"><div><p data-food-eyebrow className="text-[11px] font-semibold uppercase tracking-[.13em] text-muted-foreground">Atendimento</p>
       <h1 data-food-title className="mt-1 text-[27px] font-semibold tracking-[-.045em] text-foreground">{tab==="tables"?"Mesas":tab==="order"?"Comanda":"Sincronização"}</h1>
       <p data-food-subtitle className="mt-1 text-sm text-muted-foreground">{companyName}</p></div>
@@ -327,7 +327,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
         </div>)}
       </div>}
     </>}
-    <nav data-food-tabbar aria-label="Navegação do garçom" className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-40 mx-auto max-w-lg rounded-[22px] border border-border bg-white/95 p-1.5 shadow-[0_10px_35px_rgba(20,35,25,.14)] backdrop-blur-2xl">
+    <nav data-food-tabbar aria-label="Navegação do garçom" className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-40 mx-auto max-w-lg rounded-[22px] border border-border/70 bg-white/90 p-1.5 shadow-[0_10px_35px_rgba(20,35,25,.10)] backdrop-blur-2xl md:static md:inset-auto md:mx-0 md:mb-4 md:max-w-none md:rounded-xl md:bg-muted/50 md:shadow-none md:backdrop-blur-none">
       <div data-food-tabbar-items className="mx-auto grid max-w-lg grid-cols-3 gap-1">
         {([{id:"tables",label:"Mesas",icon:Table2},{id:"order",label:"Comanda",icon:ClipboardList},{id:"sync",label:"Pendentes",icon:CloudUpload}] as const).map(item=><Button type="button" variant="ghost" size="lg" key={item.id} onClick={()=>setTab(item.id)}
           aria-current={tab===item.id?"page":undefined}
