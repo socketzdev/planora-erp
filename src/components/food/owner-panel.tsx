@@ -144,7 +144,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
           <Skeleton className="h-52 rounded-2xl"/>
         </div>:!data?<Card className="rounded-2xl border-dashed bg-white py-10 shadow-none">
           <CardContent className="space-y-3 text-center">
-            <UtensilsCrossed className="mx-auto size-8 text-[#93a69a]"/>
+            <UtensilsCrossed className="mx-auto size-8 text-muted-foreground"/>
             <p className="text-sm text-muted-foreground">Não foi possível carregar os dados. Tente atualizar.</p>
             <Button variant="outline" size="sm" onClick={()=>void refresh()}>Tentar novamente</Button>
           </CardContent>
@@ -292,12 +292,12 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
             <TeamManagement companyId={companyId} scope="tenant" actorRole={role} currentUserId={userId} onChanged={()=>void refresh()}/>
           </CardContent></Card>}
           {tab==="logs"&&<Card className="gap-0 rounded-[22px] border-border/70 bg-white py-0 shadow-none">
-            <CardHeader className="px-6 pb-4 pt-6"><CardTitle className="flex items-center gap-2 text-[15px]"><Settings2 className="size-4 text-[#658a70]"/> Histórico auditável</CardTitle></CardHeader>
+            <CardHeader className="px-6 pb-4 pt-6"><CardTitle className="flex items-center gap-2 text-[15px]"><Settings2 className="size-4 text-primary"/> Histórico auditável</CardTitle></CardHeader>
             <CardContent className="px-6 pb-6">{logs.length===0?<p className="py-5 text-center text-sm text-muted-foreground">Nenhum evento registrado.</p>:
-              <div data-food-group className="divide-y divide-[#edf1ee]">
+              <div data-food-group className="divide-y divide-border">
                 {logs.map(item=><div className="flex flex-wrap justify-between gap-3 py-3.5 text-[12px]" key={item.id} data-food-row>
-                  <div><p className="font-medium text-[#36453a]">{item.event}</p><p className="mt-1 text-[#8a9a8d]">{item.actorEmail}</p></div>
-                  <time className="text-[11px] text-[#9aa79c]">{new Date(item.createdAt).toLocaleString("pt-BR")}</time>
+                  <div><p className="font-medium text-foreground">{item.event}</p><p className="mt-1 text-muted-foreground">{item.actorEmail}</p></div>
+                  <time className="text-[11px] text-muted-foreground">{new Date(item.createdAt).toLocaleString("pt-BR")}</time>
                 </div>)}
               </div>}
             </CardContent>
