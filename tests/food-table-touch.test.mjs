@@ -50,7 +50,7 @@ test("owner quick order is real, validates quantities and requires deliberate re
   assert.match(source,/data-food-table-order-confirm/)
   assert.match(source,/reviewing/)
   assert.match(source,/lock\.current/)
-  assert.match(source,/Number\.ofProducts|numberOfProducts/)
+  assert.match(source,/lines\.length>=30/)
   assert.match(source,/>=30/)
   assert.match(source,/Math\.min\(99/)
   assert.match(source,/stockAvailable!==false&&product\.stockAvailable!==0/)
