@@ -538,3 +538,28 @@ test("dono vê relatório real e registra gasto com controle de tenant",async({r
     expect((await response.json()).report.expenses.totalCents).toBe(9550)
   }finally{await food.owner.dispose();await waiter.dispose()}
 })
+
+
+test("gerente cria pedido de mesa no próprio painel Food",async({request,page})=>{
+  const waiter=await contexts.newContext({baseURL:origin})
+  const food=await fixture(request,waiter,page.request)
+  try{
+    const {check}=await food.open(food.tables[0].id,"Cliente da mesa gerencial")
+    await page.goto("/")
+    await page.getByRole("button",{name:"Pedidos",exact:true}).click()
+    await page.getByRole("button",{name:"Pedido de mesa"}).click()
+    const sheet=page.getByRole("dialog",{name:"Novo pedido de mesa"})
+    await expect(sheet).toBeVisible()
+    await sheet.getByRole("button",{name:"Adicionar",exact:true}).click()
+    await sheet.getByRole("button",{name:"Revisar pedido da mesa"}).click()
+    const confirm=page.getByRole("dialog",{name:"Confirmar pedido da mesa"})
+    await expect(confirm).toBeVisible()
+    await confirm.getByRole("button",{name:"Confirmar",exact:true}).click()
+    await expect(confirm).toBeHidden()
+    const response=await food.owner.get(food.base+"/checks/"+check.id)
+    expect(response.status()).toBe(200)
+    const history=await response.json()
+    expect(history.orders.some((order:{items:{name:string}[]})=>
+      order.items.some(item=>item.name==="Prato QA"))).toBe(true)
+  }finally{await food.owner.dispose();await waiter.dispose()}
+})
