@@ -129,6 +129,37 @@ test('print spool requires explicit physical confirmation and never auto-retries
   }finally{f.db.close()}
 })
 
+test('expired print claim becomes uncertain and needs manager-authorized retry',()=>{
+  const f=fixture()
+  try{
+    const {product,table}=catalog(f)
+    const check=open(f,table.id).check
+    const created=order(f,check.id,product.id).order
+    const jobId=created.printJobId
+    assert.equal(printJobAction(f.db,f.users.owner,f.companyId,jobId,{action:'claim',idempotencyKey:key()}).printJob.status,'claimed')
+    f.db.prepare('UPDATE food_print_jobs SET lease_until=1 WHERE company_id=? AND id=?').run(f.companyId,jobId)
+    assert.equal(printJobAction(f.db,f.users.owner,f.companyId,jobId,{action:'confirm',confirmed:true,idempotencyKey:key()}).printJob.status,'uncertain')
+    assert.equal(f.db.prepare('SELECT status FROM food_print_jobs WHERE company_id=? AND id=?').get(f.companyId,jobId).status,'uncertain')
+    assert.equal(printJobAction(f.db,f.users.other,f.companyId,jobId,{action:'retry',confirmed:true,idempotencyKey:key()}).error,'FOOD_FORBIDDEN')
+    assert.equal(printJobAction(f.db,f.users.owner,f.companyId,jobId,{action:'retry',confirmed:true,idempotencyKey:key()}).printJob.status,'queued')
+    assert.equal(f.db.prepare('SELECT attempts FROM food_print_jobs WHERE company_id=? AND id=?').get(f.companyId,jobId).attempts,1)
+  }finally{f.db.close()}
+})
+
+test('a cancelled order cannot be printed or retried',()=>{
+  const f=fixture()
+  try{
+    const {product,table}=catalog(f)
+    const check=open(f,table.id).check
+    const created=order(f,check.id,product.id).order
+    assert.equal(advanceFoodOrder(f.db,f.users.owner,f.companyId,created.id,{status:'cancelled',idempotencyKey:key()}).order.status,'cancelled')
+    const job=f.db.prepare('SELECT status,last_error FROM food_print_jobs WHERE company_id=? AND order_id=?').get(f.companyId,created.id)
+    assert.equal(job.status,'failed')
+    assert.equal(job.last_error,'ORDER_CANCELLED')
+    assert.equal(printJobAction(f.db,f.users.owner,f.companyId,created.printJobId,{action:'retry',confirmed:true,idempotencyKey:key()}).error,'ORDER_CANCELLED')
+  }finally{f.db.close()}
+})
+
 test('delivery is only visible to assigned courier and has guarded transitions',()=>{
   const f=fixture()
   try{
