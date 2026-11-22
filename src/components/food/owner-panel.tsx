@@ -85,7 +85,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:st
     <div data-food-page="owner" className="mx-auto w-full max-w-[1450px] px-4 pb-28 pt-7 sm:px-7 md:pb-12 lg:px-10 lg:pt-9">
     <div data-food-page-header data-food-owner-header={tab} className="mb-7 flex flex-wrap items-center justify-between gap-4">
       <div className="flex min-w-0 items-center gap-3">
-        <SidebarTrigger className="hidden size-9 shrink-0 rounded-lg border border-border/70 text-muted-foreground md:inline-flex" aria-label="Recolher menu"/>
+        <SidebarTrigger className="hidden size-9 shrink-0 rounded-lg border border-border/70 text-muted-foreground md:inline-flex" aria-label="Alternar menu"/>
         <div className="min-w-0">
           <h1 data-food-title className="text-[26px] font-semibold tracking-[-.04em] text-foreground sm:text-[30px]">
             {foodOwnerTabLabel(tab)}
