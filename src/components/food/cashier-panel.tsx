@@ -172,12 +172,12 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
       </Button>
     </div>}
     {error&&<p role="alert" className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800"><AlertCircle className="size-4"/>{error}</p>}
-    {notice&&<p role="status" className="rounded-xl border border-emerald-100 bg-[#f4faf6] p-3 text-xs text-[#276c47]">{notice}</p>}
+    {notice&&<p role="status" className="rounded-xl border border-emerald-100 bg-accent p-3 text-xs text-accent-foreground">{notice}</p>}
     {loading&&!data?<p role="status" className="py-8 text-sm text-muted-foreground">Consultando caixa...</p>:data&&<>
       {!data.canWrite&&<p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">A licença está inativa. O histórico continua disponível, mas novos lançamentos estão bloqueados.</p>}
       <RegisterSummary data={data}/>
-      <div className="rounded-2xl border border-border/70 bg-muted/30 p-4 text-xs leading-relaxed text-[#516b59]">
-        <ShieldCheck className="mr-1 inline size-4 text-[#358858]"/> O sistema registra o que o operador declarou ter recebido. Pix e cartão não são confirmados automaticamente por bancos ou adquirentes. Nenhum lançamento emite nota fiscal.
+      <div className="rounded-2xl border border-border/70 bg-muted/30 p-4 text-xs leading-relaxed text-muted-foreground">
+        <ShieldCheck className="mr-1 inline size-4 text-primary"/> O sistema registra o que o operador declarou ter recebido. Pix e cartão não são confirmados automaticamente por bancos ou adquirentes. Nenhum lançamento emite nota fiscal.
       </div>
       {!open?<Card className="gap-4 rounded-xl border-border/70 bg-white shadow-none"><CardHeader><CardTitle className="text-base">Abrir caixa</CardTitle></CardHeader>
         <CardContent><form onSubmit={openShift} className="flex max-w-md flex-wrap items-end gap-3">
@@ -187,7 +187,7 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
           <Button type="submit" disabled={!data.canWrite||busy}><Plus className="size-4"/> Abrir turno</Button>
         </form></CardContent>
       </Card>:<Card className="gap-4 rounded-xl border-border/70 bg-white shadow-none"><CardContent className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5"><span className="flex size-10 items-center justify-center rounded-xl bg-[#eaf8ee] text-[#2a8e5d]"><Wallet className="size-5"/></span>
+        <div className="flex items-center gap-2.5"><span className="flex size-10 items-center justify-center rounded-xl bg-accent text-primary"><Wallet className="size-5"/></span>
           <div><p className="text-sm font-semibold">Turno aberto</p><p className="text-xs text-muted-foreground">Desde {new Date(open.openedAt).toLocaleString("pt-BR")}</p></div></div>
         <Badge variant="success"><CheckCircle2 className="size-3"/> Recebimento habilitado</Badge>
       </CardContent></Card>}
@@ -265,7 +265,7 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
     {editingSplit&&current?.targetType==="check"&&<FoodSplitDialog key={current.targetId} companyId={companyId} account={current}
       onClose={()=>setEditingSplit(false)} onChanged={async()=>{setShareId("");setAmount("");await refresh()}}/>}
     <Dialog open={Boolean(action)} onOpenChange={value=>{if(!value&&!busy)setAction(null)}}>
-      <DialogContent className="max-w-sm gap-4"><ShieldCheck className="size-6 text-[#368457]"/>
+      <DialogContent className="max-w-sm gap-4"><ShieldCheck className="size-6 text-primary"/>
         <DialogTitle>{action?.title}</DialogTitle><DialogDescription className="leading-relaxed">{action?.detail}</DialogDescription>
         <div className="grid grid-cols-2 gap-2"><Button variant="outline" disabled={busy} onClick={()=>setAction(null)}>Voltar</Button>
           <Button disabled={busy} onClick={()=>void confirmAction()}>Confirmar</Button></div>
