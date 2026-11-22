@@ -102,6 +102,12 @@ export function clearFoodWaiterScope(){localStorage.removeItem(SCOPE)}
 
 export function registerFoodOfflineShell(){
   if("serviceWorker" in navigator && (location.protocol==="https:" || location.hostname==="localhost")){
-    void navigator.serviceWorker.register("/food-sw.js").catch(()=>{/* offline remains usable while page stays open */})
+    void navigator.serviceWorker.register("/food-sw.js").then(async()=>{
+      const ready=await navigator.serviceWorker.ready
+      const urls=performance.getEntriesByType("resource").map(entry=>{
+        try{return new URL(entry.name).pathname}catch{return ""}
+      }).filter(path=>/^\/assets\/[^?]+(?:\.js|\.css|\.woff2?)$/i.test(path))
+      ready.active?.postMessage({type:"CACHE_SHELL_ASSETS",urls:[...new Set(urls)]})
+    }).catch(()=>{/* offline remains usable while page stays open */})
   }
 }
