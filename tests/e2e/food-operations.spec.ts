@@ -379,7 +379,8 @@ test.describe("visual mobile do Planora Food", () => {
           await expect(sheet).toBeHidden()
           await expect(bar.getByRole("button", { name: "Mais" })).toHaveAttribute("data-food-tab-selected", "true")
         }
-        await expect(page.getByText(visibleText, { exact: true }).first()).toBeVisible()
+        if(navLabel==="Mesas")await expect(page.locator("[data-food-square-tables] [data-food-table]").first()).toBeVisible()
+        else await expect(page.getByText(visibleText, { exact: true }).first()).toBeVisible()
         await expectFoodFits(page)
       }
 
@@ -609,11 +610,19 @@ test("mesas do dono são tiles quadrados em mobile e desktop, sem banners no top
     await page.setViewportSize({width:390,height:844})
     await page.goto("/")
     await expect(page.locator("[data-food-page-hero]")).toHaveCount(0)
-    await page.getByRole("navigation",{name:"Seções do Food"}).getByRole("button",{name:"Mesas",exact:true}).click()
+    const nav=page.getByRole("navigation",{name:"Seções do Food"})
+    const navOrder=await nav.locator("[data-food-tabbar-items] > [data-slot=button]").evaluateAll(elements=>elements.map(item=>item.textContent?.trim()))
+    expect(navOrder.slice(0,3)).toEqual(["Início","Mesas","Pedidos"])
+    await page.getByRole("button",{name:"Abrir menu"}).click()
+    await expect(page.locator('[data-sidebar="sidebar"][data-mobile="true"]')).toBeVisible()
+    await page.keyboard.press("Escape")
+    await nav.getByRole("button",{name:"Mesas",exact:true}).click()
     const tiles=page.locator("[data-food-square-tables] [data-food-table]")
     await expect(tiles).toHaveCount(4)
-    await expect(tiles.filter({hasText:"Mesa 1"}).getByRole("button",{name:"Ver comanda"})).toBeVisible()
-    await expect(tiles.filter({hasText:"Mesa 1"}).getByRole("button",{name:/Encerrar atendimento da mesa/})).toBeVisible()
+    await expect(tiles.first().getByRole("button",{name:"Abrir comanda da mesa 1"})).toBeVisible()
+    await tiles.first().getByRole("button",{name:"Menu da mesa 1"}).click()
+    await expect(page.getByRole("menuitem",{name:"Encerrar atendimento"})).toBeVisible()
+    await page.keyboard.press("Escape")
     for(const width of [320,375,390,430,768,1024,1440]){
       await page.setViewportSize({width,height:844})
       await expectFoodFits(page)
