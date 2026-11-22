@@ -101,7 +101,7 @@ export function FoodOwnerNavigation({tab,onChange,companyName,email,onAccount,on
   },[openSearch])
 
   return <>
-    <Sidebar data-food-sidebar collapsible="icon" variant="inset" className="border-r border-sidebar-border/70">
+    <Sidebar data-food-sidebar side={isMobile?"right":"left"} collapsible="icon" variant="inset" className="border-r border-sidebar-border/70">
       <SidebarHeader className="gap-2 pb-1 pt-3">
         <div className="flex items-center justify-between px-1 md:hidden">
           <span className="text-[18px] font-semibold tracking-tight">Menu do restaurante</span>
