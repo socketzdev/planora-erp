@@ -13,7 +13,7 @@ test('Food owner sidebar is built from project shadcn primitives and follows ins
   for(const element of ['SidebarHeader','SidebarContent','SidebarFooter','SidebarGroup','SidebarGroupContent',
     'SidebarGroupLabel','SidebarInput','SidebarMenu','SidebarMenuItem','SidebarMenuButton','SidebarRail'])
     assert.match(nav,new RegExp('<'+element+'(?:[\\s/>])'),element+' must be a real shadcn primitive')
-  assert.match(nav,/<Sidebar data-food-sidebar collapsible="icon" variant="inset"/)
+  assert.match(nav,/<Sidebar data-food-sidebar side=\{isMobile\?"right":"left"\} collapsible="icon" variant="inset"/)
   assert.match(superadmin,/<Sidebar collapsible="icon" variant="inset"/)
   assert.match(sidebar,/function SidebarProvider\(/)
   assert.match(owner,/<SidebarInset className="min-w-0 bg-background md:border/)
