@@ -1,3 +1,7 @@
+## Planora Food, fase 3
+
+- [Estoque integrado às comandas, fichas técnicas, alertas e relatórios operacionais](FOOD_PHASE3_2026-11-21.md). PR #176 em rascunho, ainda não homologada nem mesclada.
+
 ## Nova etapa do Food
 
 - [Caixa, turnos, pagamentos parciais, conferência e impressão incerta, fase 2](FOOD_PHASE2_2026-11-21.md). Em revisão na PR #176; não homologado nem mesclado.
