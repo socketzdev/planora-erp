@@ -17,6 +17,19 @@ type Props={
   onSelect:(value:string)=>void;onAccount:()=>void;onLogout:()=>Promise<void>
 }
 export function FoodWorkspace({company,companies,user,onSelect,onAccount,onLogout}:Props){
+  // Owners get the same canonical shadcn dashboard structure used by the UI registry:
+  // a full-height Sidebar and a topbar INSIDE SidebarInset, not a second header above it.
+  if(company.role==="owner"||company.role==="manager"){
+    return <div data-planora-food="true" data-food-shell className="min-h-svh bg-background text-foreground">
+      <Suspense fallback={<div role="status" className="mx-auto max-w-6xl space-y-5 p-6">
+        <Skeleton className="h-8 w-52"/><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[0,1,2,3].map(i=><Skeleton key={i} className="h-28 rounded-xl"/>)}</div>
+      </div>}>
+        <FoodOwnerPanel companyId={company.id} companyName={company.name} role={company.role}
+          userId={user.id} userEmail={user.email} companies={companies}
+          onSelect={onSelect} onAccount={onAccount} onLogout={onLogout}/>
+      </Suspense>
+    </div>
+  }
   return <div data-planora-food="true" data-food-shell className="min-h-svh bg-white text-foreground">
     <header data-food-topbar className="sticky top-0 z-30 border-b border-border/70 bg-white/95 backdrop-blur-xl">
       <div className="flex h-16 w-full items-center justify-between gap-3 px-4 sm:px-7 lg:px-8">
@@ -50,15 +63,13 @@ export function FoodWorkspace({company,companies,user,onSelect,onAccount,onLogou
     <Suspense fallback={<div role="status" className="mx-auto max-w-6xl space-y-5 p-5 sm:p-8">
       <Skeleton className="h-9 w-56"/><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{[0,1,2,3].map(i=><Skeleton key={i} className="h-32 rounded-2xl"/>)}</div>
     </div>}>
-      {company.role==="owner"||company.role==="manager"
-        ? <FoodOwnerPanel companyId={company.id} companyName={company.name} role={company.role} userId={user.id}/>
-        : company.role==="waiter"
-          ? <FoodWaiterPanel companyId={company.id} companyName={company.name} userId={user.id}/>
-          : company.role==="courier"
-            ? <FoodCourierPanel companyId={company.id} companyName={company.name}/>
-            : company.role==="cashier"
-              ? <FoodCashierPanel companyId={company.id} companyName={company.name} role="cashier"/>
-              : <main className="mx-auto max-w-4xl p-8 text-sm text-muted-foreground">Seu cargo não possui painel Food nesta versão.</main>}
+      {company.role==="waiter"
+        ? <FoodWaiterPanel companyId={company.id} companyName={company.name} userId={user.id}/>
+        : company.role==="courier"
+          ? <FoodCourierPanel companyId={company.id} companyName={company.name}/>
+          : company.role==="cashier"
+            ? <FoodCashierPanel companyId={company.id} companyName={company.name} role="cashier"/>
+            : <main className="mx-auto max-w-4xl p-8 text-sm text-muted-foreground">Seu cargo não possui painel Food nesta versão.</main>}
     </Suspense>
   </div>
 }
