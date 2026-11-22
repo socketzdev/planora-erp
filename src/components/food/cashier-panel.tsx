@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { brl, foodClient, type FoodCashRegister } from "@/lib/api/food"
 import { RegisterAccounts, RegisterHistory, RegisterMovements, RegisterSummary } from "./cashier-panels"
 
@@ -181,13 +182,15 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
           <div><p className="text-sm font-semibold">Turno aberto</p><p className="text-xs text-muted-foreground">Desde {new Date(open.openedAt).toLocaleString("pt-BR")}</p></div></div>
         <Badge variant="success"><CheckCircle2 className="size-3"/> Recebimento habilitado</Badge>
       </CardContent></Card>}
-      <div data-food-segments role="group" aria-label="Seções do caixa" className="flex flex-wrap gap-1.5 rounded-2xl border border-border/70 bg-muted/50 p-1.5">
-        {([{id:"payments",label:"Recebimentos",icon:CreditCard},{id:"cash",label:"Dinheiro",icon:Banknote},{id:"history",label:"Histórico",icon:History}] as const).map(item=>
-          <Button key={item.id} type="button" variant="ghost" size="lg" aria-pressed={tab===item.id} onClick={()=>setTab(item.id)} className={"h-10 flex-1 items-center gap-2 rounded-xl px-3 text-[12px] font-medium shadow-none sm:flex-none sm:px-4 "+(tab===item.id?"bg-white text-[#28774a] shadow-sm hover:bg-white":"text-[#859188] hover:bg-white/60")}>
-            <item.icon className="size-4"/>{item.label}
-          </Button>)}
-      </div>
-      {tab==="payments"&&<div className="grid gap-4 lg:grid-cols-[1fr_330px]">
+      <Tabs value={tab} onValueChange={value=>setTab(value as Tab)} className="space-y-4">
+        <TabsList data-food-segments aria-label="Seções do caixa" className="h-auto w-full justify-start gap-1 rounded-lg bg-muted p-1 sm:w-fit">
+          {([{id:"payments",label:"Recebimentos",icon:CreditCard},{id:"cash",label:"Dinheiro",icon:Banknote},{id:"history",label:"Histórico",icon:History}] as const).map(item=>
+            <TabsTrigger key={item.id} value={item.id} disabled={loading||busy}
+              className="h-9 min-w-0 flex-1 gap-2 rounded-md px-2 text-[12px] sm:flex-none sm:px-4">
+              <item.icon aria-hidden="true" className="size-4"/>{item.label}
+            </TabsTrigger>)}
+        </TabsList>
+        <TabsContent value="payments" className="mt-0 grid gap-4 lg:grid-cols-[1fr_330px]">
         <RegisterAccounts data={data} selected={selected} onSelect={choose}/>
         <Card className="gap-4 rounded-xl border-border/70 bg-white shadow-none"><CardHeader><CardTitle className="text-sm">Registrar recebimento</CardTitle></CardHeader>
           <CardContent><form className="space-y-4" onSubmit={submitPayment}>
@@ -220,8 +223,8 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
             <Button className="min-h-11 w-full" type="submit" disabled={!current||!writable||(shares.length>0&&!share)}><CheckCircle2 className="size-4"/> Revisar recebimento</Button>
           </form></CardContent>
         </Card>
-      </div>}
-      {tab==="cash"&&<div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+      </TabsContent>
+        <TabsContent value="cash" className="mt-0 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <RegisterMovements data={data}/>
         <div className="space-y-4">
           <Card className="gap-4 rounded-xl border-border/70 bg-white shadow-none"><CardHeader><CardTitle className="text-sm">Entrada ou retirada de dinheiro</CardTitle></CardHeader>
@@ -244,8 +247,11 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
               <Button type="submit" variant="outline" className="w-full" disabled={!writable}>Conferir fechamento</Button>
             </form></CardContent></Card>}
         </div>
-      </div>}
-      {tab==="history"&&<RegisterHistory data={data} allowVoid={canCorrect} onVoid={id=>{setVoidReason("");setVoidId(id)}}/>}
+      </TabsContent>
+        <TabsContent value="history" className="mt-0">
+          <RegisterHistory data={data} allowVoid={canCorrect} onVoid={id=>{setVoidReason("");setVoidId(id)}}/>
+        </TabsContent>
+      </Tabs>
     </>}
     {editingSplit&&current?.targetType==="check"&&<FoodSplitDialog key={current.targetId} companyId={companyId} account={current}
       onClose={()=>setEditingSplit(false)} onChanged={async()=>{setShareId("");setAmount("");await refresh()}}/>}
