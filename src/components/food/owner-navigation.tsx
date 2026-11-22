@@ -21,8 +21,8 @@ import {
 
 const sections = [
   { id:"overview", label:"Visão geral", icon:LayoutGrid },
-  { id:"orders", label:"Pedidos", icon:ClipboardList },
   { id:"tables", label:"Mesas", icon:Clock3 },
+  { id:"orders", label:"Pedidos", icon:ClipboardList },
   { id:"cashier", label:"Caixa", icon:Wallet },
   { id:"catalog", label:"Cardápio", icon:UtensilsCrossed },
   { id:"inventory", label:"Estoque", icon:PackageCheck },
@@ -39,10 +39,11 @@ type Section = typeof sections[number]
 // Keep every screen accessible; only the desktop presentation changes.
 const groups:{label:string; ids:FoodOwnerTab[]}[]=[
   {label:"Painel",ids:["overview","reports"]},
-  {label:"Operação",ids:["orders","tables","cashier","print"]},
+  {label:"Operação",ids:["tables","orders","cashier","print"]},
   {label:"Gestão",ids:["catalog","inventory","team","logs"]},
 ]
 
+// Keep Mesas as the second mobile tab after Início.
 const primary=sections.slice(0,4)
 const more=sections.slice(4)
 
