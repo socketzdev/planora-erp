@@ -79,7 +79,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:st
     {title:"Impressões pendentes",value:data.summary.pendingPrints??0,icon:Printer},
   ]:[]
 
-  return <SidebarProvider defaultOpen className="min-h-[calc(100svh-72px)] bg-white" style={{"--sidebar-width":"15.5rem","--sidebar-width-icon":"3.5rem"} as CSSProperties}>
+  return <SidebarProvider defaultOpen className="min-h-[calc(100svh-64px)] bg-white" style={{"--sidebar-width":"15.5rem","--sidebar-width-icon":"3.5rem"} as CSSProperties}>
     <FoodOwnerNavigation tab={tab} onChange={setTab}/>
     <SidebarInset className="min-w-0 bg-white">
     <div data-food-page="owner" className="mx-auto w-full max-w-[1450px] px-4 pb-28 pt-7 sm:px-7 md:pb-12 lg:px-10 lg:pt-9">
@@ -196,18 +196,18 @@ export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:st
                 className="gap-0 overflow-hidden rounded-xl border-border/70 bg-white py-0 shadow-none">
                 <CardContent className="space-y-4 p-5">
                   <div className="flex items-start justify-between gap-3">
-                    <span className={"flex size-10 items-center justify-center rounded-xl "+(table.checkId?"bg-muted/65 text-muted-foreground":"bg-muted/65 text-muted-foreground")}><Armchair className="size-5"/></span>
+                    <span className="flex size-10 items-center justify-center rounded-lg bg-muted/65 text-muted-foreground"><Armchair className="size-5"/></span>
                     <Badge variant={table.checkId?"secondary":"outline"} className="text-[10px]">{table.checkId?"Ocupada":"Livre"}</Badge>
                   </div>
                   <div className="min-w-0">
                     <h2 className="text-[18px] font-semibold tracking-tight text-foreground">Mesa {table.number}</h2>
                     <p className="mt-1 truncate text-[12px] text-muted-foreground">{table.guestName??"Aguardando atendimento"}</p>
                   </div>
-                  <Separator className="bg-[#eef1ee]"/>
+                  <Separator className="bg-border/70"/>
                   <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><Clock3 className="size-3.5"/>{table.openedAt?elapsed(table.openedAt,clock):"Disponível para atendimento"}</div>
                   {table.checkId&&<div className="grid gap-2">
-                    <Button size="sm" variant="outline" className="h-9 rounded-xl border-[#e6ece8]" onClick={()=>setViewing(table.checkId)}>Ver comanda</Button>
-                    <Button size="sm" variant="ghost" className="h-9 rounded-xl text-[#66776b]" disabled={disabled} onClick={()=>setClosing(table.checkId)}>Encerrar atendimento</Button>
+                    <Button size="sm" variant="outline" className="h-9 rounded-lg border-border/70" onClick={()=>setViewing(table.checkId)}>Ver comanda</Button>
+                    <Button size="sm" variant="ghost" className="h-9 rounded-lg text-muted-foreground" disabled={disabled} onClick={()=>setClosing(table.checkId)}>Encerrar atendimento</Button>
                   </div>}
                 </CardContent>
               </Card>)}
