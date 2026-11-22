@@ -7,7 +7,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { foodClient, type FoodEvent, type FoodSnapshot } from "@/lib/api/food"
 import { TeamManagement } from "@/components/tenant/team-management"
-import { AuthApiError } from "@/lib/auth-client"
 import { FoodOwnerCatalog, FoodTableSetup } from "./owner-setup"
 import { FoodOwnerOrders } from "./owner-orders"
 import { FoodOwnerPrint } from "./owner-print"
@@ -16,22 +15,11 @@ const FoodCashierPanel=lazy(()=>import("./cashier-panel").then(m=>({default:m.Fo
 const FoodOwnerInventory=lazy(()=>import("./owner-inventory").then(m=>({default:m.FoodOwnerInventory})))
 const FoodOwnerReports=lazy(()=>import("./owner-reports").then(m=>({default:m.FoodOwnerReports})))
 
-function foodOwnerLoadError(reason:unknown):string {
-  if(reason instanceof AuthApiError){
-    if(reason.code==="NOT_FOUND" || (reason.status===404 && reason.code==="REQUEST_FAILED"))
-      return "A API ainda não reconhece a rota Food. Reinicie o backend com npm run dev:api e atualize a página. Em produção, publique também a API Node.js."
-    if(reason.code==="NETWORK")
-      return "A API do Planora Food está inacessível. Confira se npm run dev:api está rodando na porta 8787."
-    if(reason.code==="INVALID_RESPONSE")
-      return "A API respondeu com conteúdo inesperado. Confira o proxy de /api e a versão do backend."
-  }
-  return reason instanceof Error?reason.message:"Não foi possível consultar o restaurante."
-}
 function elapsed(start:number,now:number){
   const minutes=Math.max(0,Math.floor((now-start)/60000))
   return minutes<60?minutes+" min":Math.floor(minutes/60)+"h "+String(minutes%60).padStart(2,"0")+"min"
 }
-export function FoodOwnerPanel({companyId,companyName,role,userId,teamScope="tenant",canOperate=true}:{companyId:string;companyName:string;role:"owner"|"manager";userId:string;teamScope?:"tenant"|"admin";canOperate?:boolean}){
+export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:string;companyName:string;role:"owner"|"manager";userId:string}){
   const [tab,setTab]=useState<FoodOwnerTab>("overview")
   const [ordersPage,setOrdersPage]=useState(1)
   const [data,setData]=useState<FoodSnapshot|null>(null)
@@ -49,7 +37,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,teamScope="ten
       const response=await foodClient.snapshot(companyId,ordersPage)
       setData(response.snapshot);setError("")
     }catch(reason){
-      setData(null);setError(foodOwnerLoadError(reason))
+      setData(null);setError(reason instanceof Error?reason.message:"Não foi possível consultar o restaurante.")
     }finally{setLoading(false)}
   },[companyId,ordersPage])
   useEffect(()=>{void refresh()},[refresh])
@@ -65,7 +53,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,teamScope="ten
     return()=>{live=false}
   },[companyId,tab,data?.orders.length])
 
-  const disabled=!data?.canWrite||busy||!canOperate
+  const disabled=!data?.canWrite||busy
   async function closeCheck(){
     if(!closing)return
     setBusy(true)
@@ -122,9 +110,9 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,teamScope="ten
           {tab==="inventory"&&<Suspense fallback={<p role="status" className="p-4 text-sm text-muted-foreground">Carregando estoque...</p>}><FoodOwnerInventory companyId={companyId} products={data.products} disabled={disabled} onChanged={refresh}/></Suspense>}
           {tab==="orders"&&<FoodOwnerOrders companyId={companyId} data={data} disabled={disabled} loading={loading} onPageChange={setOrdersPage} onChanged={refresh}/>}
           {tab==="print"&&<FoodOwnerPrint companyId={companyId} data={data} disabled={disabled} onChanged={refresh}/>}
-          {tab==="cashier"&&<Suspense fallback={<p role="status" className="p-4 text-sm text-muted-foreground">Carregando caixa...</p>}><FoodCashierPanel companyId={companyId} companyName={companyName} role={role} readOnly={!canOperate}/></Suspense>}
+          {tab==="cashier"&&<Suspense fallback={<p role="status" className="p-4 text-sm text-muted-foreground">Carregando caixa...</p>}><FoodCashierPanel companyId={companyId} companyName={companyName} role={role}/></Suspense>}
           {tab==="reports"&&<Suspense fallback={<p role="status" className="p-4 text-sm text-muted-foreground">Carregando relatórios...</p>}><FoodOwnerReports companyId={companyId}/></Suspense>}
-          {tab==="team"&&<Card data-food-team-card className="border-[#e7ebe8] shadow-none"><CardContent><TeamManagement companyId={companyId} scope={teamScope} actorRole={canOperate?role:"viewer"} currentUserId={userId} onChanged={()=>void refresh()}/></CardContent></Card>}
+          {tab==="team"&&<Card data-food-team-card className="border-[#e7ebe8] shadow-none"><CardContent><TeamManagement companyId={companyId} scope="tenant" actorRole={role} currentUserId={userId} onChanged={()=>void refresh()}/></CardContent></Card>}
           {tab==="logs"&&<Card className="gap-3 border-[#e7ebe8] shadow-none"><CardHeader><CardTitle className="flex items-center gap-2 text-sm"><Settings2 className="size-4"/> Histórico auditável</CardTitle></CardHeader>
             <CardContent data-food-group className="space-y-2">{logs.length===0?<p className="text-sm text-muted-foreground">Nenhum evento registrado.</p>:
               logs.map(item=><div className="flex flex-wrap justify-between gap-2 border-b border-[#edf0ed] py-2.5 text-xs last:border-0" key={item.id} data-food-row>

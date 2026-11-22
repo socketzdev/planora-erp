@@ -68,27 +68,3 @@ test('funcionalidades sensíveis continuam disponíveis na página', () => {
     assert.ok(s.includes(action), 'sem regressão: ' + action)
   }
 })
-
-test('Abrir painel reutiliza exatamente a entrada e a árvore de componentes do login do proprietário',()=>{
-  const app=source('src/App.tsx')
-  const dashboard=source('src/components/superadmin/dashboard.tsx')
-  const tenant=source('src/components/tenant/tenant-workspace.tsx')
-  const workspace=source('src/components/food/food-workspace.tsx')
-  const owner=source('src/components/food/owner-panel.tsx')
-  const foodApi=source('src/lib/api/food.ts')
-
-  // No extra visual entry, dashboard copy or separately maintained owner UI.
-  assert.match(app,/<TenantWorkspace user=\{user\}/)
-  assert.match(dashboard,/companyRoute\?\.view==="panel"/)
-  assert.match(dashboard,/<TenantWorkspace[^>]*adminCompanyId=\{companyRoute\.companyId\}/)
-  assert.doesNotMatch(dashboard,/FoodOwnerEntry/)
-  assert.match(tenant,/adminClient\.companyDetails\(adminCompanyId\)/)
-  assert.match(tenant,/<FoodWorkspace key=\{company\.id\}/)
-  assert.match(workspace,/<FoodOwnerPanel companyId=\{company\.id\}/)
-  assert.doesNotMatch(workspace,/Superadmin · Painel do proprietário/)
-  assert.doesNotMatch(owner,/Painel do proprietário · acesso autorizado do Superadmin/)
-  assert.doesNotMatch(owner,/Acesso administrativo à operação real/)
-  assert.match(owner,/scope=\{teamScope\}/)
-  assert.match(foodApi,/X-Planora-Admin-Food/)
-  assert.match(foodApi,/route\[1\]\.toLowerCase\(\)===target\[1\]\.toLowerCase\(\)/)
-})

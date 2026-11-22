@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:api": "node --watch server/index.mjs",
+    "dev:api": "node server/index.mjs",
     "auth:setup": "node server/cli.mjs setup",
     "auth:create": "node server/cli.mjs create-user",
     "auth:reset": "node server/cli.mjs reset-password",

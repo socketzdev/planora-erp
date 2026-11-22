@@ -32,21 +32,6 @@ function Empty({children}:{children:string}){
   return <p className="rounded-xl border border-dashed border-[#e6ebe7] px-4 py-8 text-center text-sm text-muted-foreground">{children}</p>
 }
 
-function panelErrorMessage(reason:unknown):string {
-  if(reason instanceof AuthApiError){
-    if(reason.code==="NOT_FOUND" || (reason.status===404 && reason.code==="REQUEST_FAILED"))
-      return "A API ainda não reconhece a rota do painel Food (HTTP 404). Reinicie o servidor com npm run dev:api e atualize a página. Em produção, publique também a versão atualizada do backend e confira o proxy de /api."
-    if(reason.code==="INVALID_RESPONSE")
-      return "O painel recebeu uma resposta inesperada. Verifique se /api está chegando ao backend Node.js e não retornando uma página HTML."
-    if(reason.code==="NETWORK")
-      return "Não foi possível conectar à API. Inicie ou reinicie o backend com npm run dev:api e confira a porta 8787."
-    if(reason.status===500 || reason.code==="INTERNAL_ERROR")
-      return "O backend encontrou um erro ao consultar o restaurante (HTTP 500). Confira os logs do terminal da API antes de tentar novamente."
-    return reason.message
-  }
-  return reason instanceof Error ? reason.message : "Não foi possível carregar a operação do restaurante."
-}
-
 export function AdminFoodPanel({companyId,onAccessRevoked}:{companyId:string;onAccessRevoked:()=>void}){
   const [data,setData]=useState<AdminFoodPanelSnapshot|null>(null)
   const [loading,setLoading]=useState(true)
@@ -66,7 +51,7 @@ export function AdminFoodPanel({companyId,onAccessRevoked}:{companyId:string;onA
       if(reason instanceof AuthApiError && ["UNAUTHENTICATED","FORBIDDEN"].includes(reason.code)){
         onAccessRevoked();return
       }
-      setError(panelErrorMessage(reason))
+      setError(reason instanceof Error?reason.message:"Não foi possível carregar a operação do restaurante.")
     }).finally(()=>{if(live)setLoading(false)})
     return()=>{live=false}
   },[companyId,refreshKey,onAccessRevoked])
