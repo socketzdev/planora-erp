@@ -8,6 +8,8 @@ import { assignedFoodDeliveries, foodSnapshot, readFoodPrintPayload, recentFoodE
 import { configureFoodPrinter, printJobAction } from '../food-print.mjs'
 import { openFoodShift, readFoodRegister, recordFoodPayment, voidFoodPayment, closeFoodShift, recordFoodCashMovement } from '../food-cashier.mjs'
 import { foodAccess } from '../food-core.mjs'
+import { createStockItem, adjustStock, setProductIngredient, readFoodInventory } from '../food-inventory.mjs'
+import { readFoodReport } from '../food-reports.mjs'
 
 // Authentication and tenant membership are checked by every reader and every
 // mutation; never trust the company, price, user or role supplied by the client.
@@ -24,6 +26,9 @@ export async function handleFoodRoutes({req,res,config,db,path}) {
     else if (suffix.length===1 && suffix[0]==='deliveries') result=assignedFoodDeliveries(db,user,companyId)
     else if (suffix.length===1 && suffix[0]==='logs') result=recentFoodEvents(db,user,companyId)
     else if (suffix.length===1 && suffix[0]==='register') result=readFoodRegister(db,user,companyId)
+    else if (suffix.length===1 && suffix[0]==='inventory') result=readFoodInventory(db,user,companyId)
+    else if (suffix.length===2 && suffix[0]==='reports')
+      result=readFoodReport(db,user,companyId,Number(suffix[1]))
     else if (suffix.length===2 && suffix[0]==='fiscal' && suffix[1]==='status') {
       const scope=foodAccess(db,user,companyId,['owner','manager','cashier'])
       result=scope.error ? scope : {fiscal:{
@@ -45,7 +50,11 @@ export async function handleFoodRoutes({req,res,config,db,path}) {
   const body=await readJson(req)
   let result=null
 
-  if (method==='POST' && suffix.length===2 && suffix[0]==='register') {
+  if(method==='POST' && suffix.length===2 && suffix[0]==='inventory' && suffix[1]==='items'){
+    result=createStockItem(db,user,companyId,body)
+  } else if(method==='POST' && suffix.length===4 && suffix[0]==='inventory' && suffix[1]==='items' && suffix[3]==='adjust'){
+    result=adjustStock(db,user,companyId,suffix[2],body)
+  } else if(method==='POST' && suffix.length===2 && suffix[0]==='register') {
     if (suffix[1]==='shifts') result=openFoodShift(db,user,companyId,body)
     if (suffix[1]==='payments') result=recordFoodPayment(db,user,companyId,body)
     if (suffix[1]==='movements') result=recordFoodCashMovement(db,user,companyId,body)
@@ -56,6 +65,8 @@ export async function handleFoodRoutes({req,res,config,db,path}) {
     if (suffix[0]==='checks') result=openFoodCheck(db,user,companyId,body)
     if (suffix[0]==='orders') result=submitFoodOrder(db,user,companyId,body)
   } else if (method==='PATCH') {
+    if(suffix.length===4 && suffix[0]==='inventory' && suffix[1]==='products' && suffix[3]==='ingredient')
+      result=setProductIngredient(db,user,companyId,suffix[2],body)
     if (suffix.length===4 && suffix[0]==='register' && suffix[1]==='shifts' && suffix[3]==='close')
       result=closeFoodShift(db,user,companyId,suffix[2],body)
     if (suffix.length===4 && suffix[0]==='register' && suffix[1]==='payments' && suffix[3]==='void')
@@ -100,6 +111,12 @@ export async function handleFoodRoutes({req,res,config,db,path}) {
       PRINT_ACK_FORBIDDEN:'Só o operador que retirou a comanda para impressão ou um gerente pode confirmá-la.',
       PRINT_ACK_NOT_AVAILABLE:'Este trabalho não está marcado como impressão incerta.',
       PRINT_REVIEW_NOT_NEEDED:'A impressão ainda não venceu ou já foi revisada.',
+      INSUFFICIENT_STOCK:'Estoque insuficiente para um ou mais ingredientes. Atualize o cardápio e revise o pedido.',
+      STOCK_ITEM_EXISTS:'Este ingrediente já está cadastrado.',
+      STOCK_ITEM_NOT_FOUND:'Ingrediente não encontrado neste restaurante.',
+      INVALID_STOCK_ADJUSTMENT:'Confira a quantidade e informe um motivo válido.',
+      STOCK_LIMIT_REACHED:'Quantidade acima do limite permitido.',
+      PRODUCT_NOT_FOUND:'Produto não encontrado neste restaurante.',
     }
     throw new ApiError(result.status??400,result.error,messages[result.error]??'Não foi possível concluir a operação Food.')
   }
