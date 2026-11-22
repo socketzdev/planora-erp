@@ -1,3 +1,11 @@
+## 22/11/2026 · Corrigido: painel do dono idêntico no login e no Superadmin
+
+- O botão **Abrir painel** agora usa o mesmo `TenantWorkspace` que o login real do proprietário, com o mesmo `FoodWorkspace` e `FoodOwnerPanel`.
+- Remove o componente de entrada duplicado `FoodOwnerEntry`, as faixas administrativas e as diferenças de cabeçalho/conta do Food.
+- Mantém a autenticação e auditoria de Superadmin no servidor sem se passar pelo usuário dono; nenhum privilégio é concedido a outros restaurantes.
+- Equipe usa o escopo administrativo apenas no backend; o visual continua igual ao do proprietário. O retorno ao Superadmin aparece na página de conta.
+- Testes de contrato UI e Playwright atualizados. Execução de integração, lint e build ainda pendente.
+
 ## 22/11/2026 · Abrir painel agora abre o próprio Planora Food
 
 - Corrige fluxo do botão "Abrir painel": agora navega para o **FoodWorkspace + FoodOwnerPanel reais**, em tela cheia, sem painel de consulta embutido na sidebar do Superadmin.
