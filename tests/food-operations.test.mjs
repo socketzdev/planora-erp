@@ -1,0 +1,164 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { openDatabase } from '../server/db.mjs'
+import { createCompany } from '../server/admin.mjs'
+import { createSession } from '../server/store.mjs'
+import {
+  createFoodCategory, createFoodProduct, createFoodTable, openFoodCheck,
+  submitFoodOrder, advanceFoodOrder, assignFoodCourier, completeFoodDelivery, closeFoodCheck
+} from '../server/food-operations.mjs'
+import { foodSnapshot, assignedFoodDeliveries, recentFoodEvents } from '../server/food-read.mjs'
+import { printJobAction, printJobPayload, configureFoodPrinter } from '../server/food-print.mjs'
+
+const key=()=>randomUUID()
+function fixture(){
+  const db=openDatabase(':memory:'),now=Date.now()
+  const ids={admin:key(),owner:key(),waiter:key(),courier:key(),other:key(),foreign:key()}
+  const insert=db.prepare('INSERT INTO users(id,email,password_hash,role,created_at,password_changed_at) VALUES(?,?,?,?,?,?)')
+  for(const [name,id] of Object.entries(ids))
+    insert.run(id,name+'@food.test','unused',name==='admin'?'superadmin':'user',now,now)
+  const companyId=createCompany(db,{id:ids.admin},{name:'Food A'}).company.id
+  const foreignId=createCompany(db,{id:ids.admin},{name:'Food B'}).company.id
+  const membership=db.prepare('INSERT INTO company_memberships(company_id,user_id,permission,tenant_role,created_at) VALUES(?,?,?,?,?)')
+  membership.run(companyId,ids.owner,'owner','owner',now)
+  membership.run(companyId,ids.waiter,'member','waiter',now)
+  membership.run(companyId,ids.courier,'member','courier',now)
+  membership.run(companyId,ids.other,'member','cashier',now)
+  membership.run(foreignId,ids.foreign,'owner','owner',now)
+  const plan=db.prepare("SELECT id FROM billing_plan_versions WHERE code='core' AND version=1").get().id
+  const active=db.prepare("INSERT INTO billing_subscriptions(company_id,plan_code,plan_version_id,status,source,period_end,created_at,updated_at) VALUES(?,'core',?,'active','courtesy',?,?,?)")
+  active.run(companyId,plan,now+7*86400000,now,now)
+  active.run(foreignId,plan,now+7*86400000,now,now)
+  const users=Object.fromEntries(Object.entries(ids).map(([name,id])=>
+    [name,{id,sessionToken:createSession(db,id)}]))
+  return {db,companyId,foreignId,users,ids}
+}
+function catalog(f){
+  const category=createFoodCategory(f.db,f.users.owner,f.companyId,{name:'Almoço',idempotencyKey:key()}).category
+  const product=createFoodProduct(f.db,f.users.owner,f.companyId,{name:'Prato feito',categoryId:category.id,priceCents:2590,idempotencyKey:key()}).product
+  const table=createFoodTable(f.db,f.users.owner,f.companyId,{number:7,idempotencyKey:key()}).table
+  return {category,product,table}
+}
+function open(f,tableId){
+  return openFoodCheck(f.db,f.users.waiter,f.companyId,{
+    checkId:key(),tableId,guestName:'Ana Souza',idempotencyKey:key()
+  })
+}
+function order(f,checkId,productId){
+  return submitFoodOrder(f.db,f.users.waiter,f.companyId,{
+    channel:'table',checkId,items:[{productId,quantity:2}],confirmed:true,idempotencyKey:key()
+  })
+}
+
+test('schema 18 adds courier role, order tables and remains idempotent',()=>{
+  const f=fixture()
+  try{
+    assert.ok(f.db.prepare('SELECT 1 FROM schema_migrations WHERE version=18').get())
+    assert.equal(f.db.prepare("SELECT tenant_role FROM company_memberships WHERE user_id=? AND company_id=?").get(f.ids.courier,f.companyId).tenant_role,'courier')
+    assert.equal(f.db.prepare('PRAGMA foreign_key_check').all().length,0)
+    assert.ok(f.db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='food_print_jobs'").get())
+  }finally{f.db.close()}
+})
+
+test('waiter confirms timed table check; duplicate offline replay prints exactly one ticket',()=>{
+  const f=fixture()
+  try{
+    const {product,table}=catalog(f)
+    assert.equal(createFoodCategory(f.db,f.users.waiter,f.companyId,{name:'Invasão',idempotencyKey:key()}).error,'FOOD_FORBIDDEN')
+    const command={checkId:key(),tableId:table.id,guestName:'  Ana   Souza  ',idempotencyKey:key()}
+    const first=openFoodCheck(f.db,f.users.waiter,f.companyId,command)
+    assert.equal(first.check.guestName,'Ana Souza')
+    assert.deepEqual(openFoodCheck(f.db,f.users.waiter,f.companyId,command),first)
+    assert.equal(open(f,table.id).error,'TABLE_OCCUPIED')
+    const payload={channel:'table',checkId:command.checkId,items:[{productId:product.id,quantity:2}],confirmed:true,idempotencyKey:key()}
+    const created=submitFoodOrder(f.db,f.users.waiter,f.companyId,payload)
+    assert.equal(created.order.totalCents,5180)
+    assert.equal(created.order.status,'confirmed')
+    assert.deepEqual(submitFoodOrder(f.db,f.users.waiter,f.companyId,payload),created)
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM food_orders WHERE company_id=?').get(f.companyId).n,1)
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM food_print_jobs WHERE company_id=?').get(f.companyId).n,1)
+    assert.equal(submitFoodOrder(f.db,f.users.waiter,f.companyId,{...payload,items:[{productId:product.id,quantity:1}]}).error,'IDEMPOTENCY_CONFLICT')
+    const rows=foodSnapshot(f.db,f.users.waiter,f.companyId).snapshot
+    assert.equal(rows.tables[0].guestName,'Ana Souza')
+    assert.ok(rows.tables[0].openedAt)
+    assert.equal(rows.summary.occupiedTables,1)
+    assert.equal(rows.printJobs.length,0)
+    assert.equal(closeFoodCheck(f.db,f.users.owner,f.companyId,command.checkId,{idempotencyKey:key(),confirmed:true}).error,'CHECK_HAS_PENDING_ORDERS')
+  }finally{f.db.close()}
+})
+
+test('role and tenant boundaries are rechecked after revocation and after licensing expiry',()=>{
+  const f=fixture()
+  try{
+    const {table}=catalog(f)
+    const attempt={checkId:key(),tableId:table.id,guestName:'Cliente Real',idempotencyKey:key()}
+    assert.equal(openFoodCheck(f.db,f.users.foreign,f.companyId,attempt).error,'TENANT_NOT_FOUND')
+    assert.equal(foodSnapshot(f.db,f.users.foreign,f.companyId).error,'TENANT_NOT_FOUND')
+    assert.equal(openFoodCheck(f.db,f.users.courier,f.companyId,attempt).error,'FOOD_FORBIDDEN')
+    f.db.prepare('DELETE FROM company_memberships WHERE company_id=? AND user_id=?').run(f.companyId,f.ids.waiter)
+    assert.equal(openFoodCheck(f.db,f.users.waiter,f.companyId,attempt).error,'TENANT_NOT_FOUND')
+    f.db.prepare("UPDATE billing_subscriptions SET status='suspended' WHERE company_id=?").run(f.companyId)
+    assert.equal(createFoodTable(f.db,f.users.owner,f.companyId,{number:8,idempotencyKey:key()}).error,'FOOD_LICENSE_REQUIRED')
+    assert.equal(foodSnapshot(f.db,f.users.owner,f.companyId).snapshot.canWrite,false)
+  }finally{f.db.close()}
+})
+
+test('print spool requires explicit physical confirmation and never auto-retries',()=>{
+  const f=fixture()
+  try{
+    const {product,table}=catalog(f)
+    const check=open(f,table.id).check
+    const created=order(f,check.id,product.id).order
+    const jobId=created.printJobId
+    const settings=configureFoodPrinter(f.db,f.users.owner,f.companyId,{paperWidthMm:58,idempotencyKey:key()})
+    assert.equal(settings.printer.paperWidthMm,58)
+    const receipt=printJobPayload(f.db,f.companyId,jobId).receipt
+    assert.match(receipt.heading,/NAO FISCAL/)
+    assert.equal(receipt.paperWidthMm,58)
+    assert.equal(receipt.items[0].quantity,2)
+    assert.equal(receipt.items[0].unit_price_cents,2590)
+    const claimed=printJobAction(f.db,f.users.owner,f.companyId,jobId,{action:'claim',idempotencyKey:key()})
+    assert.equal(claimed.printJob.status,'claimed')
+    assert.equal(printJobAction(f.db,f.users.other,f.companyId,jobId,{action:'confirm',confirmed:true,idempotencyKey:key()}).error,'PRINT_JOB_NOT_CLAIMED')
+    assert.equal(printJobAction(f.db,f.users.owner,f.companyId,jobId,{action:'claim',idempotencyKey:key()}).error,'PRINT_JOB_NOT_QUEUED')
+    const ack=printJobAction(f.db,f.users.owner,f.companyId,jobId,{action:'confirm',confirmed:true,idempotencyKey:key()})
+    assert.equal(ack.printJob.status,'confirmed')
+    assert.equal(printJobAction(f.db,f.users.owner,f.companyId,jobId,{action:'retry',confirmed:true,idempotencyKey:key()}).error,'PRINT_RETRY_NOT_ALLOWED')
+    assert.ok(recentFoodEvents(f.db,f.users.owner,f.companyId).events.some(e=>e.event==='print.confirmed_manually'))
+  }finally{f.db.close()}
+})
+
+test('delivery is only visible to assigned courier and has guarded transitions',()=>{
+  const f=fixture()
+  try{
+    const {product}=catalog(f)
+    const delivery=submitFoodOrder(f.db,f.users.owner,f.companyId,{
+      channel:'delivery',customerName:'Rita',deliveryAddress:'Rua das Flores 42',
+      items:[{productId:product.id,quantity:1}],confirmed:true,idempotencyKey:key()
+    }).order
+    assert.equal(assignedFoodDeliveries(f.db,f.users.courier,f.companyId).deliveries.length,0)
+    assert.equal(assignedFoodDeliveries(f.db,f.users.waiter,f.companyId).error,'FOOD_FORBIDDEN')
+    assert.equal(completeFoodDelivery(f.db,f.users.courier,f.companyId,delivery.id,{idempotencyKey:key(),confirmed:true}).error,'DELIVERY_NOT_FOUND')
+    assert.equal(assignFoodCourier(f.db,f.users.owner,f.companyId,delivery.id,{courierId:f.users.waiter.id,idempotencyKey:key()}).error,'COURIER_NOT_FOUND')
+    assert.ok(assignFoodCourier(f.db,f.users.owner,f.companyId,delivery.id,{courierId:f.users.courier.id,idempotencyKey:key()}).delivery)
+    assert.equal(assignedFoodDeliveries(f.db,f.users.courier,f.companyId).deliveries.length,1)
+    assert.equal(completeFoodDelivery(f.db,f.users.courier,f.companyId,delivery.id,{idempotencyKey:key(),confirmed:true}).error,'DELIVERY_NOT_DISPATCHED')
+    assert.equal(advanceFoodOrder(f.db,f.users.owner,f.companyId,delivery.id,{status:'ready',idempotencyKey:key()}).error,'INVALID_ORDER_TRANSITION')
+    assert.ok(advanceFoodOrder(f.db,f.users.owner,f.companyId,delivery.id,{status:'preparing',idempotencyKey:key()}).order)
+    assert.ok(advanceFoodOrder(f.db,f.users.owner,f.companyId,delivery.id,{status:'ready',idempotencyKey:key()}).order)
+    assert.ok(advanceFoodOrder(f.db,f.users.owner,f.companyId,delivery.id,{status:'dispatched',idempotencyKey:key()}).order)
+    assert.equal(completeFoodDelivery(f.db,f.users.courier,f.companyId,delivery.id,{idempotencyKey:key(),confirmed:true}).delivery.status,'delivered')
+  }finally{f.db.close()}
+})
+
+test('sessions are required for all Food writes, including cached offline commands',()=>{
+  const f=fixture()
+  try{
+    const {table}=catalog(f)
+    const body={checkId:key(),tableId:table.id,guestName:'Ana Maria',idempotencyKey:key()}
+    f.db.prepare('DELETE FROM sessions WHERE user_id=?').run(f.ids.waiter)
+    assert.equal(openFoodCheck(f.db,f.users.waiter,f.companyId,body).error,'UNAUTHENTICATED')
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM food_checks').get().n,0)
+  }finally{f.db.close()}
+})
