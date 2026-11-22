@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { brl, foodClient, type FoodCashRegister } from "@/lib/api/food"
 import { RegisterAccounts, RegisterHistory, RegisterMovements, RegisterSummary } from "./cashier-panels"
 
-type Props={companyId:string;companyName:string;role:"owner"|"manager"|"cashier"}
+type Props={companyId:string;companyName:string;role:"owner"|"manager"|"cashier";readOnly?:boolean}
 type Action={title:string;detail:string;run:()=>Promise<unknown>}
 type Tab="payments"|"cash"|"history"
 
@@ -24,7 +24,7 @@ function amountInput(cents:number){
   return Math.floor(cents/100)+","+String(cents%100).padStart(2,"0")
 }
 
-export function FoodCashierPanel({companyId,companyName,role}:Props){
+export function FoodCashierPanel({companyId,companyName,role,readOnly=false}:Props){
   const [data,setData]=useState<FoodCashRegister|null>(null)
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState("")
@@ -46,7 +46,7 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
   const [voidId,setVoidId]=useState<string|null>(null)
   const [voidReason,setVoidReason]=useState("")
   const [notice,setNotice]=useState("")
-  const canCorrect=role==="owner"||role==="manager"
+  const canCorrect=!readOnly&&(role==="owner"||role==="manager")
 
   const refresh=useCallback(async()=>{
     setLoading(true)
@@ -66,7 +66,7 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
   const share=shares.find(item=>item.id===shareId)
   const paymentLimit=share?.remainingCents??current?.remainingCents??0
   const open=data?.shift??null
-  const writable=Boolean(data?.canWrite && open && !busy)
+  const writable=Boolean(data?.canWrite && !readOnly && open && !busy)
 
   function choose(key:string){
     setShareId("");setSelected(key)
@@ -74,11 +74,11 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
     if(account)setAmount(account.shares?.length?"":amountInput(account.remainingCents))
   }
   function ask(title:string,detail:string,run:()=>Promise<unknown>){
-    if(lock.current)return
+    if(lock.current||readOnly)return
     setAction({title,detail,run})
   }
   async function confirmAction(){
-    if(!action||lock.current)return
+    if(!action||lock.current||readOnly)return
     lock.current=true
     setBusy(true);setError("")
     try{
@@ -164,6 +164,7 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
     {error&&<p role="alert" className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800"><AlertCircle className="size-4"/>{error}</p>}
     {notice&&<p role="status" className="rounded-xl border border-emerald-100 bg-[#f4faf6] p-3 text-xs text-[#276c47]">{notice}</p>}
     {loading&&!data?<p role="status" className="py-8 text-sm text-muted-foreground">Consultando caixa...</p>:data&&<>
+      {readOnly&&<p role="status" className="rounded-xl border border-[#d9e9df] bg-[#f8fcf9] p-3 text-xs text-[#286847]">Visualização de Superadmin sem permissão de alteração de caixa.</p>}
       {!data.canWrite&&<p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">A licença está inativa. O histórico continua disponível, mas novos lançamentos estão bloqueados.</p>}
       <RegisterSummary data={data}/>
       <div className="rounded-xl border border-[#dbe9e0] bg-[#f7fbf8] p-4 text-xs leading-relaxed text-[#516b59]">
@@ -174,7 +175,7 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
           <label className="min-w-40 flex-1 space-y-1 text-xs font-medium">Fundo inicial em dinheiro (R$)
             <Input className="mt-1" inputMode="decimal" value={opening} onChange={e=>setOpening(e.target.value)} required/>
           </label>
-          <Button type="submit" disabled={!data.canWrite||busy}><Plus className="size-4"/> Abrir turno</Button>
+          <Button type="submit" disabled={!data.canWrite||readOnly||busy}><Plus className="size-4"/> Abrir turno</Button>
         </form></CardContent>
       </Card>:<Card className="gap-4 border-[#e6eae7] shadow-none"><CardContent className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5"><span className="flex size-10 items-center justify-center rounded-xl bg-[#eaf8ee] text-[#2a8e5d]"><Wallet className="size-5"/></span>
@@ -196,7 +197,7 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
                 <p>Selecione uma conta pendente à esquerda.</p>}
             </div>
             {current?.targetType==="check"&&current.paidCents===0&&<Button type="button" variant="outline"
-              disabled={!data?.canWrite||busy} onClick={()=>setEditingSplit(true)}>{current.shares?.length?"Editar divisão":"Dividir conta"}</Button>}
+              disabled={!data?.canWrite||readOnly||busy} onClick={()=>setEditingSplit(true)}>{current.shares?.length?"Editar divisão":"Dividir conta"}</Button>}
             {shares.length>0&&<label className="block space-y-1 text-xs font-medium">Parte da conta
               <Select value={shareId} onValueChange={id=>{
                 setShareId(id);const value=shares.find(item=>item.id===id);if(value)setAmount(amountInput(value.remainingCents))
