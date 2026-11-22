@@ -17,6 +17,8 @@ body:has([data-planora-food]) [data-slot="select-content"] {
   --food-border: #e8ebe8;
   --food-surface: #fff;
   --radius: 0.75rem;
+  /* Native San Francisco on Apple devices, modern system fallbacks elsewhere. */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", "Inter", "Segoe UI", system-ui, sans-serif;
   /* Full shadcn semantic tokens; no brand-colored backgrounds on every card. */
   --background: oklch(1 0 0);
   --foreground: oklch(0.215 0.012 160);
@@ -44,7 +46,11 @@ body:has([data-planora-food]) [data-slot="select-content"] {
   --sidebar-border: oklch(0.912 0.004 160);
   --sidebar-ring: oklch(0.62 0.072 154);
   -webkit-tap-highlight-color: transparent;
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+  font-family: var(--font-sans);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 @media screen and (min-width:768px) {
   /* The canonical shadcn Sidebar occupies the full viewport;
@@ -53,6 +59,18 @@ body:has([data-planora-food]) [data-slot="select-content"] {
 }
 [data-planora-food-mobile] {
   -webkit-tap-highlight-color: transparent;
+}
+/* Keep the Apple system typography throughout interactive portal content. */
+[data-planora-food] :is(h1,h2,h3,h4),
+body:has([data-planora-food]) :is([data-slot="dialog-title"],[data-slot="sheet-title"]) {
+  font-family: var(--font-sans);
+  letter-spacing: -0.025em;
+}
+/* Square table tiles, without forcing other cards or financial tables to a ratio. */
+[data-planora-food] [data-food-square-tables] > [data-food-table],
+[data-planora-food] [data-food-square-tables] > [data-slot="button"] {
+  aspect-ratio: 1 / 1;
+  min-width: 0;
 }
 [data-planora-food] :where([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]) {
   min-width: 0;

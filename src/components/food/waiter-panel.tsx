@@ -1,5 +1,5 @@
 import { FoodCheckHistoryPanel } from "./check-history"
-import { FoodEmptyArtwork, FoodPageHero } from "./food-artwork"
+import { FoodEmptyArtwork } from "./food-artwork"
 import { OfflineOrderEditor } from "./offline-order-editor"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { CheckCircle2, ClipboardList, CloudOff, CloudUpload, Minus, Plus, RefreshCw, Table2, Wifi } from "lucide-react"
@@ -245,7 +245,6 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
       <p data-food-subtitle className="mt-1 text-sm text-muted-foreground">{companyName}</p></div>
       <Button data-food-refresh variant="outline" size="icon" className="size-9 rounded-xl border-border bg-white shadow-none" onClick={()=>void refresh()} aria-label="Atualizar mesas"><RefreshCw className="size-4"/></Button>
     </div>
-    <FoodPageHero kind="waiter" compact/>
     <div data-food-connection={offline ? "offline" : "online"} role="status" className={"flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-[12px] "+(offline?"border-amber-200 bg-amber-50 text-amber-900":"border-border bg-white text-muted-foreground")}>
       <span className="inline-flex items-center gap-2">{offline?<CloudOff className="size-4"/>:<Wifi className="size-4"/>}{offline?"Modo offline · dados locais":"Conectado ao restaurante"}</span>
       <span className="font-semibold">{queue.length} pendente(s)</span>
@@ -256,17 +255,23 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
     {!data?<Card className="rounded-xl border-border/70 bg-white shadow-none"><CardContent className="py-6 text-sm text-muted-foreground">Sem dados locais disponíveis. Abra o Food ao menos uma vez conectado para baixar o cardápio e as mesas.</CardContent></Card>:
     <>
       {!data.canWrite&&!offline&&<p role="alert" className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">A licença Food está inativa. Novos pedidos não serão aceitos pelo servidor.</p>}
-      {tab==="tables"&&<div data-food-table-grid className="grid grid-cols-2 gap-3">
+      {tab==="tables"&&<div data-food-table-grid data-food-square-tables className="grid min-w-0 grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5">
         {tables.length===0&&<div className="col-span-2 rounded-xl border border-dashed bg-card"><FoodEmptyArtwork kind="tables" heading="Nenhuma mesa cadastrada" description="A gerência ainda não cadastrou mesas."/></div>}
         {tables.map(table=><Button key={table.id} data-food-table={table.checkId ? "occupied" : "free"} variant="ghost" type="button" disabled={!table.checkId&&!canDraft} onClick={()=>{
           setShowHistory(false)
           setSelectedTableId(table.id)
           if(table.checkId)setTab("order")
           else {setOpening(table);setGuestName("")}
-        }} className={"flex h-auto min-h-36 min-w-0 flex-col items-stretch gap-0 whitespace-normal rounded-xl border p-4 text-left shadow-none transition-colors active:scale-[.99] "+(table.checkId?"border-amber-200/70 bg-white hover:bg-amber-50/40":"border-border/70 bg-white hover:bg-muted/50")}>
-          <div className="flex justify-between"><p className="text-lg font-semibold">Mesa {table.number}</p><span aria-hidden="true" className={"mt-2 size-2.5 rounded-full "+(table.checkId?"bg-destructive":"bg-emerald-500")}/></div>
-          <p className="mt-3 min-h-8 break-words text-[13px] font-medium">{table.guestName??(table.checkId?"Ocupada":"Livre")}</p>
-          <p className="mt-2 text-[12px] text-muted-foreground">{table.openedAt?minutes(table.openedAt,now):canDraft?"Toque para abrir":"Abertura indisponível"}</p>
+        }} className={"flex aspect-square h-auto min-h-0 w-full min-w-0 flex-col items-stretch justify-between gap-1.5 whitespace-normal rounded-[18px] border p-3 text-left shadow-none transition-colors active:scale-[.99] sm:p-4 "+(table.checkId?"border-amber-200/70 bg-card hover:bg-amber-50/40":"border-border/80 bg-card hover:border-primary/25 hover:bg-muted/40")}>
+          <div className="flex items-center justify-between gap-1">
+            <Table2 aria-hidden="true" className={"size-4 shrink-0 "+(table.checkId?"text-amber-700":"text-emerald-700")}/>
+            <span aria-hidden="true" className={"size-2.5 shrink-0 rounded-full "+(table.checkId?"bg-amber-500":"bg-emerald-500")}/>
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-[19px] font-semibold tracking-[-.04em] sm:text-[23px]">Mesa {table.number}</p>
+            <p className="mt-0.5 truncate text-[11px] font-medium text-muted-foreground sm:text-xs">{table.guestName??(table.checkId?"Ocupada":"Livre")}</p>
+          </div>
+          <p className="truncate text-[10px] font-medium text-muted-foreground sm:text-[11px]">{table.openedAt?minutes(table.openedAt,now):canDraft?"Toque para abrir":"Abertura indisponível"}</p>
         </Button>)}
       </div>}
       {tab==="order"&&<div className="space-y-4">
