@@ -54,7 +54,7 @@ export async function handleTenantRoutes({ req, res, config, db, path }) {
         code==='MEMBER_NOT_FOUND' || code==='INVITE_UNAVAILABLE' ? 404 :
         code==='ALREADY_MEMBER' || code==='LAST_OWNER' || code==='LICENSE_USER_LIMIT' ? 409 :
         code==='INVITE_LIMIT' ? 429 : 400
-      throw new ApiError(status,code,'Não foi possível atualizar a equipe.')
+      throw new ApiError(status,code,code==='LICENSE_USER_LIMIT' ? 'O plano atingiu o limite de usuários desta empresa.' : 'Não foi possível atualizar a equipe.')
     }
     respond(res,200,result)
     return true
