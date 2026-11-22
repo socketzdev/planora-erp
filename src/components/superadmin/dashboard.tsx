@@ -16,7 +16,7 @@ const PlatformTeamPage = lazy(() => import("./platform-team-page").then(module =
 const ReportsPage = lazy(() => import("./reports-page").then(module => ({ default: module.ReportsPage })))
 const BillingPage = lazy(() => import("./billing-page").then(module => ({ default: module.BillingPage })))
 const CompanyDetailsPage = lazy(() => import("./company-details-page").then(module => ({ default: module.CompanyDetailsPage })))
-const FoodOwnerEntry = lazy(() => import("./food-owner-entry").then(module => ({default:module.FoodOwnerEntry})))
+const TenantWorkspace = lazy(() => import("@/components/tenant/tenant-workspace").then(module => ({default:module.TenantWorkspace})))
 
 type CompanyRoute = { companyId: string; view: "details" | "panel" }
 
@@ -98,13 +98,13 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
     refresh()
   }
 
-  // /painel is the REAL owner's Food workspace in full screen.
-  // Do not render DashboardShell, CompanyDetailsPage or the old admin preview.
+  // Both authenticated owners and this scoped administrative route mount the
+  // SAME TenantWorkspace tree. No replica or alternative Food interface.
   if(companyRoute?.view==="panel")return (
     <Suspense fallback={<div role="status" className="min-h-svh bg-white p-8 text-sm text-muted-foreground">Abrindo painel do proprietário...</div>}>
-      <FoodOwnerEntry key={companyRoute.companyId} companyId={companyRoute.companyId}
-        user={user} onBack={()=>openCompany(companyRoute.companyId,"details")}
-        onLogout={onLogout} onSessionExpired={onSessionExpired}/>
+      <TenantWorkspace key={companyRoute.companyId} adminCompanyId={companyRoute.companyId}
+        user={user} busy={busy} onLogout={onLogout} onSessionExpired={onSessionExpired}
+        onReturnToSuperadmin={()=>openCompany(companyRoute.companyId,"details")}/>
     </Suspense>
   )
 
