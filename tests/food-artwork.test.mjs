@@ -2,10 +2,10 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { readFileSync, existsSync } from "node:fs"
 
-const read=(path)=>readFileSync(new URL("../"+path,import.meta.url),"utf8")
+const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8")
 const kinds=["overview","orders","tables","cashier","catalog","inventory","reports","print","team","logs","delivery","waiter"]
 
-test("Food artworks are actual local, loadable and responsive vector illustrations",()=>{
+test("Food retains twelve original local SVGs for offline illustrated empty states",()=>{
   for(const kind of kinds){
     const path="public/illustrations/food/"+kind+".svg"
     assert.ok(existsSync(new URL("../"+path,import.meta.url)),path)
@@ -13,50 +13,69 @@ test("Food artworks are actual local, loadable and responsive vector illustratio
     assert.match(svg,/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/)
     assert.match(svg,/viewBox="0 0 520 320"/)
     assert.match(svg,/<(?:path|rect|ellipse|circle)\b/)
-    assert.ok(svg.length>600,kind+" should be drawn, not an empty placeholder")
+    assert.ok(svg.length>600,kind+" must be a genuine illustration")
     assert.doesNotMatch(svg,/<script|<foreignObject|javascript:|onload=/i)
   }
 })
 
-test("Food illustration component has photo source provenance and reliable local fallback",()=>{
-  const code=read("src/components/food/food-artwork.tsx")
-  for(const kind of kinds)assert.match(code,new RegExp(kind+':\\{label:'),kind)
-  assert.match(code,/data-food-page-hero=\{kind\}/)
-  assert.match(code,/data-food-art-empty=\{kind\}/)
-  assert.match(code,/onError=\{event=>/)
-  assert.match(code,/foodIllustration\(kind\)/)
-  assert.match(code,/preferIllustration/)
-  assert.match(code,/loading="lazy"/)
-  assert.match(code,/Unsplash/)
-  assert.doesNotMatch(code,/Math\.random|<iframe|srcSet=.*random|\/api\/images/)
+test("Food artwork is local-only without top hero banners or third-party image requests",()=>{
+  const source=read("src/components/food/food-artwork.tsx")
+  assert.match(source,/export function FoodEmptyArtwork/)
+  assert.match(source,/data-food-art-empty=\{kind\}/)
+  assert.match(source,/data-food-illustration=\{kind\}/)
+  assert.match(source,/src=\{foodIllustration\(kind\)\}/)
+  assert.match(source,/loading="lazy"/)
+  assert.match(source,/alt=""/)
+  assert.doesNotMatch(source,/FoodPageHero|images\.unsplash\.com|http:\/\/|https:\/\//)
+  for(const path of ["owner-panel","waiter-panel","courier-panel","cashier-panel"]){
+    const page=read("src/components/food/"+path+".tsx")
+    assert.doesNotMatch(page,/FoodPageHero|data-food-page-hero/,path+" still has a banner")
+  }
 })
 
-test("Owner screens use all ten modules; waiter, courier and cashier keep independent mobile artworks",()=>{
+test("Owner and waiter tables are square compact shadcn tiles; actions and statuses remain",()=>{
   const owner=read("src/components/food/owner-panel.tsx")
   const waiter=read("src/components/food/waiter-panel.tsx")
-  const courier=read("src/components/food/courier-panel.tsx")
-  const cashier=read("src/components/food/cashier-panel.tsx")
-  assert.match(owner,/FoodPageHero kind=\{ownerArtwork\[tab\]\}/)
-  for(const kind of kinds.filter(x=>!["delivery","waiter"].includes(x)))
-    assert.match(owner,new RegExp(':"'+kind+'"'),kind+" missing owner artwork")
-  assert.match(waiter,/<FoodPageHero kind="waiter" compact\/>/)
-  assert.match(courier,/<FoodPageHero kind="delivery" compact\/>/)
-  assert.match(cashier,/role==="cashier"&&<FoodPageHero kind="cashier" compact\/>/)
-  assert.match(owner,/data-food-page="owner"/)
-  assert.match(waiter,/data-planora-food-mobile="waiter"/)
-  assert.match(courier,/data-planora-food-mobile="courier"/)
+  const styles=read("src/styles/food-mobile.css")
+  for(const [name,source] of [["owner",owner],["waiter",waiter]]){
+    assert.match(source,/data-food-table-grid data-food-square-tables/,name)
+    assert.match(source,/grid-cols-2/,name)
+    assert.match(source,/sm:grid-cols-3/,name)
+    assert.match(source,/lg:grid-cols-4/,name)
+    assert.match(source,/aspect-square/,name)
+    assert.match(source,/data-food-table=\{table\.checkId/,name)
+  }
+  assert.match(owner,/onClick=\{\(\)=>setViewing\(table\.checkId\)\}/)
+  assert.match(owner,/onClick=\{\(\)=>setClosing\(table\.checkId\)\}/)
+  assert.match(owner,/disabled=\{disabled\}/)
+  assert.match(waiter,/disabled=\{!table\.checkId&&!canDraft\}/)
+  assert.match(waiter,/setSelectedTableId\(table\.id\)/)
+  assert.match(styles,/\[data-food-square-tables\]/)
+  assert.match(styles,/aspect-ratio: 1 \/ 1/)
 })
 
-test("Operational empty states retain helpful copy instead of fake sales or products",()=>{
+test("Food uses native Apple typography locally, leaving Superadmin and printed receipts unchanged",()=>{
+  const css=read("src/styles/food-mobile.css")
+  const root=read("src/index.css")
+  assert.match(css,/\[data-planora-food\]/)
+  assert.match(css,/--font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display"/)
+  assert.match(css,/font-family: var\(--font-sans\)/)
+  assert.match(css,/-webkit-font-smoothing: antialiased/)
+  assert.match(css,/body:has\(\[data-planora-food\]\) \[data-slot="sheet-content"\]/)
+  assert.match(css,/font-family: ui-monospace, monospace !important/)
+  assert.doesNotMatch(root,/SF Pro Display/)
+})
+
+test("Operational empty states still have illustrations and factual copy",()=>{
   const checks=[
-    ["src/components/food/owner-panel.tsx","FoodEmptyArtwork kind=\"orders\""],
-    ["src/components/food/owner-orders.tsx","FoodEmptyArtwork kind=\"orders\""],
-    ["src/components/food/owner-setup.tsx","FoodEmptyArtwork kind=\"catalog\""],
-    ["src/components/food/owner-inventory.tsx","FoodEmptyArtwork kind=\"inventory\""],
-    ["src/components/food/owner-reports.tsx","FoodEmptyArtwork kind=\"reports\""],
-    ["src/components/food/owner-print.tsx","FoodEmptyArtwork kind=\"print\""],
-    ["src/components/food/courier-panel.tsx","FoodEmptyArtwork kind=\"delivery\""],
-    ["src/components/food/waiter-panel.tsx","FoodEmptyArtwork kind=\"tables\""],
+    ["src/components/food/owner-panel.tsx",'FoodEmptyArtwork kind="orders"'],
+    ["src/components/food/owner-orders.tsx",'FoodEmptyArtwork kind="orders"'],
+    ["src/components/food/owner-setup.tsx",'FoodEmptyArtwork kind="catalog"'],
+    ["src/components/food/owner-inventory.tsx",'FoodEmptyArtwork kind="inventory"'],
+    ["src/components/food/owner-reports.tsx",'FoodEmptyArtwork kind="reports"'],
+    ["src/components/food/owner-print.tsx",'FoodEmptyArtwork kind="print"'],
+    ["src/components/food/courier-panel.tsx",'FoodEmptyArtwork kind="delivery"'],
+    ["src/components/food/waiter-panel.tsx",'FoodEmptyArtwork kind="tables"'],
   ]
-  for(const [path,content] of checks)assert.ok(read(path).includes(content),path)
+  for(const [p,required] of checks)assert.ok(read(p).includes(required),p)
 })
