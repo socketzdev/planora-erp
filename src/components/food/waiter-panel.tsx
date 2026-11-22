@@ -20,10 +20,6 @@ type OrderReview={
   lines:{id:string;name:string;quantity:number;priceCents:number;note?:string}[]; total:number
 }
 type Props={companyId:string;companyName:string;userId:string;offlineOnly?:boolean;onReconnect?:()=>void}
-const minutes=(openedAt:number,now:number)=>{
-  const n=Math.max(0,Math.floor((now-openedAt)/60000))
-  return n<60?n+" min":Math.floor(n/60)+"h "+String(n%60).padStart(2,"0")+"min"
-}
 const networkError=(reason:unknown)=>{
   const code=(reason as {code?:string})?.code
   return code==="NETWORK"||code==="TIMEOUT"||code==="UNCONFIRMED_ACK"
@@ -48,7 +44,6 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState("")
   const [notice,setNotice]=useState("")
-  const [now,setNow]=useState(()=>Date.now())
 
   const refresh=useCallback(async()=>{
     setError("")
@@ -88,10 +83,6 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
     }
   },[companyId,companyName,userId,offlineOnly])
   useEffect(()=>{void refresh()},[refresh])
-  useEffect(()=>{
-    const interval=window.setInterval(()=>setNow(Date.now()),30000)
-    return()=>window.clearInterval(interval)
-  },[])
   useEffect(()=>{
     const handler=()=>{if(!offlineOnly)void refresh()}
     const markOffline=()=>setOffline(true)
