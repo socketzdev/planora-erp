@@ -55,6 +55,9 @@ export function FoodOwnerPrint({companyId,data,disabled,onChanged}:Props){
               </Badge>
               {job.status==="queued"&&<Button size="sm" disabled={disabled||busy} onClick={()=>void open(job.id,true)}>Imprimir</Button>}
               {job.status==="claimed"&&<Button size="sm" variant="outline" disabled={disabled||busy} onClick={()=>void open(job.id,false)}>Conferir</Button>}
+              {job.status==="claimed"&&job.leaseUntil!==null&&job.leaseUntil<Date.now()&&
+                <Button size="sm" variant="outline" disabled={disabled||busy}
+                  onClick={()=>void run(()=>foodClient.printAction(companyId,job.id,"review"))}>Marcar incerta</Button>}
               {["failed","uncertain"].includes(job.status)&&job.lastError!=="ORDER_CANCELLED"&&<Button size="sm" variant="outline" disabled={disabled||busy} onClick={()=>setRetryId(job.id)}>Revisar</Button>}
             </div>
           </div>)}
