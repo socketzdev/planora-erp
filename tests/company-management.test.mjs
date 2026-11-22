@@ -155,6 +155,12 @@ test('exclusão exige nome exato e empresa inativa, limpa somente o tenant e pre
   assert.equal(db.prepare("SELECT COUNT(*) AS total FROM admin_audit WHERE entity_id=? AND event='admin.company_deleted'")
     .get(id).total, 1)
   assert.equal((await request(path + '/details', undefined, admin.cookie)).status, 404)
+  // The dashboard must retain the deletion event even after the company row
+  // no longer exists. Other administrative entity types must stay excluded.
+  const overview = await request('/api/admin/overview', undefined, admin.cookie)
+  assert.equal(overview.status, 200)
+  assert.ok(overview.payload.activity.some(event =>
+    event.event === 'admin.company_deleted' && event.companyName === 'Empresa excluída'))
 })
 
 test('exclusão rejeita origem inválida, cargos inferiores e lançamentos financeiros', async t => {
