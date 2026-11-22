@@ -12,6 +12,7 @@ export function FoodOwnerReports({companyId}:{companyId:string}){
   const [error,setError]=useState("")
   const refresh=useCallback(async()=>{
     setLoading(true)
+    setReport(null)
     try{const response=await foodClient.report(companyId,days);setReport(response.report);setError("")}
     catch(reason){setReport(null);setError(reason instanceof Error?reason.message:"Não foi possível consultar os relatórios.")}
     finally{setLoading(false)}
