@@ -331,9 +331,10 @@ test.describe("visual mobile do Planora Food", () => {
       }
 
       await bar.getByRole("button", { name: "Pedidos", exact: true }).click()
+      await page.getByRole("button", { name: "Novo pedido" }).click()
       await page.getByRole("textbox", { name: "Cliente", exact: true }).fill("Cliente do delivery")
       await expect(bar).toBeHidden()
-      await page.getByRole("textbox", { name: "Cliente", exact: true }).blur()
+      await page.keyboard.press("Escape")
       await expect(bar).toBeVisible()
 
       await page.setViewportSize({ width: 768, height: 900 })
