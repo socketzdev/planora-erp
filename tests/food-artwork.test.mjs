@@ -40,8 +40,8 @@ test("Owner and waiter tables are square compact shadcn tiles; actions and statu
   for(const [name,source] of [["owner",owner],["waiter",waiter]]){
     assert.match(source,/data-food-table-grid data-food-square-tables/,name)
     assert.match(source,/grid-cols-3/,name)
-    assert.doesNotMatch(source,/min-\[390px\]:grid-cols-4/,name)
-    assert.match(source,/sm:grid-cols-4/,name)
+    assert.match(source,/min-\[390px\]:grid-cols-4/,name)
+    assert.match(source,/sm:grid-cols-5/,name)
     assert.match(source,/lg:grid-cols-7/,name)
     assert.match(source,/xl:grid-cols-9/,name)
     assert.match(source,/aspect-square/,name)
@@ -49,7 +49,7 @@ test("Owner and waiter tables are square compact shadcn tiles; actions and statu
   }
   assert.match(owner,/data-food-table-action=\{table\.checkId\?"view":"open"\}/)
   assert.match(owner,/foodClient\.check\(companyId,\{/)
-  assert.match(owner,/if\(table\.checkId\)\{setShowOrderComposer\(false\);setViewing\(table\.checkId\)\}/)
+  assert.match(owner,/if\(table\.checkId\)\{setSheetTableNumber\(table\.number\);setSheetView\("orders"\);setShowOrderComposer\(false\);setSheetError\(""\);setViewing\(table\.checkId\)\}/)
   assert.match(owner,/onSelect=\{\(\)=>setClosing\(table\.checkId\)\}/)
   assert.match(owner,/disabled=\{disabled\}/)
   assert.match(waiter,/disabled=\{!table\.checkId&&!canDraft\}/)
