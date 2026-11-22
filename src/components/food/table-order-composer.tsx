@@ -101,8 +101,8 @@ export const FoodTableOrderComposer=forwardRef<FoodTableOrderActions,Props>(func
           <span className="shrink-0 tabular-nums">{brl(quantity*product.priceCents)}</span>
         </div>)}
         <div className="flex gap-2">
-          <Button type="button" variant="outline" className="min-h-11 flex-1" disabled={busy}
-            onClick={()=>setReviewing(false)} disabled={uncertain}>Corrigir</Button>
+          <Button type="button" variant="outline" className="min-h-11 flex-1" disabled={busy||uncertain}
+            onClick={()=>setReviewing(false)}>Corrigir</Button>
           <Button data-food-table-order-confirm type="button" className="min-h-11 flex-1"
             disabled={disabled||busy} onClick={()=>void confirm()}>{busy?"Enviando...":uncertain?"Tentar novamente":"Confirmar pedido"}</Button>
         </div>
