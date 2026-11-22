@@ -1,3 +1,7 @@
+## Planora Food, terceira implementação (21/11/2026, PR #176)
+
+O restaurante em desenvolvimento ganhou controle de ingredientes por ficha técnica, estoque mínimo, entradas/perdas auditadas e desconto simultâneo ao aceite do pedido. O cancelamento pode restaurar o snapshot original. A disponibilidade aparece no cardápio do garçom, mas pedidos offline são revalidados no servidor. O proprietário ganhou Relatórios de 7/30 dias distinguindo pedidos e recebimentos manuais, sem alegar margem de lucro, receita bancária ou documento fiscal. Veja FOOD_PHASE3_2026-11-21.md. A PR continua draft sem merge na main.
+
 ## Planora Food fase 2 (código em PR #176, 21/11/2026)
 
 A etapa 2 em desenvolvimento habilita caixa manual em turnos, cobrança dividida declarada pelo operador, conferência de dinheiro, saldo de comanda e fechamento com quitação registrada, mas **não** faz pagamento Pix/TEF automático, estorno de banco ou emissão fiscal. A impressão pode ser confirmada manualmente após um job incerto, sem duplicar a comanda. Não tratar funções em branch draft como já publicadas. Guia FOOD_PHASE2_2026-11-21.md.
