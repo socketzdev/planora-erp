@@ -75,6 +75,22 @@ export type CompanyFilters = {
   limit?: number
 }
 
+export type AdminFoodPanelSnapshot = {
+  companyId:string;companyName:string;platform:string
+  companyStatus:"active"|"inactive";status:"ready"|"needs_setup"
+  mode:"admin_read_only";capturedAt:number
+  summary:{totalTables:number;occupiedTables:number;openChecks:number;ordersLast24h:number
+    pendingOrders:number;pendingPrints:number;lowStock:number;totalProducts:number}
+  tables:{number:number;label:string|null;guestName:string|null;openedAt:number|null;occupied:0|1}[]
+  orders:{id:string;channel:"table"|"delivery";status:string;customerName:string
+    totalCents:number;createdAt:number;tableNumber:number|null}[]
+  products:{name:string;priceCents:number;active:0|1;stockTracked:0|1;available:0|1}[]
+  stock:{name:string;unit:"g"|"ml"|"un";quantity:number;minimumQuantity:number}[]
+  printJobs:{id:string;status:string;station:string;attempts:number
+    lastError:string|null;createdAt:number;customerName:string}[]
+  cash:{shiftOpen:boolean;openingCashCents:number|null;openedAt:number|null}
+}
+
 export const adminClient = {
   overview: () => request<AdminOverview>('/api/admin/overview'),
   createCompany: (name: string, phone: string, idempotencyKey: string,
@@ -92,6 +108,8 @@ export const adminClient = {
   },
   companyDetails: (id: string) =>
     request<{ details: AdminCompanyDetails }>('/api/admin/companies/' + encodeURIComponent(id) + '/details'),
+  foodPanel: (id: string) =>
+    request<{ panel: AdminFoodPanelSnapshot }>('/api/admin/companies/' + encodeURIComponent(id) + '/food-panel'),
   updateCompanyTimezone: (id: string, timezone: string) =>
     request<{ settings: { companyId: string; timezone: string }; changed: boolean }>(
       '/api/admin/companies/' + encodeURIComponent(id) + '/settings', { timezone }, 'PATCH'),
