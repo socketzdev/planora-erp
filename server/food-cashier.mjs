@@ -118,6 +118,9 @@ export function voidFoodPayment(db,actor,companyId,paymentId,body) {
     const shift=db.prepare('SELECT status FROM food_cash_shifts WHERE company_id=? AND id=?')
       .get(companyId,payment.shift_id)
     if(shift?.status!=='open')return failure('PAYMENT_SHIFT_CLOSED',409)
+    if(payment.method==='cash' && actualCash(db,companyId,
+      db.prepare('SELECT * FROM food_cash_shifts WHERE company_id=? AND id=?').get(companyId,payment.shift_id)
+    )-payment.amount_cents<0)return failure('INSUFFICIENT_CASH_TO_VOID',409)
     const due=balance(db,companyId,payment.target_type,payment.check_id??payment.order_id)
     if(!due || due.status==='closed')return failure('PAYMENT_TARGET_CLOSED',409)
     const reason=cleanText(body.reason,120,8)
