@@ -20,7 +20,7 @@ export function OfflineOrderEditor({products,initial,busy,error,onClose,onSave}:
     <DialogContent className="max-h-[85svh] max-w-lg overflow-y-auto">
       <DialogTitle>Corrigir pedido offline</DialogTitle>
       <DialogDescription>Ajuste ou substitua os itens e reenvie o pedido quando estiver conectado.</DialogDescription>
-      {items.map((item,index)=><div key={index} className="space-y-3 rounded-2xl border border-[#e7ece8] bg-[#fafcfb] p-4">
+      {items.map((item,index)=><div key={index} className="space-y-3 rounded-2xl border border-border bg-muted/35 p-4">
         <Select value={item.productId} onValueChange={id=>setItems(old=>old.map((line,i)=>i===index?{...line,productId:id}:line))}>
           <SelectTrigger aria-label={"Produto do item "+(index+1)}><SelectValue/></SelectTrigger>
           <SelectContent>
