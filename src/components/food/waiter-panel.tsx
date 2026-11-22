@@ -130,7 +130,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
     finally{setBusy(false);operationLock.current=false}
   }
   async function sendOrder(){
-    if(!selected?.checkId||lines.length===0||!reviewed||busy||operationLock.current||!confirmationKey)return
+    if(!selected?.checkId||lines.length===0||lines.some(item=>item.stockAvailable===false||item.stockAvailable===0)||!reviewed||busy||operationLock.current||!confirmationKey)return
     operationLock.current=true
     setBusy(true);setError("")
     try{
@@ -196,16 +196,16 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
         {selected?.checkId&&<>
           {activeProducts.length===0?<p className="rounded-xl border p-4 text-sm text-muted-foreground">O cardápio não tem itens ativos.</p>:
             <div className="space-y-2">{activeProducts.map(item=><div key={item.id} className="flex items-center justify-between gap-3 rounded-2xl border border-[#e6ebe7] bg-white p-3">
-              <div className="min-w-0"><p className="text-[13px] font-medium">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{brl(item.priceCents)}</p></div>
+              <div className="min-w-0"><p className="text-[13px] font-medium">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{brl(item.priceCents)}</p>{(item.stockAvailable===false||item.stockAvailable===0)&&<p className="mt-1 text-[11px] font-medium text-rose-700">Indisponível no estoque</p>}</div>
               <div className="flex shrink-0 items-center gap-2">
                 <Button variant="outline" size="icon" className="size-10 rounded-xl" disabled={!cart[item.id]} aria-label={"Diminuir "+item.name} onClick={()=>setQty(item.id,-1)}><Minus className="size-4"/></Button>
                 <span className="min-w-5 text-center text-sm font-semibold">{cart[item.id]??0}</span>
-                <Button variant="outline" size="icon" className="size-10 rounded-xl" aria-label={"Adicionar "+item.name} onClick={()=>setQty(item.id,1)}><Plus className="size-4"/></Button>
+                <Button variant="outline" size="icon" className="size-10 rounded-xl" disabled={item.stockAvailable===false||item.stockAvailable===0} aria-label={"Adicionar "+item.name} onClick={()=>setQty(item.id,1)}><Plus className="size-4"/></Button>
               </div></div>)}</div>}
           <Card className="gap-2 rounded-2xl border-[#e7ebe8] bg-white py-4 shadow-none"><CardContent className="space-y-3">
             <div className="flex justify-between text-sm"><span>Itens selecionados</span><strong>{lines.reduce((sum,item)=>sum+item.quantity,0)}</strong></div>
             <div className="flex justify-between border-t pt-3 text-sm font-semibold"><span>Total da comanda</span><span>{brl(total)}</span></div>
-            <Button className="min-h-12 w-full" disabled={!lines.length||busy||(!data.canWrite&&!offline)} onClick={()=>{setReviewed(false);setConfirmationKey(crypto.randomUUID());setConfirming(true)}}><ClipboardList className="size-4"/> Revisar e confirmar pedido</Button>
+            <Button className="min-h-12 w-full" disabled={!lines.length||lines.some(item=>item.stockAvailable===false||item.stockAvailable===0)||busy||(!data.canWrite&&!offline)} onClick={()=>{setReviewed(false);setConfirmationKey(crypto.randomUUID());setConfirming(true)}}><ClipboardList className="size-4"/> Revisar e confirmar pedido</Button>
           </CardContent></Card>
         </>}
       </div>}
