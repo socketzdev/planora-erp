@@ -243,18 +243,25 @@ test.describe("visual mobile do Planora Food", () => {
         const nav = page.getByRole("navigation", { name:"Seções do Food" })
         await expect(nav).toHaveCSS("position", "fixed")
         await expect(nav.getByRole("button", { name:"Início" })).toHaveAttribute("data-slot", "button")
-        if(width===320)await testInfo.attach("Food proprietário - mobile 320px",{
+        if(width===320 || width===390)await testInfo.attach(`Food proprietário - mobile ${width}px`,{
           body:await page.screenshot({fullPage:true}),contentType:"image/png"
         })
       }
+      await page.setViewportSize({ width:390, height:844 })
       await page.getByRole("navigation", { name:"Seções do Food" }).getByRole("button", { name:"Mais" }).click()
       const more = page.getByRole("dialog", { name:"Mais", exact:true })
       await expect(more).toBeVisible()
+      await testInfo.attach("Food proprietário - menu Mais aberto 390px",{
+        body:await page.screenshot({fullPage:true}),contentType:"image/png"
+      })
       await expect(more).toHaveCSS("border-top-left-radius", "26px")
       await more.getByRole("button", { name:"Estoque" }).click()
       await expect(page.getByText("Estoque e fichas técnicas", { exact:true })).toBeVisible()
       await page.setViewportSize({ width:1024, height:900 })
       await expectFoodFits(page)
+      await testInfo.attach("Food proprietário - desktop 1024px",{
+        body:await page.screenshot({fullPage:true}),contentType:"image/png"
+      })
       const desktop = page.getByRole("navigation", { name:"Seções do Food" })
       await expect(page.locator('[data-food-sidebar] [data-slot="sidebar-header"]')).toBeVisible()
       await expect(page.locator('[data-food-sidebar] [data-slot="sidebar-footer"]')).toBeVisible()
@@ -269,6 +276,9 @@ test.describe("visual mobile do Planora Food", () => {
       for(const width of [768,1440]){
         await page.setViewportSize({width,height:900})
         await expectFoodFits(page)
+        if(width===768)await testInfo.attach("Food proprietário - tablet 768px",{
+          body:await page.screenshot({fullPage:true}),contentType:"image/png"
+        })
       }
       await testInfo.attach("Food proprietário - desktop 1440px",{
         body:await page.screenshot({fullPage:true}),contentType:"image/png"
