@@ -10,7 +10,7 @@ export type FoodOrder = {
   deliveryAddress: string | null; status: "confirmed" | "preparing" | "ready" | "dispatched" | "delivered" | "cancelled"
   totalCents: number; courierId: string | null; createdAt: number; updatedAt: number; tableNumber: number | null
 }
-export type FoodPrintJob = { id: string; orderId: string; status: "queued" | "claimed" | "confirmed" | "failed" | "uncertain"; attempts: number; createdAt: number; customerName: string; channel: string; lastError: string | null }
+export type FoodPrintJob = { id: string; orderId: string; status: "queued" | "claimed" | "confirmed" | "failed" | "uncertain"; attempts: number; createdAt: number; customerName: string; channel: string; lastError: string | null; leaseUntil: number | null }
 export type FoodEvent = { id: string; event: string; entityId: string; createdAt: number; actorEmail: string; details: Record<string, unknown> }
 export type FoodSnapshot = {
   companyId: string; role: FoodRole; canWrite: boolean; licenseStatus: string
@@ -94,7 +94,7 @@ export const foodClient={
   closeCheck:(companyId:string,checkId:string)=>
     requestWithMethod(base(companyId)+"/checks/"+encodeURIComponent(checkId)+"/close","PATCH",{confirmed:true,idempotencyKey:op()}),
   printPayload:(companyId:string,jobId:string)=>requestWithMethod<{job:{id:string;status:string};receipt:FoodReceipt}>(base(companyId)+"/print-jobs/"+encodeURIComponent(jobId)),
-  printAction:(companyId:string,jobId:string,action:"claim"|"confirm"|"fail"|"retry")=>
+  printAction:(companyId:string,jobId:string,action:"claim"|"confirm"|"fail"|"retry"|"review")=>
     requestWithMethod(base(companyId)+"/print-jobs/"+encodeURIComponent(jobId),"PATCH",{action,idempotencyKey:op(),...(["confirm","retry"].includes(action)?{confirmed:true}:{})}),
   printer:(companyId:string,paperWidthMm:58|80)=>
     requestWithMethod(base(companyId)+"/printer","PATCH",{paperWidthMm,idempotencyKey:op()}),
