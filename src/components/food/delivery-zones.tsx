@@ -26,13 +26,13 @@ export function DeliveryZones({companyId,zones,disabled,onChanged}:{
     }catch(reason){setError(reason instanceof Error?reason.message:"Não foi possível salvar o bairro.")}
     finally{lock.current=false;setBusy(false)}
   }
-  return <section data-food-group aria-label="Bairros de entrega" className="space-y-3 rounded-[20px] border border-[#e6ece8] bg-white p-5 shadow-none">
+  return <section data-food-group aria-label="Bairros de entrega" className="space-y-3 rounded-xl border border-border bg-white p-5 shadow-none">
     <div className="flex items-center justify-between gap-2">
       <h3 className="text-sm font-semibold">Bairros de entrega</h3>
       <Button variant="outline" size="sm" disabled={disabled} onClick={()=>{setError("");setDraft({name:"",fee:"0",eta:"30",active:true})}}>Novo bairro</Button>
     </div>
     {zones.length===0&&<p className="text-sm text-muted-foreground">Nenhum bairro configurado.</p>}
-    {zones.map(zone=><div data-food-row key={zone.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-[#edf1ed] py-2.5 text-xs">
+    {zones.map(zone=><div data-food-row key={zone.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-border py-2.5 text-xs">
       <span>{zone.name} · {brl(zone.feeCents)} · {zone.etaMinutes} min{!zone.active&&" · Inativo"}</span>
       <Button size="sm" variant="ghost" disabled={disabled} onClick={()=>{setError("");setDraft({
         id:zone.id,name:zone.name,fee:(zone.feeCents/100).toFixed(2).replace(".",","),eta:String(zone.etaMinutes),active:Boolean(zone.active),

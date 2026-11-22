@@ -72,7 +72,7 @@ export function FoodSplitDialog({companyId,account,onClose,onChanged}:{
       {mode==="items"&&<div className="space-y-3">
         {!options&&!error&&<p role="status" className="text-sm text-muted-foreground">Consultando itens…</p>}
         {options?.hasMore&&<p className="text-sm text-muted-foreground">Esta conta supera 250 linhas. Use a divisão por pessoa.</p>}
-        {options&&!options.hasMore&&options.items.map(line=><fieldset key={lineKey(line)} className="rounded-xl border border-[#e7ece8] bg-[#fafcfb] p-3.5">
+        {options&&!options.hasMore&&options.items.map(line=><fieldset key={lineKey(line)} className="rounded-xl border border-border bg-muted/35 p-3.5">
           <legend className="px-1 text-sm font-medium">{line.quantity} × {line.name}</legend>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {labels.map((label,index)=><label key={index} className="min-w-0 break-words text-xs">{label}

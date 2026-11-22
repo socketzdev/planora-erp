@@ -118,7 +118,7 @@ export function FoodOwnerInventory({companyId,products,disabled,onChanged}:Props
                 <Select value={selectedProduct?.id??""} onValueChange={setProduct}>
                   <SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{products.map(x=><SelectItem key={x.id} value={x.id}>{x.name}</SelectItem>)}</SelectContent>
                 </Select></label>
-              {linked.length>0&&<div className="space-y-1 rounded-xl border border-[#edf1ed] bg-muted/30 p-3.5">{linked.map(x=>{
+              {linked.length>0&&<div className="space-y-1 rounded-xl border border-border bg-muted/30 p-3.5">{linked.map(x=>{
                 const item=inventory?.items.find(i=>i.id===x.stockItemId)
                 return <div key={x.stockItemId} className="flex items-center justify-between gap-2 py-1 text-xs">
                   <span>{item?.name??"Ingrediente"} · {x.quantityPerUnit} {item?.unit??""}/produto</span>
@@ -153,7 +153,7 @@ export function FoodOwnerInventory({companyId,products,disabled,onChanged}:Props
           <CardContent data-food-group className="space-y-2">
             {loading&&!inventory?<p role="status" className="py-5 text-sm text-muted-foreground">Carregando estoque...</p>:
               !inventory?.items.length?<p className="py-5 text-sm text-muted-foreground">Nenhum ingrediente cadastrado. Use Novo ingrediente para começar.</p>:
-              inventory.items.map(item=><div data-food-row key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e8ede9] bg-[#fbfcfb] p-3.5">
+              inventory.items.map(item=><div data-food-row key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/30 p-3.5">
                 <div className="min-w-0"><p className="text-sm font-semibold">{item.name}</p>
                   <p className="mt-1 text-xs text-muted-foreground">Limite de alerta: {item.minimumQuantity} {unitName[item.unit]}</p></div>
                 <div className="flex items-center gap-2">
@@ -169,7 +169,7 @@ export function FoodOwnerInventory({companyId,products,disabled,onChanged}:Props
         <Card className="gap-4 rounded-xl border-border/70 bg-white shadow-none"><CardHeader><CardTitle className="flex items-center gap-2 text-sm"><ClipboardList className="size-4 text-muted-foreground"/> Últimas movimentações</CardTitle></CardHeader>
           <CardContent data-food-group className="space-y-2">
             {!inventory?.movements.length?<p className="py-4 text-sm text-muted-foreground">Ainda não há entradas ou saídas.</p>:
-              inventory.movements.slice(0,35).map(entry=><div data-food-row key={entry.id} className="flex justify-between gap-4 border-b border-[#eff1ef] py-2.5 text-xs last:border-0">
+              inventory.movements.slice(0,35).map(entry=><div data-food-row key={entry.id} className="flex justify-between gap-4 border-b border-border py-2.5 text-xs last:border-0">
                 <div><p className="font-medium">{entry.stockName}</p><p className="mt-1 text-muted-foreground">
                   {entry.reason==="purchase"?"Compra":entry.reason==="waste"?"Perda":entry.reason==="correction"?"Correção":entry.reason==="sale"?"Pedido confirmado":"Pedido cancelado"}
                   {" · "}{new Date(entry.createdAt).toLocaleString("pt-BR")}

@@ -49,7 +49,7 @@ export function FoodStockControl({companyId,items,item,disabled,onClose,onChange
       <DialogTitle>{item?"Conferir "+item.name:"Registrar produção em lote"}</DialogTitle>
       <DialogDescription>{item?"Compare a quantidade contada com o saldo do sistema.":"Informe o rendimento e quanto de cada ingrediente foi usado."}</DialogDescription>
       <form className="space-y-3" onSubmit={submit}>
-        {item?<div className="rounded-2xl border border-[#e7ece8] bg-[#fafcfb] p-4 text-sm">
+        {item?<div className="rounded-2xl border border-border bg-muted/35 p-4 text-sm">
           <p>Saldo previsto: {item.quantity} {item.unit}</p>
           <p>Baixa líquida de pedidos em 7 dias: {item.salesConsumption7d} {item.unit}</p>
           {amount!==null&&<p>Diferença: {amount-item.quantity} {item.unit}</p>}

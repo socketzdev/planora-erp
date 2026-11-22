@@ -5,35 +5,49 @@
  * shadcn components and Tailwind utilities. CSS here only handles browser
  * behavior (safe areas, small touch targets, print and mobile Radix portals).
  */
-[data-planora-food] {
+/* Radix portals render below body, outside the Food root.
+ * Apply the SAME Food tokens to portal surfaces, without altering Superadmin. */
+[data-planora-food],
+body:has([data-planora-food]) [data-slot="sheet-content"],
+body:has([data-planora-food]) [data-slot="dialog-content"],
+body:has([data-planora-food]) [data-slot="dropdown-menu-content"],
+body:has([data-planora-food]) [data-slot="select-content"] {
   /* Food-only tokens: neutral surfaces with a restrained sage accent. */
   --food-accent: #477c5a;
   --food-border: #e8ebe8;
   --food-surface: #fff;
   --radius: 0.75rem;
+  /* Full shadcn semantic tokens; no brand-colored backgrounds on every card. */
   --background: oklch(1 0 0);
-  --foreground: oklch(0.23 0.015 160);
-  --primary: oklch(0.42 0.082 156);
+  --foreground: oklch(0.215 0.012 160);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.215 0.012 160);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.215 0.012 160);
+  --primary: oklch(0.44 0.091 154);
   --primary-foreground: oklch(1 0 0);
-  --muted: oklch(0.974 0.002 155);
-  --muted-foreground: oklch(0.54 0.013 155);
-  --accent: oklch(0.955 0.014 155);
-  --accent-foreground: oklch(0.35 0.058 155);
-  --border: oklch(0.915 0.005 160);
-  --sidebar: oklch(0.987 0.002 155);
-  --sidebar-foreground: oklch(0.31 0.018 160);
-  --sidebar-accent: oklch(0.958 0.016 155);
-  --sidebar-accent-foreground: oklch(0.37 0.067 155);
-  --sidebar-border: oklch(0.926 0.005 160);
+  --secondary: oklch(0.964 0.003 155);
+  --secondary-foreground: oklch(0.32 0.012 160);
+  --muted: oklch(0.964 0.002 160);
+  --muted-foreground: oklch(0.515 0.014 160);
+  --accent: oklch(0.955 0.018 154);
+  --accent-foreground: oklch(0.37 0.072 156);
+  --border: oklch(0.916 0.004 160);
+  --input: oklch(0.914 0.004 160);
+  --ring: oklch(0.62 0.072 154);
+  --sidebar: oklch(0.985 0.002 155);
+  --sidebar-foreground: oklch(0.26 0.012 160);
+  --sidebar-primary: oklch(0.44 0.091 154);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.95 0.017 155);
+  --sidebar-accent-foreground: oklch(0.37 0.072 156);
+  --sidebar-border: oklch(0.912 0.004 160);
+  --sidebar-ring: oklch(0.62 0.072 154);
   -webkit-tap-highlight-color: transparent;
 }
 @media screen and (min-width:768px) {
-  /* shadcn Sidebar is fixed; keep it below the 64px global Food header. */
-  [data-planora-food] [data-slot="sidebar-container"] {
-    top: 64px;
-    bottom: 0;
-    height: calc(100svh - 64px);
-  }
+  /* The canonical shadcn Sidebar occupies the full viewport;
+     its Site Header now lives inside SidebarInset, not above it. */
   [data-planora-food] [data-slot="sidebar-gap"] { background: var(--sidebar); }
 }
 [data-planora-food-mobile] {
@@ -89,7 +103,7 @@ body:has([data-planora-food]) [data-planora-ios-dialog] :where(button, input, se
   [data-food-topbar] {
     padding-top: env(safe-area-inset-top, 0px);
   }
-  [data-food-topbar] > div {
+  [data-food-topbar][data-food-staff-topbar] > div {
     min-height: 62px;
     height: auto;
     padding-block: 10px;

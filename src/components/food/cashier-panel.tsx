@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { brl, foodClient, type FoodCashRegister } from "@/lib/api/food"
 import { RegisterAccounts, RegisterHistory, RegisterMovements, RegisterSummary } from "./cashier-panels"
 
@@ -155,19 +156,28 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
   }
 
   return <section aria-label="Caixa do restaurante" data-planora-food-cashier={role === "cashier" ? "standalone" : "embedded"} className={"mx-auto w-full space-y-5 "+(role==="cashier"?"max-w-[1100px] px-4 pb-28 pt-7 sm:px-7 lg:pt-9":"max-w-full px-0 pb-5 pt-0")}>
-    <div data-food-page-header className="flex flex-wrap items-center justify-between gap-3">
-      <div><p data-food-eyebrow className="text-[11px] font-semibold uppercase tracking-[.13em] text-[#64816b]">CAIXA DO RESTAURANTE</p>
-        <h1 data-food-title className="mt-1 text-[27px] font-semibold tracking-[-.045em] text-[#1d2921]"><span className="hidden md:inline">{companyName}</span><span className="md:hidden">Caixa</span></h1><p data-food-subtitle className="text-sm text-muted-foreground md:hidden">{companyName}</p>
-        <p data-food-cashier-caption className="mt-1 text-sm text-muted-foreground">Lançamentos manuais e conferência de turno</p></div>
-      <Button data-food-refresh variant="outline" size="sm" className="h-9 rounded-xl border-[#e4eae6] bg-white shadow-none" aria-label="Atualizar caixa" onClick={()=>void refresh()} disabled={loading}><RefreshCw className="size-4"/><span className="hidden md:inline">Atualizar</span></Button>
-    </div>
+    {role==="cashier"?<div data-food-page-header className="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 data-food-title className="text-[26px] font-semibold tracking-tight">Caixa</h1>
+        <p data-food-subtitle className="mt-1 text-[13px] text-muted-foreground">{companyName}</p>
+      </div>
+      <Button data-food-refresh variant="outline" size="sm" className="h-9 rounded-lg shadow-xs"
+        aria-label="Atualizar caixa" onClick={()=>void refresh()} disabled={loading}>
+        <RefreshCw className="size-4" aria-hidden="true"/> Atualizar
+      </Button>
+    </div>:<div data-food-page-header className="flex items-center justify-end">
+      <Button data-food-refresh variant="outline" size="sm" className="h-9 rounded-lg shadow-xs"
+        aria-label="Atualizar caixa" onClick={()=>void refresh()} disabled={loading}>
+        <RefreshCw className="size-4" aria-hidden="true"/> Atualizar caixa
+      </Button>
+    </div>}
     {error&&<p role="alert" className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800"><AlertCircle className="size-4"/>{error}</p>}
-    {notice&&<p role="status" className="rounded-xl border border-emerald-100 bg-[#f4faf6] p-3 text-xs text-[#276c47]">{notice}</p>}
+    {notice&&<p role="status" className="rounded-xl border border-emerald-100 bg-accent p-3 text-xs text-accent-foreground">{notice}</p>}
     {loading&&!data?<p role="status" className="py-8 text-sm text-muted-foreground">Consultando caixa...</p>:data&&<>
       {!data.canWrite&&<p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">A licença está inativa. O histórico continua disponível, mas novos lançamentos estão bloqueados.</p>}
       <RegisterSummary data={data}/>
-      <div className="rounded-2xl border border-border/70 bg-muted/30 p-4 text-xs leading-relaxed text-[#516b59]">
-        <ShieldCheck className="mr-1 inline size-4 text-[#358858]"/> O sistema registra o que o operador declarou ter recebido. Pix e cartão não são confirmados automaticamente por bancos ou adquirentes. Nenhum lançamento emite nota fiscal.
+      <div className="rounded-2xl border border-border/70 bg-muted/30 p-4 text-xs leading-relaxed text-muted-foreground">
+        <ShieldCheck className="mr-1 inline size-4 text-primary"/> O sistema registra o que o operador declarou ter recebido. Pix e cartão não são confirmados automaticamente por bancos ou adquirentes. Nenhum lançamento emite nota fiscal.
       </div>
       {!open?<Card className="gap-4 rounded-xl border-border/70 bg-white shadow-none"><CardHeader><CardTitle className="text-base">Abrir caixa</CardTitle></CardHeader>
         <CardContent><form onSubmit={openShift} className="flex max-w-md flex-wrap items-end gap-3">
@@ -177,17 +187,19 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
           <Button type="submit" disabled={!data.canWrite||busy}><Plus className="size-4"/> Abrir turno</Button>
         </form></CardContent>
       </Card>:<Card className="gap-4 rounded-xl border-border/70 bg-white shadow-none"><CardContent className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5"><span className="flex size-10 items-center justify-center rounded-xl bg-[#eaf8ee] text-[#2a8e5d]"><Wallet className="size-5"/></span>
+        <div className="flex items-center gap-2.5"><span className="flex size-10 items-center justify-center rounded-xl bg-accent text-primary"><Wallet className="size-5"/></span>
           <div><p className="text-sm font-semibold">Turno aberto</p><p className="text-xs text-muted-foreground">Desde {new Date(open.openedAt).toLocaleString("pt-BR")}</p></div></div>
         <Badge variant="success"><CheckCircle2 className="size-3"/> Recebimento habilitado</Badge>
       </CardContent></Card>}
-      <div data-food-segments role="group" aria-label="Seções do caixa" className="flex flex-wrap gap-1.5 rounded-2xl border border-border/70 bg-muted/50 p-1.5">
-        {([{id:"payments",label:"Recebimentos",icon:CreditCard},{id:"cash",label:"Dinheiro",icon:Banknote},{id:"history",label:"Histórico",icon:History}] as const).map(item=>
-          <Button key={item.id} type="button" variant="ghost" size="lg" aria-pressed={tab===item.id} onClick={()=>setTab(item.id)} className={"h-10 flex-1 items-center gap-2 rounded-xl px-3 text-[12px] font-medium shadow-none sm:flex-none sm:px-4 "+(tab===item.id?"bg-white text-[#28774a] shadow-sm hover:bg-white":"text-[#859188] hover:bg-white/60")}>
-            <item.icon className="size-4"/>{item.label}
-          </Button>)}
-      </div>
-      {tab==="payments"&&<div className="grid gap-4 lg:grid-cols-[1fr_330px]">
+      <Tabs value={tab} onValueChange={value=>setTab(value as Tab)} className="space-y-4">
+        <TabsList data-food-segments aria-label="Seções do caixa" className="h-auto w-full justify-start gap-1 rounded-lg bg-muted p-1 sm:w-fit">
+          {([{id:"payments",label:"Recebimentos",icon:CreditCard},{id:"cash",label:"Dinheiro",icon:Banknote},{id:"history",label:"Histórico",icon:History}] as const).map(item=>
+            <TabsTrigger key={item.id} value={item.id} disabled={loading||busy}
+              className="h-9 min-w-0 flex-1 gap-2 rounded-md px-2 text-[12px] sm:flex-none sm:px-4">
+              <item.icon aria-hidden="true" className="size-4"/>{item.label}
+            </TabsTrigger>)}
+        </TabsList>
+        <TabsContent value="payments" className="mt-0 grid gap-4 lg:grid-cols-[1fr_330px]">
         <RegisterAccounts data={data} selected={selected} onSelect={choose}/>
         <Card className="gap-4 rounded-xl border-border/70 bg-white shadow-none"><CardHeader><CardTitle className="text-sm">Registrar recebimento</CardTitle></CardHeader>
           <CardContent><form className="space-y-4" onSubmit={submitPayment}>
@@ -220,8 +232,8 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
             <Button className="min-h-11 w-full" type="submit" disabled={!current||!writable||(shares.length>0&&!share)}><CheckCircle2 className="size-4"/> Revisar recebimento</Button>
           </form></CardContent>
         </Card>
-      </div>}
-      {tab==="cash"&&<div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+      </TabsContent>
+        <TabsContent value="cash" className="mt-0 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <RegisterMovements data={data}/>
         <div className="space-y-4">
           <Card className="gap-4 rounded-xl border-border/70 bg-white shadow-none"><CardHeader><CardTitle className="text-sm">Entrada ou retirada de dinheiro</CardTitle></CardHeader>
@@ -244,13 +256,16 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
               <Button type="submit" variant="outline" className="w-full" disabled={!writable}>Conferir fechamento</Button>
             </form></CardContent></Card>}
         </div>
-      </div>}
-      {tab==="history"&&<RegisterHistory data={data} allowVoid={canCorrect} onVoid={id=>{setVoidReason("");setVoidId(id)}}/>}
+      </TabsContent>
+        <TabsContent value="history" className="mt-0">
+          <RegisterHistory data={data} allowVoid={canCorrect} onVoid={id=>{setVoidReason("");setVoidId(id)}}/>
+        </TabsContent>
+      </Tabs>
     </>}
     {editingSplit&&current?.targetType==="check"&&<FoodSplitDialog key={current.targetId} companyId={companyId} account={current}
       onClose={()=>setEditingSplit(false)} onChanged={async()=>{setShareId("");setAmount("");await refresh()}}/>}
     <Dialog open={Boolean(action)} onOpenChange={value=>{if(!value&&!busy)setAction(null)}}>
-      <DialogContent className="max-w-sm gap-4"><ShieldCheck className="size-6 text-[#368457]"/>
+      <DialogContent className="max-w-sm gap-4"><ShieldCheck className="size-6 text-primary"/>
         <DialogTitle>{action?.title}</DialogTitle><DialogDescription className="leading-relaxed">{action?.detail}</DialogDescription>
         <div className="grid grid-cols-2 gap-2"><Button variant="outline" disabled={busy} onClick={()=>setAction(null)}>Voltar</Button>
           <Button disabled={busy} onClick={()=>void confirmAction()}>Confirmar</Button></div>

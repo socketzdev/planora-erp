@@ -1,15 +1,20 @@
 import { FoodCheckHistoryPanel } from "./check-history"
-import { lazy, Suspense, useCallback, useEffect, useState, type CSSProperties } from "react"
-import { AlertCircle, Armchair, ArrowRight, ClipboardList, Clock3, Printer, RefreshCw, Settings2, UtensilsCrossed } from "lucide-react"
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from "react"
+import { AlertCircle, Armchair, ArrowRight, ChevronRight, ClipboardList, Clock3, Printer, RefreshCw, Settings2, UtensilsCrossed } from "lucide-react"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { Progress } from "@/components/ui/progress"
 import { Separator } from "@/components/ui/separator"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { brl, foodClient, type FoodEvent, type FoodSnapshot, type FoodOrder } from "@/lib/api/food"
 import { TeamManagement } from "@/components/tenant/team-management"
+import type { TenantCompany } from "@/lib/api/tenants"
 import { FoodOwnerCatalog, FoodTableSetup } from "./owner-setup"
 import { FoodOwnerOrders } from "./owner-orders"
 import { FoodOwnerPrint } from "./owner-print"
@@ -29,7 +34,11 @@ const orderLabel:Record<FoodOrder["status"],string>={
   dispatched:"Em entrega",delivered:"Entregue",cancelled:"Cancelado",
 }
 
-export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:string;companyName:string;role:"owner"|"manager";userId:string}){
+type Props={
+  companyId:string;companyName:string;role:"owner"|"manager";userId:string;userEmail:string
+  companies:TenantCompany[];onSelect:(id:string)=>void;onAccount:()=>void;onLogout:()=>Promise<void>
+}
+export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,companies,onSelect,onAccount,onLogout}:Props){
   const [tab,setTab]=useState<FoodOwnerTab>("overview")
   const [ordersPage,setOrdersPage]=useState(1)
   const [data,setData]=useState<FoodSnapshot|null>(null)
@@ -40,17 +49,29 @@ export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:st
   const [viewing,setViewing]=useState<string|null>(null)
   const [closing,setClosing]=useState<string|null>(null)
   const [clock,setClock]=useState(()=>Date.now())
+  // Ignore responses from superseded refreshes, including after a company/page switch.
+  const refreshRequestId=useRef(0)
 
   const refresh=useCallback(async()=>{
+    const requestId=++refreshRequestId.current
     setLoading(true)
     try{
       const response=await foodClient.snapshot(companyId,ordersPage)
+      if(requestId!==refreshRequestId.current)return
       setData(response.snapshot);setError("")
     }catch(reason){
+      if(requestId!==refreshRequestId.current)return
       setData(null);setError(reason instanceof Error?reason.message:"Não foi possível consultar o restaurante.")
-    }finally{setLoading(false)}
+    }finally{
+      if(requestId===refreshRequestId.current)setLoading(false)
+    }
   },[companyId,ordersPage])
-  useEffect(()=>{void refresh()},[refresh])
+  useEffect(()=>{
+    // Capture the ref object inside the effect for a stable cleanup reference.
+    const requestRef=refreshRequestId
+    void refresh()
+    return()=>{requestRef.current++}
+  },[refresh])
   useEffect(()=>{
     const id=window.setInterval(()=>setClock(Date.now()),30000)
     return()=>window.clearInterval(id)
@@ -79,24 +100,46 @@ export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:st
     {title:"Impressões pendentes",value:data.summary.pendingPrints??0,icon:Printer},
   ]:[]
 
-  return <SidebarProvider defaultOpen className="min-h-[calc(100svh-64px)] bg-white" style={{"--sidebar-width":"15.5rem","--sidebar-width-icon":"3.5rem"} as CSSProperties}>
-    <FoodOwnerNavigation tab={tab} onChange={next=>{setTab(next);if(next==="overview")setOrdersPage(1)}}/>
-    <SidebarInset className="min-w-0 bg-white">
-    <div data-food-page="owner" className="mx-auto w-full max-w-[1450px] px-4 pb-28 pt-7 sm:px-7 md:pb-12 lg:px-10 lg:pt-9">
-    <div data-food-page-header data-food-owner-header={tab} className="mb-7 flex flex-wrap items-center justify-between gap-4">
-      <div className="flex min-w-0 items-center gap-3">
-        <SidebarTrigger className="hidden size-9 shrink-0 rounded-lg border border-border/70 text-muted-foreground md:inline-flex" aria-label="Alternar menu"/>
-        <div className="min-w-0">
-          <h1 data-food-title className="text-[26px] font-semibold tracking-[-.04em] text-foreground sm:text-[30px]">
-            {foodOwnerTabLabel(tab)}
-          </h1>
-          <p data-food-subtitle className="mt-0.5 truncate text-[13px] text-muted-foreground">{companyName}</p>
+  return <SidebarProvider defaultOpen className="min-h-svh bg-muted/30" style={{"--sidebar-width":"16rem","--sidebar-width-icon":"3.5rem"} as CSSProperties}>
+    <FoodOwnerNavigation tab={tab} onChange={next=>{setTab(next);if(next==="overview")setOrdersPage(1)}}
+      companyName={companyName} email={userEmail} onAccount={onAccount} onLogout={onLogout}/>
+    <SidebarInset className="min-w-0 bg-muted/30">
+      <header data-food-topbar className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-background px-4 sm:px-6 lg:px-8">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground md:hidden">
+            <UtensilsCrossed aria-hidden="true" className="size-4"/>
+          </span>
+          <SidebarTrigger className="-ml-1 hidden size-8 text-muted-foreground md:inline-flex" aria-label="Alternar menu"/>
+          <Separator orientation="vertical" className="mx-1 hidden h-4 md:block"/>
+          <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">Restaurante</span>
+          <ChevronRight aria-hidden="true" className="hidden size-3.5 text-muted-foreground/60 sm:inline"/>
+          <span className="truncate text-[13px] font-medium text-foreground">{foodOwnerTabLabel(tab)}</span>
         </div>
+        <div data-food-topbar-actions className="flex shrink-0 items-center gap-2">
+          {companies.length>1&&<Select value={companyId} onValueChange={onSelect}>
+            <SelectTrigger aria-label="Trocar restaurante" className="h-9 max-w-[125px] border-border bg-background text-xs sm:max-w-[190px]">
+              <SelectValue/>
+            </SelectTrigger>
+            <SelectContent>{companies.map(company=><SelectItem key={company.id} value={company.id}>{company.name}</SelectItem>)}</SelectContent>
+          </Select>}
+          <Button variant="ghost" size="sm" onClick={onAccount} aria-label="Minha conta" title="Minha conta"
+            className="flex size-9 rounded-full p-0 sm:h-9 sm:w-auto sm:gap-2 sm:rounded-lg sm:px-2">
+            <Avatar className="size-8"><AvatarFallback className="bg-muted text-[11px] text-foreground">{userEmail.slice(0,2).toUpperCase()}</AvatarFallback></Avatar>
+            <span className="hidden max-w-32 truncate text-xs font-medium sm:inline">{userEmail.split("@")[0]}</span>
+            
+          </Button>
+        </div>
+      </header>
+    <div data-food-page="owner" className="mx-auto w-full max-w-[1500px] px-4 pb-28 pt-6 sm:px-6 md:pb-12 lg:px-8 lg:pt-8">
+    <div data-food-page-header data-food-owner-header={tab} className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0">
+        <h1 data-food-title className="text-[25px] font-semibold tracking-[-.035em] text-foreground sm:text-[29px]">{foodOwnerTabLabel(tab)}</h1>
+        <p data-food-subtitle className="mt-1 truncate text-[13px] text-muted-foreground">{companyName}</p>
       </div>
-      <Button data-food-refresh variant="outline" size="sm" className="h-9 rounded-lg border-border/70 bg-white shadow-none"
+      <Button data-food-refresh variant="outline" size="sm" className="h-9 rounded-lg bg-background text-[12px] shadow-xs"
         aria-label="Atualizar" disabled={loading} onClick={()=>void refresh()}>
-        <RefreshCw className={"size-4 "+(loading?"animate-spin":"")}/>
-        <span className="hidden sm:inline">Atualizar</span>
+        <RefreshCw aria-hidden="true" className={"size-3.5 "+(loading?"animate-spin":"")}/>
+        <span>Atualizar</span>
       </Button>
     </div>
     {error&&<div role="alert" className="mb-5 flex items-start gap-2.5 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-red-800">
@@ -113,79 +156,116 @@ export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:st
           <Skeleton className="h-52 rounded-2xl"/>
         </div>:!data?<Card className="rounded-2xl border-dashed bg-white py-10 shadow-none">
           <CardContent className="space-y-3 text-center">
-            <UtensilsCrossed className="mx-auto size-8 text-[#93a69a]"/>
+            <UtensilsCrossed className="mx-auto size-8 text-muted-foreground"/>
             <p className="text-sm text-muted-foreground">Não foi possível carregar os dados. Tente atualizar.</p>
             <Button variant="outline" size="sm" onClick={()=>void refresh()}>Tentar novamente</Button>
           </CardContent>
         </Card>:<>
           {tab==="overview"&&<>
             <div data-food-metrics className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              {metrics.map(metric=><Card key={metric.title} className="gap-0 rounded-xl border-border/70 bg-card py-0 shadow-none">
-                <CardContent className="flex items-start justify-between gap-3 p-5">
-                  <div className="min-w-0">
-                    <p className="text-[12px] text-muted-foreground">{metric.title}</p>
-                    <p className="mt-3 text-[30px] font-semibold leading-none tracking-tight tabular-nums">{metric.value}</p>
-                  </div>
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted/65 text-muted-foreground">
-                    <metric.icon aria-hidden="true" className="size-[17px]"/>
-                  </span>
+              {metrics.map(metric=><Card key={metric.title} className="gap-1 rounded-xl border-border bg-card py-0 shadow-sm">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 px-5 pb-0 pt-5">
+                  <CardTitle className="text-[12px] font-medium text-muted-foreground">{metric.title}</CardTitle>
+                  <metric.icon aria-hidden="true" className="size-4 text-muted-foreground/70"/>
+                </CardHeader>
+                <CardContent className="px-5 pb-5 pt-2">
+                  <p className="text-[30px] font-semibold leading-none tracking-tight tabular-nums text-foreground">{metric.value}</p>
                 </CardContent>
               </Card>)}
             </div>
-            <div className="grid min-w-0 items-start gap-4 2xl:grid-cols-[minmax(0,1.45fr)_minmax(300px,.75fr)]">
-              <Card className="gap-0 overflow-hidden rounded-xl border-border/70 py-0 shadow-none">
-                <CardHeader className="flex flex-row items-center justify-between gap-3 border-b px-5 py-4">
+
+            <div className="grid min-w-0 items-start gap-4 2xl:grid-cols-[minmax(0,1.55fr)_minmax(300px,.85fr)]">
+              <Card className="min-w-0 gap-0 overflow-hidden rounded-xl border-border bg-background py-0 shadow-sm">
+                <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-border px-5 py-4">
                   <CardTitle className="text-[14px] font-semibold">Pedidos recentes</CardTitle>
-                  <Button variant="ghost" size="sm" onClick={()=>setTab("orders")} className="h-8 rounded-lg px-2 text-xs">
-                    Ver todos <ArrowRight className="size-3.5"/>
+                  <Button variant="outline" size="sm" onClick={()=>setTab("orders")} className="h-8 rounded-lg text-xs shadow-none">
+                    Ver todos <ArrowRight aria-hidden="true" className="size-3.5"/>
                   </Button>
                 </CardHeader>
-                <CardContent className="px-5 py-1">
-                  {data.orders.length===0?<div className="flex min-h-40 flex-col items-center justify-center gap-2 text-center">
-                    <ClipboardList aria-hidden="true" className="size-6 text-muted-foreground/60"/>
-                    <p className="text-sm font-medium">Nenhum pedido ainda</p>
-                    <p className="text-xs text-muted-foreground">Os próximos pedidos aparecem aqui.</p>
+                <CardContent className="px-0 py-0">
+                  {data.orders.length===0?<div className="flex min-h-52 flex-col items-center justify-center gap-2 p-6 text-center">
+                    <ClipboardList aria-hidden="true" className="size-7 text-muted-foreground/60"/>
+                    <p className="text-sm font-medium">Nenhum pedido registrado</p>
+                    <p className="max-w-xs text-xs text-muted-foreground">Os pedidos confirmados aparecerão aqui.</p>
                   </div>:
-                  <div className="divide-y divide-border/70">
-                    {data.orders.slice(0,5).map(order=><div key={order.id} className="flex min-w-0 items-center justify-between gap-3 py-3.5">
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted/55 text-muted-foreground">
-                        <ClipboardList className="size-4" aria-hidden="true"/>
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[13px] font-medium">{order.channel==="table"?"Mesa "+(order.tableNumber??""):(order.customerName||"Entrega")}</p>
-                        <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{new Date(order.createdAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})} · {brl(order.totalCents)}</p>
-                      </div>
-                      <Badge variant={order.status==="cancelled"?"destructive":order.status==="delivered"?"success":"secondary"} className="max-w-24 shrink-0">{orderLabel[order.status]}</Badge>
-                    </div>)}
-                  </div>}
+                  <>
+                    <div className="divide-y divide-border/60 sm:hidden">
+                      {data.orders.slice(0,5).map(order=><div key={order.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-[13px] font-medium">{order.channel==="table"?"Mesa "+(order.tableNumber??"?"):(order.customerName||"Entrega")}</p>
+                          <p className="mt-1 text-[11px] text-muted-foreground">{new Date(order.createdAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p className="text-xs font-semibold tabular-nums">{brl(order.totalCents)}</p>
+                          <Badge variant={order.status==="cancelled"?"destructive":order.status==="delivered"?"success":"secondary"} className="mt-1 text-[10px]">{orderLabel[order.status]}</Badge>
+                        </div>
+                      </div>)}
+                    </div>
+                    <Table className="hidden sm:table">
+                    <TableHeader><TableRow className="bg-muted/35 hover:bg-muted/35">
+                      <TableHead className="pl-5">Pedido</TableHead>
+                      <TableHead className="hidden sm:table-cell">Horário</TableHead>
+                      <TableHead className="text-right">Valor</TableHead>
+                      <TableHead className="pr-5 text-right">Status</TableHead>
+                    </TableRow></TableHeader>
+                    <TableBody>{data.orders.slice(0,5).map(order=><TableRow key={order.id} className="hover:bg-muted/40">
+                      <TableCell className="max-w-36 pl-5">
+                        <p className="truncate text-[13px] font-medium">{order.channel==="table"?"Mesa "+(order.tableNumber??"?"):(order.customerName||"Entrega")}</p>
+                        <p className="mt-0.5 text-[11px] text-muted-foreground">{order.channel==="table"?"Comanda":"Delivery"}</p>
+                      </TableCell>
+                      <TableCell className="hidden text-xs text-muted-foreground sm:table-cell">
+                        {new Date(order.createdAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-right text-[12px] font-medium tabular-nums">{brl(order.totalCents)}</TableCell>
+                      <TableCell className="pr-5 text-right">
+                        <Badge variant={order.status==="cancelled"?"destructive":order.status==="delivered"?"success":"secondary"} className="text-[10px]">
+                          {orderLabel[order.status]}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>)}</TableBody>
+                    </Table>
+                  </>}
                 </CardContent>
               </Card>
+
               <div className="min-w-0 space-y-4">
-                <Card className="gap-0 rounded-xl border-border/70 py-0 shadow-none">
-                  <CardHeader className="flex flex-row items-center justify-between gap-2 border-b px-5 py-4">
-                    <CardTitle className="text-[14px] font-semibold">Mesas em uso</CardTitle>
-                    <Badge variant="secondary">{data.summary.occupiedTables}/{data.summary.totalTables}</Badge>
+                <Card className="gap-0 rounded-xl border-border bg-card py-0 shadow-sm">
+                  <CardHeader className="flex flex-row items-center justify-between gap-2 px-5 pb-2 pt-5">
+                    <CardTitle className="text-[14px] font-semibold">Ocupação das mesas</CardTitle>
+                    <Badge variant="outline" className="tabular-nums">{data.summary.occupiedTables}/{data.summary.totalTables}</Badge>
                   </CardHeader>
-                  <CardContent className="px-5 py-3">
-                    {data.tables.filter(table=>table.checkId).length===0?
-                      <p className="py-4 text-center text-xs text-muted-foreground">Todas as mesas estão livres.</p>:
-                      <div className="divide-y divide-border/60">
-                        {data.tables.filter(table=>table.checkId).slice(0,4).map(table=>
-                          <div key={table.id} className="flex items-center justify-between gap-3 py-2.5 text-[13px]">
-                            <div className="min-w-0"><p className="font-medium">Mesa {table.number}</p><p className="truncate text-xs text-muted-foreground">{table.guestName??"Em atendimento"}</p></div>
-                            <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground"><Clock3 className="size-3.5" aria-hidden="true"/>{table.openedAt?elapsed(table.openedAt,clock):"Aberta"}</span>
+                  <CardContent className="space-y-3 px-5 pb-5">
+                    <Progress value={data.summary.totalTables>0?Math.round(100*data.summary.occupiedTables/data.summary.totalTables):0} aria-label="Porcentagem de mesas ocupadas"/>
+                    {data.tables.filter(table=>Boolean(table.checkId)).length===0?
+                      <p className="py-5 text-center text-xs text-muted-foreground">Todas as mesas estão livres.</p>:
+                      <div className="divide-y divide-border/70">
+                        {data.tables.filter(table=>Boolean(table.checkId)).slice(0,4).map(table=>
+                          <div key={table.id} className="flex items-center justify-between gap-3 py-2.5">
+                            <div className="min-w-0">
+                              <p className="text-[13px] font-medium">Mesa {table.number}</p>
+                              <p className="max-w-40 truncate text-[11px] text-muted-foreground">{table.guestName??"Em atendimento"}</p>
+                            </div>
+                            <span className="flex shrink-0 items-center gap-1 text-[11px] tabular-nums text-muted-foreground">
+                              <Clock3 aria-hidden="true" className="size-3.5"/>
+                              {table.openedAt?elapsed(table.openedAt,clock):"Aberta"}
+                            </span>
                           </div>)}
                       </div>}
-                    <Button size="sm" variant="outline" onClick={()=>setTab("tables")} className="mt-2 h-8 w-full rounded-lg">Ver mesas</Button>
+                    <Button size="sm" variant="outline" onClick={()=>setTab("tables")} className="h-9 w-full rounded-lg text-xs shadow-none">
+                      Gerenciar mesas
+                    </Button>
                   </CardContent>
                 </Card>
-                <div data-food-quick-actions className="grid grid-cols-3 gap-2">
-                  {([{id:"orders",label:"Pedidos",icon:ClipboardList},{id:"tables",label:"Mesas",icon:Armchair},{id:"cashier",label:"Caixa",icon:Clock3}] as const).map(item=>
-                    <Button key={item.id} variant="outline" size="lg" onClick={()=>setTab(item.id)}
-                      className="h-12 min-w-0 gap-2 rounded-lg border-border/70 px-1.5 text-[12px] shadow-none">
-                      <item.icon aria-hidden="true" className="size-4 text-muted-foreground"/>{item.label}
-                    </Button>)}
-                </div>
+                <Card data-food-quick-actions className="gap-2 rounded-xl border-border bg-card p-4 shadow-sm">
+                  <CardTitle className="mb-1 text-[13px] font-semibold">Acesso rápido</CardTitle>
+                  <div className="grid grid-cols-3 gap-2">
+                    {([{id:"orders",label:"Pedidos",icon:ClipboardList},{id:"tables",label:"Mesas",icon:Armchair},{id:"cashier",label:"Caixa",icon:Clock3}] as const).map(item=>
+                      <Button key={item.id} size="sm" variant="outline" onClick={()=>setTab(item.id)}
+                        className="h-11 min-w-0 flex-col gap-1 rounded-lg px-1 text-[11px] shadow-none">
+                        <item.icon aria-hidden="true" className="size-4 text-muted-foreground"/>{item.label}
+                      </Button>)}
+                  </div>
+                </Card>
               </div>
             </div>
           </>}
@@ -224,12 +304,12 @@ export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:st
             <TeamManagement companyId={companyId} scope="tenant" actorRole={role} currentUserId={userId} onChanged={()=>void refresh()}/>
           </CardContent></Card>}
           {tab==="logs"&&<Card className="gap-0 rounded-[22px] border-border/70 bg-white py-0 shadow-none">
-            <CardHeader className="px-6 pb-4 pt-6"><CardTitle className="flex items-center gap-2 text-[15px]"><Settings2 className="size-4 text-[#658a70]"/> Histórico auditável</CardTitle></CardHeader>
+            <CardHeader className="px-6 pb-4 pt-6"><CardTitle className="flex items-center gap-2 text-[15px]"><Settings2 className="size-4 text-primary"/> Histórico auditável</CardTitle></CardHeader>
             <CardContent className="px-6 pb-6">{logs.length===0?<p className="py-5 text-center text-sm text-muted-foreground">Nenhum evento registrado.</p>:
-              <div data-food-group className="divide-y divide-[#edf1ee]">
+              <div data-food-group className="divide-y divide-border">
                 {logs.map(item=><div className="flex flex-wrap justify-between gap-3 py-3.5 text-[12px]" key={item.id} data-food-row>
-                  <div><p className="font-medium text-[#36453a]">{item.event}</p><p className="mt-1 text-[#8a9a8d]">{item.actorEmail}</p></div>
-                  <time className="text-[11px] text-[#9aa79c]">{new Date(item.createdAt).toLocaleString("pt-BR")}</time>
+                  <div><p className="font-medium text-foreground">{item.event}</p><p className="mt-1 text-muted-foreground">{item.actorEmail}</p></div>
+                  <time className="text-[11px] text-muted-foreground">{new Date(item.createdAt).toLocaleString("pt-BR")}</time>
                 </div>)}
               </div>}
             </CardContent>
