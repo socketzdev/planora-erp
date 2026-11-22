@@ -1,4 +1,4 @@
-import { cleanText, failure, foodEvent, foodWrite, isBody, MANAGERS, PRINT_OPERATORS, UUID } from './food-core.mjs'
+import { failure, foodEvent, foodWrite, isBody, MANAGERS, PRINT_OPERATORS, UUID } from './food-core.mjs'
 
 // A browser print dialog does not provide trustworthy physical-delivery receipts.
 // Claiming and manual confirmation are separate audited actions. Expired leases
@@ -11,7 +11,7 @@ export function printJobAction(db,actor,companyId,jobId,body) {
     return failure('INVALID_PRINT_ACTION')
   const roles=body.action==='retry' ? MANAGERS : PRINT_OPERATORS
   return foodWrite(db,actor,companyId,roles,'print.action:'+jobId,body,({companyId,actorId,now}) => {
-    const job=db.prepare('SELECT * FROM food_print_jobs WHERE company_id=? AND id=?').get(companyId,jobId)
+    const job=db.prepare('SELECT j.*,o.status AS order_status FROM food_print_jobs j JOIN food_orders o ON o.company_id=j.company_id AND o.id=j.order_id WHERE j.company_id=? AND j.id=?').get(companyId,jobId)
     if (!job) return failure('PRINT_JOB_NOT_FOUND',404)
     if (job.status==='claimed' && job.lease_until < now && body.action!=='retry') {
       db.prepare("UPDATE food_print_jobs SET status='uncertain',updated_at=?,last_error='CLAIM_EXPIRED' WHERE company_id=? AND id=?")
@@ -20,6 +20,7 @@ export function printJobAction(db,actor,companyId,jobId,body) {
       return {printJob:{id:jobId,status:'uncertain',requiresReview:true}}
     }
     if (body.action==='claim') {
+      if (job.order_status==='cancelled') return failure('ORDER_CANCELLED',409)
       if (job.status!=='queued') return failure('PRINT_JOB_NOT_QUEUED',409)
       db.prepare("UPDATE food_print_jobs SET status='claimed',attempts=attempts+1,claimed_by=?,lease_until=?,last_error=NULL,updated_at=? WHERE company_id=? AND id=?")
         .run(actorId,now+120000,now,companyId,jobId)
@@ -40,6 +41,7 @@ export function printJobAction(db,actor,companyId,jobId,body) {
       foodEvent(db,companyId,actorId,'print.failed',jobId,{attempts:job.attempts},now)
       return {printJob:{id:jobId,status:'failed'}}
     }
+    if (job.order_status==='cancelled') return failure('ORDER_CANCELLED',409)
     if (!['failed','uncertain'].includes(job.status) ||
         job.claimed_by===actorId && job.status==='claimed')
       return failure('PRINT_RETRY_NOT_ALLOWED',409)
