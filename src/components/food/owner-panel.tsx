@@ -1,11 +1,12 @@
 import { FoodCheckHistoryPanel } from "./check-history"
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from "react"
-import { AlertCircle, Armchair, ArrowRight, ClipboardList, Clock3, Ellipsis, Printer, RefreshCw, Settings2, UtensilsCrossed } from "lucide-react"
+import { AlertCircle, Armchair, ArrowRight, ClipboardList, Clock3, Ellipsis, Printer, RefreshCw, Settings2, UtensilsCrossed, X, ArrowLeft, ArrowRightLeft, Split } from "lucide-react"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from "@/components/ui/sheet"
 import { Input } from "@/components/ui/input"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Progress } from "@/components/ui/progress"
@@ -14,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { brl, foodClient, type FoodEvent, type FoodSnapshot, type FoodOrder, type FoodTable } from "@/lib/api/food"
+import { brl, foodClient, type FoodEvent, type FoodSnapshot, type FoodOrder, type FoodTable, type FoodCashAccount } from "@/lib/api/food"
 import { TeamManagement } from "@/components/tenant/team-management"
 import type { TenantCompany } from "@/lib/api/tenants"
 import { FoodOwnerCatalog, FoodTableSetup } from "./owner-setup"
@@ -23,7 +24,8 @@ import { FoodOwnerPrint } from "./owner-print"
 import { FoodOwnerNavigation, foodOwnerTabLabel, type FoodOwnerTab } from "./owner-navigation"
 import { FoodEmptyArtwork } from "./food-artwork"
 import { formatFoodTableTime } from "./table-clock"
-import { FoodTableOrderComposer } from "./table-order-composer"
+import { FoodTableOrderComposer, type FoodTableOrderActions } from "./table-order-composer"
+import { FoodSplitDialog } from "./check-split"
 
 const FoodCashierPanel=lazy(()=>import("./cashier-panel").then(m=>({default:m.FoodCashierPanel})))
 const FoodOwnerInventory=lazy(()=>import("./owner-inventory").then(m=>({default:m.FoodOwnerInventory})))
@@ -54,6 +56,14 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
   const [viewing,setViewing]=useState<string|null>(null)
   const [showOrderComposer,setShowOrderComposer]=useState(false)
   const [orderRevision,setOrderRevision]=useState(0)
+  const [sheetView,setSheetView]=useState<"orders"|"history"|"transfer">("orders")
+  const [transferTo,setTransferTo]=useState("")
+  const [transferConfirm,setTransferConfirm]=useState(false)
+  const [splitAccount,setSplitAccount]=useState<FoodCashAccount|null>(null)
+  const [sheetError,setSheetError]=useState("")
+  const [sheetTableNumber,setSheetTableNumber]=useState<number|null>(null)
+  const orderActions=useRef<FoodTableOrderActions>(null)
+  const transferLock=useRef(false)
   const [opening,setOpening]=useState<FoodTable|null>(null)
   const [guestName,setGuestName]=useState("")
   const [openingError,setOpeningError]=useState("")
@@ -108,15 +118,45 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
         tableId:opening.id,
         guestName:name,
       })
+      setSheetTableNumber(opening.number)
       setOpening(null);setGuestName("")
-      await refresh()
+      setSheetView("orders");setShowOrderComposer(true);setSheetError("")
       setViewing(result.check.id)
+      void refresh()
     }catch(reason){
       setOpeningError(reason instanceof Error?reason.message:"Não foi possível abrir esta comanda.")
     }finally{
       setBusy(false)
       openLock.current=false
     }
+  }
+  async function startSplit(){
+    if(!viewing||disabled)return
+    setBusy(true);setSheetError("")
+    try{
+      const {register}=await foodClient.register(companyId)
+      const account=register.checks.find(item=>item.targetType==="check"&&item.targetId===viewing)
+      if(!account||account.totalCents<=0)throw new Error("Adicione pedidos antes de dividir esta conta.")
+      if(account.paidCents>0)throw new Error("Esta comanda já recebeu pagamento. Confira a divisão no caixa.")
+      setViewing(null);setSplitAccount(account)
+    }catch(reason){
+      setSheetError(reason instanceof Error?reason.message:"Não foi possível consultar esta conta.")
+    }finally{setBusy(false)}
+  }
+  async function transferCheck(){
+    if(!viewing||!transferTo||disabled||transferLock.current)return
+    const table=data?.tables.find(item=>item.id===transferTo&&!item.checkId)
+    if(!table){setSheetError("Selecione uma mesa livre.");return}
+    transferLock.current=true;setBusy(true);setSheetError("")
+    try{
+      await foodClient.moveCheck(companyId,viewing,transferTo)
+      setSheetTableNumber(table.number)
+      setTransferTo("");setTransferConfirm(false);setSheetView("orders")
+      await refresh()
+    }catch(reason){
+      setSheetError(reason instanceof Error?reason.message:"Não foi possível transferir a comanda.")
+      setTransferConfirm(false)
+    }finally{transferLock.current=false;setBusy(false)}
   }
   async function closeCheck(){
     if(!closing)return
@@ -314,7 +354,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" sideOffset={6} className="min-w-44">
-                    <DropdownMenuItem onSelect={()=>{setShowOrderComposer(false);setViewing(table.checkId)}}>Ver comanda</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={()=>{setSheetTableNumber(table.number);setSheetView("orders");setShowOrderComposer(false);setSheetError("");setViewing(table.checkId)}}>Ver comanda</DropdownMenuItem>
                     <DropdownMenuItem disabled={disabled} onSelect={()=>setClosing(table.checkId)} className="text-destructive">
                       Encerrar atendimento
                     </DropdownMenuItem>
@@ -324,7 +364,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                   data-food-table-action={table.checkId?"view":"open"}
                   disabled={!table.checkId&&disabled}
                   onClick={()=>{
-                    if(table.checkId){setShowOrderComposer(false);setViewing(table.checkId)}
+                    if(table.checkId){setSheetTableNumber(table.number);setSheetView("orders");setShowOrderComposer(false);setSheetError("");setViewing(table.checkId)}
                     else {setOpening(table);setGuestName("");setOpeningError("")}
                   }}
                   aria-label={table.checkId?"Abrir comanda da mesa "+table.number:"Abrir mesa "+table.number}
