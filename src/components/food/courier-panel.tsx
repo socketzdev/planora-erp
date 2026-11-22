@@ -96,7 +96,7 @@ export function FoodCourierPanel({companyId,companyName}:{companyId:string;compa
     {!canWrite&&!loading&&<p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">As entregas estão temporariamente bloqueadas pela licença. Nada foi marcado como concluído.</p>}
     {error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     <Tabs value={tab} onValueChange={value=>{setTab(value as "active"|"history");setPage(1)}} className="space-y-4">
-      <TabsList data-food-segments aria-label="Lista de entregas" className="h-10 w-full gap-1 rounded-lg bg-muted p-1">
+      <TabsList data-food-segments aria-label="Lista de entregas" className="hidden h-10 w-full gap-1 rounded-lg bg-muted p-1 md:flex">
         <TabsTrigger value="active" disabled={loading||busy} className="h-8 flex-1 rounded-md text-[13px]">Em andamento</TabsTrigger>
         <TabsTrigger value="history" disabled={loading||busy} className="h-8 flex-1 rounded-md text-[13px]">Histórico</TabsTrigger>
       </TabsList>
