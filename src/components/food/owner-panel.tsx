@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react"
-import { AlertCircle, ClipboardList, Clock3, History, LayoutGrid, Printer, RefreshCw, Settings2, UsersRound, UtensilsCrossed, Wallet, PackageCheck, ChartNoAxesColumn } from "lucide-react"
+import { AlertCircle, ClipboardList, Clock3, History, LayoutGrid, Printer, RefreshCw, Settings2, UsersRound, UtensilsCrossed, Wallet, PackageCheck, BarChart3 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -21,7 +21,7 @@ const nav:{id:Tab;label:string;icon:typeof LayoutGrid}[]=[
   {id:"inventory",label:"Estoque",icon:PackageCheck},
   {id:"orders",label:"Pedidos",icon:ClipboardList},
   {id:"cashier",label:"Caixa",icon:Wallet},
-  {id:"reports",label:"Relatórios",icon:ChartNoAxesColumn},
+  {id:"reports",label:"Relatórios",icon:BarChart3},
   {id:"print",label:"Impressão",icon:Printer},
   {id:"logs",label:"Histórico",icon:History},
   {id:"team",label:"Equipe",icon:UsersRound},
