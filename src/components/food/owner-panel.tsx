@@ -558,7 +558,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
           className="shrink-0 flex-row gap-2 border-t border-border/70 bg-background/95 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:px-6">
           {sheetView==="orders"?<>
             <Button type="button" variant="outline" className="min-h-12 min-w-0 flex-1 rounded-xl px-2 text-[12px]"
-              disabled={disabled} onClick={()=>setShowOrderComposer(true)}>Adicionar pedido</Button>
+              disabled={disabled} onClick={()=>{if(showOrderComposer)orderActions.current?.focusSearch();else setShowOrderComposer(true)}}>Adicionar pedido</Button>
             <Button type="button" className="min-h-12 min-w-0 flex-1 rounded-xl px-2 text-[12px] font-semibold"
               disabled={disabled} onClick={()=>{
                 if(!showOrderComposer)setShowOrderComposer(true)
