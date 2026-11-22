@@ -294,7 +294,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                 {table.checkId?
                   <Button type="button" variant="ghost" onClick={()=>setViewing(table.checkId)}
                     aria-label={"Abrir comanda da mesa "+table.number}
-                    className="flex h-full min-h-0 w-full min-w-0 flex-col items-start justify-center gap-1 rounded-xl px-0 py-8 text-left hover:bg-transparent">
+                    className="flex h-full min-h-0 w-full min-w-0 flex-col items-start justify-center gap-1 rounded-xl px-0 pb-1 pt-7 text-left hover:bg-transparent">
                     <span className="w-full truncate text-[20px] font-semibold leading-tight tracking-[-.045em] text-foreground sm:text-[23px]">Mesa {table.number}</span>
                     <span className="w-full truncate text-[12px] font-medium text-red-700" title={table.guestName??"Comanda aberta"}>
                       {table.guestName??"Comanda aberta"}
