@@ -26,19 +26,24 @@ async function createCompany(page: Page, name: string) {
   await card.getByRole("button", { name: "Abrir detalhes de " + name }).click()
 }
 
-test("Abrir painel informa como corrigir API desatualizada ou rota não publicada",async({page})=>{
+test("Abrir painel carrega o Food real e informa falhas da API",async({page})=>{
   await page.setViewportSize({width:390,height:844})
   await login(page)
-  const name="Food API stale "+Date.now()
+  const name="Food owner real "+Date.now()
   await createCompany(page,name)
-  await page.route("**/api/admin/companies/*/food-panel",route=>route.fulfill({
-    status:404,contentType:"application/json",body:JSON.stringify({code:"NOT_FOUND"})
+  await page.route("**/api/tenants/*/food/snapshot?*",route=>route.fulfill({
+    status:404,contentType:"application/json",body:JSON.stringify({
+      code:"NOT_FOUND",message:"Rota da API não encontrada. Atualize o backend."
+    })
   }))
   await page.getByRole("button",{name:"Abrir painel"}).click()
-  const panel=page.locator('[data-company-page="panel"]')
-  await expect(panel.getByRole("alert")).toContainText("API ainda não reconhece a rota do painel Food")
-  await expect(panel.getByRole("alert")).toContainText("npm run dev:api")
-  await expect(panel.getByRole("button",{name:"Tentar novamente"})).toBeVisible()
+  await expect(page).toHaveURL(/\/superadmin\/companies\/[^/]+\/painel$/)
+  await expect(page.locator('[data-planora-food="true"]')).toBeVisible()
+  await expect(page.locator('[data-food-page="owner"]')).toBeVisible()
+  await expect(page.locator('[data-company-page="panel"]')).toHaveCount(0)
+  await expect(page.locator('[data-food-page="owner"]').getByRole("alert").first()).toContainText("Atualize o backend")
+  await page.getByRole("button",{name:"Voltar ao Superadmin"}).click()
+  await expect(page.locator('[data-company-page="details"]')).toBeVisible()
 })
 
 for (const width of [320, 375, 390, 430]) {
@@ -95,23 +100,20 @@ for (const width of [320, 375, 390, 430]) {
     await expect(details.getByRole("button", { name: "Atualizar histórico" })).toBeVisible()
 
     await details.getByRole("button", { name: "Abrir painel" }).click()
-    const panel = page.locator('[data-company-page="panel"]')
-    await expect(panel).toBeVisible()
-    // This must load scoped live Food state, not just a renamed admin settings page.
-    const foodPanel=panel.locator("[data-admin-food-panel]")
-    await expect(foodPanel).toBeVisible()
-    await expect(foodPanel.getByText("Operação Planora Food")).toBeVisible()
-    await expect(foodPanel.getByText("Somente consulta")).toBeVisible()
-    await foodPanel.getByRole("button", {name:"Mesas"}).click()
-    await expect(foodPanel.getByRole("button", {name:"Mesas"})).toHaveAttribute("aria-current","page")
-    await foodPanel.getByRole("button", {name:"Cardápio"}).click()
-    await expect(foodPanel.getByRole("button", {name:"Cardápio"})).toHaveAttribute("aria-current","page")
+    await expect(page).toHaveURL(/\/superadmin\/companies\/[^/]+\/painel$/)
+    const workspace=page.locator('[data-planora-food="true"]')
+    const owner=workspace.locator('[data-food-page="owner"]')
+    await expect(workspace).toBeVisible()
+    await expect(owner).toBeVisible()
+    await expect(workspace.locator('[data-food-topbar]')).toBeVisible()
+    await expect(owner.locator('[data-food-owner-header]')).toBeVisible()
+    await expect(page.locator('[data-company-page="panel"]')).toHaveCount(0)
+    await workspace.locator('[data-food-tabbar]').getByRole("button",{name:"Mesas"}).click()
+    await expect(owner.locator('[data-food-table-grid]')).toBeVisible()
     await page.reload()
-    await expect(page.locator('[data-company-page="panel"] [data-admin-food-panel]')).toBeVisible()
-    await expect(panel.locator("#company-admin-timezone")).toBeVisible()
-    const inputSize = await panel.locator("#company-admin-timezone")
-      .evaluate(el => parseFloat(getComputedStyle(el).fontSize))
-    expect(inputSize).toBeGreaterThanOrEqual(16)
+    await expect(page.locator('[data-food-page="owner"]')).toBeVisible()
+    await page.getByRole("button",{name:"Voltar ao Superadmin"}).click()
+    await expect(page.locator('[data-company-page="details"]')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth))
       .toBeLessThanOrEqual(1)
   })
