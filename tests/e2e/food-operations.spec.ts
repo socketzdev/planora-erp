@@ -230,6 +230,9 @@ test.describe("visual mobile do Planora Food", () => {
       await expect(page.locator('[data-food-shell]')).toBeVisible()
       const owner = page.locator('[data-food-page="owner"]')
       await expect(owner).toBeVisible()
+      await expect(page.locator('[data-slot="sidebar-wrapper"]')).toBeVisible()
+      await expect(page.locator('[data-slot="sidebar-inset"] [data-food-topbar]')).toBeVisible()
+      await expect(page.locator('[data-food-topbar]')).toHaveCount(1)
       await expect(owner.locator('[data-food-metrics] [data-slot="card"]')).toHaveCount(4)
       const actions = owner.locator('[data-food-quick-actions]')
       await expect(actions).toBeVisible()
@@ -250,6 +253,8 @@ test.describe("visual mobile do Planora Food", () => {
       await page.setViewportSize({ width:1024, height:900 })
       await expectFoodFits(page)
       const desktop = page.getByRole("navigation", { name:"Seções do Food" })
+      await expect(page.locator('[data-food-sidebar] [data-slot="sidebar-header"]')).toBeVisible()
+      await expect(page.locator('[data-food-sidebar] [data-slot="sidebar-footer"]')).toBeVisible()
       await expect(desktop).toHaveCSS("position", "static")
       await expect(desktop.getByRole("button", { name:"Equipe" })).toBeVisible()
     } finally { await waiter.dispose() }
