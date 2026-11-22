@@ -1,4 +1,5 @@
 import { FoodStockControl } from "./stock-control"
+import { FoodEmptyArtwork } from "./food-artwork"
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { AlertTriangle, ClipboardList, PackageCheck, Plus, RefreshCw } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -152,7 +153,7 @@ export function FoodOwnerInventory({companyId,products,disabled,onChanged}:Props
           <CardHeader><CardTitle className="flex items-center gap-2 text-sm"><PackageCheck className="size-4 text-muted-foreground"/> Ingredientes cadastrados</CardTitle></CardHeader>
           <CardContent data-food-group className="space-y-2">
             {loading&&!inventory?<p role="status" className="py-5 text-sm text-muted-foreground">Carregando estoque...</p>:
-              !inventory?.items.length?<p className="py-5 text-sm text-muted-foreground">Nenhum ingrediente cadastrado. Use Novo ingrediente para começar.</p>:
+              !inventory?.items.length?<FoodEmptyArtwork kind="inventory" heading="Nenhum ingrediente cadastrado" description="Use Novo ingrediente para começar."/>:
               inventory.items.map(item=><div data-food-row key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/30 p-3.5">
                 <div className="min-w-0"><p className="text-sm font-semibold">{item.name}</p>
                   <p className="mt-1 text-xs text-muted-foreground">Limite de alerta: {item.minimumQuantity} {unitName[item.unit]}</p></div>
@@ -168,7 +169,7 @@ export function FoodOwnerInventory({companyId,products,disabled,onChanged}:Props
         </Card>
         <Card className="gap-4 rounded-xl border-border/70 bg-white shadow-none"><CardHeader><CardTitle className="flex items-center gap-2 text-sm"><ClipboardList className="size-4 text-muted-foreground"/> Últimas movimentações</CardTitle></CardHeader>
           <CardContent data-food-group className="space-y-2">
-            {!inventory?.movements.length?<p className="py-4 text-sm text-muted-foreground">Ainda não há entradas ou saídas.</p>:
+            {!inventory?.movements.length?<FoodEmptyArtwork kind="inventory" heading="Nenhuma movimentação registrada" description="Entradas e saídas aparecerão aqui."/>:
               inventory.movements.slice(0,35).map(entry=><div data-food-row key={entry.id} className="flex justify-between gap-4 border-b border-border py-2.5 text-xs last:border-0">
                 <div><p className="font-medium">{entry.stockName}</p><p className="mt-1 text-muted-foreground">
                   {entry.reason==="purchase"?"Compra":entry.reason==="waste"?"Perda":entry.reason==="correction"?"Correção":entry.reason==="sale"?"Pedido confirmado":"Pedido cancelado"}

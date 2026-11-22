@@ -1,4 +1,5 @@
 import { FoodSplitDialog } from "./check-split"
+import { FoodPageHero } from "./food-artwork"
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { AlertCircle, Banknote, CheckCircle2, CreditCard, History, Plus, RefreshCw, ShieldCheck, Wallet } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -156,6 +157,7 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
   }
 
   return <section aria-label="Caixa do restaurante" data-planora-food-cashier={role === "cashier" ? "standalone" : "embedded"} className={"mx-auto w-full space-y-5 "+(role==="cashier"?"max-w-[1100px] px-4 pb-28 pt-7 sm:px-7 lg:pt-9":"max-w-full px-0 pb-5 pt-0")}>
+    {role==="cashier"&&<FoodPageHero kind="cashier" compact/>}
     {role==="cashier"?<div data-food-page-header className="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 data-food-title className="text-[26px] font-semibold tracking-tight">Caixa</h1>
