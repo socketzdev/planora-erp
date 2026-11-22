@@ -23,6 +23,7 @@ import { FoodOwnerPrint } from "./owner-print"
 import { FoodOwnerNavigation, foodOwnerTabLabel, type FoodOwnerTab } from "./owner-navigation"
 import { FoodEmptyArtwork } from "./food-artwork"
 import { formatFoodTableTime } from "./table-clock"
+import { FoodTableOrderComposer } from "./table-order-composer"
 
 const FoodCashierPanel=lazy(()=>import("./cashier-panel").then(m=>({default:m.FoodCashierPanel})))
 const FoodOwnerInventory=lazy(()=>import("./owner-inventory").then(m=>({default:m.FoodOwnerInventory})))
@@ -51,6 +52,8 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
   const [error,setError]=useState("")
   const [busy,setBusy]=useState(false)
   const [viewing,setViewing]=useState<string|null>(null)
+  const [showOrderComposer,setShowOrderComposer]=useState(false)
+  const [orderRevision,setOrderRevision]=useState(0)
   const [opening,setOpening]=useState<FoodTable|null>(null)
   const [guestName,setGuestName]=useState("")
   const [openingError,setOpeningError]=useState("")
@@ -311,7 +314,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" sideOffset={6} className="min-w-44">
-                    <DropdownMenuItem onSelect={()=>setViewing(table.checkId)}>Ver comanda</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={()=>{setShowOrderComposer(false);setViewing(table.checkId)}}>Ver comanda</DropdownMenuItem>
                     <DropdownMenuItem disabled={disabled} onSelect={()=>setClosing(table.checkId)} className="text-destructive">
                       Encerrar atendimento
                     </DropdownMenuItem>
@@ -321,7 +324,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                   data-food-table-action={table.checkId?"view":"open"}
                   disabled={!table.checkId&&disabled}
                   onClick={()=>{
-                    if(table.checkId)setViewing(table.checkId)
+                    if(table.checkId){setShowOrderComposer(false);setViewing(table.checkId)}
                     else {setOpening(table);setGuestName("");setOpeningError("")}
                   }}
                   aria-label={table.checkId?"Abrir comanda da mesa "+table.number:"Abrir mesa "+table.number}
@@ -392,11 +395,30 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
       </DialogContent>
     </Dialog>
     <Dialog open={Boolean(viewing)} onOpenChange={open=>{if(!open)setViewing(null)}}>
-      <DialogContent className="max-h-[85svh] overflow-y-auto">
+      <DialogContent className="max-h-[85svh] w-[calc(100vw-24px)] max-w-lg overflow-y-auto rounded-[22px] p-4 sm:p-6">
         <DialogTitle>Comanda da mesa</DialogTitle>
-        <DialogDescription>Confira os pedidos e os detalhes do atendimento.</DialogDescription>
-        {viewing&&data&&<FoodCheckHistoryPanel key={viewing} companyId={companyId} checkId={viewing}
-          tables={data.tables} canMove={!disabled} onChanged={refresh}/>}
+        <DialogDescription>Consulte o histórico, adicione pedidos, transfira ou encerre o atendimento.</DialogDescription>
+        {viewing&&data&&<>
+          <div data-food-table-actions className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <Button type="button" size="sm" variant="outline" className="min-h-11 text-xs"
+              disabled={disabled} onClick={()=>setShowOrderComposer(old=>!old)}>
+              {showOrderComposer?"Ocultar pedido":"Novo pedido"}
+            </Button>
+            <Button type="button" size="sm" variant="outline" className="min-h-11 text-xs"
+              onClick={()=>{setViewing(null);setShowOrderComposer(false);setTab("cashier")}}>Ir ao caixa</Button>
+            <Button type="button" size="sm" variant="outline" className="col-span-2 min-h-11 border-red-200 text-xs text-red-800 sm:col-span-1"
+              disabled={disabled} onClick={()=>{setClosing(viewing);setViewing(null);setShowOrderComposer(false)}}>
+              Encerrar mesa
+            </Button>
+          </div>
+          {showOrderComposer&&<FoodTableOrderComposer key={viewing} companyId={companyId} checkId={viewing}
+            products={data.products} disabled={disabled} onChanged={async()=>{
+              setOrderRevision(old=>old+1)
+              await refresh()
+            }}/>}
+          <FoodCheckHistoryPanel key={viewing+":"+orderRevision} companyId={companyId} checkId={viewing}
+            tables={data.tables} canMove={!disabled} onChanged={refresh}/>
+        </>}
       </DialogContent>
     </Dialog>
     <Dialog open={Boolean(closing)} onOpenChange={value=>{if(!value&&!busy)setClosing(null)}}>
