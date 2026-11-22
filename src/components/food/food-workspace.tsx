@@ -31,7 +31,7 @@ export function FoodWorkspace({company,companies,user,onSelect,onAccount,onLogou
     </div>
   }
   return <div data-planora-food="true" data-food-shell className="min-h-svh bg-white text-foreground">
-    <header data-food-topbar className="sticky top-0 z-30 border-b border-border/70 bg-white/95 backdrop-blur-xl">
+    <header data-food-topbar data-food-staff-topbar className="sticky top-0 z-30 border-b border-border/70 bg-white/95 backdrop-blur-xl">
       <div className="flex h-16 w-full items-center justify-between gap-3 px-4 sm:px-7 lg:px-8">
         <div className="flex min-w-0 items-center gap-3">
           <span data-food-brand className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-muted/70 text-primary">
