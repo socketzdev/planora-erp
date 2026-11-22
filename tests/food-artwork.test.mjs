@@ -39,10 +39,10 @@ test("Owner and waiter tables are square compact shadcn tiles; actions and statu
   const styles=read("src/styles/food-mobile.css")
   for(const [name,source] of [["owner",owner],["waiter",waiter]]){
     assert.match(source,/data-food-table-grid data-food-square-tables/,name)
-    assert.match(source,/grid-cols-3/,name)
-    assert.match(source,/min-\[390px\]:grid-cols-4/,name)
-    assert.match(source,/sm:grid-cols-5/,name)
-    assert.match(source,/lg:grid-cols-6/,name)
+    assert.match(source,/grid-cols-2/,name)
+    assert.match(source,/sm:grid-cols-3/,name)
+    assert.match(source,/lg:grid-cols-4/,name)
+    assert.match(source,/xl:grid-cols-5/,name)
     assert.match(source,/aspect-square/,name)
     assert.match(source,/data-food-table=\{table\.checkId/,name)
   }
