@@ -2,7 +2,7 @@ import { checkChangeBlock } from './food-check-service.mjs'
 import { quoteFoodDelivery } from './food-delivery-service.mjs'
 import { randomUUID } from 'node:crypto'
 import { stockPlanForOrder, consumeOrderStock, restoreOrderStock } from './food-inventory.mjs'
-import { cleanText, failure, foodEvent, foodWrite, isBody, MANAGERS, positiveInt, SERVICE, UUID } from './food-core.mjs'
+import { cleanText, DELIVERY_CREATORS, failure, foodEvent, foodWrite, isBody, MANAGERS, positiveInt, SERVICE, UUID } from './food-core.mjs'
 
 function bodyValid(body, fields, required = fields) {
   return isBody(body,['idempotencyKey',...fields],['idempotencyKey',...required])
@@ -87,7 +87,7 @@ export function submitFoodOrder(db,actor,companyId,body) {
       (body.expectedDeliveryFeeCents!==undefined&&(!Number.isInteger(body.expectedDeliveryFeeCents)||body.expectedDeliveryFeeCents<0))))
     return failure('INVALID_ORDER')
 
-  const roles=body.channel === 'table' ? SERVICE : MANAGERS
+  const roles=body.channel === 'table' ? SERVICE : DELIVERY_CREATORS
   return foodWrite(db,actor,companyId,roles,'order.create',body,({companyId,actorId,now}) => {
     const check=body.channel === 'table'
       ? db.prepare('SELECT id,guest_name,status FROM food_checks WHERE company_id=? AND id=?')
