@@ -35,12 +35,12 @@ body:has([data-planora-food]) [data-slot="select-content"] {
   --border: oklch(0.916 0.004 160);
   --input: oklch(0.914 0.004 160);
   --ring: oklch(0.62 0.072 154);
-  --sidebar: oklch(0.991 0.001 155);
+  --sidebar: oklch(0.975 0.003 155);
   --sidebar-foreground: oklch(0.26 0.012 160);
   --sidebar-primary: oklch(0.44 0.091 154);
   --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.965 0.012 155);
-  --sidebar-accent-foreground: oklch(0.37 0.072 156);
+  --sidebar-accent: oklch(0.931 0.005 155);
+  --sidebar-accent-foreground: oklch(0.26 0.012 160);
   --sidebar-border: oklch(0.912 0.004 160);
   --sidebar-ring: oklch(0.62 0.072 154);
   -webkit-tap-highlight-color: transparent;
