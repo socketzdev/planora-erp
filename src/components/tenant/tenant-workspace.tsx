@@ -58,7 +58,7 @@ export function TenantWorkspace({user,onLogout,busy,onSessionExpired}:Props) {
   },[selected,loading,refresh,onSessionExpired])
 
   const company = companies.find(item => item.id === selected) ?? null
-  if (foodOpen && company && workspace?.status === "ready" &&
+  if (foodOpen && company && workspace?.companyId === company.id && workspace.status === "ready" &&
       ["owner","manager","waiter","courier"].includes(company.role)) {
     return <FoodWorkspace key={company.id} company={company} companies={companies} user={user}
       onSelect={value=>{setSelected(value);setFoodOpen(true)}}
