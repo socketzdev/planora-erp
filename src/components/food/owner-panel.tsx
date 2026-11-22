@@ -19,7 +19,7 @@ function elapsed(start:number,now:number){
   const minutes=Math.max(0,Math.floor((now-start)/60000))
   return minutes<60?minutes+" min":Math.floor(minutes/60)+"h "+String(minutes%60).padStart(2,"0")+"min"
 }
-export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:string;companyName:string;role:"owner"|"manager";userId:string}){
+export function FoodOwnerPanel({companyId,companyName,role,userId,adminMode=false,adminCanWrite=true}:{companyId:string;companyName:string;role:"owner"|"manager";userId:string;adminMode?:boolean;adminCanWrite?:boolean}){
   const [tab,setTab]=useState<FoodOwnerTab>("overview")
   const [ordersPage,setOrdersPage]=useState(1)
   const [data,setData]=useState<FoodSnapshot|null>(null)
@@ -53,7 +53,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:st
     return()=>{live=false}
   },[companyId,tab,data?.orders.length])
 
-  const disabled=!data?.canWrite||busy
+  const disabled=!data?.canWrite||busy||(adminMode&&!adminCanWrite)
   async function closeCheck(){
     if(!closing)return
     setBusy(true)
@@ -64,10 +64,11 @@ export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:st
   return <main data-food-page="owner" className="mx-auto max-w-7xl px-4 pb-14 pt-6 sm:px-6">
     <div data-food-page-header data-food-owner-header={tab} className="mb-6 flex flex-wrap items-start justify-between gap-3">
       <div><p data-food-eyebrow className="text-xs font-medium text-[#29915b]">OPERAÇÃO DO RESTAURANTE</p><h1 data-food-title className="mt-1 text-2xl font-semibold tracking-tight"><span className="hidden md:inline">{companyName}</span><span className="md:hidden">{foodOwnerTabLabel(tab)}</span></h1>
-        <p data-food-subtitle className="mt-1 text-sm text-muted-foreground"><span className="md:hidden">{companyName}</span><span className="hidden md:inline">{role==="owner"?"Painel do proprietário":"Painel de gerência"} · dados reais do restaurante</span></p></div>
+        <p data-food-subtitle className="mt-1 text-sm text-muted-foreground"><span className="md:hidden">{companyName}</span><span className="hidden md:inline">{adminMode?"Painel do proprietário · acesso autorizado do Superadmin":role==="owner"?"Painel do proprietário":"Painel de gerência"} · dados reais do restaurante</span></p></div>
       <Button data-food-refresh variant="outline" size="sm" aria-label="Atualizar" disabled={loading} onClick={()=>void refresh()}><RefreshCw className="size-4"/><span className="hidden md:inline">Atualizar</span></Button>
     </div>
     {error&&<div role="alert" className="mb-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800"><AlertCircle className="size-4"/>{error}</div>}
+    {adminMode&&<p role="status" className="mb-4 rounded-xl border border-[#dcece0] bg-[#f6fbf7] px-4 py-2.5 text-xs text-[#286847]">Acesso administrativo à operação real desta empresa. As ações são registradas com a sua conta, não com a do proprietário.{!adminCanWrite?" Seu cargo permite apenas consultas.":""}</p>}
     {!loading&&data&&!data.canWrite&&<p role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
       Licença Food: {data.licenseStatus}. Consulta liberada, mas operações de escrita bloqueadas pelo servidor.
     </p>}
@@ -110,9 +111,9 @@ export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:st
           {tab==="inventory"&&<Suspense fallback={<p role="status" className="p-4 text-sm text-muted-foreground">Carregando estoque...</p>}><FoodOwnerInventory companyId={companyId} products={data.products} disabled={disabled} onChanged={refresh}/></Suspense>}
           {tab==="orders"&&<FoodOwnerOrders companyId={companyId} data={data} disabled={disabled} loading={loading} onPageChange={setOrdersPage} onChanged={refresh}/>}
           {tab==="print"&&<FoodOwnerPrint companyId={companyId} data={data} disabled={disabled} onChanged={refresh}/>}
-          {tab==="cashier"&&<Suspense fallback={<p role="status" className="p-4 text-sm text-muted-foreground">Carregando caixa...</p>}><FoodCashierPanel companyId={companyId} companyName={companyName} role={role}/></Suspense>}
+          {tab==="cashier"&&<Suspense fallback={<p role="status" className="p-4 text-sm text-muted-foreground">Carregando caixa...</p>}><FoodCashierPanel companyId={companyId} companyName={companyName} role={role} readOnly={adminMode&&!adminCanWrite}/></Suspense>}
           {tab==="reports"&&<Suspense fallback={<p role="status" className="p-4 text-sm text-muted-foreground">Carregando relatórios...</p>}><FoodOwnerReports companyId={companyId}/></Suspense>}
-          {tab==="team"&&<Card data-food-team-card className="border-[#e7ebe8] shadow-none"><CardContent><TeamManagement companyId={companyId} scope="tenant" actorRole={role} currentUserId={userId} onChanged={()=>void refresh()}/></CardContent></Card>}
+          {tab==="team"&&<Card data-food-team-card className="border-[#e7ebe8] shadow-none"><CardContent><TeamManagement companyId={companyId} scope={adminMode?"admin":"tenant"} actorRole={adminMode?(adminCanWrite?"superadmin":"viewer"):role} currentUserId={userId} onChanged={()=>void refresh()}/></CardContent></Card>}
           {tab==="logs"&&<Card className="gap-3 border-[#e7ebe8] shadow-none"><CardHeader><CardTitle className="flex items-center gap-2 text-sm"><Settings2 className="size-4"/> Histórico auditável</CardTitle></CardHeader>
             <CardContent data-food-group className="space-y-2">{logs.length===0?<p className="text-sm text-muted-foreground">Nenhum evento registrado.</p>:
               logs.map(item=><div className="flex flex-wrap justify-between gap-2 border-b border-[#edf0ed] py-2.5 text-xs last:border-0" key={item.id} data-food-row>
