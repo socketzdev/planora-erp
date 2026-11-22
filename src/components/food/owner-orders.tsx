@@ -20,7 +20,7 @@ export function FoodOwnerOrders({companyId,data,disabled,onChanged}:Props){
   const [quantity,setQuantity]=useState(1)
   const [cart,setCart]=useState<{productId:string;quantity:number}[]>([])
   const [assigned,setAssigned]=useState<Record<string,string>>({})
-  const available=data.products.filter(item=>Boolean(item.active))
+  const available=data.products.filter(item=>Boolean(item.active) && item.stockAvailable!==false && item.stockAvailable!==0)
   const chosen=available.some(item=>item.id===product)?product:available[0]?.id??""
   const total=cart.reduce((sum,line)=>{
     const item=available.find(value=>value.id===line.productId)
@@ -46,7 +46,7 @@ export function FoodOwnerOrders({companyId,data,disabled,onChanged}:Props){
   }
   function submitDelivery(event:FormEvent){
     event.preventDefault()
-    if(!customer.trim()||!address.trim()||!cart.length)return
+    if(!customer.trim()||!address.trim()||!cart.length||cart.some(line=>!available.some(p=>p.id===line.productId)))return
     const idempotencyKey=crypto.randomUUID()
     ask("Confirmar pedido de entrega",customer+" · "+brl(total)+" · "+cart.length+" item(ns). Uma comanda interna entrará na fila de impressão.",async()=>{
       await foodClient.deliveryOrder(companyId,customer,address,cart,idempotencyKey)
@@ -102,7 +102,7 @@ export function FoodOwnerOrders({companyId,data,disabled,onChanged}:Props){
             <Button type="button" variant="outline" disabled={!chosen||disabled||busy} onClick={addLine} className="flex-1"><Plus className="size-4"/> Adicionar item</Button></div>
           <div className="space-y-1">{cart.map(line=><div key={line.productId} className="flex justify-between text-xs"><span>{line.quantity}× {available.find(x=>x.id===line.productId)?.name}</span><button type="button" className="text-muted-foreground underline" onClick={()=>setCart(old=>old.filter(x=>x.productId!==line.productId))}>Retirar</button></div>)}</div>
           <div className="flex justify-between border-t pt-3 text-sm font-semibold"><span>Total</span><span>{brl(total)}</span></div>
-          <Button type="submit" disabled={disabled||busy||!cart.length||!customer.trim()||!address.trim()} className="w-full">Revisar pedido</Button>
+          <Button type="submit" disabled={disabled||busy||!cart.length||cart.some(line=>!available.some(p=>p.id===line.productId))||!customer.trim()||!address.trim()} className="w-full">Revisar pedido</Button>
         </form>
       </CardContent></Card>
       <p className="px-1 text-xs text-muted-foreground">Pedidos geram comandas internas. A nota fiscal exige integração separada.</p>
