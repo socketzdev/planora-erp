@@ -59,12 +59,12 @@ export function FoodCourierPanel({companyId,companyName}:{companyId:string;compa
   }
   const courierEntries = <>
     {loading?<p role="status" className="text-sm text-muted-foreground">Consultando entregas...</p>:
-      deliveries.length===0?<Card className="rounded-xl border-border/70 bg-white shadow-none"><CardContent className="flex flex-col items-center gap-2 py-7 text-center"><Truck className="size-7 text-[#72ac8a]"/><p className="font-medium">Nenhuma entrega nesta lista</p><p className="text-xs text-muted-foreground">Novas entregas aparecerão quando a gerência atribuí-las.</p></CardContent></Card>:
+      deliveries.length===0?<Card className="rounded-xl border-border/70 bg-white shadow-none"><CardContent className="flex flex-col items-center gap-2 py-7 text-center"><Truck className="size-7 text-primary"/><p className="font-medium">Nenhuma entrega nesta lista</p><p className="text-xs text-muted-foreground">Novas entregas aparecerão quando a gerência atribuí-las.</p></CardContent></Card>:
       <div className="space-y-3">{deliveries.map(item=><Card key={item.id} className="gap-4 rounded-xl border-border/70 bg-white py-4 shadow-none">
         <CardContent className="space-y-3 px-5">
           <div data-food-wrap className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="font-semibold">{item.customerName}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(item.createdAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})} · {brl(item.totalCents)}</p></div>
             <Badge variant={item.status==="dispatched"?"success":"secondary"}>{item.deliveryReturnedAt?"Retornou":item.deliveryFailure?"Retorno pendente":item.status==="dispatched"?"Saiu para entrega":item.status==="delivered"?"Entregue":item.status==="cancelled"?"Cancelada":item.status==="ready"?"Pronto":item.status==="preparing"?"Preparando":"Pendente"}</Badge></div>
-          <div className="flex items-start gap-2 rounded-xl border border-[#edf1ed] bg-[#f8faf8] p-3.5 text-sm"><MapPin className="mt-0.5 size-4 shrink-0 text-[#7d9185]"/><span className="break-words">{item.deliveryAddress}</span></div>
+          <div className="flex items-start gap-2 rounded-xl border border-border bg-muted/30 p-3.5 text-sm"><MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground"/><span className="break-words">{item.deliveryAddress}</span></div>
           {item.deliveryZone&&<p className="text-xs text-muted-foreground">{item.deliveryZone}
             {item.deliveryEtaAt&&" · Previsão "+new Date(item.deliveryEtaAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</p>}
           {item.deliveryFailure&&<p className="break-words text-sm text-muted-foreground">{item.deliveryFailure}</p>}
@@ -81,10 +81,10 @@ export function FoodCourierPanel({companyId,companyName}:{companyId:string;compa
   </>
   return <main data-planora-food-mobile="courier" className="mx-auto w-full max-w-2xl space-y-5 px-4 pb-28 pt-7 sm:px-7 lg:pt-9">
     <div data-food-page-header className="flex items-start justify-between gap-4">
-      <div><p data-food-eyebrow className="text-[11px] font-semibold uppercase tracking-[.13em] text-[#64816b]">MINHAS ENTREGAS</p>
-        <h1 data-food-title className="mt-1 text-[27px] font-semibold tracking-[-.045em] text-[#1d2921]">Rota do dia</h1>
+      <div><p data-food-eyebrow className="text-[11px] font-semibold uppercase tracking-[.13em] text-muted-foreground">MINHAS ENTREGAS</p>
+        <h1 data-food-title className="mt-1 text-[27px] font-semibold tracking-[-.045em] text-foreground">Rota do dia</h1>
         <p data-food-subtitle className="mt-1 text-sm text-muted-foreground">{companyName}</p></div>
-      <Button data-food-refresh variant="outline" size="icon" className="size-9 rounded-xl border-[#e4eae6] bg-white shadow-none" disabled={loading} onClick={()=>void refresh()} aria-label="Atualizar entregas"><RefreshCw className="size-4"/></Button>
+      <Button data-food-refresh variant="outline" size="icon" className="size-9 rounded-xl border-border bg-white shadow-none" disabled={loading} onClick={()=>void refresh()} aria-label="Atualizar entregas"><RefreshCw className="size-4"/></Button>
     </div>
     {!canWrite&&!loading&&<p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">As entregas estão temporariamente bloqueadas pela licença. Nada foi marcado como concluído.</p>}
     {error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
@@ -113,7 +113,7 @@ export function FoodCourierPanel({companyId,companyName}:{companyId:string;compa
     </Dialog>
     <Dialog open={Boolean(selected)} onOpenChange={value=>{if(!value&&!busy)setConfirmId(null)}}>
       <DialogContent className="max-w-sm gap-4 p-6">
-        <CheckCircle2 className="size-7 text-[#278753]"/>
+        <CheckCircle2 className="size-7 text-primary"/>
         <DialogTitle className="text-lg">Entrega realizada?</DialogTitle>
         <DialogDescription>Confirme apenas depois de entregar o pedido a {selected?.customerName}. Esta ação registra seu usuário, a entrega e o horário.</DialogDescription>
         <div className="grid grid-cols-2 gap-2"><Button variant="outline" disabled={busy} onClick={()=>setConfirmId(null)}>Voltar</Button><Button disabled={busy} onClick={()=>void confirmDelivery()}>Sim, entregue</Button></div>
