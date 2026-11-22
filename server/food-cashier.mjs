@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { accessForCompany } from './subscriptions.mjs'
 import { cleanText, failure, foodAccess, foodEvent, foodWrite, isBody, MANAGERS, positiveInt, UUID } from './food-core.mjs'
 
 const CASHIERS = ['owner','manager','cashier']
@@ -187,13 +188,8 @@ export function readFoodRegister(db,user,companyId) {
     .all(companyId,shift.id):[]
   const lastShifts=db.prepare("SELECT * FROM food_cash_shifts WHERE company_id=? AND status='closed' ORDER BY closed_at DESC LIMIT 5")
     .all(companyId).map(row=>publicShift(db,companyId,row))
-  return {register:{companyId,canWrite:accessForCompanyForCashier(db,companyId),shift:publicShift(db,companyId,shift),
+  return {register:{companyId,canWrite:accessForCompany(db,companyId).canWrite,shift:publicShift(db,companyId,shift),
     checks,deliveries,payments,movements,lastShifts,
     paymentDisclaimer:'Lançamentos manuais, não comprovam crédito bancário ou autorização fiscal.'}}
 }
 
-// Keep the subscription entitlement check independent of the display DTO.
-import { accessForCompany } from './subscriptions.mjs'
-function accessForCompanyForCashier(db,companyId) {
-  return accessForCompany(db,companyId).canWrite
-}
