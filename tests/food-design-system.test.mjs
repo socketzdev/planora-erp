@@ -61,3 +61,19 @@ test("staff panels preserve UI primitives and transaction handlers", () => {
   assert.match(courier,/foodClient\.completeDelivery/)
   assert.match(courier,/foodClient\.failDelivery/)
 })
+
+test("restaurant switches remount the entire Food UI and stale snapshots cannot overwrite new data", () => {
+  const workspace = read("src/components/food/food-workspace.tsx")
+  for (const component of ["FoodOwnerPanel", "FoodWaiterPanel", "FoodCourierPanel", "FoodCashierPanel"]) {
+    assert.match(workspace, new RegExp("<" + component + "\\s+key=\\{company\\.id\\}"),
+      component + " must reset transient UI state whenever a restaurant changes")
+  }
+  const owner = read("src/components/food/owner-panel.tsx")
+  assert.match(owner, /const requestId=\+\+refreshRequestId\.current/)
+  assert.equal((owner.match(/if\(requestId!==refreshRequestId\.current\)return/g) ?? []).length, 2,
+    "both successful and failed stale responses must be ignored")
+  assert.match(owner, /return\(\)=>\{refreshRequestId\.current\+\+\}/,
+    "unmount or dependency change must invalidate pending snapshots")
+  assert.match(owner, /if\(requestId===refreshRequestId\.current\)setLoading\(false\)/,
+    "only the active request may clear the loading indicator")
+})
