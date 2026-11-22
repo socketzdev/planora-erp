@@ -69,6 +69,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
   const [openingError,setOpeningError]=useState("")
   const openLock=useRef(false)
   const [closing,setClosing]=useState<string|null>(null)
+  const [closingError,setClosingError]=useState("")
   const [clock,setClock]=useState(()=>Date.now())
   // Ignore responses from superseded refreshes, including after a company/page switch.
   const refreshRequestId=useRef(0)
@@ -159,10 +160,10 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
     }finally{transferLock.current=false;setBusy(false)}
   }
   async function closeCheck(){
-    if(!closing)return
-    setBusy(true)
+    if(!closing||busy)return
+    setBusy(true);setClosingError("")
     try{await foodClient.closeCheck(companyId,closing);setClosing(null);await refresh()}
-    catch(reason){setError(reason instanceof Error?reason.message:"Não foi possível encerrar a comanda.")}
+    catch(reason){setClosingError(reason instanceof Error?reason.message:"Não foi possível encerrar a comanda.")}
     finally{setBusy(false)}
   }
 
@@ -358,7 +359,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" sideOffset={6} className="min-w-44">
                     <DropdownMenuItem onSelect={()=>{setSheetTableNumber(table.number);setSheetView("orders");setShowOrderComposer(false);setSheetError("");setViewing(table.checkId)}}>Ver comanda</DropdownMenuItem>
-                    <DropdownMenuItem disabled={disabled} onSelect={()=>setClosing(table.checkId)} className="text-destructive">
+                    <DropdownMenuItem disabled={disabled} onSelect={()=>{setClosingError("");setClosing(table.checkId)}} className="text-destructive">
                       Encerrar atendimento
                     </DropdownMenuItem>
                   </DropdownMenuContent>
@@ -490,7 +491,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                     <X aria-hidden="true" className="size-4"/> Fechar painel
                   </DropdownMenuItem>
                   <DropdownMenuItem disabled={disabled} className="text-destructive"
-                    onSelect={()=>{setClosing(viewing);setViewing(null);setShowOrderComposer(false)}}>
+                    onSelect={()=>{setClosingError("");setClosing(viewing);setViewing(null);setShowOrderComposer(false)}}>
                     Encerrar atendimento
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -574,9 +575,10 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
     {splitAccount&&<FoodSplitDialog key={splitAccount.targetId} companyId={companyId} account={splitAccount}
       onClose={()=>{const id=splitAccount.targetId;setSplitAccount(null);setSheetView("orders");setViewing(id)}}
       onChanged={async()=>{setOrderRevision(old=>old+1);await refresh()}}/>}
-    <Dialog open={Boolean(closing)} onOpenChange={value=>{if(!value&&!busy)setClosing(null)}}>
+    <Dialog open={Boolean(closing)} onOpenChange={value=>{if(!value&&!busy){setClosing(null);setClosingError("")}}}>
       <DialogContent className="gap-4"><DialogTitle>Encerrar atendimento da mesa?</DialogTitle>
         <DialogDescription>Confira se todos os pedidos estão prontos e se o caixa registrou exatamente o valor devido. A mesa não será encerrada com saldo pendente. Este encerramento não emite nota fiscal.</DialogDescription>
+        {closingError&&<p role="alert" className="text-[12px] text-destructive">{closingError}</p>}
         <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={()=>setClosing(null)}>Voltar</Button><Button disabled={busy} onClick={()=>void closeCheck()}>Confirmar encerramento</Button></div>
       </DialogContent>
     </Dialog>
