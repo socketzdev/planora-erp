@@ -1,6 +1,6 @@
 import { Input } from "@/components/ui/input"
 import { FoodCourierOrderCreator } from "./courier-order-creator"
-import { FoodPageHero } from "./food-artwork"
+import { FoodEmptyArtwork, FoodPageHero } from "./food-artwork"
 import { useCallback, useEffect, useState } from "react"
 import { CheckCircle2, ClipboardList, History, MapPin, PackageCheck, Plus, RefreshCw, Truck } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -63,7 +63,7 @@ export function FoodCourierPanel({companyId,companyName}:{companyId:string;compa
   }
   const courierEntries = <>
     {loading?<p role="status" className="text-sm text-muted-foreground">Consultando entregas...</p>:
-      deliveries.length===0?<Card className="rounded-xl border-border/70 bg-white shadow-none"><CardContent className="flex flex-col items-center gap-2 py-7 text-center"><Truck className="size-7 text-primary"/><p className="font-medium">Nenhuma entrega nesta lista</p><p className="text-xs text-muted-foreground">Novas entregas aparecerão quando a gerência atribuí-las.</p></CardContent></Card>:
+      deliveries.length===0?<Card className="rounded-xl border-border/70 bg-white shadow-none"><CardContent className="px-3 py-2"><FoodEmptyArtwork kind="delivery" heading="Nenhuma entrega nesta lista" description="Novas entregas aparecerão quando a gerência atribuí-las."/></CardContent></Card>:
       <div className="space-y-3">{deliveries.map(item=><Card key={item.id} className="gap-4 rounded-xl border-border/70 bg-white py-4 shadow-none">
         <CardContent className="space-y-3 px-5">
           <div data-food-wrap className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="font-semibold">{item.customerName}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(item.createdAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})} · {brl(item.totalCents)}</p></div>
