@@ -683,7 +683,7 @@ test("mesas do dono são tiles quadrados em mobile e desktop, sem banners no top
     await page.getByRole("option",{name:"Mesa 4"}).click()
     await details.getByRole("button",{name:"Continuar"}).click()
     await expect(details.locator("[data-food-table-transfer-confirm]")).toBeVisible()
-    await details.getByRole("button",{name:"Voltar"}).click()
+    await details.getByRole("button",{name:"Voltar",exact:true}).click()
     await details.getByRole("button",{name:/Voltar à comanda/}).click()
     await details.getByRole("button",{name:"Fechar painel da comanda"}).click()
     await tiles.nth(1).getByRole("button",{name:"Abrir mesa 2"}).click()
