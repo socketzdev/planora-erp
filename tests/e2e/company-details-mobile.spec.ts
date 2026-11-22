@@ -91,6 +91,8 @@ for (const width of [320, 375, 390, 430]) {
     await expect(foodPanel.getByRole("button", {name:"Mesas"})).toHaveAttribute("aria-current","page")
     await foodPanel.getByRole("button", {name:"Cardápio"}).click()
     await expect(foodPanel.getByRole("button", {name:"Cardápio"})).toHaveAttribute("aria-current","page")
+    await page.reload()
+    await expect(page.locator('[data-company-page="panel"] [data-admin-food-panel]')).toBeVisible()
     await expect(panel.locator("#company-admin-timezone")).toBeVisible()
     const inputSize = await panel.locator("#company-admin-timezone")
       .evaluate(el => parseFloat(getComputedStyle(el).fontSize))
