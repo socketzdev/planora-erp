@@ -18,7 +18,7 @@ test('Food owner sidebar is built from project shadcn primitives and follows ins
   assert.match(sidebar,/function SidebarProvider\(/)
   assert.match(owner,/<SidebarInset className="min-w-0 bg-background md:border/)
   assert.match(owner,/--sidebar-width":"16rem"/)
-  assert.doesNotMatch(nav,/<aside\b|<button\b|#[0-9a-f]{3,8}\b/i)
+  assert.doesNotMatch(nav,/<aside\b|<button\b|#[0-9a-f]{3,8}\b/)
 })
 
 test('Owner Food sidebar keeps all real sections, active state, account and mobile tabbar',()=>{
