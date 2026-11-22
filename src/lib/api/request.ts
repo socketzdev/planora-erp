@@ -41,14 +41,14 @@ export async function request<T>(path: string, body?: Record<string, unknown>, m
   return payload as T
 }
 
-export async function requestWithMethod<T>(path: string, method: 'GET' | 'POST' | 'PATCH' | 'DELETE' = 'GET', body?: object): Promise<T> {
+export async function requestWithMethod<T>(path: string, method: 'GET' | 'POST' | 'PATCH' | 'DELETE' = 'GET', body?: object, extraHeaders?: Record<string,string>): Promise<T> {
   let response: Response
   try {
     response = await fetch(path, {
       method,
       credentials: "same-origin",
       cache: "no-store",
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      headers: { ...(body === undefined ? {} : { "Content-Type": "application/json" }), ...extraHeaders },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
