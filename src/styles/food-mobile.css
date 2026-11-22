@@ -1,0 +1,62 @@
+/* Planora Food is a separate tenant surface. Do not restyle Superadmin. */
+[data-planora-food-mobile] {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+[data-planora-food-mobile] button,
+[data-planora-food-mobile] input {
+  touch-action: manipulation;
+}
+[data-planora-food-mobile] button:focus-visible,
+[data-food-tabbar] button:focus-visible {
+  outline: 3px solid #6ab58a;
+  outline-offset: 2px;
+}
+[data-planora-food-mobile] [data-slot="card"] {
+  box-shadow: 0 1px 4px rgba(24, 49, 32, .025);
+}
+[data-food-tabbar] {
+  -webkit-tap-highlight-color: transparent;
+}
+@media (max-width: 767px) {
+  [data-planora-food-mobile] {
+    min-height: calc(100svh - env(safe-area-inset-top));
+    padding-bottom: calc(124px + env(safe-area-inset-bottom));
+  }
+  [data-planora-food="true"] header {
+    padding-top: max(0px, env(safe-area-inset-top));
+  }
+  [data-planora-food-mobile] input,
+  [data-planora-food-mobile] select {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-planora-food-mobile] *,
+  [data-food-tabbar] * {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
+}
+@media print {
+  @page { margin: 3mm; }
+  body * { visibility: hidden !important; }
+  [data-food-print-sheet],
+  [data-food-print-sheet] * { visibility: visible !important; }
+  [data-food-print-sheet] {
+    display: block !important;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: var(--food-paper-width, 80mm) !important;
+    max-width: var(--food-paper-width, 80mm) !important;
+    margin: 0 !important;
+    padding: 2mm !important;
+    border: 0 !important;
+    background: white !important;
+    box-shadow: none !important;
+    color: black !important;
+    font-family: ui-monospace, monospace !important;
+    font-size: 10pt !important;
+  }
+}
