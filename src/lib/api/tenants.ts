@@ -1,6 +1,6 @@
 import { request, requestWithMethod } from "./request"
 
-export type TeamRole = "owner" | "manager" | "waiter" | "cashier" | "viewer"
+export type TeamRole = "owner" | "manager" | "waiter" | "cashier" | "courier" | "viewer"
 export type TeamMember = { userId: string; email: string; role: TeamRole; active: boolean; createdAt: number }
 export type TeamInvitation = { id: string; email: string; role: Exclude<TeamRole, "viewer">; createdAt: number; expiresAt: number }
 export type TeamList = { members: TeamMember[]; invitations: TeamInvitation[] }
