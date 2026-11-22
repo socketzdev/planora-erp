@@ -1,3 +1,13 @@
+## 22/11/2026 · Correção final do botão "Abrir painel": MESMO fluxo do login proprietário
+
+A implementação anterior PR #178 abriu `FoodOwnerEntry`, uma entrada alternativa que instanciava `FoodWorkspace` diretamente e ativava `adminMode`. Isso causava diferenças de interface, aviso extra, cabeçalho alterado e o botão de conta com comportamento distinto do proprietário.
+
+A correção em `fix/owner-login-identical-workspace-20261122` REMOVE `FoodOwnerEntry` e `adminMode` visual. O `SuperadminDashboard` passa a montar **o exato `TenantWorkspace` que o `App.tsx` monta quando o proprietário faz login**, selecionando a única empresa pelo `adminClient.companyDetails(companyId)`. Ambos os fluxos usam a mesma árvore `TenantWorkspace → FoodWorkspace → FoodOwnerPanel`, com o mesmo cabeçalho, menus, layout, comportamento de conta e navegação mobile. Nenhuma tela Food duplicada é mantida. O botão `Conta` navega para a própria tela de conta do TenantWorkspace; nesta tela, apenas para o Superadmin, existe `Voltar ao Superadmin`.
+
+A diferença técnica é o escopo de segurança: as operações Food do Superadmin continuam usando o cabeçalho interno conferido em toda requisição, com autorização pelo servidor, mesmo ID autenticado, auditoria e isolamento por empresa, sem criar sessão do proprietário. A aba Equipe usa os endpoints `scope=admin` somente nessa entrada. `viewer` tem UI de escrita bloqueada; escrita também é barrada no servidor. `TenantWorkspace` rejeita detalhes retornados com companyId divergente e empresas inativas.
+
+Testes de contrato UI em `tests/company-details-responsive.test.mjs` verificam o mesmo componente de entrada no `App` e no Superadmin, sem `FoodOwnerEntry` ou textos de admin. O Playwright verifica a tela real, cabeçalho idêntico, navegação `Conta`, retorno e recarga da rota. Testes ainda precisam ser executados; nenhum build/CI foi confirmado.
+
 ## 22/11/2026 · "Abrir painel" = painel REAL do proprietário do Planora Food
 
 Correção de requisito: o antigo painel de consulta `AdminFoodPanel`, exibido dentro da página Superadmin, **não** atende ao botão "Abrir painel". A rota `/superadmin/companies/:companyId/painel` agora apresenta o próprio `FoodWorkspace` + `FoodOwnerPanel`, em tela cheia, com a navegação mobile e as telas reais de mesas, pedidos, caixa, estoque, impressão, relatórios e equipe. A sidebar Superadmin não aparece nesse fluxo. A saída "Voltar ao Superadmin" devolve o operador aos detalhes da empresa, inclusive ao recarregar a URL profunda.
