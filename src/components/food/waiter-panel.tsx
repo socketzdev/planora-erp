@@ -212,7 +212,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
       {tab==="sync"&&<div className="space-y-3">
         <Card className="gap-3 border-[#e7ebe8] shadow-none"><CardContent className="space-y-4">
           <div className="flex items-center gap-3"><CloudUpload className="size-6 text-[#2b925d]"/><div><p className="font-semibold">Fila local</p><p className="text-xs text-muted-foreground">{queue.length} comando(s) aguardando confirmação do servidor.</p></div></div>
-          <Button className="min-h-12 w-full" disabled={!queue.length||busy||offlineOnly||offline} onClick={()=>void synchronize()}>Sincronizar agora</Button>
+          <Button className="min-h-12 w-full" disabled={!queue.length||busy||offlineOnly} onClick={()=>void synchronize()}>Sincronizar agora</Button>
           {offlineOnly&&<Button variant="outline" className="w-full" onClick={onReconnect}>Voltar ao login</Button>}
           <p className="text-xs leading-relaxed text-muted-foreground">A sincronização é manual e em ordem. Uma falha interrompe a sequência. Nunca assumimos que a cozinha recebeu um pedido offline.</p>
         </CardContent></Card>
