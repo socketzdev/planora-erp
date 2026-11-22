@@ -6,6 +6,8 @@ import {
 } from '../food-operations.mjs'
 import { assignedFoodDeliveries, foodSnapshot, readFoodPrintPayload, recentFoodEvents } from '../food-read.mjs'
 import { configureFoodPrinter, printJobAction } from '../food-print.mjs'
+import { openFoodShift, readFoodRegister, recordFoodPayment, voidFoodPayment, closeFoodShift, recordFoodCashMovement } from '../food-cashier.mjs'
+import { foodAccess } from '../food-core.mjs'
 
 // Authentication and tenant membership are checked by every reader and every
 // mutation; never trust the company, price, user or role supplied by the client.
@@ -21,6 +23,15 @@ export async function handleFoodRoutes({req,res,config,db,path}) {
     if (suffix.length===1 && suffix[0]==='snapshot') result=foodSnapshot(db,user,companyId)
     else if (suffix.length===1 && suffix[0]==='deliveries') result=assignedFoodDeliveries(db,user,companyId)
     else if (suffix.length===1 && suffix[0]==='logs') result=recentFoodEvents(db,user,companyId)
+    else if (suffix.length===1 && suffix[0]==='register') result=readFoodRegister(db,user,companyId)
+    else if (suffix.length===2 && suffix[0]==='fiscal' && suffix[1]==='status') {
+      const scope=foodAccess(db,user,companyId,['owner','manager','cashier'])
+      result=scope.error ? scope : {fiscal:{
+        status:'not_connected',canIssue:false,realInvoiceIssued:false,
+        supportedDocuments:[],credentialsConfigured:false,
+        message:'Emissão fiscal desabilitada. Configure um provedor homologado antes de emitir NFC-e.'
+      }}
+    }
     else if (suffix.length===2 && suffix[0]==='print-jobs')
       result=readFoodPrintPayload(db,user,companyId,suffix[1])
     else throw new ApiError(404,'NOT_FOUND','Recurso Food não encontrado.')
@@ -34,13 +45,21 @@ export async function handleFoodRoutes({req,res,config,db,path}) {
   const body=await readJson(req)
   let result=null
 
-  if (method==='POST' && suffix.length===1) {
+  if (method==='POST' && suffix.length===2 && suffix[0]==='register') {
+    if (suffix[1]==='shifts') result=openFoodShift(db,user,companyId,body)
+    if (suffix[1]==='payments') result=recordFoodPayment(db,user,companyId,body)
+    if (suffix[1]==='movements') result=recordFoodCashMovement(db,user,companyId,body)
+  } else if (method==='POST' && suffix.length===1) {
     if (suffix[0]==='categories') result=createFoodCategory(db,user,companyId,body)
     if (suffix[0]==='products') result=createFoodProduct(db,user,companyId,body)
     if (suffix[0]==='tables') result=createFoodTable(db,user,companyId,body)
     if (suffix[0]==='checks') result=openFoodCheck(db,user,companyId,body)
     if (suffix[0]==='orders') result=submitFoodOrder(db,user,companyId,body)
   } else if (method==='PATCH') {
+    if (suffix.length===4 && suffix[0]==='register' && suffix[1]==='shifts' && suffix[3]==='close')
+      result=closeFoodShift(db,user,companyId,suffix[2],body)
+    if (suffix.length===4 && suffix[0]==='register' && suffix[1]==='payments' && suffix[3]==='void')
+      result=voidFoodPayment(db,user,companyId,suffix[2],body)
     if (suffix.length===3 && suffix[0]==='orders' && suffix[2]==='status')
       result=advanceFoodOrder(db,user,companyId,suffix[1],body)
     if (suffix.length===3 && suffix[0]==='orders' && suffix[2]==='courier')
@@ -65,6 +84,18 @@ export async function handleFoodRoutes({req,res,config,db,path}) {
       PRINT_JOB_NOT_QUEUED:'Essa comanda já foi retirada para impressão.',
       PRINT_JOB_NOT_CLAIMED:'A impressão não está reservada para esta sessão.',
       DELIVERY_NOT_DISPATCHED:'A entrega ainda não foi despachada.',
+      CASH_SHIFT_REQUIRED:'Abra um turno de caixa para registrar pagamentos.',
+      CASH_SHIFT_ALREADY_OPEN:'Já existe um turno de caixa aberto para este restaurante.',
+      CASH_SHIFT_ALREADY_CLOSED:'Este turno de caixa já foi encerrado.',
+      CASH_SHIFT_OWNER_REQUIRED:'Somente o operador que abriu este turno ou a gerência pode encerrá-lo.',
+      PAYMENT_EXCEEDS_BALANCE:'O valor informado ultrapassa o saldo da comanda.',
+      PAYMENT_TARGET_CLOSED:'Esta conta não aceita novos lançamentos.',
+      CHECK_PAYMENT_PENDING:'A mesa ainda tem saldo a receber. Confira o caixa antes de encerrar.',
+      CHECK_HAS_PAYMENTS:'Já existem pagamentos nesta comanda. Não é possível acrescentar pedidos sem revisão.',
+      ORDER_HAS_PAYMENTS:'Há pagamentos lançados neste pedido. Revise os lançamentos com a gerência antes de cancelar.',
+      PAYMENT_SHIFT_CLOSED:'O turno foi encerrado. Não é possível alterar lançamentos antigos.',
+      PAYMENT_ALREADY_VOIDED:'Este lançamento já foi estornado administrativamente.',
+      INSUFFICIENT_CASH:'Esta saída ultrapassa o dinheiro registrado no caixa.',
     }
     throw new ApiError(result.status??400,result.error,messages[result.error]??'Não foi possível concluir a operação Food.')
   }
