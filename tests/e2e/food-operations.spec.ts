@@ -752,6 +752,47 @@ test("mesas do dono são tiles quadrados em mobile e desktop, sem banners no top
   }finally{await food.owner.dispose();await waiter.dispose()}
 })
 
+test("pedido da mesa mantém a mesma chave após confirmação incerta e não duplica no servidor",async({request,page})=>{
+  const waiter=await contexts.newContext({baseURL:origin})
+  const food=await fixture(request,waiter,page.request)
+  try{
+    const {check}=await food.open(food.tables[0].id,"Cliente reconexão")
+    await page.setViewportSize({width:390,height:844})
+    await page.goto("/")
+    const nav=page.getByRole("navigation",{name:"Seções do Food"})
+    await nav.getByRole("button",{name:"Mesas",exact:true}).click()
+    await page.getByRole("button",{name:"Abrir comanda da mesa 1"}).click()
+    const details=page.locator("[data-food-table-order-sheet]")
+    await details.getByRole("button",{name:"Adicionar pedido"}).click()
+    await details.getByRole("button",{name:"Adicionar Prato QA"}).click()
+    await details.getByRole("button",{name:"Finalizar pedido"}).click()
+    const keys:string[]=[]
+    let aborted=false
+    await page.route("**/api/tenants/*/food/orders",async route=>{
+      if(route.request().method()!=="POST"){await route.continue();return}
+      const payload=route.request().postDataJSON() as {idempotencyKey:string}
+      keys.push(payload.idempotencyKey)
+      if(!aborted){
+        aborted=true
+        const response=await route.fetch()
+        expect(response.status()).toBe(201)
+        await route.abort("failed")
+      }else await route.continue()
+    })
+    await details.getByRole("button",{name:"Confirmar pedido"}).click()
+    await expect(details.getByRole("button",{name:"Tentar novamente"})).toBeVisible()
+    await expect(details).toContainText("sem duplicar")
+    await details.getByRole("button",{name:"Tentar novamente"}).click()
+    await expect(details.locator("[data-food-order-success]")).toBeVisible()
+    expect(keys).toHaveLength(2)
+    expect(keys[0]).toBe(keys[1])
+    const response=await food.owner.get(food.base+"/checks/"+check.id)
+    expect(response.status()).toBe(200)
+    const history=await response.json()
+    expect(history.orders).toHaveLength(1)
+  }finally{await food.owner.dispose();await waiter.dispose()}
+})
+
 test("mesas do garçom exibem verde, vermelho e relógio sem perder abertura de comanda",async({request,page},testInfo)=>{
   const food=await fixture(request,page.request)
   try{
