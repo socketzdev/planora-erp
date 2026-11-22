@@ -364,9 +364,9 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
           </div>
           <SheetFooter data-food-waiter-order-footer
             className="shrink-0 flex-row gap-2 border-t border-border bg-background/95 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
-            <Button type="button" variant="outline" className="min-h-12 min-w-0 flex-1 rounded-xl text-[12px]"
+            <Button type="button" className="min-h-12 min-w-0 flex-[1.15] rounded-xl text-[13px] font-semibold shadow-sm"
               onClick={()=>{setShowHistory(false);orderSearchRef.current?.focus()}}>Adicionar pedido</Button>
-            <Button type="button" className="min-h-12 min-w-0 flex-1 rounded-xl text-[12px] font-semibold"
+            <Button type="button" variant="outline" className="min-h-12 min-w-0 flex-1 rounded-xl text-[12px] font-medium text-muted-foreground hover:text-foreground"
               disabled={!selected?.checkId||!lines.length||lines.some(item=>item.stockAvailable===false||item.stockAvailable===0)||busy||!canDraft}
               onClick={reviewOrder}>Finalizar pedido</Button>
           </SheetFooter>
