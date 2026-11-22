@@ -166,6 +166,25 @@ test('review of an expired print claim is explicit and never generates a second 
   }finally{f.db.close()}
 })
 
+test('paper already printed can be acknowledged manually after an uncertain lease without a reprint',()=>{
+  const f=fixture()
+  try{
+    const {product,table}=catalog(f)
+    const check=open(f,table.id).check
+    const created=order(f,check.id,product.id).order
+    const jobId=created.printJobId
+    assert.equal(printJobAction(f.db,f.users.owner,f.companyId,jobId,{action:'claim',idempotencyKey:key()}).printJob.status,'claimed')
+    f.db.prepare('UPDATE food_print_jobs SET lease_until=1 WHERE company_id=? AND id=?').run(f.companyId,jobId)
+    assert.equal(printJobAction(f.db,f.users.owner,f.companyId,jobId,{action:'review',idempotencyKey:key()}).printJob.status,'uncertain')
+    assert.equal(printJobAction(f.db,f.users.other,f.companyId,jobId,{action:'acknowledge',confirmed:true,idempotencyKey:key()}).error,'PRINT_ACK_FORBIDDEN')
+    const ack=printJobAction(f.db,f.users.owner,f.companyId,jobId,{action:'acknowledge',confirmed:true,idempotencyKey:key()})
+    assert.equal(ack.printJob.status,'confirmed')
+    assert.equal(f.db.prepare('SELECT attempts FROM food_print_jobs WHERE company_id=? AND id=?').get(f.companyId,jobId).attempts,1)
+    assert.equal(printJobAction(f.db,f.users.owner,f.companyId,jobId,{action:'retry',confirmed:true,idempotencyKey:key()}).error,'PRINT_RETRY_NOT_ALLOWED')
+    assert.ok(recentFoodEvents(f.db,f.users.owner,f.companyId).events.some(event=>event.event==='print.uncertain_acknowledged_manually'))
+  }finally{f.db.close()}
+})
+
 test('a cancelled order cannot be printed or retried',()=>{
   const f=fixture()
   try{
