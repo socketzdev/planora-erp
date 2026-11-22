@@ -43,7 +43,7 @@ export function FoodOwnerEntry({companyId,user,onBack,onLogout,onSessionExpired}
     return <Suspense fallback={<div role="status" className="p-8 text-sm text-muted-foreground">Carregando o painel do proprietário...</div>}>
       <FoodWorkspace key={company.id} company={company} companies={[company]} user={user}
         onSelect={()=>{}} onAccount={onBack} onLogout={onLogout}
-        adminMode adminCanWrite={user.platformRole!=="viewer"}/>
+        adminMode adminCanWrite={user.platformRole==="owner"||user.platformRole==="admin"}/>
     </Suspense>
   }
 
