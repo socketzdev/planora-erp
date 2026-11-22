@@ -8,6 +8,7 @@ import { createFoodCategory, createFoodProduct, createFoodTable, openFoodCheck, 
 import { createStockItem, adjustStock, setProductIngredient, readFoodInventory } from '../server/food-inventory.mjs'
 import { foodSnapshot } from '../server/food-read.mjs'
 import { readFoodReport } from '../server/food-reports.mjs'
+import { openFoodShift, recordFoodPayment, voidFoodPayment } from '../server/food-cashier.mjs'
 
 const uid=()=>randomUUID()
 const cmd=(fields={})=>({...fields,idempotencyKey:uid()})
@@ -176,6 +177,31 @@ test('cancelling after preparation starts does not invent physically reusable st
     const log=f.db.prepare("SELECT COUNT(*) AS n FROM food_events WHERE company_id=? AND event='inventory.cancelled_after_preparation'")
       .get(f.companyId)
     assert.equal(log.n,1)
+  } finally {f.db.close()}
+})
+
+test('reports distinguish order value from manually attested and later voided payments',()=>{
+  const f=fixture()
+  try {
+    const product=f.product
+    const created=order(f,1,product.id).order
+    assert.equal(created.totalCents,2500)
+    openFoodShift(f.db,f.user.owner,f.companyId,cmd({openingCashCents:0}))
+    const payment=recordFoodPayment(f.db,f.user.owner,f.companyId,cmd({
+      targetType:'check',targetId:f.check.id,amountCents:1500,
+      method:'pix',externalReference:'Conferido no banco pelo caixa',confirmed:true
+    })).payment
+    const initial=readFoodReport(f.db,f.user.owner,f.companyId,7).report
+    assert.equal(initial.orders.totalCents,2500)
+    assert.equal(initial.payments.totalCents,1500)
+    assert.equal(initial.payments.byMethod.pix,1500)
+    assert.equal(initial.payments.byMethod.cash,0)
+    assert.equal(initial.payments.verification,'manual_operator_attestation')
+    assert.equal(voidFoodPayment(f.db,f.user.owner,f.companyId,payment.id,
+      cmd({confirmed:true,reason:'Lançamento equivocado'})).payment.status,'voided')
+    const after=readFoodReport(f.db,f.user.owner,f.companyId,7).report
+    assert.equal(after.orders.totalCents,2500)
+    assert.equal(after.payments.totalCents,0)
   } finally {f.db.close()}
 })
 
