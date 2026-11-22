@@ -389,3 +389,61 @@ test('delivery zone prices are snapshotted and unsuccessful orders require manag
     assert.equal(assignedFoodDeliveries(f.db,f.users.courier,f.companyId,'history').deliveries[0].deliveryFailure,'Cliente ausente')
   }finally{f.db.close()}
 })
+
+
+test('courier creates delivery orders from a scoped catalog but cannot manage the restaurant',()=>{
+  const f=fixture()
+  try{
+    const {product,table}=catalog(f)
+    const view=foodCourierOrderCatalog(f.db,f.users.courier,f.companyId)
+    assert.equal(view.catalog.products.length,1)
+    assert.equal(view.catalog.products[0].priceCents,2590)
+    assert.equal(foodCourierOrderCatalog(f.db,f.users.waiter,f.companyId).error,'FOOD_FORBIDDEN')
+    assert.equal(foodCourierOrderCatalog(f.db,f.users.courier,f.foreignId).error,'TENANT_NOT_FOUND')
+    const payload={channel:'delivery',customerName:'Ana da Silva',deliveryAddress:'Rua Central, 125',
+      items:[{productId:product.id,quantity:2}],confirmed:true,idempotencyKey:key()}
+    const created=submitFoodOrder(f.db,f.users.courier,f.companyId,payload)
+    assert.ok(created.order?.id)
+    assert.equal(created.order.totalCents,5180)
+    assert.deepEqual(submitFoodOrder(f.db,f.users.courier,f.companyId,payload),created)
+    assert.equal(foodSnapshot(f.db,f.users.courier,f.companyId).error,'FOOD_FORBIDDEN')
+    assert.equal(readFoodReport(f.db,f.users.courier,f.companyId).error,'FOOD_FORBIDDEN')
+    assert.equal(submitFoodOrder(f.db,f.users.courier,f.companyId,{channel:'table',
+      checkId:key(),items:[{productId:product.id,quantity:1}],confirmed:true,
+      idempotencyKey:key()}).error,'FOOD_FORBIDDEN')
+    assert.equal(openFoodCheck(f.db,f.users.courier,f.companyId,
+      {tableId:table.id,checkId:key(),guestName:'Cliente',idempotencyKey:key()}).error,'FOOD_FORBIDDEN')
+    assert.equal(assignFoodCourier(f.db,f.users.courier,f.companyId,created.order.id,
+      {courierId:f.ids.courier,idempotencyKey:key()}).error,'FOOD_FORBIDDEN')
+    assert.equal(submitFoodOrder(f.db,f.users.courier,f.foreignId,
+      {...payload,idempotencyKey:key()}).error,'TENANT_NOT_FOUND')
+  }finally{f.db.close()}
+})
+
+test('manual Food expenses are authenticated, auditable, idempotent and tenant isolated',()=>{
+  const f=fixture()
+  try{
+    assert.ok(f.db.prepare('SELECT 1 FROM schema_migrations WHERE version=23').get())
+    const input={description:'Compra de ingredientes',category:'supplies',
+      amountCents:17890,idempotencyKey:key()}
+    const recorded=recordFoodExpense(f.db,f.users.owner,f.companyId,input)
+    assert.equal(recorded.expense.amountCents,17890)
+    assert.deepEqual(recordFoodExpense(f.db,f.users.owner,f.companyId,input),recorded)
+    assert.equal(recordFoodExpense(f.db,f.users.owner,f.companyId,{...input,amountCents:1}).error,'IDEMPOTENCY_CONFLICT')
+    assert.equal(recordFoodExpense(f.db,f.users.courier,f.companyId,
+      {...input,idempotencyKey:key()}).error,'FOOD_FORBIDDEN')
+    assert.equal(recordFoodExpense(f.db,f.users.waiter,f.companyId,
+      {...input,idempotencyKey:key()}).error,'FOOD_FORBIDDEN')
+    assert.equal(recordFoodExpense(f.db,f.users.other,f.companyId,
+      {...input,idempotencyKey:key()}).error,'FOOD_FORBIDDEN')
+    assert.equal(recordFoodExpense(f.db,f.users.owner,f.companyId,
+      {...input,amountCents:-500,idempotencyKey:key()}).error,'INVALID_EXPENSE')
+    assert.equal(readFoodExpenses(f.db,f.users.owner,f.companyId,7).expenses.totalCents,17890)
+    assert.equal(readFoodExpenses(f.db,f.users.courier,f.companyId,7).error,'FOOD_FORBIDDEN')
+    assert.equal(readFoodExpenses(f.db,f.users.owner,f.foreignId,7).error,'TENANT_NOT_FOUND')
+    assert.equal(readFoodReport(f.db,f.users.owner,f.companyId,7).report.expenses.totalCents,17890)
+    assert.equal(readFoodReport(f.db,f.users.owner,f.foreignId,7).error,'TENANT_NOT_FOUND')
+    assert.equal(f.db.prepare("SELECT COUNT(*) AS n FROM food_events WHERE company_id=? AND event='expense.recorded'")
+      .get(f.companyId).n,1)
+  }finally{f.db.close()}
+})
