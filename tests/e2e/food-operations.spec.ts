@@ -489,3 +489,52 @@ test.describe("visual mobile do Planora Food", () => {
     }
   })
 })
+
+
+test("entregador cria pedido delivery sem acesso à gestão",async({request,page})=>{
+  const waiter=await contexts.newContext({baseURL:origin})
+  const food=await fixture(request,waiter)
+  try{
+    await food.invite(page.request,"courier")
+    await page.setViewportSize({width:390,height:844})
+    await page.goto("/")
+    await page.getByRole("button",{name:"Novo pedido",exact:true}).click()
+    const sheet=page.getByRole("dialog",{name:"Novo pedido de delivery"})
+    await expect(sheet).toBeVisible()
+    await sheet.getByRole("textbox",{name:"Cliente"}).fill("Cliente Entregador QA")
+    await sheet.getByRole("textbox",{name:"Endereço de entrega"}).fill("Rua Principal, 202")
+    await sheet.getByRole("button",{name:"Adicionar item"}).click()
+    await sheet.getByRole("button",{name:"Confirmar pedido"}).click()
+    await expect(sheet).toBeHidden()
+    await expect(page.getByText("Pedido enviado ao restaurante. A gerência fará a atribuição e o despacho.")).toBeVisible()
+    const response=await food.owner.get(food.base+"/snapshot")
+    expect(response.status()).toBe(200)
+    const {snapshot}=await response.json()
+    expect(snapshot.orders.some((order:{channel:string;customerName:string})=>
+      order.channel==="delivery"&&order.customerName==="Cliente Entregador QA")).toBe(true)
+    await expect(page.getByRole("heading",{name:"Rota do dia"})).toBeVisible()
+    await expect(page.getByRole("heading",{name:"Relatórios operacionais"})).toHaveCount(0)
+  }finally{await food.owner.dispose();await waiter.dispose()}
+})
+
+test("dono vê relatório real e registra gasto com controle de tenant",async({request,page})=>{
+  const waiter=await contexts.newContext({baseURL:origin})
+  const food=await fixture(request,waiter,page.request)
+  try{
+    await page.setViewportSize({width:1440,height:900})
+    await page.goto("/")
+    const insights=page.getByRole("region",{name:"Indicadores financeiros e de vendas"})
+    await expect(insights).toBeVisible()
+    await expect(insights.getByText("Produtos mais vendidos")).toBeVisible()
+    await insights.getByRole("button",{name:"Despesa"}).click()
+    const sheet=page.getByRole("dialog",{name:"Registrar despesa"})
+    await sheet.getByRole("textbox",{name:"Descrição"}).fill("Aluguel do restaurante")
+    await sheet.getByRole("textbox",{name:"Valor (R$)"}).fill("95,50")
+    await sheet.getByRole("button",{name:"Registrar despesa"}).click()
+    await expect(sheet).toBeHidden()
+    await expect(insights.getByText("R$ 95,50")).toBeVisible()
+    const response=await food.owner.get(food.base+"/reports/7")
+    expect(response.status()).toBe(200)
+    expect((await response.json()).report.expenses.totalCents).toBe(9550)
+  }finally{await food.owner.dispose();await waiter.dispose()}
+})
