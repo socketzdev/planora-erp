@@ -1,3 +1,7 @@
+## Caixa Food manual v19 (PR #176, fase 2)
+
+Novas APIs no prefixo /api/tenants/:companyId/food: GET /register; POST /register/shifts (openingCashCents); PATCH /register/shifts/:id/close (countedCashCents,confirmed); POST /register/payments (targetType check|delivery,targetId,method cash|pix|card,amountCents,confirmed,externalReference opcional); PATCH /register/payments/:id/void (reason,confirmed); POST /register/movements (direction in|out,amountCents,reason); GET /fiscal/status (canIssue=false). Cada mutação exige idempotencyKey UUID, sessão, Origin, licença ativa, permissão tenant e transação. Somente owner/manager podem corrigir lançamentos. Caixa é manual, NÃO prova autorização bancária nem emite NFC-e. Pagamentos devem igualar o total da comanda antes de fechar a mesa. Impressão incerta: ações review (claim expirado) e acknowledge (confirmação humana do papel já impresso), evitando retries automáticos. Leia FOOD_PHASE2_2026-11-21.md.
+
 ## API Food v18 (PR em revisão, 21/11/2026)
 
 Base `/api/tenants/:companyId/food`; sessão HttpOnly e vínculo da empresa obrigatórios, sem bypass Superadmin. Mutações exigem Origin exata, licença vigente, workspace preparado, corpo JSON, `idempotencyKey` UUID novo por operação e validação transacional de RBAC.
