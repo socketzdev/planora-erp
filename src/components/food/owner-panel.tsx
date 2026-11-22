@@ -1,6 +1,6 @@
 import { FoodCheckHistoryPanel } from "./check-history"
 import { lazy, Suspense, useCallback, useEffect, useState, type CSSProperties } from "react"
-import { AlertCircle, Armchair, ArrowRight, ChevronRight, ClipboardList, Clock3, Printer, RefreshCw, Settings2, UtensilsCrossed, UserRound } from "lucide-react"
+import { AlertCircle, Armchair, ArrowRight, ChevronRight, ClipboardList, Clock3, Printer, RefreshCw, Settings2, UtensilsCrossed } from "lucide-react"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -94,6 +94,9 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
     <SidebarInset className="min-w-0 bg-muted/30">
       <header data-food-topbar className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-background px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-2">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground md:hidden">
+            <UtensilsCrossed aria-hidden="true" className="size-4"/>
+          </span>
           <SidebarTrigger className="-ml-1 hidden size-8 text-muted-foreground md:inline-flex" aria-label="Alternar menu"/>
           <Separator orientation="vertical" className="mx-1 hidden h-4 md:block"/>
           <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">Restaurante</span>
@@ -111,7 +114,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
             className="flex size-9 rounded-full p-0 sm:h-9 sm:w-auto sm:gap-2 sm:rounded-lg sm:px-2">
             <Avatar className="size-8"><AvatarFallback className="bg-muted text-[11px] text-foreground">{userEmail.slice(0,2).toUpperCase()}</AvatarFallback></Avatar>
             <span className="hidden max-w-32 truncate text-xs font-medium sm:inline">{userEmail.split("@")[0]}</span>
-            <UserRound aria-hidden="true" className="sr-only"/>
+            
           </Button>
         </div>
       </header>
