@@ -1,15 +1,20 @@
 import { FoodCheckHistoryPanel } from "./check-history"
 import { lazy, Suspense, useCallback, useEffect, useState, type CSSProperties } from "react"
-import { AlertCircle, Armchair, ArrowRight, ClipboardList, Clock3, Printer, RefreshCw, Settings2, UtensilsCrossed } from "lucide-react"
+import { AlertCircle, Armchair, ArrowRight, ChevronRight, ClipboardList, Clock3, Printer, RefreshCw, Settings2, UtensilsCrossed, UserRound } from "lucide-react"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { Progress } from "@/components/ui/progress"
 import { Separator } from "@/components/ui/separator"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { brl, foodClient, type FoodEvent, type FoodSnapshot, type FoodOrder } from "@/lib/api/food"
 import { TeamManagement } from "@/components/tenant/team-management"
+import type { TenantCompany } from "@/lib/api/tenants"
 import { FoodOwnerCatalog, FoodTableSetup } from "./owner-setup"
 import { FoodOwnerOrders } from "./owner-orders"
 import { FoodOwnerPrint } from "./owner-print"
@@ -29,7 +34,11 @@ const orderLabel:Record<FoodOrder["status"],string>={
   dispatched:"Em entrega",delivered:"Entregue",cancelled:"Cancelado",
 }
 
-export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:string;companyName:string;role:"owner"|"manager";userId:string}){
+type Props={
+  companyId:string;companyName:string;role:"owner"|"manager";userId:string;userEmail:string
+  companies:TenantCompany[];onSelect:(id:string)=>void;onAccount:()=>void;onLogout:()=>Promise<void>
+}
+export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,companies,onSelect,onAccount,onLogout}:Props){
   const [tab,setTab]=useState<FoodOwnerTab>("overview")
   const [ordersPage,setOrdersPage]=useState(1)
   const [data,setData]=useState<FoodSnapshot|null>(null)
@@ -79,24 +88,43 @@ export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:st
     {title:"Impressões pendentes",value:data.summary.pendingPrints??0,icon:Printer},
   ]:[]
 
-  return <SidebarProvider defaultOpen className="min-h-[calc(100svh-64px)] bg-white" style={{"--sidebar-width":"15.5rem","--sidebar-width-icon":"3.5rem"} as CSSProperties}>
-    <FoodOwnerNavigation tab={tab} onChange={next=>{setTab(next);if(next==="overview")setOrdersPage(1)}}/>
-    <SidebarInset className="min-w-0 bg-white">
-    <div data-food-page="owner" className="mx-auto w-full max-w-[1450px] px-4 pb-28 pt-7 sm:px-7 md:pb-12 lg:px-10 lg:pt-9">
-    <div data-food-page-header data-food-owner-header={tab} className="mb-7 flex flex-wrap items-center justify-between gap-4">
-      <div className="flex min-w-0 items-center gap-3">
-        <SidebarTrigger className="hidden size-9 shrink-0 rounded-lg border border-border/70 text-muted-foreground md:inline-flex" aria-label="Alternar menu"/>
-        <div className="min-w-0">
-          <h1 data-food-title className="text-[26px] font-semibold tracking-[-.04em] text-foreground sm:text-[30px]">
-            {foodOwnerTabLabel(tab)}
-          </h1>
-          <p data-food-subtitle className="mt-0.5 truncate text-[13px] text-muted-foreground">{companyName}</p>
+  return <SidebarProvider defaultOpen className="min-h-svh bg-muted/30" style={{"--sidebar-width":"16rem","--sidebar-width-icon":"3.5rem"} as CSSProperties}>
+    <FoodOwnerNavigation tab={tab} onChange={next=>{setTab(next);if(next==="overview")setOrdersPage(1)}}
+      companyName={companyName} email={userEmail} onAccount={onAccount} onLogout={onLogout}/>
+    <SidebarInset className="min-w-0 bg-muted/30">
+      <header data-food-topbar className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-background px-4 sm:px-6 lg:px-8">
+        <div className="flex min-w-0 items-center gap-2">
+          <SidebarTrigger className="-ml-1 hidden size-8 text-muted-foreground md:inline-flex" aria-label="Alternar menu"/>
+          <Separator orientation="vertical" className="mx-1 hidden h-4 md:block"/>
+          <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">Restaurante</span>
+          <ChevronRight aria-hidden="true" className="hidden size-3.5 text-muted-foreground/60 sm:inline"/>
+          <span className="truncate text-[13px] font-medium text-foreground">{foodOwnerTabLabel(tab)}</span>
         </div>
+        <div data-food-topbar-actions className="flex shrink-0 items-center gap-2">
+          {companies.length>1&&<Select value={companyId} onValueChange={onSelect}>
+            <SelectTrigger aria-label="Trocar restaurante" className="h-9 max-w-[125px] border-border bg-background text-xs sm:max-w-[190px]">
+              <SelectValue/>
+            </SelectTrigger>
+            <SelectContent>{companies.map(company=><SelectItem key={company.id} value={company.id}>{company.name}</SelectItem>)}</SelectContent>
+          </Select>}
+          <Button variant="ghost" size="sm" onClick={onAccount} aria-label="Minha conta" title="Minha conta"
+            className="flex size-9 rounded-full p-0 sm:h-9 sm:w-auto sm:gap-2 sm:rounded-lg sm:px-2">
+            <Avatar className="size-8"><AvatarFallback className="bg-muted text-[11px] text-foreground">{userEmail.slice(0,2).toUpperCase()}</AvatarFallback></Avatar>
+            <span className="hidden max-w-32 truncate text-xs font-medium sm:inline">{userEmail.split("@")[0]}</span>
+            <UserRound aria-hidden="true" className="sr-only"/>
+          </Button>
+        </div>
+      </header>
+    <div data-food-page="owner" className="mx-auto w-full max-w-[1500px] px-4 pb-28 pt-6 sm:px-6 md:pb-12 lg:px-8 lg:pt-8">
+    <div data-food-page-header data-food-owner-header={tab} className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0">
+        <h1 data-food-title className="text-[25px] font-semibold tracking-[-.035em] text-foreground sm:text-[29px]">{foodOwnerTabLabel(tab)}</h1>
+        <p data-food-subtitle className="mt-1 truncate text-[13px] text-muted-foreground">{companyName}</p>
       </div>
-      <Button data-food-refresh variant="outline" size="sm" className="h-9 rounded-lg border-border/70 bg-white shadow-none"
+      <Button data-food-refresh variant="outline" size="sm" className="h-9 rounded-lg bg-background text-[12px] shadow-xs"
         aria-label="Atualizar" disabled={loading} onClick={()=>void refresh()}>
-        <RefreshCw className={"size-4 "+(loading?"animate-spin":"")}/>
-        <span className="hidden sm:inline">Atualizar</span>
+        <RefreshCw aria-hidden="true" className={"size-3.5 "+(loading?"animate-spin":"")}/>
+        <span>Atualizar</span>
       </Button>
     </div>
     {error&&<div role="alert" className="mb-5 flex items-start gap-2.5 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-red-800">
