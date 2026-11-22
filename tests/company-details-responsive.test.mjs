@@ -68,3 +68,19 @@ test('funcionalidades sensíveis continuam disponíveis na página', () => {
     assert.ok(s.includes(action), 'sem regressão: ' + action)
   }
 })
+
+test('Abrir painel renderiza o FoodWorkspace do proprietário fora do shell Superadmin',()=>{
+  const dashboard=source('src/components/superadmin/dashboard.tsx')
+  const entry=source('src/components/superadmin/food-owner-entry.tsx')
+  const workspace=source('src/components/food/food-workspace.tsx')
+  const owner=source('src/components/food/owner-panel.tsx')
+  const foodApi=source('src/lib/api/food.ts')
+  assert.match(dashboard,/companyRoute\?\.view==="panel"/)
+  assert.match(dashboard,/<FoodOwnerEntry /)
+  assert.match(entry,/<FoodWorkspace /)
+  assert.match(entry,/adminMode adminCanWrite/)
+  assert.match(workspace,/<FoodOwnerPanel /)
+  assert.match(owner,/scope=\{adminMode\?"admin":"tenant"\}/)
+  assert.match(foodApi,/X-Planora-Admin-Food/)
+  assert.match(foodApi,/route\[1\]\.toLowerCase\(\)===target\[1\]\.toLowerCase\(\)/)
+})
