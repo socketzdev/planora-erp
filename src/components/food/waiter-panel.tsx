@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { CheckCircle2, ClipboardList, CloudOff, CloudUpload, Minus, Plus, RefreshCw, Table2, Wifi } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -30,6 +30,8 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
   const [cart,setCart]=useState<Record<string,number>>({})
   const [confirming,setConfirming]=useState(false)
   const [reviewed,setReviewed]=useState(false)
+  const [confirmationKey,setConfirmationKey]=useState("")
+  const operationLock=useRef(false)
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState("")
   const [notice,setNotice]=useState("")
@@ -115,7 +117,8 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
     setOffline(true)
   }
   async function openCheck(){
-    if(!opening||busy||guestName.trim().length<2)return
+    if(!opening||busy||operationLock.current||guestName.trim().length<2)return
+    operationLock.current=true
     setBusy(true);setError("")
     try{
       await send({kind:"check",payload:{
@@ -124,22 +127,24 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
       }})
       setSelectedTableId(opening.id);setOpening(null);setGuestName("");setTab("order")
     }catch(reason){setError(reason instanceof Error?reason.message:"Não foi possível salvar a comanda.")}
-    finally{setBusy(false)}
+    finally{setBusy(false);operationLock.current=false}
   }
   async function sendOrder(){
-    if(!selected?.checkId||lines.length===0||!reviewed||busy)return
+    if(!selected?.checkId||lines.length===0||!reviewed||busy||operationLock.current||!confirmationKey)return
+    operationLock.current=true
     setBusy(true);setError("")
     try{
       await send({kind:"order",payload:{
-        idempotencyKey:crypto.randomUUID(),checkId:selected.checkId,channel:"table",
+        idempotencyKey:confirmationKey,checkId:selected.checkId,channel:"table",
         items:lines.map(item=>({productId:item.id,quantity:item.quantity})),confirmed:true
       }})
-      setCart({});setConfirming(false);setReviewed(false);setTab("tables")
+      setCart({});setConfirming(false);setReviewed(false);setConfirmationKey("");setTab("tables")
     }catch(reason){setError(reason instanceof Error?reason.message:"Não foi possível salvar este pedido.")}
-    finally{setBusy(false)}
+    finally{setBusy(false);operationLock.current=false}
   }
   async function synchronize(){
-    if(busy||offlineOnly||!queue.length)return
+    if(busy||operationLock.current||offlineOnly||!queue.length)return
+    operationLock.current=true
     setBusy(true);setError("")
     try{
       const count=await synchronizeFoodCommands(userId,companyId)
@@ -147,7 +152,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
       await refresh()
       setOffline(false)
     }catch(reason){setError(reason instanceof Error?reason.message:"Sincronização interrompida. Revise o primeiro pedido pendente.")}
-    finally{setBusy(false)}
+    finally{setBusy(false);operationLock.current=false}
   }
   const setQty=(productId:string,diff:number)=>setCart(old=>{
     const next=Math.max(0,Math.min(99,(old[productId]??0)+diff))
@@ -200,7 +205,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
           <Card className="gap-2 rounded-2xl border-[#e7ebe8] bg-white py-4 shadow-none"><CardContent className="space-y-3">
             <div className="flex justify-between text-sm"><span>Itens selecionados</span><strong>{lines.reduce((sum,item)=>sum+item.quantity,0)}</strong></div>
             <div className="flex justify-between border-t pt-3 text-sm font-semibold"><span>Total da comanda</span><span>{brl(total)}</span></div>
-            <Button className="min-h-12 w-full" disabled={!lines.length||busy||(!data.canWrite&&!offline)} onClick={()=>{setReviewed(false);setConfirming(true)}}><ClipboardList className="size-4"/> Revisar e confirmar pedido</Button>
+            <Button className="min-h-12 w-full" disabled={!lines.length||busy||(!data.canWrite&&!offline)} onClick={()=>{setReviewed(false);setConfirmationKey(crypto.randomUUID());setConfirming(true)}}><ClipboardList className="size-4"/> Revisar e confirmar pedido</Button>
           </CardContent></Card>
         </>}
       </div>}
