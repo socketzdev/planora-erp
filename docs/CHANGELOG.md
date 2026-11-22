@@ -1,3 +1,13 @@
+## 21/11/2026 · Planora Food, segunda implementação em PR #176
+
+- Schema v19, turnos de caixa, registros manuais de dinheiro/Pix/cartão, pagamentos parciais, movimentos de dinheiro e conciliação física.
+- Caixa acessível por cargo próprio; proprietário/gerente também administram. Registros auditáveis, correção administrativa sem estorno real.
+- Fechamento de mesa bloqueado se houver saldo a receber; pagamentos existentes bloqueiam aumento/cancelamento inesperado do valor da comanda.
+- Impressão incerta pode ser reconhecida fisicamente sem reimpressão; tentativas e revisões continuam auditadas.
+- Novo GET /fiscal/status bloqueia explicitamente emissão fiscal não configurada. Nenhuma NFC-e gerada.
+- Testes escritos, ainda não executados por restrições de ambiente. PR draft, sem merge na main.
+- Guia completo: FOOD_PHASE2_2026-11-21.md.
+
 ## 21/11/2026 · Fundação Food em PR, não mesclada na main
 
 - Banco SQLite v18: papel entregador, produtos, mesas, comandas, pedidos, itens com preço capturado no servidor, entregas, auditoria e fila de impressão.
