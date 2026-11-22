@@ -14,6 +14,7 @@ export function FoodCourierPanel({companyId,companyName}:{companyId:string;compa
   const [error,setError]=useState("")
   const [busy,setBusy]=useState(false)
   const [confirmId,setConfirmId]=useState<string|null>(null)
+  const [confirmationKey,setConfirmationKey]=useState("")
   const [tab,setTab]=useState<"active"|"history">("active")
   const refresh=useCallback(async()=>{
     setLoading(true)
@@ -33,7 +34,7 @@ export function FoodCourierPanel({companyId,companyName}:{companyId:string;compa
     if(!selected||busy)return
     setBusy(true)
     try{
-      await foodClient.completeDelivery(companyId,selected.id)
+      await foodClient.completeDelivery(companyId,selected.id,confirmationKey)
       setConfirmId(null)
       await refresh()
     }catch(reason){setError(reason instanceof Error?reason.message:"A entrega não foi confirmada.")}
@@ -62,7 +63,7 @@ export function FoodCourierPanel({companyId,companyName}:{companyId:string;compa
           <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="font-semibold">{item.customerName}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(item.createdAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})} · {brl(item.totalCents)}</p></div>
             <Badge variant={item.status==="dispatched"?"success":"secondary"}>{item.status==="dispatched"?"Saiu para entrega":item.status==="delivered"?"Entregue":item.status==="ready"?"Pronto":item.status==="preparing"?"Preparando":"Pendente"}</Badge></div>
           <div className="flex items-start gap-2 rounded-xl bg-[#f7f8f7] p-3 text-sm"><MapPin className="mt-0.5 size-4 shrink-0 text-[#7d9185]"/><span className="break-words">{item.deliveryAddress}</span></div>
-          {item.status==="dispatched"&&<Button className="min-h-12 w-full" disabled={!canWrite||busy} onClick={()=>setConfirmId(item.id)}><PackageCheck className="size-4"/> Confirmar entrega</Button>}
+          {item.status==="dispatched"&&<Button className="min-h-12 w-full" disabled={!canWrite||busy} onClick={()=>{setConfirmId(item.id);setConfirmationKey(crypto.randomUUID())}}><PackageCheck className="size-4"/> Confirmar entrega</Button>}
         </CardContent></Card>)}</div>}
     <p className="px-1 text-[11px] text-muted-foreground">Confirmações exigem internet e acesso ativo. O painel não rastreia sua localização.</p>
     <Dialog open={Boolean(selected)} onOpenChange={value=>{if(!value&&!busy)setConfirmId(null)}}>
