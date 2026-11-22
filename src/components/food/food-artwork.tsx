@@ -56,10 +56,10 @@ export function foodIllustration(kind:FoodArtworkKind){
 
 // Source image always has a committed local SVG fallback. No external script,
 // placeholder service, API key, tracking pixel or false product photograph.
-function EditorialImage({kind,alt,className,loading="lazy",...props}:{
-  kind:FoodArtworkKind;alt:string;className?:string;loading?:ImgHTMLAttributes<HTMLImageElement>["loading"]
+function EditorialImage({kind,alt,className,loading="lazy",preferIllustration=false,...props}:{
+  kind:FoodArtworkKind;alt:string;className?:string;preferIllustration?:boolean;loading?:ImgHTMLAttributes<HTMLImageElement>["loading"]
 }){
-  const photo=foodPhotos[kind]
+  const photo=preferIllustration?undefined:foodPhotos[kind]
   const source=photo?.url??foodIllustration(kind)
   return <img data-food-illustration={kind} src={source} alt={alt}
     width={520} height={320} loading={loading} decoding="async"
@@ -98,7 +98,7 @@ export function FoodEmptyArtwork({kind,heading,description,className=""}:{
   kind:FoodArtworkKind;heading:string;description?:string;className?:string
 }){
   return <div data-food-art-empty={kind} className={"flex min-w-0 flex-col items-center justify-center px-5 py-7 text-center "+className}>
-    <EditorialImage kind={kind} alt="" className="mb-1 h-[100px] w-[180px] max-w-full object-contain sm:h-[118px] sm:w-[210px]"/>
+    <EditorialImage kind={kind} alt="" preferIllustration className="mb-1 h-[100px] w-[180px] max-w-full object-contain sm:h-[118px] sm:w-[210px]"/>
     <p className="mt-1 text-[13px] font-semibold text-foreground">{heading}</p>
     {description&&<p className="mt-1 max-w-sm text-[12px] leading-relaxed text-muted-foreground">{description}</p>}
   </div>
