@@ -258,6 +258,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
       {tab==="tables"&&<div data-food-table-grid data-food-square-tables className="grid min-w-0 grid-cols-3 gap-2 min-[390px]:grid-cols-4 sm:grid-cols-5 sm:gap-2.5 lg:grid-cols-6 xl:grid-cols-8">
         {tables.length===0&&<div className="col-span-2 rounded-xl border border-dashed bg-card"><FoodEmptyArtwork kind="tables" heading="Nenhuma mesa cadastrada" description="A gerência ainda não cadastrou mesas."/></div>}
         {tables.map(table=><Button key={table.id} data-food-table={table.checkId?"occupied":"free"} variant="ghost" type="button"
+          aria-label={"Mesa "+table.number+(table.checkId?" ocupada":" livre")}
           disabled={!table.checkId&&!canDraft} onClick={()=>{
             setShowHistory(false)
             setSelectedTableId(table.id)
