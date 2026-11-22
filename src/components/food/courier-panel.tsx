@@ -83,7 +83,7 @@ export function FoodCourierPanel({companyId,companyName}:{companyId:string;compa
     </nav>}
   </>
   return <main data-planora-food-mobile="courier" className="mx-auto w-full max-w-5xl space-y-5 px-4 pb-32 pt-6 sm:px-7 md:pb-12 lg:pt-8">
-    <div data-food-page-header className="flex items-start justify-between gap-4">
+    <div data-food-page-header className="flex flex-wrap items-center justify-between gap-3">
       <div><p data-food-eyebrow className="text-[11px] font-semibold uppercase tracking-[.13em] text-muted-foreground">Operação · Entregas</p>
         <h1 data-food-title className="mt-1 text-[27px] font-semibold tracking-[-.045em] text-foreground">Rota do dia</h1>
         <p data-food-subtitle className="mt-1 text-sm text-muted-foreground">{companyName}</p></div>
