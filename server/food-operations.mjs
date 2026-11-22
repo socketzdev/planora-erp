@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { stockPlanForOrder, consumeOrderStock, restoreOrderStock } from './food-inventory.mjs'
 import { cleanText, failure, foodEvent, foodWrite, isBody, MANAGERS, positiveInt, SERVICE, UUID } from './food-core.mjs'
 
 function bodyValid(body, fields, required = fields) {
@@ -104,6 +105,10 @@ export function submitFoodOrder(db,actor,companyId,body) {
       lines.push({productId:product.id,name:product.name,quantity:item.quantity,unitPriceCents:product.price_cents})
     }
 
+    // Plan and validate every ingredient before creating a bill or print job.
+    // BEGIN IMMEDIATE prevents concurrent waiters from both claiming the last unit.
+    const stockPlan=stockPlanForOrder(db,companyId,body.items)
+    if(stockPlan.error)return stockPlan
     const id=randomUUID(), customerName=check?.guest_name ?? cleanText(body.customerName,80,2)
     const address=body.channel === 'delivery' ? cleanText(body.deliveryAddress,200,8) : null
     db.prepare("INSERT INTO food_orders(company_id,id,check_id,channel,customer_name,delivery_address,status,total_cents,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,'confirmed',?,?,?,?)")
@@ -111,6 +116,7 @@ export function submitFoodOrder(db,actor,companyId,body) {
     const insert=db.prepare('INSERT INTO food_order_items(company_id,order_id,position,product_id,name,quantity,unit_price_cents) VALUES(?,?,?,?,?,?,?)')
     for (const [i,line] of lines.entries())
       insert.run(companyId,id,i+1,line.productId,line.name,line.quantity,line.unitPriceCents)
+    consumeOrderStock(db,companyId,id,actorId,now,stockPlan)
     const jobId=randomUUID()
     db.prepare("INSERT INTO food_print_jobs(company_id,id,order_id,status,created_at,updated_at) VALUES(?,?,?,'queued',?,?)")
       .run(companyId,jobId,id,now,now)
@@ -147,6 +153,7 @@ export function advanceFoodOrder(db,actor,companyId,orderId,body) {
     db.prepare('UPDATE food_orders SET status=?,updated_at=? WHERE company_id=? AND id=?')
       .run(body.status,now,companyId,orderId)
     if (body.status==='cancelled') {
+      restoreOrderStock(db,companyId,orderId,actorId,now)
       db.prepare("UPDATE food_print_jobs SET status='failed',last_error='ORDER_CANCELLED',updated_at=? WHERE company_id=? AND order_id=? AND status='queued'")
         .run(now,companyId,orderId)
     }
