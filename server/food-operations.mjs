@@ -153,7 +153,11 @@ export function advanceFoodOrder(db,actor,companyId,orderId,body) {
     db.prepare('UPDATE food_orders SET status=?,updated_at=? WHERE company_id=? AND id=?')
       .run(body.status,now,companyId,orderId)
     if (body.status==='cancelled') {
-      restoreOrderStock(db,companyId,orderId,actorId,now)
+      // After preparation begins, ingredients may already be physically used.
+      // Never create fictitious stock through automatic cancellation.
+      if (row.status==='confirmed') restoreOrderStock(db,companyId,orderId,actorId,now)
+      else foodEvent(db,companyId,actorId,'inventory.cancelled_after_preparation',orderId,
+        {restored:false,previousStatus:row.status,requiresPhysicalReview:true},now)
       db.prepare("UPDATE food_print_jobs SET status='failed',last_error='ORDER_CANCELLED',updated_at=? WHERE company_id=? AND order_id=? AND status='queued'")
         .run(now,companyId,orderId)
     }
