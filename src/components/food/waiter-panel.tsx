@@ -1,4 +1,5 @@
 import { FoodCheckHistoryPanel } from "./check-history"
+import { FoodEmptyArtwork, FoodPageHero } from "./food-artwork"
 import { OfflineOrderEditor } from "./offline-order-editor"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { CheckCircle2, ClipboardList, CloudOff, CloudUpload, Minus, Plus, RefreshCw, Table2, Wifi } from "lucide-react"
@@ -244,6 +245,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
       <p data-food-subtitle className="mt-1 text-sm text-muted-foreground">{companyName}</p></div>
       <Button data-food-refresh variant="outline" size="icon" className="size-9 rounded-xl border-border bg-white shadow-none" onClick={()=>void refresh()} aria-label="Atualizar mesas"><RefreshCw className="size-4"/></Button>
     </div>
+    <FoodPageHero kind="waiter" compact/>
     <div data-food-connection={offline ? "offline" : "online"} role="status" className={"flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-[12px] "+(offline?"border-amber-200 bg-amber-50 text-amber-900":"border-border bg-white text-muted-foreground")}>
       <span className="inline-flex items-center gap-2">{offline?<CloudOff className="size-4"/>:<Wifi className="size-4"/>}{offline?"Modo offline · dados locais":"Conectado ao restaurante"}</span>
       <span className="font-semibold">{queue.length} pendente(s)</span>
@@ -255,7 +257,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
     <>
       {!data.canWrite&&!offline&&<p role="alert" className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">A licença Food está inativa. Novos pedidos não serão aceitos pelo servidor.</p>}
       {tab==="tables"&&<div data-food-table-grid className="grid grid-cols-2 gap-3">
-        {tables.length===0&&<p className="col-span-2 rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">A gerência ainda não cadastrou mesas.</p>}
+        {tables.length===0&&<div className="col-span-2 rounded-xl border border-dashed bg-card"><FoodEmptyArtwork kind="tables" heading="Nenhuma mesa cadastrada" description="A gerência ainda não cadastrou mesas."/></div>}
         {tables.map(table=><Button key={table.id} data-food-table={table.checkId ? "occupied" : "free"} variant="ghost" type="button" disabled={!table.checkId&&!canDraft} onClick={()=>{
           setShowHistory(false)
           setSelectedTableId(table.id)
