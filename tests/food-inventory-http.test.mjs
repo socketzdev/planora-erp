@@ -64,7 +64,8 @@ test('food inventory HTTP enforces Origin, tenant membership, idempotency and st
   const orderData={channel:'table',checkId,confirmed:true,items:[{productId:product.id,quantity:2}]}
   const tooMany=await request(root+'/orders','waiter','POST',cmd(orderData))
   assert.equal(tooMany.status,409)
-  assert.equal((await request(root+'/snapshot','waiter')).body.snapshot.products[0].stockAvailable,0)
+  // One unit is available but the two-unit order is correctly rejected.
+  assert.equal((await request(root+'/snapshot','waiter')).body.snapshot.products[0].stockAvailable,1)
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM food_print_jobs WHERE company_id=?').get(companyId).n,0)
   assert.equal((await request(root+'/inventory/items/'+itemId+'/adjust','owner','POST',cmd({delta:200,reason:'purchase',note:'Reposição adicional'}))).status,201)
   const accepted=await request(root+'/orders','waiter','POST',cmd(orderData))
