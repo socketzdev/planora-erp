@@ -1,6 +1,13 @@
+## Ajustes do Food após a revisão do PR #176
+
+- `GET /api/tenants/:companyId/food/snapshot?ordersPage=1` prioriza pedidos em andamento e inclui `ordersPage` e `hasMoreOrders`. `GET /api/tenants/:companyId/food/deliveries?tab=active&page=1` aceita `active`, `history` ou `all` e devolve `page` e `hasMore`.
+- `PATCH /api/tenants/:companyId/food/print-jobs/:id` aceita `action: "start"` com chave idempotente. O servidor concede uma única autorização por reserva. Uma repetição retorna `PRINT_ALREADY_STARTED`; a conferência manual usa as ações de revisão existentes.
+- A gerência pode reatribuir uma entrega despachada quando o entregador anterior perde o cargo ou fica inativo. O evento preserva os responsáveis anterior e atual.
+- `DELETE /api/admin/companies/:id` devolve HTTP 409 com `COMPANY_HAS_FOOD_CASH_RECORDS` se houver histórico de caixa Food. O cadastro e os registros ficam preservados.
+
 ## Food terceira etapa (PR #176, schema v20)
 
-O proprietário e a gerência ganham rotas de estoque: GET /api/tenants/:id/food/inventory; POST /inventory/items (name,unit g|ml|un,minimumQuantity,idempotencyKey); POST /inventory/items/:itemId/adjust (delta inteiro,reason purchase|waste|correction,note,idempotencyKey); PATCH /inventory/products/:productId/ingredient (stockItemId,quantityPerUnit,idempotencyKey, quantidade 0 remove vínculo). Todas as escritas exigem licença, vínculo, sessão, Origin, role e transação. GET /reports/7 e /reports/30 apresenta janelas móveis de pedidos, pagamentos **manuais**, produtos mais pedidos e alertas. A disponibilidade do produto aparece no GET /snapshot como stockTracked e stockAvailable; para offline é só uma dica, não reserva estoque. Confirmação de pedidos sempre valida o estoque dentro da transação e snapshot de consumo permite devolução exata somente ao cancelar antes do preparo; após iniciar preparo, requer conferência física, sem reposição automática. Não há CMV, lucro, nota fiscal ou conciliação bancária. Leia FOOD_PHASE3_2026-11-21.md.
+O proprietário e a gerência ganham rotas de estoque: GET /api/tenants/:id/food/inventory; POST /inventory/items (name,unit g|ml|un,minimumQuantity,idempotencyKey); POST /inventory/items/:itemId/adjust (delta inteiro,reason purchase|waste|correction,note,idempotencyKey); PATCH /inventory/products/:productId/ingredient (stockItemId,quantityPerUnit,idempotencyKey, quantidade 0 remove vínculo). Todas as escritas exigem licença, vínculo, sessão, Origin, role e transação. GET /reports/7 e /reports/30 apresenta janelas móveis de pedidos, pagamentos **manuais**, produtos mais pedidos e alertas. A disponibilidade do produto aparece no GET /snapshot?ordersPage=1 como stockTracked e stockAvailable; para offline é só uma dica, não reserva estoque. Confirmação de pedidos sempre valida o estoque dentro da transação e snapshot de consumo permite devolução exata somente ao cancelar antes do preparo; após iniciar preparo, requer conferência física, sem reposição automática. Não há CMV, lucro, nota fiscal ou conciliação bancária. Leia FOOD_PHASE3_2026-11-21.md.
 
 ## Caixa Food manual v19 (PR #176, fase 2)
 
@@ -10,14 +17,14 @@ Novas APIs no prefixo /api/tenants/:companyId/food: GET /register; POST /registe
 
 Base `/api/tenants/:companyId/food`; sessão HttpOnly e vínculo da empresa obrigatórios, sem bypass Superadmin. Mutações exigem Origin exata, licença vigente, workspace preparado, corpo JSON, `idempotencyKey` UUID novo por operação e validação transacional de RBAC.
 
-- `GET /snapshot`: visão com mesas e `checkId` ativo, categorias, cardápio, pedidos permitidos ao cargo, entregadores, jobs de impressão e estado de licença.
+- `GET /snapshot?ordersPage=1`: visão com mesas e `checkId` ativo, categorias, cardápio, pedidos permitidos ao cargo, entregadores, jobs de impressão e estado de licença.
 - `POST /categories`: `{name,idempotencyKey}`; `POST /products`: `{categoryId,name,priceCents,idempotencyKey}`; `POST /tables`: `{number,idempotencyKey}`, todos somente owner/manager.
 - `POST /checks`: `{checkId,tableId,guestName,idempotencyKey}` (owner/manager/waiter); nome obrigatório, mesa livre.
 - `POST /orders`: `{channel:'table',checkId,items:[{productId,quantity}],confirmed:true,idempotencyKey}` ou `{channel:'delivery',customerName,deliveryAddress,items,confirmed:true,idempotencyKey}` (entrega somente owner/manager). Preços recalculados pelo servidor; confirmação é durável e cria um único job de impressão.
 - `PATCH /orders/:id/status`: `{status,idempotencyKey}` (owner/manager); `PATCH /orders/:id/courier`: `{courierId,idempotencyKey}`.
-- `GET /deliveries` (somente courier, somente as atribuídas); `PATCH /deliveries/:id/complete` com `{confirmed:true,idempotencyKey}` (depois de dispatched).
+- `GET /deliveries?tab=active&page=1` (somente courier, somente as atribuídas); `PATCH /deliveries/:id/complete` com `{confirmed:true,idempotencyKey}` (depois de dispatched).
 - `PATCH /checks/:id/close`: `{confirmed:true,idempotencyKey}` (owner/manager, apenas com pedidos prontos/cancelados). **Não** gera pagamento.
-- `GET /print-jobs/:id`: comanda interna **não fiscal**; `PATCH /print-jobs/:id`: `{action:'claim'|'confirm'|'fail'|'retry',confirmed?:true,idempotencyKey}`. Não autorreimprimir jobs incertos.
+- `GET /print-jobs/:id`: comanda interna **não fiscal**; `PATCH /print-jobs/:id`: `{action:'claim'|'start'|'confirm'|'fail'|'retry'|'review'|'acknowledge',confirmed?:true,idempotencyKey}`. Não autorreimprimir jobs incertos.
 - `PATCH /printer`: `{paperWidthMm:58|80,idempotencyKey}`, configura a largura. `GET /logs`: trilha de auditoria para owner/manager.
 
 Erros típicos: 401 `UNAUTHENTICATED`, 403 `FOOD_FORBIDDEN`/`FOOD_LICENSE_REQUIRED`, 404 `TENANT_NOT_FOUND`, 409 `TABLE_OCCUPIED`/`IDEMPOTENCY_CONFLICT`/`CHECK_NOT_OPEN`/`INVALID_ORDER_TRANSITION`. Respostas não autorizam acesso fiscal. Operações offline são submetidas ao mesmo endpoint, com a mesma chave, somente após reconexão e autenticação.

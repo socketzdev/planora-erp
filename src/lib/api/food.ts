@@ -16,7 +16,7 @@ export type FoodSnapshot = {
   companyId: string; role: FoodRole; canWrite: boolean; licenseStatus: string
   summary: { occupiedTables: number; totalTables: number; openChecks: number; ordersToday: number; pendingPrints: number | null }
   categories: FoodCategory[]; products: FoodProduct[]; tables: FoodTable[]; checks: FoodCheck[]
-  orders: FoodOrder[]; printJobs: FoodPrintJob[]
+  orders: FoodOrder[]; ordersPage: number; hasMoreOrders: boolean; printJobs: FoodPrintJob[]
   couriers: {userId: string; email: string}[]
   printer: {paperWidthMm: 58 | 80} | null
 }
@@ -80,7 +80,7 @@ const base=(companyId:string)=>"/api/tenants/"+encodeURIComponent(companyId)+"/f
 const op=()=>crypto.randomUUID()
 
 export const foodClient={
-  snapshot:(companyId:string)=>requestWithMethod<{snapshot:FoodSnapshot}>(base(companyId)+"/snapshot"),
+  snapshot:(companyId:string,ordersPage=1)=>requestWithMethod<{snapshot:FoodSnapshot}>(base(companyId)+"/snapshot?ordersPage="+ordersPage),
   register:(companyId:string)=>requestWithMethod<{register:FoodCashRegister}>(base(companyId)+"/register"),
   inventory:(companyId:string)=>requestWithMethod<{inventory:FoodInventory}>(base(companyId)+"/inventory"),
   report:(companyId:string,days:7|30)=>requestWithMethod<{report:FoodReport}>(base(companyId)+"/reports/"+days),
@@ -104,7 +104,7 @@ export const foodClient={
   cashMovement:(companyId:string,direction:"in"|"out",amountCents:number,reason:string,idempotencyKey=op())=>
     requestWithMethod(base(companyId)+"/register/movements","POST",{direction,amountCents,reason,idempotencyKey}),
 
-  deliveries:(companyId:string)=>requestWithMethod<{deliveries:Pick<FoodOrder,"id"|"customerName"|"deliveryAddress"|"status"|"totalCents"|"createdAt"|"updatedAt">[];canWrite:boolean}>(base(companyId)+"/deliveries"),
+  deliveries:(companyId:string,tab:"active"|"history",page:number)=>requestWithMethod<{deliveries:Pick<FoodOrder,"id"|"customerName"|"deliveryAddress"|"status"|"totalCents"|"createdAt"|"updatedAt">[];canWrite:boolean;hasMore:boolean}>(base(companyId)+"/deliveries?tab="+tab+"&page="+page),
   logs:(companyId:string)=>requestWithMethod<{events:FoodEvent[]}>(base(companyId)+"/logs"),
   category:(companyId:string,name:string)=>requestWithMethod(base(companyId)+"/categories","POST",{name,idempotencyKey:op()}),
   product:(companyId:string,categoryId:string,name:string,priceCents:number)=>requestWithMethod(base(companyId)+"/products","POST",{categoryId,name,priceCents,idempotencyKey:op()}),
@@ -119,13 +119,13 @@ export const foodClient={
     requestWithMethod(base(companyId)+"/orders/"+encodeURIComponent(orderId)+"/status","PATCH",{status,idempotencyKey:op()}),
   assign:(companyId:string,orderId:string,courierId:string)=>
     requestWithMethod(base(companyId)+"/orders/"+encodeURIComponent(orderId)+"/courier","PATCH",{courierId,idempotencyKey:op()}),
-  completeDelivery:(companyId:string,orderId:string,idempotencyKey=op())=>
+  completeDelivery:(companyId:string,orderId:string,idempotencyKey:string=op())=>
     requestWithMethod(base(companyId)+"/deliveries/"+encodeURIComponent(orderId)+"/complete","PATCH",{confirmed:true,idempotencyKey}),
   closeCheck:(companyId:string,checkId:string)=>
     requestWithMethod(base(companyId)+"/checks/"+encodeURIComponent(checkId)+"/close","PATCH",{confirmed:true,idempotencyKey:op()}),
-  printPayload:(companyId:string,jobId:string)=>requestWithMethod<{job:{id:string;status:string};receipt:FoodReceipt}>(base(companyId)+"/print-jobs/"+encodeURIComponent(jobId)),
-  printAction:(companyId:string,jobId:string,action:"claim"|"confirm"|"fail"|"retry"|"review"|"acknowledge")=>
-    requestWithMethod(base(companyId)+"/print-jobs/"+encodeURIComponent(jobId),"PATCH",{action,idempotencyKey:op(),...(["confirm","retry","acknowledge"].includes(action)?{confirmed:true}:{})}),
+  printPayload:(companyId:string,jobId:string)=>requestWithMethod<{job:{id:string;status:string;attempts:number;canStart:boolean;canResolve:boolean};receipt:FoodReceipt}>(base(companyId)+"/print-jobs/"+encodeURIComponent(jobId)),
+  printAction:(companyId:string,jobId:string,action:"claim"|"start"|"confirm"|"fail"|"retry"|"review"|"acknowledge")=>
+    requestWithMethod<{printJob:{status:string;started?:boolean}}>(base(companyId)+"/print-jobs/"+encodeURIComponent(jobId),"PATCH",{action,idempotencyKey:op(),...(["confirm","retry","acknowledge"].includes(action)?{confirmed:true}:{})}),
   printer:(companyId:string,paperWidthMm:58|80)=>
     requestWithMethod(base(companyId)+"/printer","PATCH",{paperWidthMm,idempotencyKey:op()}),
 }

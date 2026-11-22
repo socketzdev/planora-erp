@@ -8,8 +8,8 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { brl, foodClient, type FoodOrder, type FoodSnapshot } from "@/lib/api/food"
 
-type Props={companyId:string;data:FoodSnapshot;disabled:boolean;onChanged:()=>Promise<void>}
-export function FoodOwnerOrders({companyId,data,disabled,onChanged}:Props){
+type Props={companyId:string;data:FoodSnapshot;disabled:boolean;loading:boolean;onPageChange:(page:number)=>void;onChanged:()=>Promise<void>}
+export function FoodOwnerOrders({companyId,data,disabled,loading,onPageChange,onChanged}:Props){
   const [busy,setBusy]=useState(false)
   const lock=useRef(false)
   const [error,setError]=useState("")
@@ -68,13 +68,15 @@ export function FoodOwnerOrders({companyId,data,disabled,onChanged}:Props){
           data.orders.map(item=>{
             const next=nextStatus(item)
             const canDispatch=next!=="dispatched"||Boolean(item.courierId)
+            const needsReplacement=item.status==="dispatched"&&!item.courierId
+            const canAssign=item.channel==="delivery"&&(!["dispatched","delivered","cancelled"].includes(item.status)||needsReplacement)
             return <div key={item.id} className="rounded-2xl border border-[#eaeeeb] p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div><p className="text-sm font-semibold">{item.channel==="table"?"Mesa "+(item.tableNumber??"?"):"Entrega"} · {item.customerName}</p>
                   <p className="mt-1 text-xs text-muted-foreground">{brl(item.totalCents)} · {new Date(item.createdAt).toLocaleString("pt-BR")}</p></div>
                 <Badge variant={item.status==="ready"||item.status==="delivered"?"success":"secondary"}>{statusText[item.status]??item.status}</Badge>
               </div>
-              {item.channel==="delivery"&&data.couriers.length>0&&!["dispatched","delivered","cancelled"].includes(item.status)&&
+              {canAssign&&data.couriers.length>0&&
                 <div className="mt-3 flex max-w-md items-center gap-2"><Truck className="size-4 text-muted-foreground"/>
                   <Select value={assigned[item.id]??item.courierId??""} onValueChange={value=>setAssigned(old=>({...old,[item.id]:value}))}>
                     <SelectTrigger aria-label={"Entregador do pedido "+item.id} className="flex-1"><SelectValue placeholder="Escolher entregador"/></SelectTrigger>
@@ -82,6 +84,7 @@ export function FoodOwnerOrders({companyId,data,disabled,onChanged}:Props){
                   </Select>
                   <Button variant="outline" disabled={disabled||busy||!(assigned[item.id]??item.courierId)} onClick={()=>ask("Atribuir entrega","Este entregador receberá acesso ao endereço do pedido.",()=>foodClient.assign(companyId,item.id,assigned[item.id]??item.courierId??""))}>Atribuir</Button>
                 </div>}
+              {needsReplacement&&<p className="mt-2 text-xs text-amber-800">O entregador anterior perdeu acesso. Atribua um substituto para concluir.</p>}
               {next&&<div className="mt-3 flex flex-wrap gap-2">
                 <Button size="sm" disabled={disabled||busy||!canDispatch} onClick={()=>ask(nextLabel[next],"Confirme que a etapa foi realmente concluída.",()=>foodClient.status(companyId,item.id,next))}>{nextLabel[next]}</Button>
                 {["confirmed","preparing"].includes(item.status)&&<Button size="sm" variant="outline" disabled={disabled||busy} onClick={()=>ask("Cancelar pedido?","O cancelamento será registrado. A comanda já pode ter sido impressa.",()=>foodClient.status(companyId,item.id,"cancelled"))}>Cancelar</Button>}
@@ -89,6 +92,11 @@ export function FoodOwnerOrders({companyId,data,disabled,onChanged}:Props){
               </div>}
             </div>
           })}
+        {(data.ordersPage>1||data.hasMoreOrders)&&<nav aria-label="Paginação de pedidos" className="flex items-center justify-between gap-2">
+          <Button variant="outline" size="sm" disabled={busy||loading||data.ordersPage===1} onClick={()=>onPageChange(data.ordersPage-1)}>Anterior</Button>
+          <span className="text-xs text-muted-foreground">Página {data.ordersPage}</span>
+          <Button variant="outline" size="sm" disabled={busy||loading||!data.hasMoreOrders} onClick={()=>onPageChange(data.ordersPage+1)}>Próxima</Button>
+        </nav>}
       </CardContent>
     </Card>
     <div className="space-y-4">

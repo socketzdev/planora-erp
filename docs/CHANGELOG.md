@@ -1,3 +1,9 @@
+## 22/11/2026 · Correções da revisão do Planora Food
+
+- Carrinhos separados por comanda e confirmação vinculada à comanda revisada. A fila offline preserva conflitos locais, sincroniza comandas independentes e permite descarte explícito.
+- Impressão exige autorização única por tentativa. A migração v21 encaminha reservas antigas para conferência manual. Caixas, recebimentos e movimentações existentes bloqueiam a exclusão definitiva da empresa.
+- Pedidos em andamento aparecem antes do histórico, com paginação. A gerência pode substituir um entregador que perdeu acesso após o despacho.
+
 ## 21/11/2026 · Planora Food terceira implementação em PR #176
 
 - Migração v20: ingredientes, fichas técnicas por produto, saldos, snapshots de consumo em cada pedido e movimentações imutáveis.

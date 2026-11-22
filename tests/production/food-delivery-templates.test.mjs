@@ -27,7 +27,7 @@ test('waiter confirmation, idempotency and local persistence are explicit',async
   const waiter=await source('src/components/food/waiter-panel.tsx')
   const offline=await source('src/lib/food/offline.ts')
   assert.match(waiter,/Conferi a mesa, o nome e os itens/)
-  assert.match(waiter,/confirmationKey/)
+  assert.match(waiter,/send\(orderReview\.command\)/)
   assert.match(offline,/indexedDB\.open/)
   assert.match(offline,/await discardFoodCommand\(command\.id\)/)
   assert.match(offline,/synchronizeFoodCommands/)

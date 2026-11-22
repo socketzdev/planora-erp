@@ -112,3 +112,13 @@ export function initializeFoodSchema(db, stamp) {
   db.prepare('INSERT INTO schema_migrations(version,description,applied_at) VALUES(18,?,?)')
     .run('Planora Food roles, operational tickets, idempotency, print spool and audit',stamp)
 }
+
+export function initializeFoodPrintStart(db, stamp) {
+  if (db.prepare('SELECT 1 FROM schema_migrations WHERE version=21').get()) return
+  db.exec('ALTER TABLE food_print_jobs ADD COLUMN started_at INTEGER')
+  // Previous releases could open printing at any time during a claim.
+  db.prepare("UPDATE food_print_jobs SET status='uncertain',last_error='LEGACY_PRINT_REVIEW',updated_at=? WHERE status='claimed'")
+    .run(stamp)
+  db.prepare('INSERT INTO schema_migrations(version,description,applied_at) VALUES(21,?,?)')
+    .run('Single authorization to start each Food print attempt',stamp)
+}

@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { DatabaseSync } from 'node:sqlite'
 import { randomBytes,randomUUID } from 'node:crypto'
 import { mkdtempSync,rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -108,18 +109,35 @@ test('v5 to v6 reopening is additive and does not silently provision historical 
   const path=join(dir,'data.sqlite')
   let db
   try {
-    db=openDatabase(path)
+    // Start from an actual partial legacy schema, before any Food foreign keys exist.
+    db=new DatabaseSync(path)
+    db.exec(`
+      CREATE TABLE users (
+        id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE COLLATE NOCASE, password_hash TEXT NOT NULL,
+        active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, password_changed_at INTEGER NOT NULL,
+        mfa_secret_cipher TEXT, mfa_pending_cipher TEXT, mfa_pending_until INTEGER,
+        mfa_last_step INTEGER NOT NULL DEFAULT -1, role TEXT NOT NULL DEFAULT 'user'
+      );
+      CREATE TABLE companies (
+        id TEXT PRIMARY KEY, name TEXT NOT NULL, slug TEXT NOT NULL UNIQUE, phone TEXT,
+        platform TEXT NOT NULL DEFAULT 'food', status TEXT NOT NULL DEFAULT 'active',
+        created_at INTEGER NOT NULL, created_by TEXT NOT NULL REFERENCES users(id)
+      );
+      CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY,description TEXT NOT NULL,applied_at INTEGER NOT NULL);
+    `)
     const now=Date.now(),admin=randomUUID(),id=randomUUID()
+    const record=db.prepare("INSERT INTO schema_migrations VALUES(?, 'Legacy fixture', ?)")
+    for (const version of [1,2,3,4,5]) record.run(version,now)
     db.prepare("INSERT INTO users(id,email,password_hash,role,created_at,password_changed_at) VALUES(?,?,?,'superadmin',?,?)")
       .run(admin,'legacy-admin@example.test','test-hash',now,now)
     db.prepare("INSERT INTO companies(id,name,slug,created_at,created_by) VALUES(?,?,?,?,?)")
       .run(id,'Legado Real','legado-real',now,admin)
-    db.exec('DROP TABLE food_tables;DROP TABLE food_categories;DROP TABLE food_workspaces;DROP TABLE company_provisioning;DELETE FROM schema_migrations WHERE version=6')
     db.close();db=openDatabase(path)
     assert.equal(workspaceStatus(db,id).status,'pending')
     assert.equal(db.prepare('SELECT name FROM companies WHERE id=?').get(id).name,'Legado Real')
     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM schema_migrations WHERE version=6').get().n,1)
     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM food_workspaces').get().n,0)
+    assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[])
     assert.throws(()=>db.prepare("INSERT INTO food_categories(company_id,id,name,created_at) VALUES(?,?,?,?)").run(id,randomUUID(),'Invalid',now),/FOREIGN KEY/)
     const ws=provisionWorkspace(db,{id:admin},id)
     assert.equal(ws.workspace.status,'ready')

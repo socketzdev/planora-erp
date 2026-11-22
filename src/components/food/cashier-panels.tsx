@@ -2,7 +2,7 @@ import { Banknote, CheckCircle2, Clock3, CreditCard, ReceiptText } from "lucide-
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { brl, type FoodCashAccount, type FoodCashRegister } from "@/lib/api/food"
+import { brl, type FoodCashRegister } from "@/lib/api/food"
 
 export const paymentMethodLabel:Record<string,string>={cash:"Dinheiro",pix:"Pix informado",card:"Cartão informado"}
 export function RegisterSummary({data}:{data:FoodCashRegister}){

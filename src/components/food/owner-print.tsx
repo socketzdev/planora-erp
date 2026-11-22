@@ -18,6 +18,9 @@ export function FoodOwnerPrint({companyId,data,disabled,onChanged}:Props){
   const [acknowledgeId,setAcknowledgeId]=useState<string|null>(null)
   const [paper,setPaper]=useState<58|80>(data.printer?.paperWidthMm??80)
   const [printingAttempted,setPrintingAttempted]=useState(false)
+  const [canStart,setCanStart]=useState(false)
+  const [canResolve,setCanResolve]=useState(false)
+  const printSheet=useRef<HTMLDivElement>(null)
   async function run(work:()=>Promise<unknown>,after?:()=>void){
     if(lock.current)return
     lock.current=true
@@ -31,12 +34,31 @@ export function FoodOwnerPrint({companyId,data,disabled,onChanged}:Props){
       if(claim)await foodClient.printAction(companyId,job,"claim")
       const result=await foodClient.printPayload(companyId,job)
       setJobId(job);setReceipt(result.receipt);setPrintingAttempted(false)
+      setCanStart(result.job.canStart);setCanResolve(result.job.canResolve)
+    })
+  }
+  function startPrint(){
+    if(!jobId||!canStart||printingAttempted||disabled)return
+    void run(async()=>{
+      const result=await foodClient.printAction(companyId,jobId,"start")
+      if(result.printJob.started!==true){
+        setCanStart(false);setCanResolve(false)
+        await onChanged()
+        throw new Error("A reserva de impressão venceu. Revise a fila e confira o papel.")
+      }
+      setCanStart(false)
+      setPrintingAttempted(true)
+      const sheet=printSheet.current
+      if(!sheet)return
+      sheet.setAttribute("data-food-print-authorized","")
+      try{window.print()}
+      finally{sheet.removeAttribute("data-food-print-authorized")}
     })
   }
   function finish(action:"confirm"|"fail"){
-    if(!jobId)return
+    if(!jobId||!canResolve||disabled)return
     void run(async()=>{
-      const result=await foodClient.printAction(companyId,jobId,action) as {printJob:{status:string}}
+      const result=await foodClient.printAction(companyId,jobId,action)
       if(result.printJob.status!==(action==="confirm"?"confirmed":"failed"))
         throw new Error("O estado da impressão está incerto. Confira a fila e o papel antes de repetir.")
     },()=>{
@@ -82,12 +104,12 @@ export function FoodOwnerPrint({companyId,data,disabled,onChanged}:Props){
         <p className="mt-2 leading-relaxed">Impressões de cozinha não emitem NFC-e. A integração fiscal deve ser configurada e homologada antes de emitir notas.</p>
       </div>
     </div>
-    {error&&<p role="alert" className="text-sm text-destructive xl:col-span-2">{error}</p>}
+    {!receipt&&error&&<p role="alert" className="text-sm text-destructive xl:col-span-2">{error}</p>}
     <Dialog open={Boolean(receipt)} onOpenChange={open=>{if(!open&&!busy){setReceipt(null);setJobId("")}}}>
       <DialogContent className="max-w-lg gap-4 overflow-y-auto p-5" style={{maxHeight:"90svh"}}>
         <DialogTitle className="flex items-center gap-2"><FileText className="size-5"/> Conferir comanda</DialogTitle>
         <DialogDescription>Confira cliente, mesa e itens antes de imprimir. Confirme o resultado físico depois.</DialogDescription>
-        {receipt&&<div data-food-print-sheet className="mx-auto w-full max-w-sm space-y-2 bg-white p-4 font-mono text-[12px] text-black" style={{"--food-paper-width":receipt.paperWidthMm+"mm"} as CSSProperties}>
+        {receipt&&<div ref={printSheet} data-food-print-sheet className="mx-auto w-full max-w-sm space-y-2 bg-white p-4 font-mono text-[12px] text-black" style={{"--food-paper-width":receipt.paperWidthMm+"mm"} as CSSProperties}>
           <p className="text-center text-[14px] font-bold">{receipt.companyName}</p>
           <p className="border-y border-dashed py-2 text-center font-bold">{receipt.heading}</p>
           <p>Pedido: {receipt.orderId.slice(0,8).toUpperCase()}</p>
@@ -101,9 +123,10 @@ export function FoodOwnerPrint({companyId,data,disabled,onChanged}:Props){
           <div className="flex justify-between border-t border-dashed pt-2 font-bold"><span>Total</span><span>{brl(receipt.totalCents)}</span></div>
           <p className="pt-2 text-center text-[10px]">NÃO É NOTA FISCAL · DOCUMENTO INTERNO</p>
         </div>}
-        <Button className="w-full" disabled={busy} onClick={()=>{window.print();setPrintingAttempted(true)}}><Printer className="size-4"/> Abrir impressão do sistema</Button>
+        {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
+        {canStart&&<Button className="w-full" disabled={disabled||busy} onClick={startPrint}><Printer className="size-4"/> Abrir impressão do sistema</Button>}
         <p className="text-[11px] text-muted-foreground">Se o navegador for fechado ou a impressão ficar incerta, o responsável precisa revisar o log antes de tentar de novo.</p>
-        <div className="grid grid-cols-2 gap-2"><Button variant="outline" disabled={busy} onClick={()=>finish("fail")}>Não imprimiu</Button><Button disabled={busy||!printingAttempted} onClick={()=>finish("confirm")}>Saiu no papel</Button></div>
+        {canResolve&&<div className="grid grid-cols-2 gap-2"><Button variant="outline" disabled={disabled||busy} onClick={()=>finish("fail")}>Não imprimiu</Button><Button disabled={disabled||busy||!printingAttempted} onClick={()=>finish("confirm")}>Saiu no papel</Button></div>}
       </DialogContent>
     </Dialog>
     <Dialog open={Boolean(acknowledgeId)} onOpenChange={open=>{if(!open&&!busy)setAcknowledgeId(null)}}>

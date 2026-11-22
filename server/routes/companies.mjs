@@ -111,9 +111,11 @@ export async function handleCompanyRoutes({ req, res, config, db, path, requestU
       const status = result.error === 'UNAUTHENTICATED' ? 401 :
         ['FORBIDDEN', 'ADMIN_READ_ONLY', 'MFA_ENROLLMENT_REQUIRED'].includes(result.error) ? 403 :
         result.error === 'COMPANY_NOT_FOUND' ? 404 :
-        ['COMPANY_MUST_BE_INACTIVE', 'COMPANY_HAS_BILLING_RECORDS'].includes(result.error) ? 409 : 400
+        ['COMPANY_MUST_BE_INACTIVE', 'COMPANY_HAS_BILLING_RECORDS', 'COMPANY_HAS_FOOD_CASH_RECORDS'].includes(result.error) ? 409 : 400
       const message = result.error === 'COMPANY_MUST_BE_INACTIVE'
         ? 'Desative a empresa antes de excluí-la.' :
+        result.error === 'COMPANY_HAS_FOOD_CASH_RECORDS'
+          ? 'O histórico de caixa do Planora Food precisa ser preservado.' :
         result.error === 'COMPANY_HAS_BILLING_RECORDS'
         ? 'Esta empresa possui registros financeiros que precisam ser preservados.' :
         result.error === 'COMPANY_NAME_MISMATCH'

@@ -51,10 +51,10 @@
 }
 @media print {
   @page { margin: 3mm; }
-  body * { visibility: hidden !important; }
-  [data-food-print-sheet],
-  [data-food-print-sheet] * { visibility: visible !important; }
-  [data-food-print-sheet] {
+  body:has([data-food-print-sheet]) * { visibility: hidden !important; }
+  [data-food-print-sheet][data-food-print-authorized],
+  [data-food-print-sheet][data-food-print-authorized] * { visibility: visible !important; }
+  [data-food-print-sheet][data-food-print-authorized] {
     display: block !important;
     position: fixed !important;
     top: 0 !important;

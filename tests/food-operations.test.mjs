@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { openDatabase } from '../server/db.mjs'
+import { initializeSchema } from '../server/db-schema.mjs'
 import { createCompany } from '../server/admin.mjs'
 import { createSession } from '../server/store.mjs'
 import {
@@ -122,6 +123,13 @@ test('print spool requires explicit physical confirmation and never auto-retries
     assert.equal(claimed.printJob.status,'claimed')
     assert.equal(printJobAction(f.db,f.users.other,f.companyId,jobId,{action:'confirm',confirmed:true,idempotencyKey:key()}).error,'PRINT_JOB_NOT_CLAIMED')
     assert.equal(printJobAction(f.db,f.users.owner,f.companyId,jobId,{action:'claim',idempotencyKey:key()}).error,'PRINT_JOB_NOT_QUEUED')
+    assert.equal(printJobAction(f.db,f.users.owner,f.companyId,jobId,{action:'confirm',confirmed:true,idempotencyKey:key()}).error,'PRINT_NOT_STARTED')
+    const authorization={action:'start',idempotencyKey:key()}
+    assert.equal(printJobPayload(f.db,f.companyId,jobId,f.users.owner.id).job.canStart,true)
+    assert.equal(printJobPayload(f.db,f.companyId,jobId,f.users.other.id).job.canStart,false)
+    assert.equal(printJobAction(f.db,f.users.owner,f.companyId,jobId,authorization).printJob.started,true)
+    assert.equal(printJobAction(f.db,f.users.owner,f.companyId,jobId,authorization).error,'PRINT_ALREADY_STARTED')
+    assert.equal(printJobAction(f.db,f.users.owner,f.companyId,jobId,{...authorization,idempotencyKey:key()}).error,'PRINT_ALREADY_STARTED')
     const ack=printJobAction(f.db,f.users.owner,f.companyId,jobId,{action:'confirm',confirmed:true,idempotencyKey:key()})
     assert.equal(ack.printJob.status,'confirmed')
     assert.equal(printJobAction(f.db,f.users.owner,f.companyId,jobId,{action:'retry',confirmed:true,idempotencyKey:key()}).error,'PRINT_RETRY_NOT_ALLOWED')
@@ -174,6 +182,7 @@ test('paper already printed can be acknowledged manually after an uncertain leas
     const created=order(f,check.id,product.id).order
     const jobId=created.printJobId
     assert.equal(printJobAction(f.db,f.users.owner,f.companyId,jobId,{action:'claim',idempotencyKey:key()}).printJob.status,'claimed')
+    assert.equal(printJobAction(f.db,f.users.owner,f.companyId,jobId,{action:'start',idempotencyKey:key()}).printJob.started,true)
     f.db.prepare('UPDATE food_print_jobs SET lease_until=1 WHERE company_id=? AND id=?').run(f.companyId,jobId)
     assert.equal(printJobAction(f.db,f.users.owner,f.companyId,jobId,{action:'review',idempotencyKey:key()}).printJob.status,'uncertain')
     assert.equal(printJobAction(f.db,f.users.other,f.companyId,jobId,{action:'acknowledge',confirmed:true,idempotencyKey:key()}).error,'PRINT_ACK_FORBIDDEN')
@@ -244,5 +253,73 @@ test('sessions are required for all Food writes, including cached offline comman
     f.db.prepare('DELETE FROM sessions WHERE user_id=?').run(f.ids.waiter)
     assert.equal(openFoodCheck(f.db,f.users.waiter,f.companyId,body).error,'UNAUTHENTICATED')
     assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM food_checks').get().n,0)
+  }finally{f.db.close()}
+})
+
+test('managers recover a dispatched order after the assigned courier loses access',()=>{
+  const f=fixture()
+  try{
+    const {product}=catalog(f)
+    const delivery=submitFoodOrder(f.db,f.users.owner,f.companyId,{
+      channel:'delivery',customerName:'Cliente QA',deliveryAddress:'Rua de teste, 100',
+      items:[{productId:product.id,quantity:1}],confirmed:true,idempotencyKey:key()
+    }).order
+    const assign=user=>assignFoodCourier(f.db,f.users.owner,f.companyId,delivery.id,{courierId:user.id,idempotencyKey:key()})
+    const status=value=>advanceFoodOrder(f.db,f.users.owner,f.companyId,delivery.id,{status:value,idempotencyKey:key()})
+    assert.ok(assign(f.users.courier).delivery)
+    assert.ok(status('preparing').order)
+    assert.ok(status('ready').order)
+    f.db.prepare("UPDATE company_memberships SET tenant_role='courier' WHERE company_id=? AND user_id=?").run(f.companyId,f.ids.other)
+    f.db.prepare("UPDATE company_memberships SET tenant_role='waiter' WHERE company_id=? AND user_id=?").run(f.companyId,f.ids.courier)
+    assert.equal(status('dispatched').error,'COURIER_REQUIRED')
+    assert.ok(assign(f.users.other).delivery)
+    assert.ok(status('dispatched').order)
+    f.db.prepare("UPDATE company_memberships SET tenant_role='courier' WHERE company_id=? AND user_id=?").run(f.companyId,f.ids.courier)
+    assert.equal(assign(f.users.courier).error,'DELIVERY_ALREADY_DISPATCHED')
+    f.db.prepare("UPDATE company_memberships SET tenant_role='cashier' WHERE company_id=? AND user_id=?").run(f.companyId,f.ids.other)
+    assert.equal(foodSnapshot(f.db,f.users.owner,f.companyId).snapshot.orders[0].courierId,null)
+    assert.ok(assign(f.users.courier).delivery)
+    assert.equal(assignedFoodDeliveries(f.db,f.users.courier,f.companyId,'active').deliveries[0].id,delivery.id)
+    assert.equal(completeFoodDelivery(f.db,f.users.courier,f.companyId,delivery.id,{confirmed:true,idempotencyKey:key()}).delivery.status,'delivered')
+    assert.ok(recentFoodEvents(f.db,f.users.owner,f.companyId).events.some(event=>event.event==='delivery.reassigned_after_dispatch'))
+  }finally{f.db.close()}
+})
+
+test('unfinished orders outrank recent history and all pages remain reachable',()=>{
+  const f=fixture()
+  try{
+    const {product,table}=catalog(f)
+    const check=open(f,table.id).check
+    const pending=order(f,check.id,product.id).order
+    const row=f.db.prepare("INSERT INTO food_orders(company_id,id,check_id,channel,customer_name,status,total_cents,created_by,created_at,updated_at) VALUES(?,?,?,'table','QA','ready',1,?,?,?)")
+    for(let n=1;n<=105;n++)row.run(f.companyId,key(),check.id,f.ids.owner,pending.createdAt+n,pending.createdAt+n)
+    const first=foodSnapshot(f.db,f.users.owner,f.companyId).snapshot
+    assert.equal(first.orders[0].id,pending.id)
+    assert.equal(first.hasMoreOrders,true)
+    const second=foodSnapshot(f.db,f.users.owner,f.companyId,2).snapshot
+    assert.equal(second.ordersPage,2)
+    assert.equal(second.orders.length,6)
+    assert.equal(second.hasMoreOrders,false)
+    assert.equal(foodSnapshot(f.db,f.users.owner,f.companyId,'-1').error,'INVALID_FOOD_PAGE')
+  }finally{f.db.close()}
+})
+
+test('v21 migration keeps existing print attempts and sends old claims for manual review',()=>{
+  const f=fixture()
+  try{
+    const {product,table}=catalog(f)
+    const check=open(f,table.id).check
+    const first=order(f,check.id,product.id).order
+    const second=order(f,check.id,product.id).order
+    printJobAction(f.db,f.users.owner,f.companyId,first.printJobId,{action:'claim',idempotencyKey:key()})
+    f.db.exec('ALTER TABLE food_print_jobs DROP COLUMN started_at; DELETE FROM schema_migrations WHERE version=21')
+    initializeSchema(f.db)
+    initializeSchema(f.db)
+    const find=f.db.prepare('SELECT status,attempts,claimed_by AS claimedBy,started_at AS startedAt,last_error AS lastError FROM food_print_jobs WHERE id=?')
+    assert.deepEqual({...find.get(first.printJobId)},{
+      status:'uncertain',attempts:1,claimedBy:f.ids.owner,startedAt:null,lastError:'LEGACY_PRINT_REVIEW',
+    })
+    assert.equal(find.get(second.printJobId).status,'queued')
+    assert.deepEqual(f.db.prepare('PRAGMA foreign_key_check').all(),[])
   }finally{f.db.close()}
 })

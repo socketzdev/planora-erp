@@ -13,7 +13,7 @@ import { readFoodReport } from '../food-reports.mjs'
 
 // Authentication and tenant membership are checked by every reader and every
 // mutation; never trust the company, price, user or role supplied by the client.
-export async function handleFoodRoutes({req,res,config,db,path}) {
+export async function handleFoodRoutes({req,res,config,db,path,requestUrl}) {
   const match=/^\/api\/tenants\/([a-f0-9-]{36})\/food(?:\/(.*))?$/i.exec(path)
   if (!match) return false
   const companyId=match[1], suffix=(match[2]??'').split('/').filter(Boolean)
@@ -21,9 +21,10 @@ export async function handleFoodRoutes({req,res,config,db,path}) {
   const method=req.method
 
   if (method==='GET') {
+    const query=requestUrl.searchParams
     let result
-    if (suffix.length===1 && suffix[0]==='snapshot') result=foodSnapshot(db,user,companyId)
-    else if (suffix.length===1 && suffix[0]==='deliveries') result=assignedFoodDeliveries(db,user,companyId)
+    if (suffix.length===1 && suffix[0]==='snapshot') result=foodSnapshot(db,user,companyId,query.get('ordersPage')??1)
+    else if (suffix.length===1 && suffix[0]==='deliveries') result=assignedFoodDeliveries(db,user,companyId,query.get('tab')??'all',query.get('page')??1)
     else if (suffix.length===1 && suffix[0]==='logs') result=recentFoodEvents(db,user,companyId)
     else if (suffix.length===1 && suffix[0]==='register') result=readFoodRegister(db,user,companyId)
     else if (suffix.length===1 && suffix[0]==='inventory') result=readFoodInventory(db,user,companyId)
@@ -87,13 +88,19 @@ export async function handleFoodRoutes({req,res,config,db,path}) {
   if (!result) throw new ApiError(404,'NOT_FOUND','Recurso Food não encontrado.')
   if (result.error) {
     const messages={
+      INVALID_FOOD_PAGE:'Confira a página ou a lista de entregas solicitada.',
       FOOD_LICENSE_REQUIRED:'A licença da empresa não permite novas operações.',
       TABLE_OCCUPIED:'A mesa já tem uma comanda aberta. Atualize antes de continuar.',
       CHECK_NOT_OPEN:'A comanda não está aberta. Atualize os dados.',
       IDEMPOTENCY_CONFLICT:'Esta operação já foi usada com conteúdo diferente.',
       PRODUCT_UNAVAILABLE:'Um item não está mais disponível. Revise o pedido.',
       PRINT_JOB_NOT_QUEUED:'Essa comanda já foi retirada para impressão.',
+      PRINT_ALREADY_STARTED:'A impressão deste trabalho já foi iniciada. Confira a via ou solicite revisão.',
+      PRINT_NOT_STARTED:'Abra a impressão autorizada antes de confirmar o papel.',
       PRINT_JOB_NOT_CLAIMED:'A impressão não está reservada para esta sessão.',
+      COURIER_REQUIRED:'Atribua um entregador ativo antes de despachar.',
+      COURIER_NOT_FOUND:'O entregador selecionado não faz parte da equipe de entregas.',
+      DELIVERY_ALREADY_DISPATCHED:'A entrega ainda tem um entregador ativo ou já foi encerrada.',
       DELIVERY_NOT_DISPATCHED:'A entrega ainda não foi despachada.',
       CASH_SHIFT_REQUIRED:'Abra um turno de caixa para registrar pagamentos.',
       CASH_SHIFT_ALREADY_OPEN:'Já existe um turno de caixa aberto para este restaurante.',

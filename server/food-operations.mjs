@@ -127,6 +127,13 @@ export function submitFoodOrder(db,actor,companyId,body) {
   })
 }
 
+function isFoodCourier(db,companyId,courierId) {
+  return courierId!==null && Boolean(db.prepare(
+    "SELECT 1 FROM company_memberships m JOIN users u ON u.id=m.user_id " +
+    "WHERE m.company_id=? AND m.user_id=? AND m.tenant_role='courier' AND u.active=1"
+  ).get(companyId,courierId))
+}
+
 export function advanceFoodOrder(db,actor,companyId,orderId,body) {
   if (!UUID.test(orderId) || !bodyValid(body,['status']) ||
       !['preparing','ready','dispatched','cancelled'].includes(body.status))
@@ -148,7 +155,7 @@ export function advanceFoodOrder(db,actor,companyId,orderId,body) {
     }
     if (body.status!=='cancelled' && body.status!==expected)
       return failure('INVALID_ORDER_TRANSITION',409)
-    if (body.status==='dispatched' && (!row.assigned_courier || row.channel!=='delivery'))
+    if (body.status==='dispatched' && (row.channel!=='delivery' || !isFoodCourier(db,companyId,row.assigned_courier)))
       return failure('COURIER_REQUIRED',409)
     db.prepare('UPDATE food_orders SET status=?,updated_at=? WHERE company_id=? AND id=?')
       .run(body.status,now,companyId,orderId)
@@ -158,7 +165,7 @@ export function advanceFoodOrder(db,actor,companyId,orderId,body) {
       if (row.status==='confirmed') restoreOrderStock(db,companyId,orderId,actorId,now)
       else foodEvent(db,companyId,actorId,'inventory.cancelled_after_preparation',orderId,
         {restored:false,previousStatus:row.status,requiresPhysicalReview:true},now)
-      db.prepare("UPDATE food_print_jobs SET status='failed',last_error='ORDER_CANCELLED',updated_at=? WHERE company_id=? AND order_id=? AND status='queued'")
+      db.prepare("UPDATE food_print_jobs SET status='failed',last_error='ORDER_CANCELLED',updated_at=? WHERE company_id=? AND order_id=? AND (status='queued' OR (status='claimed' AND started_at IS NULL))")
         .run(now,companyId,orderId)
     }
     foodEvent(db,companyId,actorId,'order.status_changed',orderId,{from:row.status,to:body.status},now)
@@ -170,16 +177,16 @@ export function assignFoodCourier(db,actor,companyId,orderId,body) {
   if (!UUID.test(orderId) || !bodyValid(body,['courierId']) || !UUID.test(body.courierId))
     return failure('INVALID_COURIER')
   return foodWrite(db,actor,companyId,MANAGERS,'delivery.assign:'+orderId,body,({companyId,actorId,now}) => {
-    const order=db.prepare('SELECT channel,status FROM food_orders WHERE company_id=? AND id=?').get(companyId,orderId)
+    const order=db.prepare('SELECT channel,status,assigned_courier FROM food_orders WHERE company_id=? AND id=?').get(companyId,orderId)
     if (!order || order.channel!=='delivery') return failure('DELIVERY_NOT_FOUND',404)
-    if (!['confirmed','preparing','ready'].includes(order.status))
+    const recovering=order.status==='dispatched' && !isFoodCourier(db,companyId,order.assigned_courier)
+    if (!recovering && !['confirmed','preparing','ready'].includes(order.status))
       return failure('DELIVERY_ALREADY_DISPATCHED',409)
-    const courier=db.prepare("SELECT 1 FROM company_memberships m JOIN users u ON u.id=m.user_id WHERE m.company_id=? AND m.user_id=? AND m.tenant_role='courier' AND u.active=1")
-      .get(companyId,body.courierId)
-    if (!courier) return failure('COURIER_NOT_FOUND',404)
+    if (!isFoodCourier(db,companyId,body.courierId)) return failure('COURIER_NOT_FOUND',404)
     db.prepare('UPDATE food_orders SET assigned_courier=?,updated_at=? WHERE company_id=? AND id=?')
       .run(body.courierId,now,companyId,orderId)
-    foodEvent(db,companyId,actorId,'delivery.assigned',orderId,{courierId:body.courierId},now)
+    foodEvent(db,companyId,actorId,recovering?'delivery.reassigned_after_dispatch':'delivery.assigned',orderId,
+      {courierId:body.courierId,previousCourierId:order.assigned_courier},now)
     return {delivery:{id:orderId,courierId:body.courierId}}
   })
 }

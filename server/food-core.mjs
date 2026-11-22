@@ -40,7 +40,7 @@ export function foodAccess(db, user, companyId, allowed = null) {
   return { tenant }
 }
 
-export function foodWrite(db, user, companyId, roles, operation, body, perform) {
+export function foodWrite(db, user, companyId, roles, operation, body, perform, replayError = null) {
   if (!isBody(body,Object.keys(body || {}),['idempotencyKey']) || !UUID.test(body.idempotencyKey))
     return failure('INVALID_FOOD_OPERATION')
   return inTransaction(db, () => {
@@ -52,8 +52,11 @@ export function foodWrite(db, user, companyId, roles, operation, body, perform) 
     const fingerprint = createHash('sha256').update(JSON.stringify([operation,body])).digest('hex')
     const existing = db.prepare('SELECT fingerprint,response_json FROM food_operation_keys WHERE company_id=? AND operation_id=?')
       .get(companyId,body.idempotencyKey)
-    if (existing) return existing.fingerprint === fingerprint
-      ? JSON.parse(existing.response_json) : failure('IDEMPOTENCY_CONFLICT',409)
+    if (existing) {
+      if (existing.fingerprint !== fingerprint) return failure('IDEMPOTENCY_CONFLICT',409)
+      if (replayError) return failure(replayError,409)
+      return JSON.parse(existing.response_json)
+    }
     // A committed command may be acknowledged after the license expires:
     // this is a read-only replay, NOT permission for a new mutation.
     if (!accessForCompany(db,companyId).canWrite) return failure('FOOD_LICENSE_REQUIRED',403)

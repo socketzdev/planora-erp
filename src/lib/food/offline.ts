@@ -1,5 +1,6 @@
 import type { FoodOfflineCommand, FoodSnapshot } from "@/lib/api/food"
 import { foodClient } from "@/lib/api/food"
+import { AuthApiError } from "@/lib/api/request"
 
 // Only drafts and minimal menu/table data are stored locally. No session tokens,
 // passwords, payment instruments, fiscal documents or API responses are cached.
@@ -39,15 +40,23 @@ async function store<T>(name:"queue"|"snapshots",mode:IDBTransactionMode,run:(ob
 }
 const scopeKey=(userId:string,companyId:string)=>userId+":"+companyId
 
+function minimalFoodSnapshot(snapshot:FoodSnapshot):FoodSnapshot{
+  return {...snapshot,orders:[],printJobs:[],couriers:[],printer:null,
+    tables:snapshot.tables.map(table=>({...table,guestName:null})),checks:[]}
+}
+
 export async function saveFoodSnapshot(userId:string,companyId:string,snapshot:FoodSnapshot):Promise<void>{
   // Do not persist delivery addresses, audit logs or the administrative view.
-  const minimal:FoodSnapshot={...snapshot,orders:[],printJobs:[],couriers:[],printer:null}
+  const minimal=minimalFoodSnapshot(snapshot)
   await store<void>("snapshots","readwrite",(s,done)=>{s.put({key:scopeKey(userId,companyId),snapshot:minimal,savedAt:Date.now()} satisfies OfflineSnapshot);done()})
 }
 export async function offlineFoodSnapshot(userId:string,companyId:string):Promise<OfflineSnapshot|null>{
   return store<OfflineSnapshot|null>("snapshots","readonly",(s,done,reject)=>{
     const request=s.get(scopeKey(userId,companyId))
-    request.onsuccess=()=>done((request.result as OfflineSnapshot|undefined)??null)
+    request.onsuccess=()=>{
+      const cached=request.result as OfflineSnapshot|undefined
+      done(cached ? {...cached,snapshot:minimalFoodSnapshot(cached.snapshot)} : null)
+    }
     request.onerror=()=>reject(request.error)
   })
 }
@@ -56,7 +65,20 @@ export async function enqueueFoodCommand(userId:string,companyId:string,command:
   const entry:PendingFoodCommand={...command,id:command.payload.idempotencyKey,userId,companyId,createdAt:Date.now()}
   // IndexedDB transaction commit is the durability boundary. Do not report
   // "saved" before oncomplete, and never silently discard a conflicting key.
-  await store<void>("queue","readwrite",(s,done)=>{s.add(entry);done()})
+  await store<void>("queue","readwrite",(s,done,reject)=>{
+    const lookup=s.get(entry.id)
+    lookup.onsuccess=()=>{
+      const prior=lookup.result as PendingFoodCommand|undefined
+      if(prior){
+        if(prior.userId!==userId || prior.companyId!==companyId || prior.kind!==entry.kind ||
+          JSON.stringify(prior.payload)!==JSON.stringify(entry.payload)){
+          reject(new Error("Já existe uma operação diferente com esta chave."))
+          return
+        }
+      }else s.add(entry)
+      done()
+    }
+  })
   return entry
 }
 export async function pendingFoodCommands(userId:string,companyId:string):Promise<PendingFoodCommand[]>{
@@ -65,25 +87,79 @@ export async function pendingFoodCommands(userId:string,companyId:string):Promis
     request.onsuccess=()=>done(request.result as PendingFoodCommand[])
     request.onerror=()=>reject(request.error)
   })
-  return all.filter(item=>item.userId===userId && item.companyId===companyId)
+  const scoped=all.filter(item=>item.userId===userId && item.companyId===companyId)
     .sort((a,b)=>a.createdAt-b.createdAt || a.id.localeCompare(b.id))
+  const openings=new Map(scoped.filter(item=>item.kind==="check").map(item=>[item.payload.checkId,item]))
+  // The opening must precede its orders even when two timestamps tie or the device clock changes.
+  return [...new Set(scoped.flatMap(item=>{
+    const opening=openings.get(item.payload.checkId)
+    return opening ? [opening,item] : [item]
+  }))]
 }
 async function discardFoodCommand(id:string){
   await store<void>("queue","readwrite",(s,done)=>{s.delete(id);done()})
 }
-export async function synchronizeFoodCommands(userId:string,companyId:string,onProgress?:(done:number,total:number)=>void){
-  const commands=await pendingFoodCommands(userId,companyId)
-  let completed=0
-  for(const command of commands){
-    // The server reauthenticates membership, license and product state for
-    // EVERY write. After a conflict, stop: later orders can depend on a check.
-    if(command.kind==="check")await foodClient.check(companyId,command.payload)
-    else await foodClient.order(companyId,command.payload)
-    await discardFoodCommand(command.id)
-    completed++
-    onProgress?.(completed,commands.length)
-  }
-  return completed
+const reviewableErrors=new Set([
+  "TABLE_OCCUPIED","TABLE_NOT_FOUND","CHECK_ID_CONFLICT","CHECK_NOT_OPEN","CHECK_HAS_PAYMENTS",
+  "PRODUCT_UNAVAILABLE","INSUFFICIENT_STOCK","STOCK_LIMIT_REACHED","ORDER_TOTAL_TOO_LARGE",
+  "INVALID_ORDER","INVALID_CHECK",
+])
+
+async function withQueueLock<T>(userId:string,companyId:string,work:()=>Promise<T>):Promise<T>{
+  return navigator.locks ? await navigator.locks.request(DATABASE+":"+scopeKey(userId,companyId),work) : work()
+}
+
+export function resolveFoodConflict(userId:string,companyId:string,id:string):Promise<void>{
+  return withQueueLock(userId,companyId,()=>store<void>("queue","readwrite",(s,done,reject)=>{
+    const lookup=s.getAll()
+    lookup.onsuccess=()=>{
+      const items=(lookup.result as PendingFoodCommand[]).filter(item=>item.userId===userId&&item.companyId===companyId)
+      const conflict=items.find(item=>item.id===id&&item.error)
+      if(!conflict){reject(new Error("Este conflito já foi atualizado."));return}
+      for(const item of items){
+        if(item.id===id || (conflict.kind==="check" && item.payload.checkId===conflict.payload.checkId))s.delete(item.id)
+      }
+      done()
+    }
+  }))
+}
+
+export async function sendFoodCommand(companyId:string,command:FoodOfflineCommand){
+  const received=command.kind==="check"
+    ? (await foodClient.check(companyId,command.payload))?.check?.id===command.payload.checkId
+    : Boolean((await foodClient.order(companyId,command.payload))?.order?.id)
+  if(!received)throw new AuthApiError("UNCONFIRMED_ACK","O servidor não confirmou este comando. Confira a conexão e tente sincronizar novamente.")
+}
+
+export function synchronizeFoodCommands(userId:string,companyId:string){
+  return withQueueLock(userId,companyId,async()=>{
+    const commands=await pendingFoodCommands(userId,companyId)
+    const blocked=new Set<string>()
+    let completed=0
+    let conflicts=0
+    for(const command of commands){
+      const checkId=command.payload.checkId
+      if(blocked.has(checkId))continue
+      try{
+        await sendFoodCommand(companyId,command)
+      }catch(reason){
+        if(!(reason instanceof AuthApiError) || !reviewableErrors.has(reason.code))throw reason
+        await store<void>("queue","readwrite",(s,done)=>{
+          const lookup=s.get(command.id)
+          lookup.onsuccess=()=>{
+            if(lookup.result)s.put({...lookup.result,error:reason.message})
+            done()
+          }
+        })
+        blocked.add(checkId)
+        conflicts++
+        continue
+      }
+      await discardFoodCommand(command.id)
+      completed++
+    }
+    return {completed,conflicts}
+  })
 }
 
 export function rememberFoodWaiterScope(scope:Omit<OfflineScope,"savedAt">){
@@ -99,7 +175,9 @@ export function recoverFoodWaiterScope():OfflineScope|null {
     return scope
   }catch{return null}
 }
-export function clearFoodWaiterScope(){localStorage.removeItem(SCOPE)}
+export function clearFoodWaiterScope(){
+  try{localStorage.removeItem(SCOPE)}catch{/* Storage can be disabled by the browser. */}
+}
 
 export function registerFoodOfflineShell(){
   if("serviceWorker" in navigator && (location.protocol==="https:" || location.hostname==="localhost")){

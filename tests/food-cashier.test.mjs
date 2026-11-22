@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { openDatabase } from '../server/db.mjs'
-import { createCompany } from '../server/admin.mjs'
+import { createCompany, deleteCompany, updateCompanyStatus } from '../server/admin.mjs'
 import { createSession } from '../server/store.mjs'
 import { createFoodCategory, createFoodProduct, createFoodTable, openFoodCheck, submitFoodOrder, advanceFoodOrder, closeFoodCheck } from '../server/food-operations.mjs'
 import { openFoodShift, readFoodRegister, recordFoodPayment, voidFoodPayment, closeFoodShift, recordFoodCashMovement } from '../server/food-cashier.mjs'
@@ -128,8 +128,13 @@ test('manager void keeps history, restores check balance and rejects post-shift 
     assert.equal(cancelled.payment.status,'voided')
     assert.equal(cancelled.payment.moneyRefunded,false)
     assert.equal(readFoodRegister(f.db,f.user.owner,f.companyId).register.checks[0].remainingCents,5300)
-    assert.equal(voidFoodPayment(f.db,f.user.owner,f.companyId,payment.id,cmd({reason:'Repetir',confirmed:true})).error,'PAYMENT_ALREADY_VOIDED')
+    assert.equal(voidFoodPayment(f.db,f.user.owner,f.companyId,payment.id,cmd({reason:'Repetir anulação',confirmed:true})).error,'PAYMENT_ALREADY_VOIDED')
+    const later=recordFoodPayment(f.db,f.user.cashier,f.companyId,cmd({
+      targetType:'check',targetId:f.check.id,method:'card',amountCents:1000,confirmed:true
+    })).payment
     assert.equal(closeFoodShift(f.db,f.user.owner,f.companyId,shift.id,cmd({countedCashCents:0,confirmed:true})).shift.status,'closed')
+    assert.equal(voidFoodPayment(f.db,f.user.owner,f.companyId,later.id,
+      cmd({reason:'Rever lançamento antigo',confirmed:true})).error,'PAYMENT_SHIFT_CLOSED')
   }finally{f.db.close()}
 })
 
@@ -169,5 +174,19 @@ test('delivery payments are scoped by order, not customer-controlled totals',()=
     }))
     assert.equal(payment.balance.remainingCents,0)
     assert.equal(payment.payment.verification,'manual_operator_attestation')
+  }finally{f.db.close()}
+})
+
+test('administrative deletion preserves Food cash history without a platform invoice',()=>{
+  const f=setup()
+  try {
+    const shift=openFoodShift(f.db,f.user.cashier,f.companyId,cmd({openingCashCents:0})).shift
+    const payment=recordFoodPayment(f.db,f.user.cashier,f.companyId,cmd({
+      targetType:'check',targetId:f.check.id,method:'pix',amountCents:2000,confirmed:true
+    })).payment
+    assert.equal(updateCompanyStatus(f.db,f.user.admin,f.companyId,{status:'inactive'}).company.status,'inactive')
+    assert.equal(deleteCompany(f.db,f.user.admin,f.companyId,{confirmName:'Pizzaria Caixa'}).error,'COMPANY_HAS_FOOD_CASH_RECORDS')
+    assert.ok(f.db.prepare('SELECT 1 FROM food_payments WHERE id=? AND shift_id=?').get(payment.id,shift.id))
+    assert.ok(f.db.prepare('SELECT 1 FROM companies WHERE id=?').get(f.companyId))
   }finally{f.db.close()}
 })

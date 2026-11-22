@@ -9,7 +9,7 @@ import { openDatabase } from '../server/db.mjs'
 
 // Lightweight v13 database fixture with genuine prior CHECK/foreign-key layout,
 // built without importing the current migration code for its initial schema.
-test('v13 commercial contracts and ledger survive the upgrade through v17', t => {
+test('v13 commercial contracts and ledger survive the upgrade through v21', t => {
   const folder=mkdtempSync(join(tmpdir(),'planora-billing-v13-'))
   t.after(()=>rmSync(folder,{recursive:true,force:true}))
   const path=join(folder,'legacy.sqlite')
@@ -74,7 +74,7 @@ test('v13 commercial contracts and ledger survive the upgrade through v17', t =>
     assert.equal(version.annual_cents,149900)
     assert.equal(version.max_users,15)
     assert.equal(db.prepare('SELECT status FROM billing_invoices WHERE id=?').get(invoice).status,'paid')
-    assert.equal(db.prepare('SELECT MAX(version) AS v FROM schema_migrations').get().v,17)
+    assert.equal(db.prepare('SELECT MAX(version) AS v FROM schema_migrations').get().v,21)
     assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[])
     assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok')
   } finally {db.close()}

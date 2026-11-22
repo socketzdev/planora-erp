@@ -32,6 +32,7 @@ function elapsed(start:number,now:number){
 }
 export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:string;companyName:string;role:"owner"|"manager";userId:string}){
   const [tab,setTab]=useState<Tab>("overview")
+  const [ordersPage,setOrdersPage]=useState(1)
   const [data,setData]=useState<FoodSnapshot|null>(null)
   const [logs,setLogs]=useState<FoodEvent[]>([])
   const [loading,setLoading]=useState(true)
@@ -43,12 +44,12 @@ export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:st
   const refresh=useCallback(async()=>{
     setLoading(true)
     try{
-      const response=await foodClient.snapshot(companyId)
+      const response=await foodClient.snapshot(companyId,ordersPage)
       setData(response.snapshot);setError("")
     }catch(reason){
       setData(null);setError(reason instanceof Error?reason.message:"Não foi possível consultar o restaurante.")
     }finally{setLoading(false)}
-  },[companyId])
+  },[companyId,ordersPage])
   useEffect(()=>{void refresh()},[refresh])
   useEffect(()=>{
     const id=window.setInterval(()=>setClock(Date.now()),30000)
@@ -74,7 +75,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:st
     <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
       <div><p className="text-xs font-medium text-[#29915b]">OPERAÇÃO DO RESTAURANTE</p><h1 className="mt-1 text-2xl font-semibold tracking-tight">{companyName}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{role==="owner"?"Painel do proprietário":"Painel de gerência"} · dados reais do restaurante</p></div>
-      <Button variant="outline" size="sm" onClick={()=>void refresh()}><RefreshCw className="size-4"/> Atualizar</Button>
+      <Button variant="outline" size="sm" disabled={loading} onClick={()=>void refresh()}><RefreshCw className="size-4"/> Atualizar</Button>
     </div>
     {error&&<div role="alert" className="mb-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800"><AlertCircle className="size-4"/>{error}</div>}
     {!loading&&data&&!data.canWrite&&<p role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
@@ -120,7 +121,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:st
           </>}
           {tab==="catalog"&&<FoodOwnerCatalog companyId={companyId} data={data} disabled={disabled} onChanged={refresh}/>}
           {tab==="inventory"&&<Suspense fallback={<p role="status" className="p-4 text-sm text-muted-foreground">Carregando estoque...</p>}><FoodOwnerInventory companyId={companyId} products={data.products} disabled={disabled} onChanged={refresh}/></Suspense>}
-          {tab==="orders"&&<FoodOwnerOrders companyId={companyId} data={data} disabled={disabled} onChanged={refresh}/>}
+          {tab==="orders"&&<FoodOwnerOrders companyId={companyId} data={data} disabled={disabled} loading={loading} onPageChange={setOrdersPage} onChanged={refresh}/>}
           {tab==="print"&&<FoodOwnerPrint companyId={companyId} data={data} disabled={disabled} onChanged={refresh}/>}
           {tab==="cashier"&&<Suspense fallback={<p role="status" className="p-4 text-sm text-muted-foreground">Carregando caixa...</p>}><FoodCashierPanel companyId={companyId} companyName={companyName} role={role}/></Suspense>}
           {tab==="reports"&&<Suspense fallback={<p role="status" className="p-4 text-sm text-muted-foreground">Carregando relatórios...</p>}><FoodOwnerReports companyId={companyId}/></Suspense>}

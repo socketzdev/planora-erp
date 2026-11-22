@@ -5,11 +5,13 @@ import { failure, foodEvent, foodWrite, isBody, MANAGERS, PRINT_OPERATORS, UUID 
 // become UNCERTAIN, never silently requeued: automatic retry could print twice.
 export function printJobAction(db,actor,companyId,jobId,body) {
   if (!UUID.test(jobId) || !isBody(body,['idempotencyKey','action','confirmed'],['idempotencyKey','action']) ||
-      !['claim','confirm','fail','retry','review','acknowledge'].includes(body.action) ||
+      !['claim','start','confirm','fail','retry','review','acknowledge'].includes(body.action) ||
       (['confirm','retry','acknowledge'].includes(body.action) && body.confirmed!==true) ||
       (body.confirmed!==undefined && typeof body.confirmed!=='boolean'))
     return failure('INVALID_PRINT_ACTION')
   const roles=body.action==='retry' ? MANAGERS : PRINT_OPERATORS
+  // A prior acknowledgement cannot authorize a second physical print.
+  const replayError=body.action==='start' ? 'PRINT_ALREADY_STARTED' : null
   return foodWrite(db,actor,companyId,roles,'print.action:'+jobId,body,({companyId,actorId,role,now}) => {
     const job=db.prepare('SELECT j.*,o.status AS order_status FROM food_print_jobs j JOIN food_orders o ON o.company_id=j.company_id AND o.id=j.order_id WHERE j.company_id=? AND j.id=?').get(companyId,jobId)
     if (!job) return failure('PRINT_JOB_NOT_FOUND',404)
@@ -26,7 +28,7 @@ export function printJobAction(db,actor,companyId,jobId,body) {
       if (job.status!=='uncertain') return failure('PRINT_ACK_NOT_AVAILABLE',409)
       if (job.claimed_by!==actorId && !MANAGERS.includes(role))
         return failure('PRINT_ACK_FORBIDDEN',403)
-      db.prepare("UPDATE food_print_jobs SET status='confirmed',confirmed_at=?,updated_at=?,lease_until=NULL WHERE company_id=? AND id=?")
+      db.prepare("UPDATE food_print_jobs SET status='confirmed',confirmed_at=?,updated_at=?,lease_until=NULL,last_error=NULL WHERE company_id=? AND id=?")
         .run(now,now,companyId,jobId)
       foodEvent(db,companyId,actorId,'print.uncertain_acknowledged_manually',jobId,
         {physicalPaperConfirmedByHuman:true,attempts:job.attempts},now)
@@ -35,13 +37,23 @@ export function printJobAction(db,actor,companyId,jobId,body) {
     if (body.action==='claim') {
       if (job.order_status==='cancelled') return failure('ORDER_CANCELLED',409)
       if (job.status!=='queued') return failure('PRINT_JOB_NOT_QUEUED',409)
-      db.prepare("UPDATE food_print_jobs SET status='claimed',attempts=attempts+1,claimed_by=?,lease_until=?,last_error=NULL,updated_at=? WHERE company_id=? AND id=?")
+      db.prepare("UPDATE food_print_jobs SET status='claimed',attempts=attempts+1,started_at=NULL,claimed_by=?,lease_until=?,last_error=NULL,updated_at=? WHERE company_id=? AND id=?")
         .run(actorId,now+120000,now,companyId,jobId)
       foodEvent(db,companyId,actorId,'print.claimed',jobId,{attempt:job.attempts+1},now)
       return {printJob:{id:jobId,status:'claimed',attempts:job.attempts+1,leaseUntil:now+120000}}
     }
+    if (body.action==='start') {
+      if (job.order_status==='cancelled') return failure('ORDER_CANCELLED',409)
+      if (job.status!=='claimed' || job.claimed_by!==actorId) return failure('PRINT_JOB_NOT_CLAIMED',409)
+      if (job.started_at!==null) return failure('PRINT_ALREADY_STARTED',409)
+      db.prepare('UPDATE food_print_jobs SET started_at=?,updated_at=? WHERE company_id=? AND id=?')
+        .run(now,now,companyId,jobId)
+      foodEvent(db,companyId,actorId,'print.started',jobId,{attempt:job.attempts},now)
+      return {printJob:{id:jobId,status:'claimed',started:true}}
+    }
     if (body.action==='confirm') {
       if (job.status!=='claimed' || job.claimed_by!==actorId) return failure('PRINT_JOB_NOT_CLAIMED',409)
+      if (job.started_at===null) return failure('PRINT_NOT_STARTED',409)
       db.prepare("UPDATE food_print_jobs SET status='confirmed',updated_at=?,confirmed_at=?,lease_until=NULL WHERE company_id=? AND id=?")
         .run(now,now,companyId,jobId)
       foodEvent(db,companyId,actorId,'print.confirmed_manually',jobId,{attempts:job.attempts},now)
@@ -58,12 +70,12 @@ export function printJobAction(db,actor,companyId,jobId,body) {
     if (!['failed','uncertain'].includes(job.status) ||
         job.claimed_by===actorId && job.status==='claimed')
       return failure('PRINT_RETRY_NOT_ALLOWED',409)
-    db.prepare("UPDATE food_print_jobs SET status='queued',claimed_by=NULL,lease_until=NULL,last_error=NULL,updated_at=? WHERE company_id=? AND id=?")
+    db.prepare("UPDATE food_print_jobs SET status='queued',started_at=NULL,claimed_by=NULL,lease_until=NULL,last_error=NULL,updated_at=? WHERE company_id=? AND id=?")
       .run(now,companyId,jobId)
     foodEvent(db,companyId,actorId,'print.retry_authorized',jobId,
       {previousStatus:job.status,duplicatePaperPossible:true},now)
     return {printJob:{id:jobId,status:'queued'}}
-  })
+  },replayError)
 }
 
 export function configureFoodPrinter(db,actor,companyId,body) {
@@ -79,15 +91,18 @@ export function configureFoodPrinter(db,actor,companyId,body) {
 
 // Output is plain structured text for the operating system print dialog. It is
 // NOT a fiscal document and contains no NFC-e, tax amount or authorization key.
-export function printJobPayload(db,companyId,jobId) {
-  const job=db.prepare("SELECT j.id,j.status,j.attempts,j.order_id,o.channel,o.customer_name,o.delivery_address,o.created_at,o.total_cents,o.check_id,c.name AS company_name,t.number AS table_number FROM food_print_jobs j JOIN food_orders o ON o.company_id=j.company_id AND o.id=j.order_id JOIN companies c ON c.id=j.company_id LEFT JOIN food_checks ch ON ch.company_id=o.company_id AND ch.id=o.check_id LEFT JOIN food_tables t ON t.company_id=ch.company_id AND t.id=ch.table_id WHERE j.company_id=? AND j.id=?")
+export function printJobPayload(db,companyId,jobId,userId=null) {
+  const job=db.prepare("SELECT j.id,j.status,j.attempts,j.claimed_by,j.lease_until,j.started_at,j.order_id,o.channel,o.status AS order_status,o.customer_name,o.delivery_address,o.created_at,o.total_cents,o.check_id,c.name AS company_name,t.number AS table_number FROM food_print_jobs j JOIN food_orders o ON o.company_id=j.company_id AND o.id=j.order_id JOIN companies c ON c.id=j.company_id LEFT JOIN food_checks ch ON ch.company_id=o.company_id AND ch.id=o.check_id LEFT JOIN food_tables t ON t.company_id=ch.company_id AND t.id=ch.table_id WHERE j.company_id=? AND j.id=?")
     .get(companyId,jobId)
   if (!job) return null
   const items=db.prepare('SELECT name,quantity,unit_price_cents FROM food_order_items WHERE company_id=? AND order_id=? ORDER BY position')
     .all(companyId,job.order_id)
   const settings=db.prepare('SELECT paper_width_mm FROM food_print_settings WHERE company_id=?').get(companyId)
+  const heldByUser=job.status==='claimed' && userId!==null && job.claimed_by===userId && job.lease_until>=Date.now()
   return {
-    job:{id:job.id,status:job.status,attempts:job.attempts},
+    job:{id:job.id,status:job.status,attempts:job.attempts,
+      canStart:heldByUser && job.started_at===null && job.order_status!=='cancelled',
+      canResolve:heldByUser},
     receipt:{orderId:job.order_id,companyName:job.company_name,customerName:job.customer_name,
       channel:job.channel,tableNumber:job.table_number??null,deliveryAddress:job.delivery_address,
       createdAt:job.created_at,totalCents:job.total_cents,items,

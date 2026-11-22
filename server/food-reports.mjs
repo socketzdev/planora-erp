@@ -35,7 +35,7 @@ export function readFoodReport(db,user,companyId,periodDays=7,now=Date.now()) {
   const low=db.prepare("SELECT COUNT(*) AS total FROM food_stock_items WHERE company_id=? AND active=1 AND quantity<=minimum_quantity").get(companyId)
   const tracked=db.prepare("SELECT COUNT(DISTINCT product_id) AS total FROM food_product_ingredients WHERE company_id=?").get(companyId)
   const stockItems=db.prepare("SELECT COUNT(*) AS total FROM food_stock_items WHERE company_id=? AND active=1").get(companyId)
-  const pendingPrint=db.prepare("SELECT COUNT(*) AS total FROM food_print_jobs WHERE company_id=? AND status IN ('queued','claimed','failed','uncertain')").get(companyId)
+  const pendingPrint=db.prepare("SELECT COUNT(*) AS total FROM food_print_jobs WHERE company_id=? AND status IN ('queued','claimed','failed','uncertain') AND COALESCE(last_error,'')!='ORDER_CANCELLED'").get(companyId)
   return {report:{
     companyId,periodDays,windowStart:since,windowEnd:now,
     orders:{accepted:orders.accepted,cancelled:orders.cancelled,totalCents:orders.totalCents,

@@ -16,18 +16,22 @@ export function FoodCourierPanel({companyId,companyName}:{companyId:string;compa
   const [confirmId,setConfirmId]=useState<string|null>(null)
   const [confirmationKey,setConfirmationKey]=useState("")
   const [tab,setTab]=useState<"active"|"history">("active")
+  const [page,setPage]=useState(1)
+  const [hasMore,setHasMore]=useState(false)
   const refresh=useCallback(async()=>{
     setLoading(true)
     try{
-      const result=await foodClient.deliveries(companyId)
+      const result=await foodClient.deliveries(companyId,tab,page)
       setDeliveries(result.deliveries)
       setCanWrite(result.canWrite)
+      setHasMore(result.hasMore)
       setError("")
     }catch(reason){
       setError(reason instanceof Error?reason.message:"Não foi possível verificar as entregas.")
       setDeliveries([])
+      setHasMore(false)
     }finally{setLoading(false)}
-  },[companyId])
+  },[companyId,tab,page])
   useEffect(()=>{void refresh()},[refresh])
   const selected=deliveries.find(item=>item.id===confirmId)
   async function confirmDelivery(){
@@ -40,31 +44,33 @@ export function FoodCourierPanel({companyId,companyName}:{companyId:string;compa
     }catch(reason){setError(reason instanceof Error?reason.message:"A entrega não foi confirmada.")}
     finally{setBusy(false)}
   }
-  const filtered=deliveries.filter(item=>tab==="history"
-    ? item.status==="delivered"||item.status==="cancelled"
-    : item.status!=="delivered"&&item.status!=="cancelled")
   return <main data-planora-food-mobile="courier" className="mx-auto w-full max-w-lg space-y-5 px-4 pb-32 pt-6 sm:px-6">
     <div className="flex items-start justify-between gap-4">
       <div><p className="text-[12px] font-semibold text-[#29915b]">MINHAS ENTREGAS</p>
         <h1 className="mt-1 text-[27px] font-semibold tracking-tight">Rota do dia</h1>
         <p className="mt-1 text-sm text-muted-foreground">{companyName}</p></div>
-      <Button variant="outline" size="icon" onClick={()=>void refresh()} aria-label="Atualizar entregas"><RefreshCw className="size-4"/></Button>
+      <Button variant="outline" size="icon" disabled={loading} onClick={()=>void refresh()} aria-label="Atualizar entregas"><RefreshCw className="size-4"/></Button>
     </div>
     {!canWrite&&!loading&&<p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">As entregas estão temporariamente bloqueadas pela licença. Nada foi marcado como concluído.</p>}
     {error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     <div className="grid grid-cols-2 gap-2 rounded-2xl bg-[#e9ecea] p-1">
-      <button type="button" className={"min-h-11 rounded-xl text-sm font-medium "+(tab==="active"?"bg-white shadow-sm":"text-muted-foreground")} onClick={()=>setTab("active")}>Em andamento</button>
-      <button type="button" className={"min-h-11 rounded-xl text-sm font-medium "+(tab==="history"?"bg-white shadow-sm":"text-muted-foreground")} onClick={()=>setTab("history")}>Histórico</button>
+      <button type="button" className={"min-h-11 rounded-xl text-sm font-medium "+(tab==="active"?"bg-white shadow-sm":"text-muted-foreground")} disabled={loading||busy} onClick={()=>{setTab("active");setPage(1)}}>Em andamento</button>
+      <button type="button" className={"min-h-11 rounded-xl text-sm font-medium "+(tab==="history"?"bg-white shadow-sm":"text-muted-foreground")} disabled={loading||busy} onClick={()=>{setTab("history");setPage(1)}}>Histórico</button>
     </div>
     {loading?<p role="status" className="text-sm text-muted-foreground">Consultando entregas...</p>:
-      filtered.length===0?<Card className="border-[#e6eae7] shadow-none"><CardContent className="flex flex-col items-center gap-2 py-7 text-center"><Truck className="size-7 text-[#72ac8a]"/><p className="font-medium">Nenhuma entrega nesta lista</p><p className="text-xs text-muted-foreground">Novas entregas aparecerão quando a gerência atribuí-las.</p></CardContent></Card>:
-      <div className="space-y-3">{filtered.map(item=><Card key={item.id} className="gap-3 rounded-[22px] border-[#e6eae7] py-4 shadow-none">
+      deliveries.length===0?<Card className="border-[#e6eae7] shadow-none"><CardContent className="flex flex-col items-center gap-2 py-7 text-center"><Truck className="size-7 text-[#72ac8a]"/><p className="font-medium">Nenhuma entrega nesta lista</p><p className="text-xs text-muted-foreground">Novas entregas aparecerão quando a gerência atribuí-las.</p></CardContent></Card>:
+      <div className="space-y-3">{deliveries.map(item=><Card key={item.id} className="gap-3 rounded-[22px] border-[#e6eae7] py-4 shadow-none">
         <CardContent className="space-y-3 px-5">
           <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="font-semibold">{item.customerName}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(item.createdAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})} · {brl(item.totalCents)}</p></div>
-            <Badge variant={item.status==="dispatched"?"success":"secondary"}>{item.status==="dispatched"?"Saiu para entrega":item.status==="delivered"?"Entregue":item.status==="ready"?"Pronto":item.status==="preparing"?"Preparando":"Pendente"}</Badge></div>
+            <Badge variant={item.status==="dispatched"?"success":"secondary"}>{item.status==="dispatched"?"Saiu para entrega":item.status==="delivered"?"Entregue":item.status==="cancelled"?"Cancelada":item.status==="ready"?"Pronto":item.status==="preparing"?"Preparando":"Pendente"}</Badge></div>
           <div className="flex items-start gap-2 rounded-xl bg-[#f7f8f7] p-3 text-sm"><MapPin className="mt-0.5 size-4 shrink-0 text-[#7d9185]"/><span className="break-words">{item.deliveryAddress}</span></div>
           {item.status==="dispatched"&&<Button className="min-h-12 w-full" disabled={!canWrite||busy} onClick={()=>{setConfirmId(item.id);setConfirmationKey(crypto.randomUUID())}}><PackageCheck className="size-4"/> Confirmar entrega</Button>}
         </CardContent></Card>)}</div>}
+    {(page>1||hasMore)&&<nav aria-label="Paginação de entregas" className="flex items-center justify-between gap-2">
+      <Button variant="outline" size="sm" disabled={loading||busy||page===1} onClick={()=>setPage(page-1)}>Anterior</Button>
+      <span className="text-xs text-muted-foreground">Página {page}</span>
+      <Button variant="outline" size="sm" disabled={loading||busy||!hasMore} onClick={()=>setPage(page+1)}>Próxima</Button>
+    </nav>}
     <p className="px-1 text-[11px] text-muted-foreground">Confirmações exigem internet e acesso ativo. O painel não rastreia sua localização.</p>
     <Dialog open={Boolean(selected)} onOpenChange={value=>{if(!value&&!busy)setConfirmId(null)}}>
       <DialogContent className="max-w-sm gap-4 p-6">

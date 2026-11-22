@@ -33,6 +33,7 @@ export default function App() {
     authClient.current()
       .then(result => {
         if (!live) return
+        if (recoverFoodWaiterScope()?.userId !== result.user.id) clearFoodWaiterScope()
         setUser(result.user)
         setOfflineScope(null)
         setStartupError("")
@@ -40,6 +41,7 @@ export default function App() {
       .catch(reason => {
         if (!live) return
         if (reason instanceof AuthApiError && reason.code === "UNAUTHENTICATED") {
+          clearFoodWaiterScope()
           setUser(null)
           setStartupError("")
         } else if (reason instanceof AuthApiError && reason.code === "NETWORK" && !navigator.onLine) {
@@ -68,7 +70,13 @@ export default function App() {
     }
   }, [])
 
+  const authenticated = useCallback((account: AuthUser) => {
+    if (recoverFoodWaiterScope()?.userId !== account.id) clearFoodWaiterScope()
+    setUser(account)
+  }, [])
+
   const sessionExpired = useCallback(() => {
+    clearFoodWaiterScope()
     setUser(null)
     setLogoutError("")
   }, [])
@@ -129,21 +137,21 @@ export default function App() {
 
   if (platformInvitationToken) {
     return <Suspense fallback={<p role="status" className="p-8 text-sm text-muted-foreground">Carregando convite administrativo...</p>}>
-      <AcceptPlatformInvitation token={platformInvitationToken} user={user} onAuthenticated={setUser}
+      <AcceptPlatformInvitation token={platformInvitationToken} user={user} onAuthenticated={authenticated}
         onComplete={finishInvite} onLogout={logout} />
     </Suspense>
   }
 
   if (invitationToken) {
     return <Suspense fallback={<p role="status" className="p-8 text-sm text-muted-foreground">Carregando convite...</p>}>
-      <AcceptInvite token={invitationToken} user={user} onAuthenticated={setUser} onComplete={finishInvite} onLogout={logout} />
+      <AcceptInvite token={invitationToken} user={user} onAuthenticated={authenticated} onComplete={finishInvite} onLogout={logout} />
     </Suspense>
   }
 
   if (!user) {
     return (
       <main data-planora-ios-auth="true" className="flex min-h-svh w-full items-center justify-center p-6 md:p-10 max-md:bg-[#f5f5f7] max-md:px-4">
-        <div className="w-full max-w-sm"><LoginForm onAuthenticated={setUser} /></div>
+        <div className="w-full max-w-sm"><LoginForm onAuthenticated={authenticated} /></div>
       </main>
     )
   }
