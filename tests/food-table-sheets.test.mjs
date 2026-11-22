@@ -70,6 +70,23 @@ test("waiter has equivalent two-step bottom sheets without bypassing offline ord
   assert.match(waiter,/Dividir comanda · Caixa/)
 })
 
+test("table footers visually prioritize adding an order over finalizing without changing handlers",()=>{
+  for(const filename of ["owner-panel.tsx","waiter-panel.tsx"]){
+    const source=read("src/components/food/"+filename)
+    const footer=source.slice(source.indexOf(filename==="owner-panel.tsx"?"<SheetFooter data-food-table-sheet-footer":"<SheetFooter data-food-waiter-order-footer"))
+    const add=footer.slice(footer.indexOf("<Button"),footer.indexOf(">Adicionar pedido</Button>"))
+    const afterAdd=footer.slice(footer.indexOf(">Adicionar pedido</Button>"))
+    const finalize=afterAdd.slice(afterAdd.indexOf("<Button"),afterAdd.indexOf(">Finalizar pedido</Button>"))
+    assert.match(add,/flex-\[1\.15\]/)
+    assert.match(add,/font-semibold shadow-sm/)
+    assert.doesNotMatch(add,/variant="outline"/)
+    assert.match(finalize,/variant="outline"/)
+    assert.match(finalize,/font-medium text-muted-foreground/)
+    assert.doesNotMatch(finalize,/shadow-sm/)
+    assert.match(footer,/Finalizar pedido/)
+  }
+})
+
 test("quick add and finalize are separate and require review before server submission",()=>{
   const owner=read("src/components/food/owner-panel.tsx")
   const composer=read("src/components/food/table-order-composer.tsx")
