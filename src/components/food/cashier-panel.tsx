@@ -156,12 +156,21 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
   }
 
   return <section aria-label="Caixa do restaurante" data-planora-food-cashier={role === "cashier" ? "standalone" : "embedded"} className={"mx-auto w-full space-y-5 "+(role==="cashier"?"max-w-[1100px] px-4 pb-28 pt-7 sm:px-7 lg:pt-9":"max-w-full px-0 pb-5 pt-0")}>
-    <div data-food-page-header className="flex flex-wrap items-center justify-between gap-3">
-      <div><p data-food-eyebrow className="text-[11px] font-semibold uppercase tracking-[.13em] text-[#64816b]">CAIXA DO RESTAURANTE</p>
-        <h1 data-food-title className="mt-1 text-[27px] font-semibold tracking-[-.045em] text-[#1d2921]"><span className="hidden md:inline">{companyName}</span><span className="md:hidden">Caixa</span></h1><p data-food-subtitle className="text-sm text-muted-foreground md:hidden">{companyName}</p>
-        <p data-food-cashier-caption className="mt-1 text-sm text-muted-foreground">Lançamentos manuais e conferência de turno</p></div>
-      <Button data-food-refresh variant="outline" size="sm" className="h-9 rounded-xl border-[#e4eae6] bg-white shadow-none" aria-label="Atualizar caixa" onClick={()=>void refresh()} disabled={loading}><RefreshCw className="size-4"/><span className="hidden md:inline">Atualizar</span></Button>
-    </div>
+    {role==="cashier"?<div data-food-page-header className="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 data-food-title className="text-[26px] font-semibold tracking-tight">Caixa</h1>
+        <p data-food-subtitle className="mt-1 text-[13px] text-muted-foreground">{companyName}</p>
+      </div>
+      <Button data-food-refresh variant="outline" size="sm" className="h-9 rounded-lg shadow-xs"
+        aria-label="Atualizar caixa" onClick={()=>void refresh()} disabled={loading}>
+        <RefreshCw className="size-4" aria-hidden="true"/> Atualizar
+      </Button>
+    </div>:<div data-food-page-header className="flex items-center justify-end">
+      <Button data-food-refresh variant="outline" size="sm" className="h-9 rounded-lg shadow-xs"
+        aria-label="Atualizar caixa" onClick={()=>void refresh()} disabled={loading}>
+        <RefreshCw className="size-4" aria-hidden="true"/> Atualizar caixa
+      </Button>
+    </div>}
     {error&&<p role="alert" className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800"><AlertCircle className="size-4"/>{error}</p>}
     {notice&&<p role="status" className="rounded-xl border border-emerald-100 bg-[#f4faf6] p-3 text-xs text-[#276c47]">{notice}</p>}
     {loading&&!data?<p role="status" className="py-8 text-sm text-muted-foreground">Consultando caixa...</p>:data&&<>
