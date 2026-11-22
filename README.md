@@ -1,3 +1,5 @@
+> **Planora Food fase 2 (PR #176):** caixa manual com pagamentos parciais, turnos e conferência. Não há integração bancária, fiscal ou homologação da impressora. Leia [docs/FOOD_PHASE2_2026-11-21.md](docs/FOOD_PHASE2_2026-11-21.md). PR rascunho sem merge.
+
 > **Planora Food está em desenvolvimento na PR `feat/food-operations-foundation-20261121`**. A fundação de mesas, comandas, garçom offline, entregador e impressão não fiscal deve ser avaliada antes de qualquer publicação. Não confundir com emissão de NFC-e, PDV pago ou homologação física de impressoras. Ver [docs/FOOD_ARCHITECTURE_2026-11-21.md](docs/FOOD_ARCHITECTURE_2026-11-21.md).
 
 ## Login WhatsApp por código (PR #127, v7)
