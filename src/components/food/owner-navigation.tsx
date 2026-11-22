@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import {
   BarChart3, Check, ChefHat, ChevronRight, ChevronsUpDown, ClipboardList,
   Clock3, Ellipsis, History, LayoutGrid, LogOut, PackageCheck, Printer,
@@ -77,12 +77,12 @@ export function FoodOwnerNavigation({tab,onChange,companyName,email,onAccount,on
       window.scrollTo({top:0,behavior:"auto"})
   }
 
-  function openSearch(){
+  const openSearch=useCallback(()=>{
     if(isMobile)setOpenMobile(true)
     else setOpen(true)
     setSearchVisible(true)
     requestAnimationFrame(()=>searchRef.current?.focus())
-  }
+  },[isMobile,setOpenMobile,setOpen])
 
   useEffect(()=>{
     const listener=(event:KeyboardEvent)=>{
@@ -95,8 +95,7 @@ export function FoodOwnerNavigation({tab,onChange,companyName,email,onAccount,on
     }
     window.addEventListener("keydown",listener)
     return()=>window.removeEventListener("keydown",listener)
-  // Stable sidebar setters are provided by the shared shadcn Sidebar context.
-  },[isMobile,setOpen,setOpenMobile])
+  },[openSearch])
 
   return <>
     <Sidebar data-food-sidebar collapsible="icon" variant="inset" className="border-r border-sidebar-border/70">
@@ -135,7 +134,7 @@ export function FoodOwnerNavigation({tab,onChange,companyName,email,onAccount,on
                 className="h-9 rounded-lg px-2.5 text-[12px] text-sidebar-foreground/75 hover:bg-sidebar-accent">
                 <Search aria-hidden="true" className="size-4"/>
                 <span>Buscar páginas</span>
-                <span className="ml-auto rounded border border-sidebar-border/70 px-1.5 py-0.5 text-[10px] text-muted-foreground group-data-[collapsible=icon]:hidden">⌘ K</span>
+                <span className="ml-auto rounded border border-sidebar-border/70 px-1.5 py-0.5 text-[10px] text-muted-foreground group-data-[collapsible=icon]:hidden">Ctrl K</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
