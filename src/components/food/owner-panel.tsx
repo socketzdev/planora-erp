@@ -130,7 +130,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:st
     </div>
     <Dialog open={Boolean(closing)} onOpenChange={value=>{if(!value&&!busy)setClosing(null)}}>
       <DialogContent className="gap-4"><DialogTitle>Encerrar atendimento da mesa?</DialogTitle>
-        <DialogDescription>Confirme que não há pedidos pendentes. Encerrar a comanda não registra pagamento e não emite nota fiscal.</DialogDescription>
+        <DialogDescription>Confira se todos os pedidos estão prontos e se o caixa registrou exatamente o valor devido. A mesa não será encerrada com saldo pendente. Este encerramento não emite nota fiscal.</DialogDescription>
         <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={()=>setClosing(null)}>Voltar</Button><Button disabled={busy} onClick={()=>void closeCheck()}>Confirmar encerramento</Button></div>
       </DialogContent>
     </Dialog>
