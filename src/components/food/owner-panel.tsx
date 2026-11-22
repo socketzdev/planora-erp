@@ -5,7 +5,6 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from "@/components/ui/sheet"
 import { Input } from "@/components/ui/input"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -168,6 +167,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
   }
 
   const activeTable=data?.tables.find(table=>table.checkId===viewing)
+  const closingTable=data?.tables.find(table=>table.checkId===closing)
   const freeTables=data?.tables.filter(table=>!table.checkId)??[]
 
   const metrics=data?[
@@ -360,7 +360,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                   <DropdownMenuContent align="end" sideOffset={6} className="min-w-44">
                     <DropdownMenuItem onSelect={()=>{setSheetTableNumber(table.number);setSheetView("orders");setShowOrderComposer(false);setSheetError("");setViewing(table.checkId)}}>Ver comanda</DropdownMenuItem>
                     <DropdownMenuItem disabled={disabled} onSelect={()=>{setClosingError("");setClosing(table.checkId)}} className="text-destructive">
-                      Encerrar atendimento
+                      Fechar Mesa
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>}
@@ -492,7 +492,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                   </DropdownMenuItem>
                   <DropdownMenuItem disabled={disabled} className="text-destructive"
                     onSelect={()=>{setClosingError("");setClosing(viewing);setViewing(null);setShowOrderComposer(false)}}>
-                    Encerrar atendimento
+                    Fechar Mesa
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -570,13 +570,29 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
     {splitAccount&&<FoodSplitDialog key={splitAccount.targetId} companyId={companyId} account={splitAccount}
       onClose={()=>{const id=splitAccount.targetId;setSplitAccount(null);setSheetView("orders");setViewing(id)}}
       onChanged={async()=>{setOrderRevision(old=>old+1);await refresh()}}/>}
-    <Dialog open={Boolean(closing)} onOpenChange={value=>{if(!value&&!busy){setClosing(null);setClosingError("")}}}>
-      <DialogContent className="gap-4"><DialogTitle>Encerrar atendimento da mesa?</DialogTitle>
-        <DialogDescription>Confira se todos os pedidos estão prontos e se o caixa registrou exatamente o valor devido. A mesa não será encerrada com saldo pendente. Este encerramento não emite nota fiscal.</DialogDescription>
-        {closingError&&<p role="alert" className="text-[12px] text-destructive">{closingError}</p>}
-        <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={()=>setClosing(null)}>Voltar</Button><Button disabled={busy} onClick={()=>void closeCheck()}>Confirmar encerramento</Button></div>
-      </DialogContent>
-    </Dialog>
+    <Sheet open={Boolean(closing)} onOpenChange={value=>{if(!value&&!busy){setClosing(null);setClosingError("")}}}>
+      <SheetContent side="bottom" showCloseButton={false} data-food-table-close-sheet
+        className="max-h-[calc(100dvh-12px)] w-full gap-0 overflow-y-auto overscroll-contain rounded-t-[28px] border-x-0 border-b-0 border-t border-border bg-background p-0 shadow-2xl sm:mx-auto sm:max-w-lg">
+        <div aria-hidden="true" className="mx-auto mt-3 h-1.5 w-10 shrink-0 rounded-full bg-muted-foreground/25"/>
+        <SheetHeader className="space-y-2 px-5 pb-3 pt-5 sm:px-6">
+          <SheetTitle className="pr-8 text-[22px] font-semibold tracking-tight">Fechar Mesa {closingTable?.number??""}?</SheetTitle>
+          <SheetDescription className="text-[13px] leading-relaxed">
+            {closingTable?.guestName&&<span className="mb-1 block font-medium text-foreground">{closingTable.guestName}</span>}
+            Confira os pedidos e pagamentos antes de liberar a mesa. Não é possível fechar uma comanda com saldo pendente.
+          </SheetDescription>
+        </SheetHeader>
+        <div className="space-y-4 px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-3 sm:px-6">
+          <p className="text-[12px] text-muted-foreground">O fechamento não emite nota fiscal.</p>
+          {closingError&&<p role="alert" className="rounded-xl bg-destructive/5 p-3 text-[13px] text-destructive">{closingError}</p>}
+          <div className="grid grid-cols-2 gap-3">
+            <Button type="button" variant="outline" className="min-h-12 rounded-xl" disabled={busy}
+              onClick={()=>{setClosing(null);setClosingError("")}}>Cancelar</Button>
+            <Button type="button" className="min-h-12 rounded-xl" disabled={busy||!closing}
+              onClick={()=>void closeCheck()}>{busy?"Fechando...":"Fechar Mesa"}</Button>
+          </div>
+        </div>
+      </SheetContent>
+    </Sheet>
     </div>
     </SidebarInset>
   </SidebarProvider>
