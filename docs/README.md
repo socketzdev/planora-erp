@@ -1,3 +1,7 @@
+## Nova etapa do Food
+
+- [Caixa, turnos, pagamentos parciais, conferência e impressão incerta, fase 2](FOOD_PHASE2_2026-11-21.md). Em revisão na PR #176; não homologado nem mesclado.
+
 ## Planora Food · fundação em PR (21/11/2026)
 
 - [Arquitetura operacional Food, papéis, offline, impressão e limites fiscais](FOOD_ARCHITECTURE_2026-11-21.md)
