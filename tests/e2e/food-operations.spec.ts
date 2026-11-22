@@ -652,9 +652,12 @@ test("mesas do dono são tiles quadrados em mobile e desktop, sem banners no top
     const details=page.locator("[data-food-table-order-sheet]")
     await expect(details).toBeVisible()
     await expect(details.getByRole("heading",{name:"Mesa 1"})).toBeVisible()
+    await expect.poll(async()=>{
+      const rect=await details.evaluate(element=>element.getBoundingClientRect().toJSON())
+      return rect.bottom
+    }).toBeLessThanOrEqual(848)
     const detailsRect=await details.evaluate(element=>element.getBoundingClientRect().toJSON())
     expect(detailsRect.top).toBeGreaterThan(0)
-    expect(detailsRect.bottom).toBeLessThanOrEqual(848)
     await details.getByRole("button",{name:"Ações da comanda"}).click()
     await expect(page.getByRole("menuitem",{name:"Transferir mesa"})).toBeVisible()
     await expect(page.getByRole("menuitem",{name:"Dividir comanda"})).toBeVisible()
@@ -687,9 +690,12 @@ test("mesas do dono são tiles quadrados em mobile e desktop, sem banners no top
     const opening=page.locator("[data-food-table-open-sheet]")
     await expect(opening).toBeVisible()
     await expect(opening.getByRole("heading",{name:"Mesa 2"})).toBeVisible()
+    await expect.poll(async()=>{
+      const rect=await opening.evaluate(element=>element.getBoundingClientRect().toJSON())
+      return rect.bottom
+    }).toBeLessThanOrEqual(848)
     const openingRect=await opening.evaluate(element=>element.getBoundingClientRect().toJSON())
     expect(openingRect.top).toBeGreaterThan(240)
-    expect(openingRect.bottom).toBeLessThanOrEqual(848)
     await opening.getByRole("textbox",{name:"Nome do cliente"}).fill("Cliente Mobile")
     await opening.getByRole("button",{name:"Abrir comanda"}).click()
     await expect(opening).toBeHidden()
