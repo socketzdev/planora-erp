@@ -1,11 +1,12 @@
 import { FoodCheckHistoryPanel } from "./check-history"
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from "react"
-import { AlertCircle, Armchair, ArrowRight, ClipboardList, Clock3, Printer, RefreshCw, Settings2, UtensilsCrossed, XCircle } from "lucide-react"
+import { AlertCircle, Armchair, ArrowRight, ClipboardList, Clock3, Ellipsis, Printer, RefreshCw, Settings2, UtensilsCrossed } from "lucide-react"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Progress } from "@/components/ui/progress"
 import { Separator } from "@/components/ui/separator"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -126,6 +127,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
             className="flex size-9 rounded-full p-0 md:hidden">
             <Avatar className="size-8"><AvatarFallback className="bg-muted text-[11px] text-foreground">{userEmail.slice(0,2).toUpperCase()}</AvatarFallback></Avatar>
            </Button>
+           <SidebarTrigger aria-label="Abrir menu" title="Abrir menu" className="size-10 rounded-xl border border-border/70 bg-background text-foreground md:hidden"/>
         </div>
       </header>
     <div data-food-page="owner" className="@container/food-overview mx-auto w-full max-w-[1440px] px-4 pb-28 pt-5 sm:px-6 md:pb-12 lg:px-7 lg:pt-7">
@@ -269,36 +271,37 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
           </>}
           {tab==="tables"&&<>
             <FoodTableSetup companyId={companyId} disabled={disabled} onChanged={refresh}/>
-            <div data-food-table-grid data-food-square-tables className="grid min-w-0 grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
-              {data.tables.map(table=><Card key={table.id} data-food-table={table.checkId?"occupied":"free"}
-                className="group aspect-square min-w-0 gap-0 overflow-hidden rounded-[18px] border-border/80 bg-card py-0 shadow-none transition-colors hover:border-primary/30 hover:bg-muted/20">
-                <CardContent className="flex h-full min-w-0 flex-col justify-between gap-1.5 p-2.5 sm:p-3.5">
-                  <div className="flex min-w-0 items-center justify-between gap-1">
-                    <span aria-hidden="true" className={"flex size-7 shrink-0 items-center justify-center rounded-lg "+(table.checkId?"bg-amber-50 text-amber-700":"bg-emerald-50 text-emerald-700")}>
-                      <Armchair className="size-4"/>
-                    </span>
-                    <Badge variant={table.checkId?"secondary":"outline"} className="min-w-0 shrink-0 px-1.5 py-0 text-[10px] font-medium">{table.checkId?"Ocupada":"Livre"}</Badge>
-                  </div>
-                  <div className="min-w-0">
-                    <h2 className="truncate text-[16px] font-semibold tracking-[-.035em] text-foreground sm:text-[20px]">Mesa {table.number}</h2>
-                    <p className="truncate text-[11px] leading-4 text-muted-foreground" title={table.guestName??"Disponível"}>
-                      {table.guestName??"Disponível"}
-                    </p>
-                  </div>
-                  {table.checkId?
-                    <div className="flex min-w-0 items-center gap-1">
-                      <Button size="sm" variant="outline" className="h-8 min-w-0 flex-1 rounded-lg px-1.5 text-[10px] font-medium sm:text-[11px]"
-                        onClick={()=>setViewing(table.checkId)}>Ver comanda</Button>
-                      <Button size="icon-sm" variant="ghost" aria-label={"Encerrar atendimento da mesa "+table.number}
-                        title="Encerrar atendimento" className="size-8 shrink-0 rounded-lg text-muted-foreground hover:text-destructive"
-                        disabled={disabled} onClick={()=>setClosing(table.checkId)}><XCircle className="size-4"/></Button>
-                    </div>:
-                    <div className="flex min-w-0 items-center gap-1 truncate text-[10px] text-muted-foreground sm:text-[11px]">
-                      <Clock3 aria-hidden="true" className="size-3.5 shrink-0"/>
-                      <span className="truncate">Pronta para atender</span>
-                    </div>}
-                </CardContent>
-              </Card>)}
+            <div data-food-table-grid data-food-square-tables className="grid min-w-0 grid-cols-3 gap-2 min-[390px]:grid-cols-4 sm:grid-cols-5 sm:gap-2.5 lg:grid-cols-6 xl:grid-cols-8">
+              {data.tables.map(table=><div key={table.id} data-food-table={table.checkId?"occupied":"free"}
+                className={"relative flex aspect-square min-w-0 flex-col items-center justify-center overflow-hidden rounded-[16px] border p-1.5 text-center transition-colors sm:rounded-[18px] sm:p-2 "+(table.checkId?"border-amber-200 bg-amber-50/40":"border-border/80 bg-card hover:border-primary/25")}>
+                <span aria-hidden="true" className={"absolute left-2 top-2 size-1.5 rounded-full "+(table.checkId?"bg-amber-500":"bg-emerald-500")}/>
+                {table.checkId&&<DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button type="button" variant="ghost" size="icon-xs" aria-label={"Menu da mesa "+table.number}
+                      className="absolute right-0.5 top-0.5 z-10 size-8 rounded-xl text-muted-foreground hover:bg-background/80">
+                      <Ellipsis aria-hidden="true" className="size-4"/>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" sideOffset={6} className="min-w-44">
+                    <DropdownMenuItem onSelect={()=>setViewing(table.checkId)}>Ver comanda</DropdownMenuItem>
+                    <DropdownMenuItem disabled={disabled} onSelect={()=>setClosing(table.checkId)} className="text-destructive">
+                      Encerrar atendimento
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>}
+                {table.checkId?
+                  <Button type="button" variant="ghost" onClick={()=>setViewing(table.checkId)}
+                    aria-label={"Abrir comanda da mesa "+table.number}
+                    className="flex h-full min-h-0 w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-2 hover:bg-transparent">
+                    <span className="text-[23px] font-semibold leading-none tracking-[-.06em] sm:text-[28px]">{table.number}</span>
+                    <span className="w-full truncate text-[10px] text-muted-foreground">Ocupada</span>
+                    <span className="w-full truncate text-[9px] text-muted-foreground" title={table.guestName??""}>{table.guestName??""}</span>
+                  </Button>:
+                  <div className="flex min-w-0 flex-col items-center justify-center gap-1">
+                    <span className="text-[23px] font-semibold leading-none tracking-[-.06em] sm:text-[28px]">{table.number}</span>
+                    <span className="text-[10px] font-medium text-muted-foreground">Livre</span>
+                  </div>}
+              </div>)}
             </div>
             {data.tables.length===0&&<Card className="rounded-2xl border-dashed bg-white shadow-none"><CardContent className="p-2"><FoodEmptyArtwork kind="tables" heading="Nenhuma mesa cadastrada" description="Cadastre as mesas para iniciar o atendimento."/></CardContent></Card>}
           </>}
