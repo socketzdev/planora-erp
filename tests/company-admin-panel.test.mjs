@@ -96,3 +96,12 @@ test('painel: cadastro inativo, sessão revogada e ID inexistente falham fechado
   assert.equal((await f.call(path,{method:'PATCH',body:{timezone:'UTC'}})).status,401)
   assert.equal(f.db.prepare('SELECT timezone FROM company_settings WHERE company_id=?').get(f.first.id).timezone,'America/Sao_Paulo')
 })
+
+test('API antiga/rota ausente retorna erro JSON explicativo, nunca mensagem genérica',async t=>{
+  const f=await setup(t)
+  const response=await f.call('/api/admin/companies/'+f.first.id+'/food-panel/rota-inexistente')
+  assert.equal(response.status,404)
+  assert.equal(response.payload.code,'NOT_FOUND')
+  assert.match(response.payload.message,/Rota da API não encontrada/)
+  assert.match(response.payload.message,/backend/)
+})
