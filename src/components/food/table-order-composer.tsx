@@ -42,7 +42,7 @@ export const FoodTableOrderComposer=forwardRef<FoodTableOrderActions,Props>(func
   },review(){
     if(disabled||busy)return
     if(lines.length===0){setError("Adicione pelo menos um item antes de finalizar o pedido.");return}
-    if(lines.some(({product})=>!available(product))){setError("Um produto selecionado está indisponível. Revise o pedido.");return}
+    if(lines.some(({product})=>product.stockAvailable===false||product.stockAvailable===0)){setError("Um produto selecionado está indisponível. Revise o pedido.");return}
     setError("");setReviewing(true)
   }}),[disabled,busy,lines,reviewing,uncertain])
 
