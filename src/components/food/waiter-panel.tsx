@@ -255,9 +255,9 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
     {!data?<Card className="rounded-xl border-border/70 bg-white shadow-none"><CardContent className="py-6 text-sm text-muted-foreground">Sem dados locais disponíveis. Abra o Food ao menos uma vez conectado para baixar o cardápio e as mesas.</CardContent></Card>:
     <>
       {!data.canWrite&&!offline&&<p role="alert" className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">A licença Food está inativa. Novos pedidos não serão aceitos pelo servidor.</p>}
-      {tab==="tables"&&<div data-food-table-grid data-food-square-tables className="grid min-w-0 grid-cols-3 gap-2 min-[390px]:grid-cols-4 sm:grid-cols-5 sm:gap-2.5 lg:grid-cols-7 xl:grid-cols-9">
+      {tab==="tables"&&<div data-food-table-grid data-food-square-tables className="grid min-w-0 grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-7 xl:grid-cols-9">
         {tables.length===0&&<div className="col-span-2 rounded-xl border border-dashed bg-card"><FoodEmptyArtwork kind="tables" heading="Nenhuma mesa cadastrada" description="A gerência ainda não cadastrou mesas."/></div>}
-        {tables.map(table=><Button key={table.id} data-food-table={table.checkId?"occupied":"free"} variant="ghost" type="button"
+        {tables.map(table=><Button key={table.id} data-food-table={table.checkId?"occupied":"free"} data-food-table-action={table.checkId?"order":"open"} variant="ghost" type="button"
           aria-label={"Mesa "+table.number+(table.checkId?" ocupada":" livre")}
           disabled={!table.checkId&&!canDraft} onClick={()=>{
             setShowHistory(false)
@@ -265,14 +265,15 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
             if(table.checkId)setTab("order")
             else {setOpening(table);setGuestName("")}
           }}
-          className={"relative flex aspect-square h-auto min-h-0 w-full min-w-0 flex-col items-center justify-center gap-0.5 overflow-hidden whitespace-normal rounded-[16px] border-[1.5px] p-1.5 text-center shadow-none transition-colors active:scale-[.98] sm:p-2 "+
+          className={"relative flex aspect-square h-auto min-h-0 w-full min-w-0 flex-col items-center justify-center gap-0.5 overflow-hidden whitespace-normal rounded-[18px] border-[1.5px] p-1.5 text-center shadow-none transition-colors active:scale-[.98] focus-visible:ring-2 focus-visible:ring-ring sm:p-2 "+
             (table.checkId?"border-red-400 bg-red-200/75 hover:border-red-500 hover:bg-red-200/85":"border-emerald-400 bg-emerald-200/75 hover:border-emerald-500 hover:bg-emerald-200/85")}>
-          <span aria-hidden="true" className={"absolute left-2 top-2 size-2 rounded-full "+(table.checkId?"bg-red-600":"bg-emerald-600")}/>
           <span data-food-table-number className="w-full truncate text-center text-[28px] font-extrabold leading-none tracking-[-.06em] text-foreground sm:text-[32px]">{table.number}</span>
-          <span className={"w-full truncate text-center text-[10px] font-semibold sm:text-[11px] "+(table.checkId?"text-red-800":"text-emerald-800")}
-            title={table.guestName??(table.checkId?"Comanda aberta":"Livre")}>
-            {table.checkId?(table.guestName??"Comanda aberta"):"Livre"}
-          </span>
+          {table.checkId?
+            <span data-food-table-check className="max-w-full truncate rounded-md bg-red-100/90 px-1.5 py-0.5 text-center text-[10px] font-bold text-red-950 shadow-sm sm:text-[11px]"
+              title={"Comanda: "+(table.guestName??"Aberta")}>
+              {table.guestName??"Comanda aberta"}
+            </span>:
+            <span className="text-[10px] font-semibold text-emerald-800 sm:text-[11px]">Livre</span>}
           {table.checkId?
             <span data-food-table-timer aria-label={"Tempo da comanda: "+formatFoodTableTime(table.openedAt,clock)}
               className="mt-0.5 inline-flex w-full items-center justify-center gap-1 text-center text-[10px] font-semibold tabular-nums text-red-900 sm:text-[11px]">
