@@ -1,3 +1,7 @@
+## Atualização da etapa 2 (21/11/2026)
+
+A PR #176 recebeu uma implementação subsequente de caixa **manual**, com esquema v19, turnos, pagamentos parciais por mesa/delivery, lançamento de dinheiro/Pix/cartão informados pelo operador, correções auditadas, saldo e diferença de fechamento. O encerramento de mesas agora exige quitação registrada exatamente, não é mais possível encerrar com saldo pendente. Não representa integração com PSP/adquirente, prova de Pix ou emissão fiscal. A confirmação de impressão física incerta ganhou operação acknowledge, evitando reimprimir um papel já produzido. Consulte FOOD_PHASE2_2026-11-21.md; o restante do texto abaixo retrata a etapa 1 e contém limitações históricas já atualizadas nesta seção.
+
 # Planora Food · Fundacao operacional (PR em revisao, 21/11/2026)
 
 ## Autorizações e estado
