@@ -599,3 +599,58 @@ test("sidebar Food usa shadcn inset, busca e recolhimento sem quebrar o iPhone",
     })
   }finally{await food.owner.dispose();await waiter.dispose()}
 })
+
+
+test("mesas do dono são tiles quadrados em mobile e desktop, sem banners no topo",async({request,page},testInfo)=>{
+  const waiter=await contexts.newContext({baseURL:origin})
+  const food=await fixture(request,waiter,page.request)
+  try{
+    await food.open(food.tables[0].id,"Cliente teste")
+    await page.setViewportSize({width:390,height:844})
+    await page.goto("/")
+    await expect(page.locator("[data-food-page-hero]")).toHaveCount(0)
+    await page.getByRole("navigation",{name:"Seções do Food"}).getByRole("button",{name:"Mesas",exact:true}).click()
+    const tiles=page.locator("[data-food-square-tables] [data-food-table]")
+    await expect(tiles).toHaveCount(4)
+    await expect(tiles.filter({hasText:"Mesa 1"}).getByRole("button",{name:"Ver comanda"})).toBeVisible()
+    await expect(tiles.filter({hasText:"Mesa 1"}).getByRole("button",{name:/Encerrar atendimento da mesa/})).toBeVisible()
+    for(const width of [320,375,390,430,768,1024,1440]){
+      await page.setViewportSize({width,height:844})
+      await expectFoodFits(page)
+      const boxes=await tiles.evaluateAll(elements=>elements.map(element=>{
+        const rect=element.getBoundingClientRect()
+        return {width:rect.width,height:rect.height}
+      }))
+      expect(boxes.length).toBe(4)
+      for(const box of boxes)expect(Math.abs(box.width-box.height)).toBeLessThanOrEqual(2)
+      if(width===390||width===1440)await testInfo.attach("Mesas do dono "+width+"px",{
+        body:await page.screenshot({fullPage:true}),contentType:"image/png"
+      })
+    }
+  }finally{await food.owner.dispose();await waiter.dispose()}
+})
+
+test("mesas do garçom são quadradas e preservam abertura de comanda sem banner",async({request,page},testInfo)=>{
+  const food=await fixture(request,page.request)
+  try{
+    await page.setViewportSize({width:390,height:844})
+    await page.goto("/")
+    await expect(page.locator("[data-food-page-hero]")).toHaveCount(0)
+    const tiles=page.locator('[data-food-square-tables] [data-food-table]')
+    await expect(tiles).toHaveCount(4)
+    for(const width of [320,390,430,768,1024]){
+      await page.setViewportSize({width,height:844})
+      await expectFoodFits(page)
+      const boxes=await tiles.evaluateAll(elements=>elements.map(element=>{
+        const rect=element.getBoundingClientRect()
+        return {width:rect.width,height:rect.height}
+      }))
+      for(const box of boxes)expect(Math.abs(box.width-box.height)).toBeLessThanOrEqual(2)
+      if(width===390)await testInfo.attach("Mesas do garçom iPhone",{
+        body:await page.screenshot({fullPage:true}),contentType:"image/png"
+      })
+    }
+    await page.getByRole("button",{name:/Mesa 1/}).click()
+    await expect(page.getByRole("dialog",{name:"Abrir mesa 1"})).toBeVisible()
+  }finally{await food.owner.dispose()}
+})
