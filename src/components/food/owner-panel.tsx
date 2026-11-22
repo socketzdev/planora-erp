@@ -23,7 +23,7 @@ import { FoodOwnerPrint } from "./owner-print"
 import { FoodOwnerNavigation, foodOwnerTabLabel, type FoodOwnerTab } from "./owner-navigation"
 import { FoodEmptyArtwork } from "./food-artwork"
 import { formatFoodTableTime } from "./table-clock"
-import { FoodTableOrderComposer, type FoodTableOrderActions } from "./table-order-composer"
+import { FoodTableOrderComposer, emptyFoodTableOrderDraft, type FoodTableOrderActions, type FoodTableOrderDraft } from "./table-order-composer"
 import { FoodSplitDialog } from "./check-split"
 
 const FoodCashierPanel=lazy(()=>import("./cashier-panel").then(m=>({default:m.FoodCashierPanel})))
@@ -54,6 +54,9 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
   const [busy,setBusy]=useState(false)
   const [viewing,setViewing]=useState<string|null>(null)
   const [showOrderComposer,setShowOrderComposer]=useState(false)
+  const [orderDrafts,setOrderDrafts]=useState<Record<string,FoodTableOrderDraft>>({})
+  const [orderReviewing,setOrderReviewing]=useState(false)
+  const [orderSending,setOrderSending]=useState(false)
   const [orderRevision,setOrderRevision]=useState(0)
   const [sheetView,setSheetView]=useState<"orders"|"history"|"transfer">("orders")
   const [transferTo,setTransferTo]=useState("")
@@ -93,6 +96,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
     void refresh()
     return()=>{requestRef.current++}
   },[refresh])
+  useEffect(()=>{setOrderDrafts({});setOrderReviewing(false)},[companyId])
   useEffect(()=>{
     const id=window.setInterval(()=>setClock(Date.now()),30000)
     return()=>window.clearInterval(id)
@@ -105,7 +109,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
     return()=>{live=false}
   },[companyId,tab,data?.orders.length])
 
-  const disabled=!data?.canWrite||busy
+  const disabled=!data?.canWrite||busy||orderSending
   async function openTableCheck(){
     const name=guestName.trim()
     if(!opening||disabled||openLock.current||name.length<2)return
@@ -161,7 +165,12 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
   async function closeCheck(){
     if(!closing||busy)return
     setBusy(true);setClosingError("")
-    try{await foodClient.closeCheck(companyId,closing);setClosing(null);await refresh()}
+    try{
+      await foodClient.closeCheck(companyId,closing)
+      setOrderDrafts(old=>{const next={...old};delete next[closing];return next})
+      setClosing(null)
+      await refresh()
+    }
     catch(reason){setClosingError(reason instanceof Error?reason.message:"Não foi possível encerrar a comanda.")}
     finally{setBusy(false)}
   }
@@ -455,7 +464,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
     </Sheet>
 
     <Sheet open={Boolean(viewing)} onOpenChange={value=>{
-      if(!value&&!busy){setViewing(null);setShowOrderComposer(false);setSheetView("orders");setTransferConfirm(false);setSheetError("")}
+      if(!value&&!busy&&!orderSending){setViewing(null);setShowOrderComposer(false);setSheetView("orders");setTransferConfirm(false);setSheetError("")}
     }}>
       <SheetContent side="bottom" showCloseButton={false} data-food-table-order-sheet
         className="h-[min(90dvh,940px)] max-h-[calc(100dvh-12px)] w-full gap-0 overflow-hidden rounded-t-[28px] border-x-0 border-b-0 border-t border-border bg-background p-0 shadow-2xl sm:mx-auto sm:max-w-2xl">
@@ -484,10 +493,10 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                   <DropdownMenuItem disabled={disabled||busy} onSelect={()=>void startSplit()}>
                     <Split aria-hidden="true" className="size-4"/> Dividir comanda
                   </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={()=>{setSheetView("history");setSheetError("")}}>
+                  <DropdownMenuItem disabled={orderSending} onSelect={()=>{setSheetView("history");setSheetError("")}}>
                     <ClipboardList aria-hidden="true" className="size-4"/> Consultar pedidos
                   </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={()=>{setViewing(null);setShowOrderComposer(false);setSheetView("orders")}}>
+                  <DropdownMenuItem disabled={orderSending} onSelect={()=>{setViewing(null);setShowOrderComposer(false);setSheetView("orders")}}>
                     <X aria-hidden="true" className="size-4"/> Fechar painel
                   </DropdownMenuItem>
                   <DropdownMenuItem disabled={disabled} className="text-destructive"
@@ -497,7 +506,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                 </DropdownMenuContent>
               </DropdownMenu>
               <Button type="button" variant="ghost" size="icon" aria-label="Fechar painel da comanda"
-                className="size-11 rounded-xl" onClick={()=>{setViewing(null);setShowOrderComposer(false);setSheetView("orders")}}>
+                className="size-11 rounded-xl" disabled={orderSending} onClick={()=>{setViewing(null);setShowOrderComposer(false);setSheetView("orders")}}>
                 <X aria-hidden="true" className="size-5"/>
               </Button>
             </div>
@@ -507,8 +516,15 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
           {sheetError&&<p role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-[12px] text-destructive">{sheetError}</p>}
           {viewing&&data&&sheetView==="orders"&&<>
             {showOrderComposer?
-              <FoodTableOrderComposer ref={orderActions} key={viewing} companyId={companyId} checkId={viewing}
-                products={data.products} disabled={disabled} onChanged={async()=>{
+              <FoodTableOrderComposer ref={orderActions} key={companyId+":"+viewing}
+                companyId={companyId} checkId={viewing}
+                tableNumber={activeTable?.number??sheetTableNumber??0}
+                guestName={activeTable?.guestName??null}
+                products={data.products} categories={data.categories}
+                draft={orderDrafts[viewing]??emptyFoodTableOrderDraft()}
+                onDraftChange={next=>setOrderDrafts(old=>({...old,[viewing]:next}))}
+                onReviewChange={setOrderReviewing} onBusyChange={setOrderSending}
+                disabled={disabled} onChanged={async()=>{
                   setOrderRevision(old=>old+1)
                   await refresh()
                 }}/>:
@@ -549,7 +565,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
               onClick={()=>setTransferConfirm(true)}>Continuar</Button>}
           </section>}
         </div>
-        <SheetFooter data-food-table-sheet-footer
+        {!(sheetView==="orders"&&showOrderComposer&&orderReviewing)&&<SheetFooter data-food-table-sheet-footer
           className="shrink-0 flex-row gap-2 border-t border-border/70 bg-background/95 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:px-6">
           {sheetView==="orders"?<>
             <Button type="button" className="min-h-12 min-w-0 flex-[1.15] rounded-xl px-2 text-[13px] font-semibold shadow-sm"
@@ -563,7 +579,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
             onClick={()=>{setSheetView("orders");setTransferConfirm(false);setSheetError("")}}>
             <ArrowLeft aria-hidden="true" className="size-4"/> Voltar à comanda
           </Button>}
-        </SheetFooter>
+        </SheetFooter>}
       </SheetContent>
     </Sheet>
 
