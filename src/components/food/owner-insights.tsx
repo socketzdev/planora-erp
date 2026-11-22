@@ -71,9 +71,9 @@ export function FoodOwnerInsights({companyId}:{companyId:string}){
   const top=report?.popularItems.slice(0,6)??[]
   const products=top.map(item=>({name:item.name.length>21?item.name.slice(0,19)+"…":item.name,units:item.quantity}))
   const methods=report?[
-    {name:"Dinheiro",value:report.payments.byMethod.cash},
-    {name:"Pix",value:report.payments.byMethod.pix},
-    {name:"Cartão",value:report.payments.byMethod.card},
+    {name:"Dinheiro",value:report.payments.byMethod.cash/100},
+    {name:"Pix",value:report.payments.byMethod.pix/100},
+    {name:"Cartão",value:report.payments.byMethod.card/100},
   ]:[]
   const payments=methods.filter(item=>item.value>0)
   const expenseSum=report?.expenses.totalCents??0
@@ -88,7 +88,7 @@ export function FoodOwnerInsights({companyId}:{companyId:string}){
       <div className="flex items-center gap-2">
         <div role="group" aria-label="Período dos indicadores" className="inline-flex rounded-xl bg-muted p-1">
           {([7,30] as const).map(period=><Button key={period} type="button" size="sm" variant="ghost"
-            aria-pressed={days===period} onClick={()=>{setDays(period);setLoading(true)}}
+            aria-pressed={days===period} onClick={()=>{setDays(period);setLoading(true);setReport(null)}}
             className={"h-8 rounded-lg px-3 text-xs "+(days===period?"bg-background shadow-sm":"text-muted-foreground")}>{period} dias</Button>)}
         </div>
         <Sheet open={open} onOpenChange={setOpen}>
