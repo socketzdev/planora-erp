@@ -698,7 +698,15 @@ test("mesas do dono são tiles quadrados em mobile e desktop, sem banners no top
     await expect(details.getByRole("button",{name:"Adicionar pedido"})).toBeVisible()
     await expect(details.getByRole("button",{name:"Finalizar pedido"})).toBeVisible()
     await details.getByRole("button",{name:"Adicionar pedido"}).click()
+    await expect(details.getByRole("heading",{name:"Adicionar pedido"})).toBeVisible()
     await expect(details.locator("[data-food-table-order-composer]")).toBeVisible()
+    await expect(details.getByRole("textbox",{name:"Buscar item do cardápio"})).toBeVisible()
+    await expect(details.getByRole("button",{name:"Adicionar pedido",exact:true})).toHaveCount(0)
+    await details.getByRole("button",{name:"Voltar à comanda"}).click()
+    await expect(details.getByRole("heading",{name:"Mesa 1"})).toBeVisible()
+    await expect(details.locator("[data-food-table-order-composer]")).toHaveCount(0)
+    await details.getByRole("button",{name:"Adicionar pedido"}).click()
+    await expect(details.getByRole("heading",{name:"Adicionar pedido"})).toBeVisible()
     await details.getByRole("button",{name:"Bebidas QA"}).click()
     await expect(details.locator("[data-food-order-products]")).toContainText("Água QA")
     await expect(details.locator("[data-food-order-products]")).not.toContainText("Prato QA")
@@ -712,7 +720,7 @@ test("mesas do dono são tiles quadrados em mobile e desktop, sem banners no top
     await details.getByRole("button",{name:"Adicionar pedido"}).click()
     await expect(details.locator("[data-food-order-cart]")).toContainText("Prato QA")
     await expect(details.getByRole("textbox",{name:"Observação de Prato QA"})).toHaveValue("Sem cebola")
-    await details.getByRole("button",{name:"Finalizar pedido"}).click()
+    await details.getByRole("button",{name:"Revisar pedido"}).click()
     await expect(details.locator("[data-food-table-order-review]")).toContainText("Sem cebola")
     await expect(details.locator("[data-food-order-review-total]")).toHaveText("R$ 20,00")
     await details.getByRole("button",{name:"Confirmar pedido"}).click()
@@ -746,7 +754,8 @@ test("mesas do dono são tiles quadrados em mobile e desktop, sem banners no top
     await opening.getByRole("button",{name:"Abrir comanda"}).click()
     await expect(opening).toBeHidden()
     await expect(details).toBeVisible()
-    await expect(details.getByRole("heading",{name:"Mesa 2"})).toBeVisible()
+    await expect(details.getByRole("heading",{name:"Adicionar pedido"})).toBeVisible()
+    await expect(details).toContainText("Mesa 2 · Cliente Mobile")
     await expect(details.locator("[data-food-table-order-composer]")).toBeVisible()
     await expect(tiles.nth(1)).toHaveAttribute("data-food-table","occupied")
   }finally{await food.owner.dispose();await waiter.dispose()}
@@ -765,7 +774,7 @@ test("pedido da mesa mantém a mesma chave após confirmação incerta e não du
     const details=page.locator("[data-food-table-order-sheet]")
     await details.getByRole("button",{name:"Adicionar pedido"}).click()
     await details.getByRole("button",{name:"Adicionar Prato QA"}).click()
-    await details.getByRole("button",{name:"Finalizar pedido"}).click()
+    await details.getByRole("button",{name:"Revisar pedido"}).click()
     const keys:string[]=[]
     let aborted=false
     await page.route("**/api/tenants/*/food/orders",async route=>{

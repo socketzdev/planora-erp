@@ -65,6 +65,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
   const [sheetError,setSheetError]=useState("")
   const [sheetTableNumber,setSheetTableNumber]=useState<number|null>(null)
   const orderActions=useRef<FoodTableOrderActions>(null)
+  const orderSheetBody=useRef<HTMLDivElement>(null)
   const transferLock=useRef(false)
   const [opening,setOpening]=useState<FoodTable|null>(null)
   const [guestName,setGuestName]=useState("")
@@ -98,6 +99,10 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
   },[refresh])
   useEffect(()=>{setOrderDrafts({});setOrderReviewing(false)},[companyId])
   useEffect(()=>{
+    if(showOrderComposer)orderSheetBody.current?.scrollTo({top:0})
+    else setOrderReviewing(false)
+  },[showOrderComposer])
+  useEffect(()=>{
     const id=window.setInterval(()=>setClock(Date.now()),30000)
     return()=>window.clearInterval(id)
   },[])
@@ -110,6 +115,21 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
   },[companyId,tab,data?.orders.length])
 
   const disabled=!data?.canWrite||busy||orderSending
+  function showAddOrder(){
+    if(busy||orderSending)return
+    if(!data?.canWrite){
+      setSheetError("Não foi possível liberar novos pedidos. Verifique se o plano Food está ativo e se sua conta tem permissão para registrar pedidos.")
+      return
+    }
+    if(!viewing){
+      setSheetError("Esta mesa não possui uma comanda aberta. Abra a mesa antes de adicionar um pedido.")
+      return
+    }
+    setSheetError("")
+    setOrderReviewing(false)
+    setShowOrderComposer(true)
+    orderSheetBody.current?.scrollTo({top:0})
+  }
   async function openTableCheck(){
     const name=guestName.trim()
     if(!opening||disabled||openLock.current||name.length<2)return
@@ -465,21 +485,31 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
     </Sheet>
 
     <Sheet open={Boolean(viewing)} onOpenChange={value=>{
-      if(!value&&!busy&&!orderSending){setViewing(null);setShowOrderComposer(false);setSheetView("orders");setTransferConfirm(false);setSheetError("")}
+      if(!value&&!busy&&!orderSending){setViewing(null);setShowOrderComposer(false);setOrderReviewing(false);setSheetView("orders");setTransferConfirm(false);setSheetError("")}
     }}>
       <SheetContent side="bottom" showCloseButton={false} data-food-table-order-sheet
         className="h-[min(90dvh,940px)] max-h-[calc(100dvh-12px)] w-full gap-0 overflow-hidden rounded-t-[28px] border-x-0 border-b-0 border-t border-border bg-background p-0 shadow-2xl sm:mx-auto sm:max-w-2xl">
         <div aria-hidden="true" className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-muted-foreground/25"/>
         <SheetHeader className="shrink-0 border-b border-border/70 px-4 pb-3 pt-3 sm:px-6">
           <div className="flex min-w-0 items-center justify-between gap-2">
-            <div className="min-w-0">
-              <SheetTitle className="truncate text-[21px] font-semibold tracking-tight">
-                Mesa {activeTable?.number??sheetTableNumber??"—"}
-              </SheetTitle>
-              <SheetDescription className="mt-0.5 truncate text-[12px]">
-                {activeTable?.guestName??"Comanda aberta"}
-                {activeTable?.openedAt!=null?" · "+formatFoodTableTime(activeTable.openedAt,clock):""}
-              </SheetDescription>
+            <div className="flex min-w-0 items-center gap-2">
+              {sheetView==="orders"&&showOrderComposer&&
+                <Button data-food-add-order-back type="button" variant="ghost" size="icon"
+                  aria-label="Voltar à comanda" className="size-11 shrink-0 rounded-xl"
+                  disabled={orderSending}
+                  onClick={()=>{setShowOrderComposer(false);setOrderReviewing(false);setSheetError("")}}>
+                  <ArrowLeft aria-hidden="true" className="size-5"/>
+                </Button>}
+              <div className="min-w-0">
+                <SheetTitle className="truncate text-[21px] font-semibold tracking-tight">
+                  {sheetView==="orders"&&showOrderComposer?"Adicionar pedido":"Mesa "+(activeTable?.number??sheetTableNumber??"—")}
+                </SheetTitle>
+                <SheetDescription className="mt-0.5 truncate text-[12px]">
+                  {sheetView==="orders"&&showOrderComposer?"Mesa "+(activeTable?.number??sheetTableNumber??"—")+" · ":""}
+                  {activeTable?.guestName??"Comanda aberta"}
+                  {activeTable?.openedAt!=null&&!showOrderComposer?" · "+formatFoodTableTime(activeTable.openedAt,clock):""}
+                </SheetDescription>
+              </div>
             </div>
             <div className="flex shrink-0 items-center gap-1">
               <DropdownMenu>
@@ -513,7 +543,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
             </div>
           </div>
         </SheetHeader>
-        <div data-food-table-sheet-body className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
+        <div data-food-table-sheet-body ref={orderSheetBody} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
           {sheetError&&<p role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-[12px] text-destructive">{sheetError}</p>}
           {viewing&&data&&sheetView==="orders"&&<>
             {showOrderComposer?
@@ -568,15 +598,17 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
         </div>
         {!(sheetView==="orders"&&showOrderComposer&&orderReviewing)&&<SheetFooter data-food-table-sheet-footer
           className="shrink-0 flex-row gap-2 border-t border-border/70 bg-background/95 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:px-6">
-          {sheetView==="orders"?<>
-            <Button type="button" className="min-h-12 min-w-0 flex-[1.15] rounded-xl px-2 text-[13px] font-semibold shadow-sm"
-              disabled={disabled} onClick={()=>{if(showOrderComposer)orderActions.current?.focusSearch();else setShowOrderComposer(true)}}>Adicionar pedido</Button>
-            <Button type="button" variant="outline" className="min-h-12 min-w-0 flex-1 rounded-xl px-2 text-[12px] font-medium text-muted-foreground hover:text-foreground"
-              disabled={disabled} onClick={()=>{
-                if(!showOrderComposer)setShowOrderComposer(true)
-                else orderActions.current?.review()
-              }}>Finalizar pedido</Button>
-          </>:<Button type="button" variant="outline" className="min-h-12 w-full rounded-xl"
+          {sheetView==="orders"?(showOrderComposer?
+            <Button data-food-order-review-trigger type="button" className="min-h-12 w-full rounded-xl text-[13px] font-semibold"
+              disabled={disabled} onClick={()=>orderActions.current?.review()}>Revisar pedido</Button>:
+            <>
+              <Button data-food-add-order-open type="button"
+                className="min-h-12 min-w-0 flex-[1.15] rounded-xl px-2 text-[13px] font-semibold shadow-sm"
+                disabled={busy||orderSending} onClick={showAddOrder}>Adicionar pedido</Button>
+              <Button type="button" variant="outline"
+                className="min-h-12 min-w-0 flex-1 rounded-xl px-2 text-[12px] font-medium text-muted-foreground hover:text-foreground"
+                disabled={busy||orderSending} onClick={showAddOrder}>Finalizar pedido</Button>
+            </>):<Button type="button" variant="outline" className="min-h-12 w-full rounded-xl"
             onClick={()=>{setSheetView("orders");setTransferConfirm(false);setSheetError("")}}>
             <ArrowLeft aria-hidden="true" className="size-4"/> Voltar à comanda
           </Button>}
