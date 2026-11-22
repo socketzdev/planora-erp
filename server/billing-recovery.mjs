@@ -12,8 +12,9 @@ export function queueRecoveryNotices(db, now = Date.now()) {
   return inTransaction(db, () => {
     const rows = db.prepare(
       "SELECT company_id,plan_code,status,source,period_end,grace_until " +
-      "FROM billing_subscriptions WHERE status IN ('trialing','active','past_due','suspended')"
-    ).all()
+      "FROM billing_subscriptions WHERE status IN ('trialing','active','past_due','suspended') " +
+      "AND period_end <= ?"
+    ).all(now + 3 * DAY_MS)
     const insert = db.prepare(
       "INSERT OR IGNORE INTO billing_recovery_notices" +
       "(id,company_id,kind,period_end,created_at,status) VALUES(?,?,?,?,?,'queued')"
