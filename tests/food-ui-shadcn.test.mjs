@@ -28,7 +28,7 @@ test('o menu do dono é o shadcn Sidebar verdadeiro, e Mais é um Sheet acessív
   assert.match(nav,/<SidebarMenuButton /)
   assert.match(nav,/<SidebarHeader /)
   assert.match(nav,/<SidebarFooter /)
-  assert.match(nav,/<DropdownMenu /)
+  assert.match(nav,/<DropdownMenu>/)
   assert.match(nav,/<Sheet /)
   assert.match(nav,/<SheetContent /)
   assert.match(nav,/<SheetTitle /)
