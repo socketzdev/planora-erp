@@ -28,12 +28,8 @@
   -webkit-tap-highlight-color: transparent;
 }
 @media screen and (min-width:768px) {
-  /* shadcn Sidebar is fixed; keep it below the 64px global Food header. */
-  [data-planora-food] [data-slot="sidebar-container"] {
-    top: 64px;
-    bottom: 0;
-    height: calc(100svh - 64px);
-  }
+  /* The canonical shadcn Sidebar occupies the full viewport;
+     its Site Header now lives inside SidebarInset, not above it. */
   [data-planora-food] [data-slot="sidebar-gap"] { background: var(--sidebar); }
 }
 [data-planora-food-mobile] {
