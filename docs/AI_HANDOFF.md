@@ -1,3 +1,11 @@
+## 22/11/2026 · Mesas Food: Fechar Mesa e Adicionar pedido (branch de revisão)
+
+- A ação antes chamada **Encerrar atendimento** passa a se chamar **Fechar Mesa**, tanto no menu do cartão quanto nas ações da comanda.
+- A confirmação de fechamento do proprietário/gerente foi movida para um **Sheet shadcn de baixo**, com nome e número da mesa, retorno explícito, botões de 48 px, rolagem e margem inferior da área segura. O servidor continua impedindo fechar comandas com saldo pendente; não há emissão fiscal.
+- O compositor real de pedidos por mesa mantém pesquisa, quantidade, observações, revisão e envio à API autenticada. Melhorias: estados de carregamento/erro, visual neutro, alvos de toque e reutilização da **mesma chave idempotente** ao repetir o mesmo pedido após falha incerta de conexão. Enquanto o ACK estiver incerto, não permite alterar o rascunho, evitando que uma nova chave gere uma segunda solicitação.
+- Testes de contrato e Playwright foram ajustados para o nome e o fechamento móvel a partir dos dois menus. **Ainda requer execução em CI/ambiente com checkout**, incluindo E2E mobile, lint e build; não há homologação em iPhone físico.
+- Escopo: `src/components/food/owner-panel.tsx`, `table-order-composer.tsx` e testes relacionados; sem alterações nas rotas de API, permissões, banco, mesa em si ou Superadmin.
+
 ## 22/11/2026 · Planora Food: refatoração estrutural do frontend shadcn
 
 Após feedback de que a PR #181 continuou visualmente ruim, a branch `redesign/food-ux-shadcn-shell-20261122` substitui o menu fake baseado em `Card` pelo `SidebarProvider/Sidebar/SidebarMenuButton/SidebarInset` oficial, com `Sheet` no mobile. A visão geral passou a mostrar KPIs, pedidos e mesas reais; as seções de Cardápio, Pedidos/Delivery, Bairros, Mesas e Estoque usam tabelas e formulários sob demanda em Sheets, tirando campos permanentes da página. Topbar sem badge redundante e cores/tokens neutros unificados apenas sob `[data-planora-food]`. Todos os handlers operacionais e rotas continuam os mesmos; backend intocado. Documentação: `docs/FOOD_FRONTEND_REDESIGN_2026-11-22.md`.
