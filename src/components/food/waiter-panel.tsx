@@ -1,0 +1,246 @@
+import { useCallback, useEffect, useMemo, useState } from "react"
+import { CheckCircle2, ClipboardList, CloudOff, CloudUpload, Minus, Plus, RefreshCw, Table2, Wifi } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { brl, foodClient, type FoodOfflineCommand, type FoodSnapshot, type FoodTable } from "@/lib/api/food"
+import { enqueueFoodCommand, offlineFoodSnapshot, pendingFoodCommands, recoverFoodWaiterScope, registerFoodOfflineShell, rememberFoodWaiterScope, saveFoodSnapshot, synchronizeFoodCommands, type PendingFoodCommand } from "@/lib/food/offline"
+
+type Tab="tables"|"order"|"sync"
+type Props={companyId:string;companyName:string;userId:string;offlineOnly?:boolean;onReconnect?:()=>void}
+const minutes=(openedAt:number,now:number)=>{
+  const n=Math.max(0,Math.floor((now-openedAt)/60000))
+  return n<60?n+" min":Math.floor(n/60)+"h "+String(n%60).padStart(2,"0")+"min"
+}
+const networkError=(reason:unknown)=>{
+  const code=(reason as {code?:string})?.code
+  return code==="NETWORK"||code==="TIMEOUT"
+}
+
+export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,onReconnect}:Props){
+  const [data,setData]=useState<FoodSnapshot|null>(null)
+  const [queue,setQueue]=useState<PendingFoodCommand[]>([])
+  const [offline,setOffline]=useState(offlineOnly)
+  const [tab,setTab]=useState<Tab>("tables")
+  const [selectedTableId,setSelectedTableId]=useState("")
+  const [guestName,setGuestName]=useState("")
+  const [opening,setOpening]=useState<FoodTable|null>(null)
+  const [cart,setCart]=useState<Record<string,number>>({})
+  const [confirming,setConfirming]=useState(false)
+  const [reviewed,setReviewed]=useState(false)
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState("")
+  const [notice,setNotice]=useState("")
+  const [now,setNow]=useState(()=>Date.now())
+
+  const refresh=useCallback(async()=>{
+    setError("")
+    try {
+      const pending=await pendingFoodCommands(userId,companyId)
+      setQueue(pending)
+      if(offlineOnly) {
+        const cached=await offlineFoodSnapshot(userId,companyId)
+        setData(cached?.snapshot??null);setOffline(true)
+        return
+      }
+      try {
+        const result=await foodClient.snapshot(companyId)
+        setData(result.snapshot);setOffline(false)
+        rememberFoodWaiterScope({userId,companyId,companyName,role:"waiter"})
+        registerFoodOfflineShell()
+        await saveFoodSnapshot(userId,companyId,result.snapshot)
+      } catch(reason) {
+        if(!networkError(reason))throw reason
+        const cached=await offlineFoodSnapshot(userId,companyId)
+        setData(cached?.snapshot??null);setOffline(true)
+        setNotice(cached?"Modo offline: dados salvos no aparelho. Confirme os conflitos ao sincronizar.":"Sem cópia local do cardápio. Conecte uma vez à internet.")
+      }
+    } catch(reason) {
+      setError(reason instanceof Error?reason.message:"Não foi possível acessar seus dados.")
+      setData(null)
+    }
+  },[companyId,companyName,userId,offlineOnly])
+  useEffect(()=>{void refresh()},[refresh])
+  useEffect(()=>{
+    const interval=window.setInterval(()=>setNow(Date.now()),30000)
+    return()=>window.clearInterval(interval)
+  },[])
+  useEffect(()=>{
+    const handler=()=>{if(!offlineOnly)void refresh()}
+    window.addEventListener("online",handler)
+    return()=>window.removeEventListener("online",handler)
+  },[offlineOnly,refresh])
+
+  const tables=useMemo(()=>{
+    if(!data)return []
+    return data.tables.map(table=>{
+      const pending=queue.find(item=>item.kind==="check"&&item.payload.tableId===table.id)
+      if(!pending||table.checkId)return table
+      return {...table,checkId:pending.payload.checkId,guestName:pending.payload.guestName,openedAt:pending.createdAt}
+    })
+  },[data,queue])
+  const selected=tables.find(table=>table.id===selectedTableId)??null
+  const activeProducts=data?.products.filter(product=>Boolean(product.active))??[]
+  const lines=activeProducts.filter(product=>Boolean(cart[product.id])).map(product=>({
+    ...product,quantity:cart[product.id]
+  }))
+  const total=lines.reduce((sum,item)=>sum+item.priceCents*item.quantity,0)
+
+  // Success means server ACK, or durable local queue commit with explicit
+  // "pending" wording. Failed server validation never becomes offline work.
+  async function send(command:FoodOfflineCommand){
+    if(!offline&&!offlineOnly){
+      try {
+        if(command.kind==="check")await foodClient.check(companyId,command.payload)
+        else await foodClient.order(companyId,command.payload)
+        setNotice("Operação confirmada pelo servidor. A comanda entrou na fila da impressora.")
+        await refresh()
+        return
+      }catch(reason){if(!networkError(reason))throw reason}
+    }
+    await enqueueFoodCommand(userId,companyId,command)
+    setNotice("Salvo neste aparelho, ainda NÃO enviado à cozinha. Sincronize quando a conexão voltar.")
+    const pending=await pendingFoodCommands(userId,companyId)
+    setQueue(pending)
+    setOffline(true)
+  }
+  async function openCheck(){
+    if(!opening||busy||guestName.trim().length<2)return
+    setBusy(true);setError("")
+    try{
+      await send({kind:"check",payload:{
+        idempotencyKey:crypto.randomUUID(),checkId:crypto.randomUUID(),
+        tableId:opening.id,guestName:guestName.trim()
+      }})
+      setSelectedTableId(opening.id);setOpening(null);setGuestName("");setTab("order")
+    }catch(reason){setError(reason instanceof Error?reason.message:"Não foi possível salvar a comanda.")}
+    finally{setBusy(false)}
+  }
+  async function sendOrder(){
+    if(!selected?.checkId||lines.length===0||!reviewed||busy)return
+    setBusy(true);setError("")
+    try{
+      await send({kind:"order",payload:{
+        idempotencyKey:crypto.randomUUID(),checkId:selected.checkId,channel:"table",
+        items:lines.map(item=>({productId:item.id,quantity:item.quantity})),confirmed:true
+      }})
+      setCart({});setConfirming(false);setReviewed(false);setTab("tables")
+    }catch(reason){setError(reason instanceof Error?reason.message:"Não foi possível salvar este pedido.")}
+    finally{setBusy(false)}
+  }
+  async function synchronize(){
+    if(busy||offlineOnly||!queue.length)return
+    setBusy(true);setError("")
+    try{
+      const count=await synchronizeFoodCommands(userId,companyId)
+      setNotice(count+" comando(s) recebidos pelo servidor. Verifique a fila de impressão.")
+      await refresh()
+      setOffline(false)
+    }catch(reason){setError(reason instanceof Error?reason.message:"Sincronização interrompida. Revise o primeiro pedido pendente.")}
+    finally{setBusy(false)}
+  }
+  const setQty=(productId:string,diff:number)=>setCart(old=>{
+    const next=Math.max(0,Math.min(99,(old[productId]??0)+diff))
+    const newCart={...old,[productId]:next}
+    if(next===0)delete newCart[productId]
+    return newCart
+  })
+  return <main data-planora-food-mobile="waiter" className="mx-auto w-full max-w-lg space-y-5 px-4 pb-36 pt-6 sm:px-6">
+    <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-widest text-[#298957]">Atendimento</p>
+      <h1 className="mt-1 text-[27px] font-semibold tracking-tight">{tab==="tables"?"Mesas":tab==="order"?"Comanda":"Sincronização"}</h1>
+      <p className="mt-1 text-sm text-muted-foreground">{companyName}</p></div>
+      <Button variant="outline" size="icon" onClick={()=>void refresh()} aria-label="Atualizar mesas"><RefreshCw className="size-4"/></Button>
+    </div>
+    <div role="status" className={"flex items-center justify-between gap-3 rounded-2xl border p-3 text-xs "+(offline?"border-amber-200 bg-amber-50 text-amber-900":"border-emerald-100 bg-[#f3faf4] text-[#24764b]")}>
+      <span className="inline-flex items-center gap-2">{offline?<CloudOff className="size-4"/>:<Wifi className="size-4"/>}{offline?"Modo offline · dados locais":"Conectado ao restaurante"}</span>
+      <span className="font-semibold">{queue.length} pendente(s)</span>
+    </div>
+    {offlineOnly&&<p className="rounded-xl border border-amber-200 bg-white p-3 text-xs text-amber-900">O acesso offline permite apenas rascunhos neste aparelho. Para sincronizar, entre novamente na sua conta quando a internet voltar. <button className="font-semibold underline" type="button" onClick={onReconnect}>Voltar ao login</button></p>}
+    {notice&&<p role="status" className="rounded-xl border bg-white p-3 text-xs text-[#5b675f]">{notice}</p>}
+    {error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+    {!data?<Card className="border-[#e7ebe8] shadow-none"><CardContent className="py-6 text-sm text-muted-foreground">Sem dados locais disponíveis. Abra o Food ao menos uma vez conectado para baixar o cardápio e as mesas.</CardContent></Card>:
+    <>
+      {!data.canWrite&&!offline&&<p role="alert" className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">A licença Food está inativa. Novos pedidos não serão aceitos pelo servidor.</p>}
+      {tab==="tables"&&<div className="grid grid-cols-2 gap-3">
+        {tables.length===0&&<p className="col-span-2 rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">A gerência ainda não cadastrou mesas.</p>}
+        {tables.map(table=><button key={table.id} type="button" onClick={()=>{
+          setSelectedTableId(table.id)
+          if(table.checkId)setTab("order")
+          else {setOpening(table);setGuestName("")}
+        }} className={"min-h-36 rounded-[22px] border p-4 text-left transition-transform active:scale-[.98] "+(table.checkId?"border-[#f3caca] bg-[#fff4f3]":"border-[#bee7cb] bg-[#f0fbf3]")}>
+          <div className="flex justify-between"><p className="text-lg font-semibold">Mesa {table.number}</p><span aria-hidden="true" className={"mt-2 size-2.5 rounded-full "+(table.checkId?"bg-[#dd5353]":"bg-[#31a66c]")}/></div>
+          <p className="mt-3 min-h-8 break-words text-[13px] font-medium">{table.guestName??"Livre"}</p>
+          <p className="mt-2 text-[12px] text-muted-foreground">{table.openedAt?minutes(table.openedAt,now):"Toque para abrir"}</p>
+        </button>)}
+      </div>}
+      {tab==="order"&&<div className="space-y-4">
+        <div className="flex items-center justify-between rounded-2xl border bg-white p-4"><div>
+          <p className="text-sm font-semibold">{selected?"Mesa "+selected.number:"Selecione uma mesa"}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{selected?.guestName??"Volte às mesas para iniciar a comanda."}</p>
+        </div><Badge variant={selected?.checkId?"success":"secondary"}>{selected?.checkId?"Aberta":"Sem comanda"}</Badge></div>
+        {selected?.checkId&&<>
+          {activeProducts.length===0?<p className="rounded-xl border p-4 text-sm text-muted-foreground">O cardápio não tem itens ativos.</p>:
+            <div className="space-y-2">{activeProducts.map(item=><div key={item.id} className="flex items-center justify-between gap-3 rounded-2xl border border-[#e6ebe7] bg-white p-3">
+              <div className="min-w-0"><p className="text-[13px] font-medium">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{brl(item.priceCents)}</p></div>
+              <div className="flex shrink-0 items-center gap-2">
+                <Button variant="outline" size="icon" className="size-10 rounded-xl" disabled={!cart[item.id]} aria-label={"Diminuir "+item.name} onClick={()=>setQty(item.id,-1)}><Minus className="size-4"/></Button>
+                <span className="min-w-5 text-center text-sm font-semibold">{cart[item.id]??0}</span>
+                <Button variant="outline" size="icon" className="size-10 rounded-xl" aria-label={"Adicionar "+item.name} onClick={()=>setQty(item.id,1)}><Plus className="size-4"/></Button>
+              </div></div>)}</div>}
+          <Card className="gap-2 rounded-2xl border-[#e7ebe8] bg-white py-4 shadow-none"><CardContent className="space-y-3">
+            <div className="flex justify-between text-sm"><span>Itens selecionados</span><strong>{lines.reduce((sum,item)=>sum+item.quantity,0)}</strong></div>
+            <div className="flex justify-between border-t pt-3 text-sm font-semibold"><span>Total da comanda</span><span>{brl(total)}</span></div>
+            <Button className="min-h-12 w-full" disabled={!lines.length||busy||(!data.canWrite&&!offline)} onClick={()=>{setReviewed(false);setConfirming(true)}}><ClipboardList className="size-4"/> Revisar e confirmar pedido</Button>
+          </CardContent></Card>
+        </>}
+      </div>}
+      {tab==="sync"&&<div className="space-y-3">
+        <Card className="gap-3 border-[#e7ebe8] shadow-none"><CardContent className="space-y-4">
+          <div className="flex items-center gap-3"><CloudUpload className="size-6 text-[#2b925d]"/><div><p className="font-semibold">Fila local</p><p className="text-xs text-muted-foreground">{queue.length} comando(s) aguardando confirmação do servidor.</p></div></div>
+          <Button className="min-h-12 w-full" disabled={!queue.length||busy||offlineOnly||offline} onClick={()=>void synchronize()}>Sincronizar agora</Button>
+          {offlineOnly&&<Button variant="outline" className="w-full" onClick={onReconnect}>Voltar ao login</Button>}
+          <p className="text-xs leading-relaxed text-muted-foreground">A sincronização é manual e em ordem. Uma falha interrompe a sequência. Nunca assumimos que a cozinha recebeu um pedido offline.</p>
+        </CardContent></Card>
+        {queue.map(item=><div key={item.id} className="rounded-2xl border bg-white p-4 text-sm">
+          <div className="flex items-center justify-between"><p className="font-semibold">{item.kind==="check"?"Abertura de comanda":"Envio de pedido"}</p><Badge variant="secondary">Pendente</Badge></div>
+          <p className="mt-2 text-xs text-muted-foreground">{new Date(item.createdAt).toLocaleString("pt-BR")} · {item.id.slice(0,8)}</p>
+        </div>)}
+      </div>}
+    </>}
+    <nav data-food-tabbar aria-label="Navegação do garçom" className="fixed inset-x-0 bottom-0 z-30 border-t border-[#e1e4e2] bg-white/95 px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-2 backdrop-blur-2xl">
+      <div className="mx-auto grid max-w-lg grid-cols-3 gap-2">
+        {([{id:"tables",label:"Mesas",icon:Table2},{id:"order",label:"Comanda",icon:ClipboardList},{id:"sync",label:"Pendentes",icon:CloudUpload}] as const).map(item=><button type="button" key={item.id} onClick={()=>setTab(item.id)}
+          aria-current={tab===item.id?"page":undefined}
+          className={"flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl text-[11px] font-medium "+(tab===item.id?"bg-[#e9f6ed] text-[#23734b]":"text-[#7a847d]")}>
+          <item.icon className="size-5"/>{item.label}{item.id==="sync"&&queue.length>0?<span className="sr-only">{queue.length} pendentes</span>:null}
+        </button>)}
+      </div>
+    </nav>
+    <Dialog open={Boolean(opening)} onOpenChange={open=>{if(!open&&!busy)setOpening(null)}}>
+      <DialogContent className="max-w-sm gap-4"><DialogTitle>Abrir mesa {opening?.number}</DialogTitle>
+        <DialogDescription>Informe o nome da pessoa responsável pela comanda.</DialogDescription>
+        <label className="space-y-2 text-sm font-medium">Nome do cliente
+          <Input className="mt-2 min-h-11" autoComplete="off" maxLength={80} value={guestName} placeholder="Nome para identificar a comanda" onChange={event=>setGuestName(event.target.value)}/>
+        </label>
+        <p className="text-xs text-muted-foreground">{offline?"A abertura ficará pendente neste aparelho.":"A mesa ficará marcada como ocupada."}</p>
+        <div className="flex gap-2"><Button variant="outline" className="flex-1" disabled={busy} onClick={()=>setOpening(null)}>Voltar</Button><Button className="flex-1" disabled={busy||guestName.trim().length<2} onClick={()=>void openCheck()}>Abrir comanda</Button></div>
+      </DialogContent>
+    </Dialog>
+    <Dialog open={confirming} onOpenChange={value=>{if(!value&&!busy){setConfirming(false);setReviewed(false)}}}>
+      <DialogContent className="max-w-sm gap-4"><CheckCircle2 className="size-7 text-[#258450]"/><DialogTitle>Conferir antes de enviar</DialogTitle>
+        <DialogDescription>Confira a mesa, o nome da pessoa e todos os itens. O pedido não pode ser alterado automaticamente depois de confirmado.</DialogDescription>
+        <div className="rounded-xl bg-[#f7faf8] p-3 text-sm">
+          <p className="font-semibold">Mesa {selected?.number} · {selected?.guestName}</p>
+          <div className="mt-3 space-y-1">{lines.map(item=><div key={item.id} className="flex justify-between gap-3 text-xs"><span>{item.quantity}× {item.name}</span><span>{brl(item.quantity*item.priceCents)}</span></div>)}</div>
+          <p className="mt-3 border-t pt-2 text-right font-semibold">Total {brl(total)}</p>
+        </div>
+        <label className="flex items-start gap-3 text-xs leading-relaxed"><input type="checkbox" checked={reviewed} onChange={event=>setReviewed(event.target.checked)} className="mt-0.5 size-4 accent-[#2a9461]"/>
+          Conferi a mesa, o nome e os itens. Entendo que uma falha de conexão deixa o envio pendente.</label>
+        <div className="flex gap-2"><Button variant="outline" className="flex-1" disabled={busy} onClick={()=>setConfirming(false)}>Corrigir</Button>
+          <Button className="flex-1" disabled={!reviewed||busy} onClick={()=>void sendOrder()}>{offline?"Salvar pendente":"Confirmar envio"}</Button></div>
+      </DialogContent>
+    </Dialog>
+  </main>
+}
