@@ -1,3 +1,9 @@
+### Rota "Abrir painel" usa o mesmo TenantWorkspace do proprietário
+
+`/superadmin/companies/:companyId/painel` monta `TenantWorkspace` com `adminCompanyId`, após autenticação Superadmin. Apenas a descoberta da empresa selecionada e o status do workspace vêm de `GET /api/admin/companies/:companyId/details`. Todo o restante é o mesmo `FoodWorkspace`, `FoodOwnerPanel` e `foodClient` usados quando o proprietário real entra. Nenhum componente visual alternativo, modal de simulação, token do dono ou criação de membership é feito. A verificação do `companyId` retornado protege contra mismatch.
+
+Para chamadas Food, continuam sendo exigidos header `X-Planora-Admin-Food` específico da rota/empresa, sessão Superadmin válida, cargo adequado, MFA quando exigido, origem legítima, licenciamento e auditoria. Equipe usa `/api/admin/companies/:companyId/team` em vez de simular tenant membership. O botão Conta abre a mesma área `TenantWorkspace`; nela o operador pode voltar ao Superadmin.
+
 ## Entrada Superadmin no painel real do Planora Food (22/11/2026)
 
 O botão **Abrir painel**, na página de detalhes da empresa, abre `/superadmin/companies/:companyId/painel` em tela cheia. O frontend monta os componentes `FoodWorkspace` e `FoodOwnerPanel` reais, com seus endpoints operacionais de Food, em vez de exibir uma visualização embutida no Superadmin.
