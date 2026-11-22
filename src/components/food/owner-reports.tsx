@@ -29,9 +29,9 @@ export function FoodOwnerReports({companyId}:{companyId:string}){
       <div><h2 className="text-base font-semibold">Relatórios operacionais</h2>
         <p className="mt-1 text-xs text-muted-foreground">Acompanhamento do restaurante com dados registrados, sem projeções artificiais.</p></div>
       <div className="flex items-center gap-2">
-        <div data-food-segments role="group" aria-label="Período de relatório" className="flex rounded-xl border border-[#e9eeea] bg-[#f5f7f5] p-1">
+        <div data-food-segments role="group" aria-label="Período de relatório" className="flex rounded-xl border border-border bg-muted p-1">
           {([7,30] as const).map(d=><Button type="button" variant="ghost" size="sm" key={d} onClick={()=>setDays(d)}
-            aria-pressed={days===d} className={"h-8 rounded-lg px-3 text-[12px] font-medium "+(days===d?"bg-white text-[#28784d] shadow-sm hover:bg-white":"text-muted-foreground")}>
+            aria-pressed={days===d} className={"h-8 rounded-lg px-3 text-[12px] font-medium "+(days===d?"bg-white text-accent-foreground shadow-sm hover:bg-white":"text-muted-foreground")}>
             {d} dias</Button>)}
         </div>
         <Button size="icon" variant="outline" aria-label="Atualizar relatório" disabled={loading} onClick={()=>void refresh()}><RefreshCw className="size-4"/></Button>
@@ -41,8 +41,8 @@ export function FoodOwnerReports({companyId}:{companyId:string}){
     {loading&&!report?<p role="status" className="py-7 text-sm text-muted-foreground">Calculando indicadores...</p>:report&&<>
       <p className="text-[11px] text-muted-foreground">Janela móvel: {new Date(report.windowStart).toLocaleString("pt-BR")} até {new Date(report.windowEnd).toLocaleString("pt-BR")}</p>
       <div data-food-metrics className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{metrics.map(item=><Card key={item.label} className="gap-2 rounded-xl border-border/70 bg-white py-5 shadow-none">
-        <CardContent><div className="flex items-center justify-between gap-2"><p className="text-xs text-muted-foreground">{item.label}</p><item.icon className="size-4 text-[#71867a]"/></div>
-          <p className="mt-3 text-[28px] font-semibold leading-none tracking-[-.045em] text-[#25382a]">{item.value}</p>
+        <CardContent><div className="flex items-center justify-between gap-2"><p className="text-xs text-muted-foreground">{item.label}</p><item.icon className="size-4 text-muted-foreground"/></div>
+          <p className="mt-3 text-[28px] font-semibold leading-none tracking-[-.045em] text-foreground">{item.value}</p>
           <p className="mt-2 text-[11px] text-muted-foreground">{item.hint}</p>
         </CardContent>
       </Card>)}</div>
@@ -50,7 +50,7 @@ export function FoodOwnerReports({companyId}:{companyId:string}){
         <Card className="gap-4 rounded-xl border-border/70 bg-white shadow-none"><CardHeader><CardTitle className="text-sm">Produtos mais pedidos</CardTitle></CardHeader>
           <CardContent data-food-group className="space-y-2">
             {!report.popularItems.length?<p className="py-5 text-sm text-muted-foreground">Ainda não existem pedidos neste período.</p>:
-              report.popularItems.map((item,index)=><div data-food-row key={item.productId} className="flex items-center justify-between gap-3 border-b border-[#eff1ef] py-3 text-sm last:border-0">
+              report.popularItems.map((item,index)=><div data-food-row key={item.productId} className="flex items-center justify-between gap-3 border-b border-border py-3 text-sm last:border-0">
                 <div className="flex min-w-0 items-center gap-3"><span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted/60 text-xs font-semibold text-muted-foreground">{index+1}</span>
                   <div className="min-w-0"><p className="truncate font-medium">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{item.quantity} unidades · total dos pedidos: {brl(item.orderValueCents)}</p></div></div>
                 <Badge variant="secondary">{item.quantity} un.</Badge>
