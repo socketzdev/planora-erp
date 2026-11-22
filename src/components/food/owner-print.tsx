@@ -96,7 +96,7 @@ export function FoodOwnerPrint({companyId,data,disabled,onChanged}:Props){
             onClick={()=>{setLoadingQueue(true);setPage(1);setReviewOnly(value=>!value)}}>Aguardando conferência</Button>
         </div>
         {loadingQueue?<p role="status" className="text-sm text-muted-foreground">Consultando fila…</p>:jobs.length===0?<p className="py-6 text-center text-sm text-muted-foreground">Nenhuma comanda nesta fila.</p>:
-          jobs.map(job=><div data-food-row key={job.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e9eeea] bg-white p-3.5">
+          jobs.map(job=><div data-food-row key={job.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-white p-3.5">
             <div><p className="text-sm font-medium">{job.customerName}</p>
               <p className="mt-1 text-xs text-muted-foreground">{stationLabel[job.station]} · {new Date(job.createdAt).toLocaleString("pt-BR")} · {job.attempts} tentativa(s)</p></div>
             <div data-food-wrap className="flex items-center gap-2">
