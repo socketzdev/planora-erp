@@ -76,7 +76,7 @@ export function adminFoodPanel(db, companyId, now=Date.now()) {
     " AND quantity<=minimum_quantity) AS lowStock,"+
     " (SELECT COUNT(*) FROM food_products WHERE company_id=? AND active=1) AS totalProducts"
   ).get(companyId,companyId,companyId,now-86400000,companyId,companyId,companyId,companyId)
-  return {...base,summary:{...summary,occupiedTables:tables.filter(t=>t.occupied===1).length},
+  return {...base,summary:{...summary,occupiedTables:summary.openChecks},
     tables,orders,products,stock,printJobs,
     cash:{shiftOpen:Boolean(shift),openingCashCents:shift?.openingCashCents??null,openedAt:shift?.openedAt??null}}
 }
