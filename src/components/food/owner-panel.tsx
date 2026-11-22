@@ -1,11 +1,12 @@
 import { FoodCheckHistoryPanel } from "./check-history"
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from "react"
-import { AlertCircle, Armchair, ArrowRight, ClipboardList, Clock3, Ellipsis, Printer, RefreshCw, Settings2, UtensilsCrossed } from "lucide-react"
+import { AlertCircle, Armchair, ArrowRight, ClipboardList, Clock3, Ellipsis, Printer, RefreshCw, Settings2, UtensilsCrossed, X, ArrowLeft, ArrowRightLeft, Split } from "lucide-react"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from "@/components/ui/sheet"
 import { Input } from "@/components/ui/input"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Progress } from "@/components/ui/progress"
@@ -14,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { brl, foodClient, type FoodEvent, type FoodSnapshot, type FoodOrder, type FoodTable } from "@/lib/api/food"
+import { brl, foodClient, type FoodEvent, type FoodSnapshot, type FoodOrder, type FoodTable, type FoodCashAccount } from "@/lib/api/food"
 import { TeamManagement } from "@/components/tenant/team-management"
 import type { TenantCompany } from "@/lib/api/tenants"
 import { FoodOwnerCatalog, FoodTableSetup } from "./owner-setup"
@@ -23,7 +24,8 @@ import { FoodOwnerPrint } from "./owner-print"
 import { FoodOwnerNavigation, foodOwnerTabLabel, type FoodOwnerTab } from "./owner-navigation"
 import { FoodEmptyArtwork } from "./food-artwork"
 import { formatFoodTableTime } from "./table-clock"
-import { FoodTableOrderComposer } from "./table-order-composer"
+import { FoodTableOrderComposer, type FoodTableOrderActions } from "./table-order-composer"
+import { FoodSplitDialog } from "./check-split"
 
 const FoodCashierPanel=lazy(()=>import("./cashier-panel").then(m=>({default:m.FoodCashierPanel})))
 const FoodOwnerInventory=lazy(()=>import("./owner-inventory").then(m=>({default:m.FoodOwnerInventory})))
@@ -54,11 +56,20 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
   const [viewing,setViewing]=useState<string|null>(null)
   const [showOrderComposer,setShowOrderComposer]=useState(false)
   const [orderRevision,setOrderRevision]=useState(0)
+  const [sheetView,setSheetView]=useState<"orders"|"history"|"transfer">("orders")
+  const [transferTo,setTransferTo]=useState("")
+  const [transferConfirm,setTransferConfirm]=useState(false)
+  const [splitAccount,setSplitAccount]=useState<FoodCashAccount|null>(null)
+  const [sheetError,setSheetError]=useState("")
+  const [sheetTableNumber,setSheetTableNumber]=useState<number|null>(null)
+  const orderActions=useRef<FoodTableOrderActions>(null)
+  const transferLock=useRef(false)
   const [opening,setOpening]=useState<FoodTable|null>(null)
   const [guestName,setGuestName]=useState("")
   const [openingError,setOpeningError]=useState("")
   const openLock=useRef(false)
   const [closing,setClosing]=useState<string|null>(null)
+  const [closingError,setClosingError]=useState("")
   const [clock,setClock]=useState(()=>Date.now())
   // Ignore responses from superseded refreshes, including after a company/page switch.
   const refreshRequestId=useRef(0)
@@ -108,9 +119,11 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
         tableId:opening.id,
         guestName:name,
       })
+      setSheetTableNumber(opening.number)
       setOpening(null);setGuestName("")
-      await refresh()
+      setSheetView("orders");setShowOrderComposer(true);setSheetError("")
       setViewing(result.check.id)
+      void refresh()
     }catch(reason){
       setOpeningError(reason instanceof Error?reason.message:"Não foi possível abrir esta comanda.")
     }finally{
@@ -118,13 +131,44 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
       openLock.current=false
     }
   }
+  async function startSplit(){
+    if(!viewing||disabled)return
+    setBusy(true);setSheetError("")
+    try{
+      const {register}=await foodClient.register(companyId)
+      const account=register.checks.find(item=>item.targetType==="check"&&item.targetId===viewing)
+      if(!account||account.totalCents<=0)throw new Error("Adicione pedidos antes de dividir esta conta.")
+      if(account.paidCents>0)throw new Error("Esta comanda já recebeu pagamento. Confira a divisão no caixa.")
+      setViewing(null);setSplitAccount(account)
+    }catch(reason){
+      setSheetError(reason instanceof Error?reason.message:"Não foi possível consultar esta conta.")
+    }finally{setBusy(false)}
+  }
+  async function transferCheck(){
+    if(!viewing||!transferTo||disabled||transferLock.current)return
+    const table=data?.tables.find(item=>item.id===transferTo&&!item.checkId)
+    if(!table){setSheetError("Selecione uma mesa livre.");return}
+    transferLock.current=true;setBusy(true);setSheetError("")
+    try{
+      await foodClient.moveCheck(companyId,viewing,transferTo)
+      setSheetTableNumber(table.number)
+      setTransferTo("");setTransferConfirm(false);setSheetView("orders")
+      await refresh()
+    }catch(reason){
+      setSheetError(reason instanceof Error?reason.message:"Não foi possível transferir a comanda.")
+      setTransferConfirm(false)
+    }finally{transferLock.current=false;setBusy(false)}
+  }
   async function closeCheck(){
-    if(!closing)return
-    setBusy(true)
+    if(!closing||busy)return
+    setBusy(true);setClosingError("")
     try{await foodClient.closeCheck(companyId,closing);setClosing(null);await refresh()}
-    catch(reason){setError(reason instanceof Error?reason.message:"Não foi possível encerrar a comanda.")}
+    catch(reason){setClosingError(reason instanceof Error?reason.message:"Não foi possível encerrar a comanda.")}
     finally{setBusy(false)}
   }
+
+  const activeTable=data?.tables.find(table=>table.checkId===viewing)
+  const freeTables=data?.tables.filter(table=>!table.checkId)??[]
 
   const metrics=data?[
     {title:"Pedidos em 24h",value:data.summary.ordersToday,icon:ClipboardList},
@@ -302,9 +346,9 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
           </>}
           {tab==="tables"&&<>
             <FoodTableSetup companyId={companyId} disabled={disabled} onChanged={refresh}/>
-            <div data-food-table-grid data-food-square-tables className="grid min-w-0 grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-7 xl:grid-cols-9">
+            <div data-food-table-grid data-food-square-tables className="grid min-w-0 grid-cols-3 gap-2 min-[390px]:grid-cols-4 sm:grid-cols-5 sm:gap-2.5 lg:grid-cols-7 xl:grid-cols-9">
               {data.tables.map(table=><div key={table.id} data-food-table={table.checkId?"occupied":"free"}
-                className={"relative flex aspect-square min-w-0 flex-col overflow-hidden rounded-[18px] border-[1.5px] p-1.5 text-center transition-colors sm:p-2 "+
+                className={"relative flex aspect-square min-w-0 flex-col overflow-hidden rounded-[16px] border-[1.5px] p-1.5 text-center transition-colors sm:p-2 "+
                   (table.checkId?"border-red-400 bg-red-200/75 hover:border-red-500":"border-emerald-400 bg-emerald-200/75 hover:border-emerald-500")}>
                 {table.checkId&&<DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -314,8 +358,8 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" sideOffset={6} className="min-w-44">
-                    <DropdownMenuItem onSelect={()=>{setShowOrderComposer(false);setViewing(table.checkId)}}>Ver comanda</DropdownMenuItem>
-                    <DropdownMenuItem disabled={disabled} onSelect={()=>setClosing(table.checkId)} className="text-destructive">
+                    <DropdownMenuItem onSelect={()=>{setSheetTableNumber(table.number);setSheetView("orders");setShowOrderComposer(false);setSheetError("");setViewing(table.checkId)}}>Ver comanda</DropdownMenuItem>
+                    <DropdownMenuItem disabled={disabled} onSelect={()=>{setClosingError("");setClosing(table.checkId)}} className="text-destructive">
                       Encerrar atendimento
                     </DropdownMenuItem>
                   </DropdownMenuContent>
@@ -324,14 +368,14 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                   data-food-table-action={table.checkId?"view":"open"}
                   disabled={!table.checkId&&disabled}
                   onClick={()=>{
-                    if(table.checkId){setShowOrderComposer(false);setViewing(table.checkId)}
+                    if(table.checkId){setSheetTableNumber(table.number);setSheetView("orders");setShowOrderComposer(false);setSheetError("");setViewing(table.checkId)}
                     else {setOpening(table);setGuestName("");setOpeningError("")}
                   }}
                   aria-label={table.checkId?"Abrir comanda da mesa "+table.number:"Abrir mesa "+table.number}
-                  className="flex h-full min-h-0 w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1 text-center hover:bg-transparent focus-visible:ring-2 focus-visible:ring-ring active:scale-[.98]">
+                  className="flex h-full min-h-0 w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1 text-center hover:bg-transparent focus-visible:ring-2 focus-visible:ring-ring">
                   <span data-food-table-number className="w-full truncate text-center text-[28px] font-extrabold leading-none tracking-[-.06em] text-foreground sm:text-[32px]">{table.number}</span>
                   {table.checkId?<>
-                    <span data-food-table-check className="max-w-full truncate rounded-md bg-red-100/90 px-1.5 py-0.5 text-center text-[10px] font-bold text-red-950 shadow-sm sm:text-[11px]" title={"Comanda: "+(table.guestName??"Aberta")}>
+                    <span data-food-table-check className="w-full truncate text-center text-[10px] font-semibold text-red-800 sm:text-[11px]" title={table.guestName??"Comanda aberta"}>
                       {table.guestName??"Comanda aberta"}
                     </span>
                     <span data-food-table-timer aria-label={"Tempo da comanda: "+formatFoodTableTime(table.openedAt,clock)}
@@ -341,7 +385,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                     </span>
                   </>:<>
                     <span className="text-[10px] font-semibold text-emerald-800 sm:text-[11px]">Livre</span>
-                    <span className="text-[9px] text-emerald-900/80 sm:text-[10px]">Toque para abrir</span>
+                    <span className="text-[9px] text-emerald-900/80 sm:text-[10px]">Disponível</span>
                   </>}
                 </Button>
               </div>)}
@@ -371,59 +415,170 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
         </>}
     </section>
 
-    <Dialog open={Boolean(opening)} onOpenChange={value=>{
+    <Sheet open={Boolean(opening)} onOpenChange={value=>{
       if(!value&&!busy){setOpening(null);setGuestName("");setOpeningError("")}
     }}>
-      <DialogContent className="w-[calc(100vw-24px)] max-w-sm gap-4 rounded-[22px] p-5 sm:w-full sm:p-6">
-        <DialogTitle>Abrir mesa {opening?.number}</DialogTitle>
-        <DialogDescription>Digite o nome da pessoa responsável para criar uma comanda real nesta mesa.</DialogDescription>
-        <form onSubmit={event=>{event.preventDefault();void openTableCheck()}} className="space-y-4">
-          <label className="block space-y-2 text-sm font-medium">Nome do cliente
-            <Input autoFocus autoComplete="off" maxLength={80} minLength={2} value={guestName}
-              className="mt-2 min-h-11" placeholder="Nome na comanda"
-              onChange={event=>setGuestName(event.target.value)} required/>
+      <SheetContent side="bottom" showCloseButton={false} data-food-table-open-sheet
+        className="h-[min(58dvh,580px)] max-h-[calc(100dvh-24px)] w-full gap-0 overflow-hidden rounded-t-[28px] border-x-0 border-b-0 border-t border-border bg-background p-0 shadow-2xl sm:mx-auto sm:max-w-lg sm:rounded-t-[28px]">
+        <div aria-hidden="true" className="mx-auto mt-3 h-1.5 w-10 shrink-0 rounded-full bg-muted-foreground/25"/>
+        <SheetHeader className="relative shrink-0 px-5 pb-5 pt-5">
+          <SheetTitle className="pr-12 text-[23px] font-semibold tracking-tight">Mesa {opening?.number}</SheetTitle>
+          <SheetDescription className="text-[13px] leading-relaxed">
+            Adicione o nome do cliente para abrir a comanda.
+          </SheetDescription>
+          <Button type="button" size="icon" variant="ghost" aria-label="Fechar cadastro da mesa"
+            className="absolute right-4 top-4 size-11 rounded-full" disabled={busy}
+            onClick={()=>{setOpening(null);setGuestName("");setOpeningError("")}}>
+            <X aria-hidden="true" className="size-5"/>
+          </Button>
+        </SheetHeader>
+        <form data-food-table-opening-form className="flex min-h-0 flex-1 flex-col px-5 pb-[max(16px,env(safe-area-inset-bottom))]"
+          onSubmit={event=>{event.preventDefault();void openTableCheck()}}>
+          <label htmlFor="food-table-guest-name" className="space-y-2 text-[13px] font-semibold">
+            Nome do cliente
           </label>
-          {openingError&&<p role="alert" className="text-sm text-destructive">{openingError}</p>}
-          <div className="flex gap-2">
-            <Button type="button" variant="outline" className="min-h-11 flex-1"
-              disabled={busy} onClick={()=>{setOpening(null);setGuestName("");setOpeningError("")}}>Cancelar</Button>
-            <Button type="submit" className="min-h-11 flex-1" disabled={disabled||guestName.trim().length<2}>
+          <Input id="food-table-guest-name" autoComplete="off" enterKeyHint="done"
+            maxLength={80} minLength={2} value={guestName} required
+            className="mt-2 h-12 rounded-xl text-base" placeholder="Ex.: João Silva"
+            onChange={event=>setGuestName(event.target.value)}/>
+          <p className="mt-3 text-[12px] text-muted-foreground">Depois de abrir, você vai direto para os pedidos desta mesa.</p>
+          {openingError&&<p role="alert" className="mt-3 text-[12px] text-destructive">{openingError}</p>}
+          <div className="mt-auto grid grid-cols-2 gap-2 pt-5">
+            <Button type="button" variant="outline" className="min-h-12 rounded-xl" disabled={busy}
+              onClick={()=>{setOpening(null);setGuestName("");setOpeningError("")}}>Cancelar</Button>
+            <Button type="submit" className="min-h-12 rounded-xl" disabled={disabled||guestName.trim().length<2}>
               {busy?"Abrindo...":"Abrir comanda"}
             </Button>
           </div>
         </form>
-      </DialogContent>
-    </Dialog>
-    <Dialog open={Boolean(viewing)} onOpenChange={open=>{if(!open)setViewing(null)}}>
-      <DialogContent className="max-h-[85svh] w-[calc(100vw-24px)] max-w-lg overflow-y-auto rounded-[22px] p-4 sm:p-6">
-        <DialogTitle>Comanda da mesa</DialogTitle>
-        <DialogDescription>Consulte o histórico, adicione pedidos, transfira ou encerre o atendimento.</DialogDescription>
-        {viewing&&data&&<>
-          <div data-food-table-actions className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            <Button type="button" size="sm" variant="outline" className="min-h-11 text-xs"
-              disabled={disabled} onClick={()=>setShowOrderComposer(old=>!old)}>
-              {showOrderComposer?"Ocultar pedido":"Novo pedido"}
-            </Button>
-            <Button type="button" size="sm" variant="outline" className="min-h-11 text-xs"
-              onClick={()=>{setViewing(null);setShowOrderComposer(false);setTab("cashier")}}>Ir ao caixa</Button>
-            <Button type="button" size="sm" variant="outline" className="col-span-2 min-h-11 border-red-200 text-xs text-red-800 sm:col-span-1"
-              disabled={disabled} onClick={()=>{setClosing(viewing);setViewing(null);setShowOrderComposer(false)}}>
-              Encerrar mesa
-            </Button>
+      </SheetContent>
+    </Sheet>
+
+    <Sheet open={Boolean(viewing)} onOpenChange={value=>{
+      if(!value&&!busy){setViewing(null);setShowOrderComposer(false);setSheetView("orders");setTransferConfirm(false);setSheetError("")}
+    }}>
+      <SheetContent side="bottom" showCloseButton={false} data-food-table-order-sheet
+        className="h-[min(90dvh,940px)] max-h-[calc(100dvh-12px)] w-full gap-0 overflow-hidden rounded-t-[28px] border-x-0 border-b-0 border-t border-border bg-background p-0 shadow-2xl sm:mx-auto sm:max-w-2xl">
+        <div aria-hidden="true" className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-muted-foreground/25"/>
+        <SheetHeader className="shrink-0 border-b border-border/70 px-4 pb-3 pt-3 sm:px-6">
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            <div className="min-w-0">
+              <SheetTitle className="truncate text-[21px] font-semibold tracking-tight">
+                Mesa {activeTable?.number??sheetTableNumber??"—"}
+              </SheetTitle>
+              <SheetDescription className="mt-0.5 truncate text-[12px]">
+                {activeTable?.guestName??"Comanda aberta"}
+                {activeTable?.openedAt!=null?" · "+formatFoodTableTime(activeTable.openedAt,clock):""}
+              </SheetDescription>
+            </div>
+            <div className="flex shrink-0 items-center gap-1">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button type="button" variant="outline" size="icon" aria-label="Ações da comanda"
+                    className="size-11 rounded-xl"><Ellipsis aria-hidden="true" className="size-5"/></Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" side="bottom" className="min-w-52">
+                  <DropdownMenuItem disabled={disabled} onSelect={()=>{setSheetView("transfer");setTransferConfirm(false);setTransferTo("");setSheetError("")}}>
+                    <ArrowRightLeft aria-hidden="true" className="size-4"/> Transferir mesa
+                  </DropdownMenuItem>
+                  <DropdownMenuItem disabled={disabled||busy} onSelect={()=>void startSplit()}>
+                    <Split aria-hidden="true" className="size-4"/> Dividir comanda
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={()=>{setSheetView("history");setSheetError("")}}>
+                    <ClipboardList aria-hidden="true" className="size-4"/> Ver histórico
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={()=>{setViewing(null);setShowOrderComposer(false);setSheetView("orders")}}>
+                    <X aria-hidden="true" className="size-4"/> Fechar painel
+                  </DropdownMenuItem>
+                  <DropdownMenuItem disabled={disabled} className="text-destructive"
+                    onSelect={()=>{setClosingError("");setClosing(viewing);setViewing(null);setShowOrderComposer(false)}}>
+                    Encerrar atendimento
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <Button type="button" variant="ghost" size="icon" aria-label="Fechar painel da comanda"
+                className="size-11 rounded-xl" onClick={()=>{setViewing(null);setShowOrderComposer(false);setSheetView("orders")}}>
+                <X aria-hidden="true" className="size-5"/>
+              </Button>
+            </div>
           </div>
-          {showOrderComposer&&<FoodTableOrderComposer key={viewing} companyId={companyId} checkId={viewing}
-            products={data.products} disabled={disabled} onChanged={async()=>{
-              setOrderRevision(old=>old+1)
-              await refresh()
-            }}/>}
-          <FoodCheckHistoryPanel key={viewing+":"+orderRevision} companyId={companyId} checkId={viewing}
-            tables={data.tables} canMove={!disabled} onChanged={refresh}/>
-        </>}
-      </DialogContent>
-    </Dialog>
-    <Dialog open={Boolean(closing)} onOpenChange={value=>{if(!value&&!busy)setClosing(null)}}>
+        </SheetHeader>
+        <div data-food-table-sheet-body className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
+          {sheetError&&<p role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-[12px] text-destructive">{sheetError}</p>}
+          {viewing&&data&&sheetView==="orders"&&<>
+            {showOrderComposer?
+              <FoodTableOrderComposer ref={orderActions} key={viewing} companyId={companyId} checkId={viewing}
+                products={data.products} disabled={disabled} onChanged={async()=>{
+                  setOrderRevision(old=>old+1)
+                  await refresh()
+                }}/>:
+              <div className="rounded-2xl border border-border/70 bg-muted/30 p-4 text-sm">
+                <p className="font-semibold">Pedidos da comanda</p>
+                <p className="mt-1 text-[12px] text-muted-foreground">
+                  Adicione itens rapidamente ou consulte os pedidos já enviados à cozinha.
+                </p>
+                <Button type="button" variant="outline" size="sm" className="mt-3 min-h-10 rounded-xl"
+                  onClick={()=>setSheetView("history")}>Consultar pedidos enviados</Button>
+              </div>}
+            {!showOrderComposer&&<FoodCheckHistoryPanel key={viewing+":"+orderRevision}
+              companyId={companyId} checkId={viewing} tables={data.tables} canMove={!disabled} onChanged={refresh}/>}
+          </>}
+          {viewing&&data&&sheetView==="history"&&<FoodCheckHistoryPanel
+            key={viewing+":"+orderRevision} companyId={companyId} checkId={viewing}
+            tables={data.tables} canMove={!disabled} onChanged={refresh}/>}
+          {viewing&&data&&sheetView==="transfer"&&<section data-food-table-transfer className="space-y-4 rounded-2xl border border-border bg-card p-4">
+            <div className="space-y-1">
+              <h3 className="text-[16px] font-semibold">Transferir mesa</h3>
+              <p className="text-[12px] text-muted-foreground">A comanda inteira, com todos os pedidos, vai para uma mesa livre.</p>
+            </div>
+            {freeTables.length>0?<Select value={transferTo} onValueChange={value=>{setTransferTo(value);setTransferConfirm(false)}} disabled={busy}>
+              <SelectTrigger aria-label="Mesa livre de destino" className="min-h-12 w-full rounded-xl">
+                <SelectValue placeholder="Escolha uma mesa livre"/>
+              </SelectTrigger>
+              <SelectContent>
+                {freeTables.map(table=><SelectItem key={table.id} value={table.id}>Mesa {table.number}</SelectItem>)}
+              </SelectContent>
+            </Select>:<p className="text-sm text-muted-foreground">Não há mesas livres para transferir.</p>}
+            {transferConfirm?<div data-food-table-transfer-confirm className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-3">
+              <p className="text-[13px] font-medium text-amber-950">
+                Confirmar transferência para a mesa {freeTables.find(table=>table.id===transferTo)?.number??"—"}?
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <Button type="button" variant="outline" className="min-h-11" disabled={busy}
+                  onClick={()=>setTransferConfirm(false)}>Voltar</Button>
+                <Button type="button" className="min-h-11" disabled={disabled} onClick={()=>void transferCheck()}>
+                  {busy?"Transferindo...":"Confirmar transferência"}
+                </Button>
+              </div>
+            </div>:<Button type="button" disabled={!transferTo||disabled} className="min-h-11 w-full"
+              onClick={()=>setTransferConfirm(true)}>Continuar</Button>}
+          </section>}
+        </div>
+        <SheetFooter data-food-table-sheet-footer
+          className="shrink-0 flex-row gap-2 border-t border-border/70 bg-background/95 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:px-6">
+          {sheetView==="orders"?<>
+            <Button type="button" variant="outline" className="min-h-12 min-w-0 flex-1 rounded-xl px-2 text-[12px]"
+              disabled={disabled} onClick={()=>{if(showOrderComposer)orderActions.current?.focusSearch();else setShowOrderComposer(true)}}>Adicionar pedido</Button>
+            <Button type="button" className="min-h-12 min-w-0 flex-1 rounded-xl px-2 text-[12px] font-semibold"
+              disabled={disabled} onClick={()=>{
+                if(!showOrderComposer)setShowOrderComposer(true)
+                else orderActions.current?.review()
+              }}>Finalizar pedido</Button>
+          </>:<Button type="button" variant="outline" className="min-h-12 w-full rounded-xl"
+            onClick={()=>{setSheetView("orders");setTransferConfirm(false);setSheetError("")}}>
+            <ArrowLeft aria-hidden="true" className="size-4"/> Voltar à comanda
+          </Button>}
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+
+    {splitAccount&&<FoodSplitDialog key={splitAccount.targetId} companyId={companyId} account={splitAccount}
+      onClose={()=>{const id=splitAccount.targetId;setSplitAccount(null);setSheetView("orders");setViewing(id)}}
+      onChanged={async()=>{setOrderRevision(old=>old+1);await refresh()}}/>}
+    <Dialog open={Boolean(closing)} onOpenChange={value=>{if(!value&&!busy){setClosing(null);setClosingError("")}}}>
       <DialogContent className="gap-4"><DialogTitle>Encerrar atendimento da mesa?</DialogTitle>
         <DialogDescription>Confira se todos os pedidos estão prontos e se o caixa registrou exatamente o valor devido. A mesa não será encerrada com saldo pendente. Este encerramento não emite nota fiscal.</DialogDescription>
+        {closingError&&<p role="alert" className="text-[12px] text-destructive">{closingError}</p>}
         <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={()=>setClosing(null)}>Voltar</Button><Button disabled={busy} onClick={()=>void closeCheck()}>Confirmar encerramento</Button></div>
       </DialogContent>
     </Dialog>

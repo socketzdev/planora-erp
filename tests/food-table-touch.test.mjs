@@ -3,16 +3,16 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8")
 
-test("owner and waiter table squares are moderately larger and have no decorative status dot",()=>{
+test("owner and waiter retain small original Apple table squares and no status dot",()=>{
   const owner=read("src/components/food/owner-panel.tsx")
   const waiter=read("src/components/food/waiter-panel.tsx")
   for(const code of [owner,waiter]){
     assert.match(code,/data-food-table-grid data-food-square-tables/)
-    assert.match(code,/grid-cols-3 gap-2\.5 sm:grid-cols-4 sm:gap-3/)
-    assert.match(code,/rounded-\[18px\]/)
+    assert.match(code,/grid-cols-3 gap-2 min-\[390px\]:grid-cols-4 sm:grid-cols-5/)
+    assert.match(code,/rounded-\[16px\]/)
     assert.match(code,/data-food-table-check/)
-    assert.match(code,/bg-red-100\/90/)
-    assert.match(code,/text-red-950/)
+    assert.match(code,/bg-red-200\/75/)
+    assert.match(code,/text-red-800/)
     assert.match(code,/data-food-table-timer/)
     assert.doesNotMatch(code,/absolute left-2 top-2 size-2 rounded-full/)
   }
@@ -21,7 +21,7 @@ test("owner and waiter table squares are moderately larger and have no decorativ
 test("tapping anywhere on an owner table opens its actual stateful operation",()=>{
   const source=read("src/components/food/owner-panel.tsx")
   assert.match(source,/data-food-table-action=\{table\.checkId\?"view":"open"\}/)
-  assert.match(source,/if\(table\.checkId\)\{setShowOrderComposer\(false\);setViewing\(table\.checkId\)\}/)
+  assert.match(source,/if\(table\.checkId\)\{setSheetTableNumber\(table\.number\);setSheetView\("orders"\);setShowOrderComposer\(false\);setSheetError\(""\);setViewing\(table\.checkId\)\}/)
   assert.match(source,/else \{setOpening\(table\);setGuestName\(""\);setOpeningError\(""\)\}/)
   assert.match(source,/aria-label=\{table\.checkId\?"Abrir comanda da mesa "\+table\.number:"Abrir mesa "\+table\.number\}/)
   assert.match(source,/foodClient\.check\(companyId,\{/)
@@ -31,8 +31,11 @@ test("tapping anywhere on an owner table opens its actual stateful operation",()
   assert.match(source,/openLock\.current/)
   assert.match(source,/onSubmit=\{event=>\{event\.preventDefault\(\);void openTableCheck\(\)\}\}/)
   assert.match(source,/guestName\.trim\(\)\.length<2/)
-  assert.match(source,/onClick=\{\(\)=>\{setClosing\(viewing\);setViewing\(null\);setShowOrderComposer\(false\)\}\}/)
-  assert.match(source,/Ir ao caixa/)
+  assert.match(source,/onSelect=\{\(\)=>\{setClosingError\(""\);setClosing\(viewing\);setViewing\(null\);setShowOrderComposer\(false\)\}\}/)
+  assert.match(source,/Dividir comanda/)
+  assert.match(source,/Finalizar pedido/)
+  assert.match(source,/data-food-table-open-sheet/)
+  assert.match(source,/data-food-table-order-sheet/)
   assert.match(source,/FoodCheckHistoryPanel/)
 })
 

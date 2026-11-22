@@ -3,11 +3,13 @@ import { FoodEmptyArtwork } from "./food-artwork"
 import { formatFoodTableTime } from "./table-clock"
 import { OfflineOrderEditor } from "./offline-order-editor"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { CheckCircle2, ClipboardList, Clock3, CloudOff, CloudUpload, Minus, Plus, RefreshCw, Table2, Wifi } from "lucide-react"
+import { CheckCircle2, ClipboardList, Clock3, CloudOff, CloudUpload, Ellipsis, Minus, Plus, RefreshCw, Table2, Wifi, X } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from "@/components/ui/sheet"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { brl, foodClient, type FoodOfflineCommand, type FoodOrderItem, type FoodSnapshot, type FoodTable } from "@/lib/api/food"
 import { canEditFoodConflict, editFoodConflict, retrySingleFoodOrder, clearFoodWaiterScope, enqueueFoodCommand, offlineFoodSnapshot, pendingFoodCommands, registerFoodOfflineShell, rememberFoodWaiterScope, recoverFoodWaiterScope, resolveFoodConflict, saveFoodSnapshot, sendFoodCommand, synchronizeFoodCommands, type PendingFoodCommand } from "@/lib/food/offline"
@@ -33,6 +35,8 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
   const [tab,setTab]=useState<Tab>("tables")
   const [selectedTableId,setSelectedTableId]=useState("")
   const [guestName,setGuestName]=useState("")
+  const [orderSearch,setOrderSearch]=useState("")
+  const orderSearchRef=useRef<HTMLInputElement>(null)
   const [opening,setOpening]=useState<FoodTable|null>(null)
   const [notes,setNotes]=useState<Record<string,Record<string,string>>>({})
   const [showHistory,setShowHistory]=useState(false)
@@ -112,6 +116,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
   const cart=selected?.checkId ? carts[selected.checkId]??{} : {}
   const checkNotes=selected?.checkId ? notes[selected.checkId]??{} : {}
   const activeProducts=data?.products.filter(product=>Boolean(product.active))??[]
+  const visibleProducts=activeProducts.filter(product=>product.name.toLocaleLowerCase("pt-BR").includes(orderSearch.trim().toLocaleLowerCase("pt-BR")))
   const lines=activeProducts.filter(product=>Boolean(cart[product.id])).map(product=>({
     ...product,quantity:cart[product.id],note:checkNotes[product.id]?.trim()
   }))
@@ -255,7 +260,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
     {!data?<Card className="rounded-xl border-border/70 bg-white shadow-none"><CardContent className="py-6 text-sm text-muted-foreground">Sem dados locais disponíveis. Abra o Food ao menos uma vez conectado para baixar o cardápio e as mesas.</CardContent></Card>:
     <>
       {!data.canWrite&&!offline&&<p role="alert" className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">A licença Food está inativa. Novos pedidos não serão aceitos pelo servidor.</p>}
-      {tab==="tables"&&<div data-food-table-grid data-food-square-tables className="grid min-w-0 grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-7 xl:grid-cols-9">
+      {tab==="tables"&&<div data-food-table-grid data-food-square-tables className="grid min-w-0 grid-cols-3 gap-2 min-[390px]:grid-cols-4 sm:grid-cols-5 sm:gap-2.5 lg:grid-cols-7 xl:grid-cols-9">
         {tables.length===0&&<div className="col-span-2 rounded-xl border border-dashed bg-card"><FoodEmptyArtwork kind="tables" heading="Nenhuma mesa cadastrada" description="A gerência ainda não cadastrou mesas."/></div>}
         {tables.map(table=><Button key={table.id} data-food-table={table.checkId?"occupied":"free"} data-food-table-action={table.checkId?"order":"open"} variant="ghost" type="button"
           aria-label={"Mesa "+table.number+(table.checkId?" ocupada":" livre")}
@@ -265,15 +270,14 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
             if(table.checkId)setTab("order")
             else {setOpening(table);setGuestName("")}
           }}
-          className={"relative flex aspect-square h-auto min-h-0 w-full min-w-0 flex-col items-center justify-center gap-0.5 overflow-hidden whitespace-normal rounded-[18px] border-[1.5px] p-1.5 text-center shadow-none transition-colors active:scale-[.98] focus-visible:ring-2 focus-visible:ring-ring sm:p-2 "+
+          className={"relative flex aspect-square h-auto min-h-0 w-full min-w-0 flex-col items-center justify-center gap-0.5 overflow-hidden whitespace-normal rounded-[16px] border-[1.5px] p-1.5 text-center shadow-none transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:p-2 "+
             (table.checkId?"border-red-400 bg-red-200/75 hover:border-red-500 hover:bg-red-200/85":"border-emerald-400 bg-emerald-200/75 hover:border-emerald-500 hover:bg-emerald-200/85")}>
           <span data-food-table-number className="w-full truncate text-center text-[28px] font-extrabold leading-none tracking-[-.06em] text-foreground sm:text-[32px]">{table.number}</span>
-          {table.checkId?
-            <span data-food-table-check className="max-w-full truncate rounded-md bg-red-100/90 px-1.5 py-0.5 text-center text-[10px] font-bold text-red-950 shadow-sm sm:text-[11px]"
-              title={"Comanda: "+(table.guestName??"Aberta")}>
-              {table.guestName??"Comanda aberta"}
-            </span>:
-            <span className="text-[10px] font-semibold text-emerald-800 sm:text-[11px]">Livre</span>}
+          <span data-food-table-check={table.checkId?"occupied":undefined}
+            className={"w-full truncate text-center text-[10px] font-semibold sm:text-[11px] "+(table.checkId?"text-red-800":"text-emerald-800")}
+            title={table.guestName??(table.checkId?"Comanda aberta":"Livre")}>
+            {table.checkId?(table.guestName??"Comanda aberta"):"Livre"}
+          </span>
           {table.checkId?
             <span data-food-table-timer aria-label={"Tempo da comanda: "+formatFoodTableTime(table.openedAt,clock)}
               className="mt-0.5 inline-flex w-full items-center justify-center gap-1 text-center text-[10px] font-semibold tabular-nums text-red-900 sm:text-[11px]">
@@ -283,7 +287,41 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
             <span className="text-[9px] text-emerald-900/80 sm:text-[10px]">Toque para abrir</span>}
         </Button>)}
       </div>}
-      {tab==="order"&&<div className="space-y-4">
+      {tab==="order"&&<Sheet open onOpenChange={open=>{if(!open&&!busy){setTab("tables");setShowHistory(false)}}}>
+        <SheetContent side="bottom" showCloseButton={false} data-food-waiter-order-sheet
+          className="h-[min(90dvh,940px)] max-h-[calc(100dvh-12px)] w-full gap-0 overflow-hidden rounded-t-[28px] border-x-0 border-b-0 border-t border-border bg-background p-0 shadow-2xl sm:mx-auto sm:max-w-2xl">
+          <div aria-hidden="true" className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-muted-foreground/25"/>
+          <SheetHeader className="shrink-0 border-b border-border/70 px-4 pb-3 pt-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <SheetTitle className="truncate text-[21px] font-semibold tracking-tight">Mesa {selected?.number??"—"}</SheetTitle>
+                <SheetDescription className="truncate text-[12px]">{selected?.guestName??"Comanda de atendimento"}</SheetDescription>
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button type="button" size="icon" variant="outline" aria-label="Ações da comanda do garçom"
+                      className="size-11 rounded-xl"><Ellipsis aria-hidden="true" className="size-5"/></Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="min-w-52">
+                    <DropdownMenuItem disabled={!selected?.checkId||offline||offlineOnly} onSelect={()=>setShowHistory(true)}>
+                      Transferir mesa
+                    </DropdownMenuItem>
+                    <DropdownMenuItem disabled title="Divisão e pagamento são realizados no Caixa">
+                      Dividir comanda · Caixa
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={()=>{setTab("tables");setShowHistory(false)}}>Fechar painel</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <Button type="button" size="icon" variant="ghost" aria-label="Fechar painel da mesa"
+                  className="size-11 rounded-xl" onClick={()=>{setTab("tables");setShowHistory(false)}}>
+                  <X aria-hidden="true" className="size-5"/>
+                </Button>
+              </div>
+            </div>
+          </SheetHeader>
+          <div data-food-waiter-order-body className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
+            <div className="space-y-4">
         <div className="flex items-center justify-between rounded-2xl border bg-white p-4"><div>
           <p className="text-sm font-semibold">{selected?"Mesa "+selected.number:"Selecione uma mesa"}</p>
           <p className="mt-1 text-xs text-muted-foreground">{selected?.guestName??(selected?.checkId?"Comanda aberta":"Volte às mesas para iniciar a comanda.")}</p>
@@ -296,7 +334,11 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
             checkId={selected.checkId} tables={tables} canMove={Boolean(data.canWrite)&&!busy}
             onChanged={async tableId=>{await refresh();if(tableId)setSelectedTableId(tableId)}}/>}
           {activeProducts.length===0?<p className="rounded-xl border p-4 text-sm text-muted-foreground">O cardápio não tem itens ativos.</p>:
-            <div data-food-group className="space-y-2">{activeProducts.map(item=><div data-food-row key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-border bg-white p-3">
+            <div className="space-y-2">
+              <Input ref={orderSearchRef} aria-label="Buscar item do cardápio" className="min-h-11"
+                autoComplete="off" value={orderSearch} placeholder="Buscar produto"
+                onChange={event=>setOrderSearch(event.target.value)}/>
+              <div data-food-group className="space-y-2">{visibleProducts.map(item=><div data-food-row key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-border bg-white p-3">
               <div className="min-w-0"><p className="text-[13px] font-medium">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{brl(item.priceCents)}</p>{(item.stockAvailable===false||item.stockAvailable===0)&&<p className="mt-1 text-[11px] font-medium text-rose-700">Indisponível no estoque</p>}</div>
               <div className="flex shrink-0 items-center gap-2">
                 <Button variant="outline" size="icon" className="size-11 rounded-xl" disabled={!cart[item.id]} aria-label={"Diminuir "+item.name} onClick={()=>setQty(item.id,-1)}><Minus className="size-4"/></Button>
@@ -311,14 +353,25 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
                     if(checkId)setNotes(old=>({...old,[checkId]:{...old[checkId],[item.id]:value}}))
                   }}/>
               </label>}
-            </div>)}</div>}
+            </div>)}</div></div>}
           <Card className="gap-2 rounded-2xl border-border bg-white py-4 shadow-none"><CardContent className="space-y-3">
             <div className="flex justify-between text-sm"><span>Itens selecionados</span><strong>{lines.reduce((sum,item)=>sum+item.quantity,0)}</strong></div>
             <div className="flex justify-between border-t pt-3 text-sm font-semibold"><span>Total da comanda</span><span>{brl(total)}</span></div>
             <Button className="min-h-12 w-full" disabled={!lines.length||lines.some(item=>item.stockAvailable===false||item.stockAvailable===0)||busy||!canDraft} onClick={reviewOrder}><ClipboardList className="size-4"/> Revisar e confirmar pedido</Button>
           </CardContent></Card>
         </>}
-      </div>}
+            </div>
+          </div>
+          <SheetFooter data-food-waiter-order-footer
+            className="shrink-0 flex-row gap-2 border-t border-border bg-background/95 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+            <Button type="button" variant="outline" className="min-h-12 min-w-0 flex-1 rounded-xl text-[12px]"
+              onClick={()=>{setShowHistory(false);orderSearchRef.current?.focus()}}>Adicionar pedido</Button>
+            <Button type="button" className="min-h-12 min-w-0 flex-1 rounded-xl text-[12px] font-semibold"
+              disabled={!selected?.checkId||!lines.length||lines.some(item=>item.stockAvailable===false||item.stockAvailable===0)||busy||!canDraft}
+              onClick={reviewOrder}>Finalizar pedido</Button>
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>}
       {tab==="sync"&&<div className="space-y-3">
         <Card className="gap-3 border-border shadow-none"><CardContent className="space-y-4">
           <div className="flex items-center gap-3"><CloudUpload className="size-6 text-primary"/><div><p className="font-semibold">Fila local</p><p className="text-xs text-muted-foreground">{queue.length} comando(s) aguardando confirmação do servidor.</p></div></div>
@@ -352,17 +405,34 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
         </Button>)}
       </div>
     </nav>
-    <Dialog open={Boolean(opening)} onOpenChange={open=>{if(!open&&!busy)setOpening(null)}}>
-      <DialogContent className="max-w-sm gap-4"><DialogTitle>Abrir mesa {opening?.number}</DialogTitle>
-        <DialogDescription>Informe o nome da pessoa responsável pela comanda.</DialogDescription>
-        <label className="space-y-2 text-sm font-medium">Nome do cliente
-          <Input className="mt-2 min-h-11" autoComplete="off" maxLength={80} value={guestName} placeholder="Nome para identificar a comanda" onChange={event=>setGuestName(event.target.value)}/>
-        </label>
-        {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
-        <p className="text-xs text-muted-foreground">{offline?"A abertura ficará pendente neste aparelho.":"A mesa ficará marcada como ocupada."}</p>
-        <div className="flex gap-2"><Button variant="outline" className="flex-1" disabled={busy} onClick={()=>setOpening(null)}>Voltar</Button><Button className="flex-1" disabled={busy||!canDraft||guestName.trim().length<2} onClick={()=>void openCheck()}>Abrir comanda</Button></div>
-      </DialogContent>
-    </Dialog>
+    <Sheet open={Boolean(opening)} onOpenChange={open=>{if(!open&&!busy){setOpening(null);setGuestName("")}}}>
+      <SheetContent side="bottom" showCloseButton={false} data-food-waiter-open-sheet
+        className="h-[min(58dvh,580px)] max-h-[calc(100dvh-24px)] w-full gap-0 overflow-hidden rounded-t-[28px] border-x-0 border-b-0 border-t border-border bg-background p-0 shadow-2xl sm:mx-auto sm:max-w-lg">
+        <div aria-hidden="true" className="mx-auto mt-3 h-1.5 w-10 shrink-0 rounded-full bg-muted-foreground/25"/>
+        <SheetHeader className="relative shrink-0 px-5 pb-5 pt-5">
+          <SheetTitle className="pr-12 text-[23px] font-semibold tracking-tight">Abrir mesa {opening?.number}</SheetTitle>
+          <SheetDescription className="text-[13px]">Nome do cliente responsável pela comanda.</SheetDescription>
+          <Button type="button" variant="ghost" size="icon" aria-label="Fechar abertura da mesa" className="absolute right-4 top-4 size-11 rounded-full"
+            disabled={busy} onClick={()=>{setOpening(null);setGuestName("")}}><X aria-hidden="true" className="size-5"/></Button>
+        </SheetHeader>
+        <form data-food-waiter-opening-form className="flex min-h-0 flex-1 flex-col px-5 pb-[max(16px,env(safe-area-inset-bottom))]"
+          onSubmit={event=>{event.preventDefault();void openCheck()}}>
+          <label htmlFor="waiter-table-guest" className="text-[13px] font-semibold">Nome do cliente</label>
+          <Input id="waiter-table-guest" className="mt-2 h-12 rounded-xl text-base" autoComplete="off" maxLength={80}
+            minLength={2} required value={guestName} placeholder="Ex.: João Silva"
+            onChange={event=>setGuestName(event.target.value)}/>
+          {error&&<p role="alert" className="mt-3 text-[12px] text-destructive">{error}</p>}
+          <p className="mt-3 text-[12px] text-muted-foreground">{offline?"A comanda ficará pendente no aparelho até sincronizar.":"Você será levado direto aos pedidos após abrir."}</p>
+          <div className="mt-auto grid grid-cols-2 gap-2 pt-5">
+            <Button type="button" variant="outline" className="min-h-12 rounded-xl" disabled={busy}
+              onClick={()=>{setOpening(null);setGuestName("")}}>Cancelar</Button>
+            <Button type="submit" className="min-h-12 rounded-xl" disabled={busy||!canDraft||guestName.trim().length<2}>
+              {busy?"Abrindo...":"Abrir comanda"}
+            </Button>
+          </div>
+        </form>
+      </SheetContent>
+    </Sheet>
     {editing?.kind==="order"&&<OfflineOrderEditor key={editing.id} products={activeProducts}
       initial={editing.payload.items} busy={busy} error={error} onClose={()=>setEditing(null)} onSave={items=>void saveCorrection(items)}/>}
     <Dialog open={Boolean(discarding)} onOpenChange={value=>{if(!value&&!busy)setDiscarding(null)}}>
