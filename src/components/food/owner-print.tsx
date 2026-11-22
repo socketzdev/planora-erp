@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type CSSProperties } from "react"
 import { AlertTriangle, FileText, Printer, RefreshCw } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -74,7 +74,7 @@ export function FoodOwnerPrint({companyId,data,disabled,onChanged}:Props){
       <DialogContent className="max-w-lg gap-4 overflow-y-auto p-5" style={{maxHeight:"90svh"}}>
         <DialogTitle className="flex items-center gap-2"><FileText className="size-5"/> Conferir comanda</DialogTitle>
         <DialogDescription>Confira cliente, mesa e itens antes de imprimir. Confirme o resultado físico depois.</DialogDescription>
-        {receipt&&<div data-food-print-sheet className="mx-auto w-full max-w-sm space-y-2 bg-white p-4 font-mono text-[12px] text-black" style={{"--food-paper-width":receipt.paperWidthMm+"mm"} as React.CSSProperties}>
+        {receipt&&<div data-food-print-sheet className="mx-auto w-full max-w-sm space-y-2 bg-white p-4 font-mono text-[12px] text-black" style={{"--food-paper-width":receipt.paperWidthMm+"mm"} as CSSProperties}>
           <p className="text-center text-[14px] font-bold">{receipt.companyName}</p>
           <p className="border-y border-dashed py-2 text-center font-bold">{receipt.heading}</p>
           <p>Pedido: {receipt.orderId.slice(0,8).toUpperCase()}</p>
