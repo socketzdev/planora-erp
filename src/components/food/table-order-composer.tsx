@@ -94,6 +94,16 @@ export const FoodTableOrderComposer=forwardRef<FoodTableOrderActions,Props>(func
     onDraftChange(emptyFoodTableOrderDraft())
     resetNotice()
   }
+  function removeMissing(){
+    if(busy||disabled||uncertain)return
+    const valid=new Set(active.map(product=>product.id))
+    onDraftChange({...draft,
+      quantities:Object.fromEntries(Object.entries(draft.quantities).filter(([id])=>valid.has(id))),
+      notes:Object.fromEntries(Object.entries(draft.notes).filter(([id])=>valid.has(id))),
+      pendingAttempt:null,uncertain:false,
+    })
+    resetNotice()
+  }
   function review(){
     if(disabled||busy)return
     if(uncertain){setReviewing(true);return}
@@ -173,6 +183,12 @@ export const FoodTableOrderComposer=forwardRef<FoodTableOrderActions,Props>(func
     {notice&&<p role="status" data-food-order-success className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-3 text-[13px] text-emerald-900">
       <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0"/>{notice}
     </p>}
+    {missing&&!uncertain&&<div data-food-order-stale role="status"
+      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[12px] text-amber-950">
+      <span>Alguns produtos saíram do cardápio.</span>
+      <Button type="button" variant="outline" size="sm" className="h-9 rounded-lg"
+        disabled={disabled||busy} onClick={removeMissing}>Remover itens antigos</Button>
+    </div>}
     {active.length===0&&!uncertain?<p data-food-empty-products role="status" className="text-[13px] text-muted-foreground">Nenhum produto cadastrado.</p>:
       reviewing?<div data-food-table-order-review className="space-y-4">
         <div className="space-y-1">
