@@ -16,6 +16,7 @@ const PlatformTeamPage = lazy(() => import("./platform-team-page").then(module =
 const ReportsPage = lazy(() => import("./reports-page").then(module => ({ default: module.ReportsPage })))
 const BillingPage = lazy(() => import("./billing-page").then(module => ({ default: module.BillingPage })))
 const CompanyDetailsPage = lazy(() => import("./company-details-page").then(module => ({ default: module.CompanyDetailsPage })))
+const FoodOwnerEntry = lazy(() => import("./food-owner-entry").then(module => ({default:module.FoodOwnerEntry})))
 
 type CompanyRoute = { companyId: string; view: "details" | "panel" }
 
@@ -96,6 +97,16 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
     navigate("companies")
     refresh()
   }
+
+  // /painel is the REAL owner's Food workspace in full screen.
+  // Do not render DashboardShell, CompanyDetailsPage or the old admin preview.
+  if(companyRoute?.view==="panel")return (
+    <Suspense fallback={<div role="status" className="min-h-svh bg-white p-8 text-sm text-muted-foreground">Abrindo painel do proprietário...</div>}>
+      <FoodOwnerEntry key={companyRoute.companyId} companyId={companyRoute.companyId}
+        user={user} onBack={()=>openCompany(companyRoute.companyId,"details")}
+        onLogout={onLogout} onSessionExpired={onSessionExpired}/>
+    </Suspense>
+  )
 
   return (
     <DashboardShell user={user} activeSection={activeSection} onNavigate={navigate} onOpenCompany={id => openCompany(id)}
