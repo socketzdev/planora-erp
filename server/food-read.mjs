@@ -15,7 +15,7 @@ export function foodSnapshot(db,user,companyId) {
     .all(companyId,scope.tenant.role==='waiter'?1:0)
   const canManage=MANAGERS.includes(scope.tenant.role)
   const canPrint=PRINT_OPERATORS.includes(scope.tenant.role)
-  const printJobs=canPrint ? db.prepare("SELECT j.id,j.order_id AS orderId,j.status,j.attempts,j.created_at AS createdAt,j.last_error AS lastError,o.customer_name AS customerName,o.channel FROM food_print_jobs j JOIN food_orders o ON o.company_id=j.company_id AND o.id=j.order_id WHERE j.company_id=? ORDER BY (j.status='queued') DESC,j.created_at DESC LIMIT 100")
+  const printJobs=canPrint ? db.prepare("SELECT j.id,j.order_id AS orderId,j.status,j.attempts,j.created_at AS createdAt,j.lease_until AS leaseUntil,j.last_error AS lastError,o.customer_name AS customerName,o.channel FROM food_print_jobs j JOIN food_orders o ON o.company_id=j.company_id AND o.id=j.order_id WHERE j.company_id=? ORDER BY (j.status='queued') DESC,j.created_at DESC LIMIT 100")
     .all(companyId) : []
   const couriers=canManage ? db.prepare("SELECT m.user_id AS userId,u.email FROM company_memberships m JOIN users u ON u.id=m.user_id WHERE m.company_id=? AND m.tenant_role='courier' AND u.active=1 ORDER BY u.email LIMIT 100")
     .all(companyId) : []
