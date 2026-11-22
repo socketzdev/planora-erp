@@ -222,7 +222,7 @@ test.describe("visual mobile do Planora Food", () => {
   const { viewport, deviceScaleFactor, hasTouch, isMobile, userAgent } = devices["iPhone 13"]
   test.use({ viewport, deviceScaleFactor, hasTouch, isMobile, userAgent })
 
-  test("tema shadcn do proprietário mantém cards, navegação e layout mobile", async ({ request, page }) => {
+  test("tema shadcn do proprietário mantém cards, navegação e layout mobile", async ({ request, page }, testInfo) => {
     const waiter = await contexts.newContext({ baseURL: origin })
     try {
       await fixture(request, waiter, page.request)
@@ -243,6 +243,9 @@ test.describe("visual mobile do Planora Food", () => {
         const nav = page.getByRole("navigation", { name:"Seções do Food" })
         await expect(nav).toHaveCSS("position", "fixed")
         await expect(nav.getByRole("button", { name:"Início" })).toHaveAttribute("data-slot", "button")
+        if(width===320)await testInfo.attach("Food proprietário - mobile 320px",{
+          body:await page.screenshot({fullPage:true}),contentType:"image/png"
+        })
       }
       await page.getByRole("navigation", { name:"Seções do Food" }).getByRole("button", { name:"Mais" }).click()
       const more = page.getByRole("dialog", { name:"Mais", exact:true })
@@ -257,6 +260,19 @@ test.describe("visual mobile do Planora Food", () => {
       await expect(page.locator('[data-food-sidebar] [data-slot="sidebar-footer"]')).toBeVisible()
       await expect(desktop).toHaveCSS("position", "static")
       await expect(desktop.getByRole("button", { name:"Equipe" })).toBeVisible()
+      const sidebar=page.locator('[data-slot="sidebar"][data-state]')
+      await expect(sidebar).toHaveAttribute("data-state","expanded")
+      await page.getByRole("button",{name:"Alternar menu"}).click()
+      await expect(sidebar).toHaveAttribute("data-state","collapsed")
+      await page.getByRole("button",{name:"Alternar menu"}).click()
+      await expect(sidebar).toHaveAttribute("data-state","expanded")
+      for(const width of [768,1440]){
+        await page.setViewportSize({width,height:900})
+        await expectFoodFits(page)
+      }
+      await testInfo.attach("Food proprietário - desktop 1440px",{
+        body:await page.screenshot({fullPage:true}),contentType:"image/png"
+      })
     } finally { await waiter.dispose() }
   })
 
