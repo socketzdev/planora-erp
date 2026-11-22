@@ -1,3 +1,7 @@
+## Autorização posterior para iniciar Planora Food (21/11/2026)
+
+O proprietário autorizou expressamente uma primeira implementação operacional em branch de PR, sem KDS. O trabalho inclui mesas, comandas, produtos, pedidos, fluxo de entregas, garçom offline e fila de impressão de comprovantes **não fiscais**. Esta revisão é uma **fundação em desenvolvimento**, não prova de implantação/homologação. As seções históricas abaixo continuam documentando o estado anterior à PR. Mais detalhes: `FOOD_ARCHITECTURE_2026-11-21.md`.
+
 ## Criação de empresa com seleção de produto/plano (20/11/2026, branch de revisão)
 
 Pedido explícito do proprietário autoriza **mostrar produtos apenas no modal de criação**: Planora Food selecionável; Serviços, Comércio e Imóveis como opções futuras desabilitadas. A seleção de plano usa catálogo Core/Pro/Prime existente, com ativação transacional de 14 dias de avaliação técnica somente por platform owner; sem gateway, sem cobrança e sem Food operacional. Consulte [COMPANY_CREATION_WORKFLOW.md](COMPANY_CREATION_WORKFLOW.md) para API e limites.
