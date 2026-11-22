@@ -71,14 +71,11 @@ export const FoodTableOrderComposer=forwardRef<FoodTableOrderActions,Props>(func
   }
 
   return <section data-food-table-order-composer aria-label="Adicionar pedido à comanda"
-    className="space-y-3 rounded-2xl border border-border bg-muted/20 p-3 sm:p-4">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="text-[13px] font-semibold">Adicionar pedido</h3>
-      {lines.length>0&&<span className="text-[12px] font-semibold tabular-nums">{brl(total)}</span>}
-    </div>
+    className={active.length===0?"py-6 text-center":"space-y-3"}>
+    {lines.length>0&&<p data-food-order-subtotal className="text-right text-[12px] font-semibold tabular-nums">{brl(total)}</p>}
     {error&&<p role="alert" className="text-xs text-destructive">{error}</p>}
     {notice&&<p role="status" className="text-xs text-emerald-800">{notice}</p>}
-    {active.length===0?<p className="text-xs text-muted-foreground">Cadastre produtos no Cardápio para lançar pedidos.</p>:
+    {active.length===0?<p data-food-empty-products role="status" className="text-[13px] text-muted-foreground">Nenhum produto cadastrado.</p>:
       reviewing?<div data-food-table-order-review className="space-y-3">
         <p className="text-xs text-muted-foreground">Confira cada item antes de confirmar o envio para a cozinha.</p>
         {lines.map(({product,quantity,note})=><div key={product.id} className="flex justify-between gap-2 text-xs">
@@ -96,6 +93,7 @@ export const FoodTableOrderComposer=forwardRef<FoodTableOrderActions,Props>(func
         <Input ref={searchRef} aria-label="Buscar item do cardápio" value={search} onChange={event=>setSearch(event.target.value)}
           placeholder="Buscar no cardápio" className="min-h-11" autoComplete="off"/>
         <div className="max-h-[44svh] space-y-2 overflow-y-auto overscroll-contain pr-1">
+          {visible.length===0&&<p role="status" className="py-6 text-center text-[13px] text-muted-foreground">Nenhum produto encontrado.</p>}
           {visible.map(product=><div key={product.id} className="rounded-xl border border-border bg-background p-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
