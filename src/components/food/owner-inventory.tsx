@@ -152,7 +152,7 @@ export function FoodOwnerInventory({companyId,products,disabled,onChanged}:Props
           <CardHeader><CardTitle className="flex items-center gap-2 text-sm"><PackageCheck className="size-4 text-muted-foreground"/> Ingredientes cadastrados</CardTitle></CardHeader>
           <CardContent data-food-group className="space-y-2">
             {loading&&!inventory?<p role="status" className="py-5 text-sm text-muted-foreground">Carregando estoque...</p>:
-              !inventory?.items.length?<p className="py-5 text-sm text-muted-foreground">Nenhum ingrediente cadastrado. Comece pelo formulário ao lado.</p>:
+              !inventory?.items.length?<p className="py-5 text-sm text-muted-foreground">Nenhum ingrediente cadastrado. Use Novo ingrediente para começar.</p>:
               inventory.items.map(item=><div data-food-row key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e8ede9] bg-[#fbfcfb] p-3.5">
                 <div className="min-w-0"><p className="text-sm font-semibold">{item.name}</p>
                   <p className="mt-1 text-xs text-muted-foreground">Limite de alerta: {item.minimumQuantity} {unitName[item.unit]}</p></div>
