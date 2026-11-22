@@ -8,6 +8,7 @@ import type { TenantCompany } from "@/lib/api/tenants"
 const FoodOwnerPanel=lazy(()=>import("./owner-panel").then(m=>({default:m.FoodOwnerPanel})))
 const FoodWaiterPanel=lazy(()=>import("./waiter-panel").then(m=>({default:m.FoodWaiterPanel})))
 const FoodCourierPanel=lazy(()=>import("./courier-panel").then(m=>({default:m.FoodCourierPanel})))
+const FoodCashierPanel=lazy(()=>import("./cashier-panel").then(m=>({default:m.FoodCashierPanel})))
 
 type Props={
   company:TenantCompany;companies:TenantCompany[];user:AuthUser
@@ -20,7 +21,7 @@ export function FoodWorkspace({company,companies,user,onSelect,onAccount,onLogou
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#ecf8ef] text-[#228050]"><ChefHat className="size-4"/></span>
           <div className="min-w-0"><p className="text-sm font-semibold tracking-tight">Planora Food</p>
-            <p className="truncate text-[11px] text-muted-foreground">{company.role==="owner"?"Proprietário":company.role==="manager"?"Gerência":company.role==="waiter"?"Atendimento":"Entregas"}</p>
+            <p className="truncate text-[11px] text-muted-foreground">{company.role==="owner"?"Proprietário":company.role==="manager"?"Gerência":company.role==="waiter"?"Atendimento":company.role==="cashier"?"Caixa":"Entregas"}</p>
           </div>
         </div>
         <div className="flex min-w-0 items-center gap-2">
@@ -40,6 +41,8 @@ export function FoodWorkspace({company,companies,user,onSelect,onAccount,onLogou
           ? <FoodWaiterPanel companyId={company.id} companyName={company.name} userId={user.id}/>
           : company.role==="courier"
             ? <FoodCourierPanel companyId={company.id} companyName={company.name}/>
+          : company.role==="cashier"
+            ? <FoodCashierPanel companyId={company.id} companyName={company.name} role="cashier"/>
             : <main className="mx-auto max-w-4xl p-6 text-sm text-muted-foreground">Seu cargo não possui painel Food nesta versão.</main>}
     </Suspense>
   </div>
