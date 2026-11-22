@@ -4,17 +4,21 @@ import {
   LayoutGrid, PackageCheck, Printer, UsersRound, UtensilsCrossed, Wallet,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { Separator } from "@/components/ui/separator"
-import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import {
+  Sidebar, SidebarContent, SidebarGroup, SidebarGroupLabel, SidebarHeader,
+  SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarSeparator,
+} from "@/components/ui/sidebar"
+import {
+  Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger,
+} from "@/components/ui/sheet"
 
 const sections = [
   { id:"overview", label:"Visão geral", icon:LayoutGrid },
+  { id:"orders", label:"Pedidos", icon:ClipboardList },
   { id:"tables", label:"Mesas", icon:Clock3 },
+  { id:"cashier", label:"Caixa", icon:Wallet },
   { id:"catalog", label:"Cardápio", icon:UtensilsCrossed },
   { id:"inventory", label:"Estoque", icon:PackageCheck },
-  { id:"orders", label:"Pedidos", icon:ClipboardList },
-  { id:"cashier", label:"Caixa", icon:Wallet },
   { id:"reports", label:"Relatórios", icon:BarChart3 },
   { id:"print", label:"Impressão", icon:Printer },
   { id:"logs", label:"Histórico", icon:History },
@@ -22,84 +26,91 @@ const sections = [
 ] as const
 
 export type FoodOwnerTab=typeof sections[number]["id"]
-type OwnerSection=typeof sections[number]
+type Section=typeof sections[number]
 const primaryIds=["overview","orders","tables","cashier"]
 const primary=primaryIds.map(id=>sections.find(section=>section.id===id)!)
 const more=sections.filter(section=>!primaryIds.includes(section.id))
+const groups=[
+  {label:"Operação",sections:sections.slice(0,6)},
+  {label:"Administração",sections:sections.slice(6)},
+]
 
 export function foodOwnerTabLabel(tab:FoodOwnerTab){
   return sections.find(section=>section.id===tab)?.label
 }
-
-export function FoodOwnerNavigation({tab,onChange}:{tab:FoodOwnerTab;onChange:(tab:FoodOwnerTab)=>void}){
+export function FoodOwnerNavigation({tab,onChange}:{tab:FoodOwnerTab;onChange:(value:FoodOwnerTab)=>void}){
   const [moreOpen,setMoreOpen]=useState(false)
-  function choose(section:OwnerSection){
+  const onChoose=(section:Section)=>{
     setMoreOpen(false)
     onChange(section.id)
-    if(window.matchMedia("(max-width: 767px)").matches)window.scrollTo({top:0,behavior:"smooth"})
+    if(typeof window!=="undefined")window.scrollTo(0,0)
   }
   return <>
-    <Card className="sticky top-[96px] hidden h-fit gap-0 overflow-hidden rounded-[20px] border-[#e7ece8] bg-white py-0 shadow-[0_2px_12px_rgba(16,24,16,.025)] md:block">
-      <CardContent className="p-3">
-        <p className="px-3 pb-2 pt-3 text-[10px] font-semibold uppercase tracking-[.15em] text-[#94a096]">Restaurante</p>
-        <nav aria-label="Seções do Food" className="flex flex-col gap-1">
-          {sections.map((section,index)=><div key={section.id}>
-            {index===6&&<Separator className="my-2 bg-[#eef1ef]"/>}
-            <Button type="button" variant="ghost" size="lg"
-              onClick={()=>choose(section)} aria-current={tab===section.id?"page":undefined}
-              className={"h-10 w-full justify-start gap-3 rounded-xl px-3 text-[13px] font-medium transition-colors "+
-                (tab===section.id
-                  ?"bg-[#edf7ef] font-semibold text-[#247447] hover:bg-[#e9f5ec] hover:text-[#247447]"
-                  :"text-[#607066] hover:bg-[#f6f8f6] hover:text-[#25352a]")}>
-              <section.icon className="size-[17px]" strokeWidth={1.85}/>
-              <span className="flex-1 text-left">{section.label}</span>
-              {tab===section.id&&<span className="size-1.5 rounded-full bg-[#5dac72]"/>}
-            </Button>
+    <Sidebar data-food-sidebar side="left" variant="sidebar" collapsible="icon" className="border-r border-border/70 bg-white">
+      <SidebarHeader className="px-4 pb-1 pt-5 group-data-[collapsible=icon]:px-2">
+        <span className="truncate px-2 text-[11px] font-semibold uppercase tracking-[.12em] text-muted-foreground group-data-[collapsible=icon]:sr-only">Menu</span>
+      </SidebarHeader>
+      <SidebarContent className="gap-0 px-2 pb-4">
+        <nav aria-label="Seções do Food" className="space-y-2">
+          {groups.map((group,index)=><div key={group.label}>
+            {index>0&&<SidebarSeparator className="mx-2 my-3 w-[calc(100%-1rem)]"/>}
+            <SidebarGroup className="p-1">
+              <SidebarGroupLabel className="px-3 text-[11px] tracking-wide">{group.label}</SidebarGroupLabel>
+              <SidebarMenu className="gap-0.5">
+                {group.sections.map(section=><SidebarMenuItem key={section.id}>
+                  <SidebarMenuButton type="button" size="lg" isActive={tab===section.id}
+                    aria-current={tab===section.id?"page":undefined} tooltip={section.label}
+                    onClick={()=>onChoose(section)}
+                    className="h-10 rounded-lg px-3 text-[13px] text-foreground/75 data-[active=true]:bg-accent data-[active=true]:font-semibold data-[active=true]:text-accent-foreground hover:text-foreground">
+                    <section.icon aria-hidden="true" className="size-4"/>
+                    <span>{section.label}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>)}
+              </SidebarMenu>
+            </SidebarGroup>
           </div>)}
         </nav>
-        <Separator className="my-3 bg-[#eef1ef]"/>
-        <p className="px-3 pb-2 text-[11px] leading-4 text-[#98a39a]">Planora Food</p>
-      </CardContent>
-    </Card>
-
+      </SidebarContent>
+    </Sidebar>
     <nav data-food-tabbar aria-label="Seções do Food"
-      className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-40 rounded-[22px] border border-[#e8ece9] bg-white/95 p-1.5 shadow-[0_10px_35px_rgba(20,35,25,.14)] backdrop-blur-2xl md:hidden">
+      className="fixed inset-x-3 bottom-[max(10px,env(safe-area-inset-bottom))] z-40 mx-auto max-w-lg rounded-2xl border border-border bg-white/95 p-1 shadow-[0_8px_32px_rgba(20,30,23,.12)] backdrop-blur-xl md:hidden">
       <div data-food-tabbar-items className="grid grid-cols-5 gap-0.5">
-        {primary.map(section=><Button type="button" key={section.id} variant="ghost" size="lg"
-          onClick={()=>choose(section)} aria-current={tab===section.id?"page":undefined}
-          className={"relative flex h-[54px] min-w-0 flex-col gap-1 rounded-[16px] px-0.5 py-1.5 text-[10px] font-medium leading-none shadow-none "+
-            (tab===section.id?"bg-[#edf7ef] text-[#27784a] hover:bg-[#eaf5ed] hover:text-[#27784a]":"text-[#7a8880] hover:bg-[#f3f6f3]")}>
-          <section.icon className="size-[19px]" strokeWidth={1.85} aria-hidden="true"/>
+        {primary.map(section=><Button key={section.id} type="button" size="lg" variant="ghost"
+          aria-current={tab===section.id?"page":undefined} onClick={()=>onChoose(section)}
+          className={"flex h-14 min-w-0 flex-col gap-1 rounded-xl px-0.5 text-[10px] font-medium leading-none "+
+            (tab===section.id?"bg-accent text-accent-foreground hover:bg-accent":"text-muted-foreground")}>
+          <section.icon aria-hidden="true" className="size-[19px]"/>
           <span>{section.id==="overview"?"Início":section.label}</span>
         </Button>)}
-        <Dialog open={moreOpen} onOpenChange={setMoreOpen}>
-          <DialogTrigger asChild>
+        <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
+          <SheetTrigger asChild>
             <Button type="button" variant="ghost" size="lg"
               data-food-tab-selected={more.some(section=>section.id===tab)||undefined}
-              className={"flex h-[54px] min-w-0 flex-col gap-1 rounded-[16px] px-0.5 py-1.5 text-[10px] font-medium leading-none "+
-                (more.some(section=>section.id===tab)?"bg-[#edf7ef] text-[#27784a]":"text-[#7a8880]")}>
-              <Ellipsis className="size-[19px]" aria-hidden="true"/>
-              <span>Mais</span>
+              className={"flex h-14 min-w-0 flex-col gap-1 rounded-xl px-0.5 text-[10px] font-medium leading-none "+
+                (more.some(section=>section.id===tab)?"bg-accent text-accent-foreground":"text-muted-foreground")}>
+              <Ellipsis aria-hidden="true" className="size-[19px]"/>Mais
             </Button>
-          </DialogTrigger>
-          <DialogContent data-food-more className="max-h-[88svh] overflow-y-auto">
-            <DialogTitle className="text-xl tracking-tight">Mais</DialogTitle>
-            <DialogDescription className="text-sm text-muted-foreground">Outras áreas do restaurante</DialogDescription>
-            <div data-food-group className="space-y-1 rounded-2xl bg-white p-1">
-              {more.map(section=><Button key={section.id} type="button" variant="ghost" size="lg"
+          </SheetTrigger>
+          <SheetContent side="bottom" data-food-more showCloseButton={false}
+            className="max-h-[88svh] gap-3 overflow-y-auto rounded-t-[26px] border-t bg-white p-5 pb-[max(24px,env(safe-area-inset-bottom))] shadow-2xl">
+            <SheetHeader className="px-0 pb-3 pt-1 text-left">
+              <SheetTitle className="text-[20px] tracking-tight">Mais</SheetTitle>
+              <SheetDescription className="sr-only">Outras seções do Planora Food</SheetDescription>
+            </SheetHeader>
+            <div data-food-group className="space-y-1">
+              {more.map(section=><Button key={section.id} type="button" size="lg" variant="ghost"
                 data-food-row aria-current={tab===section.id?"page":undefined}
-                onClick={()=>choose(section)}
+                onClick={()=>onChoose(section)}
                 className={"h-12 w-full justify-start gap-3 rounded-xl px-3 text-[14px] font-medium "+
-                  (tab===section.id?"bg-[#edf7ef] text-[#27784a]":"text-[#4b5d50]")}>
-                <span data-food-section-icon className="flex size-8 items-center justify-center rounded-lg bg-[#f2f5f2] text-[#4a8b5d]">
-                  <section.icon className="size-4" aria-hidden="true"/>
-                </span>
+                  (tab===section.id?"bg-accent text-accent-foreground":"text-foreground/80")}>
+                <section.icon aria-hidden="true" className="size-[18px] text-muted-foreground"/>
                 <span className="flex-1 text-left">{section.label}</span>
-                {tab===section.id?<Check className="size-4" aria-hidden="true"/>:<ChevronRight className="size-4 text-muted-foreground" aria-hidden="true"/>}
+                {tab===section.id?<Check aria-hidden="true" className="size-4"/>:<ChevronRight aria-hidden="true" className="size-4 text-muted-foreground"/>}
               </Button>)}
             </div>
-          </DialogContent>
-        </Dialog>
+            <Button variant="outline" size="lg" onClick={()=>setMoreOpen(false)} className="mt-2 h-11 w-full rounded-xl">Fechar</Button>
+          </SheetContent>
+        </Sheet>
       </div>
     </nav>
   </>

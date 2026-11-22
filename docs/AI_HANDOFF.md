@@ -1,3 +1,9 @@
+## 22/11/2026 · Planora Food: refatoração estrutural do frontend shadcn
+
+Após feedback de que a PR #181 continuou visualmente ruim, a branch `redesign/food-ux-shadcn-shell-20261122` substitui o menu fake baseado em `Card` pelo `SidebarProvider/Sidebar/SidebarMenuButton/SidebarInset` oficial, com `Sheet` no mobile. A visão geral passou a mostrar KPIs, pedidos e mesas reais; as seções de Cardápio, Pedidos/Delivery, Bairros, Mesas e Estoque usam tabelas e formulários sob demanda em Sheets, tirando campos permanentes da página. Topbar sem badge redundante e cores/tokens neutros unificados apenas sob `[data-planora-food]`. Todos os handlers operacionais e rotas continuam os mesmos; backend intocado. Documentação: `docs/FOOD_FRONTEND_REDESIGN_2026-11-22.md`.
+
+**Ainda não homologado:** sem build, TypeScript, navegador ou Playwright executados neste ambiente. Executar `npm run test && npm run typecheck && npm run lint && npm run build && npm run test:e2e` antes do merge; verificar 320px, sheets, caixa, print e offline.
+
 ## 22/11/2026 · Redesign shadcn/ui de TODO o Planora Food
 
 Implementação em `design/food-shadcn-modern-ui-20261122` para todos os papéis Food (proprietário, gerente, garçom, entregador, caixa) e subfluxos: Cardápio, Mesas, Pedidos, Estoque, Relatórios, Impressão, Caixa, Divisão, Histórico, Bairros e Offline. **Não modifica backend nem Superadmin.** Usa componentes shadcn/Radix existentes e um único sistema visual branco/neutro com verde suave. `FoodWorkspace` unifica topbar e `FoodOwnerNavigation` unifica desktop/mobile. KPI Card, Skeleton, Button, Badge, Dialog, Select e Separator com design sem CSS de hacks excessivos. `food-mobile.css` reduziu de ~595 a ~195 linhas, preservando regras críticas de impressão, safe area e bottom sheets. Ler `docs/FOOD_SHADCN_UI_2026-11-22.md`.

@@ -1,10 +1,11 @@
 import { DeliveryZones } from "./delivery-zones"
 import { useRef, useState, type FormEvent } from "react"
-import { Package, Plus, Truck } from "lucide-react"
+import { MapPin, Plus, Truck } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { brl, foodClient, type FoodOrder, type FoodSnapshot } from "@/lib/api/food"
@@ -12,6 +13,8 @@ import { brl, foodClient, type FoodOrder, type FoodSnapshot } from "@/lib/api/fo
 type Props={companyId:string;data:FoodSnapshot;disabled:boolean;loading:boolean;onPageChange:(page:number)=>void;onChanged:()=>Promise<void>}
 export function FoodOwnerOrders({companyId,data,disabled,loading,onPageChange,onChanged}:Props){
   const [busy,setBusy]=useState(false)
+  const [deliveryOpen,setDeliveryOpen]=useState(false)
+  const [zonesOpen,setZonesOpen]=useState(false)
   const lock=useRef(false)
   const [error,setError]=useState("")
   const [confirm,setConfirm]=useState<{title:string;description:string;run:()=>Promise<unknown>}|null>(null)
@@ -57,7 +60,7 @@ export function FoodOwnerOrders({companyId,data,disabled,loading,onPageChange,on
     ask("Confirmar pedido de entrega",customer+" · "+brl(total)+" · "+cart.length+" item(ns). Os itens entrarão nas filas de impressão dos respectivos setores.",async()=>{
       await foodClient.deliveryOrder(companyId,customer,address,cart,idempotencyKey,
         zone?{deliveryZoneId:zone.id,expectedDeliveryFeeCents:zone.feeCents}:undefined)
-      setCustomer("");setAddress("");setCart([]);setZoneId("")
+      setCustomer("");setAddress("");setCart([]);setZoneId("");setDeliveryOpen(false)
     })
   }
   function nextStatus(item:FoodOrder):FoodOrder["status"]|null{
@@ -68,16 +71,63 @@ export function FoodOwnerOrders({companyId,data,disabled,loading,onPageChange,on
   }
   const statusText:Record<string,string>={confirmed:"Confirmado",preparing:"Preparando",ready:"Pronto",dispatched:"Em entrega",delivered:"Entregue",cancelled:"Cancelado"}
   const nextLabel:Record<string,string>={preparing:"Iniciar preparo",ready:"Marcar pronto",dispatched:"Despachar"}
-  return <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
-    <Card className="gap-4 rounded-[20px] border-[#e6ece8] bg-white shadow-none"><CardHeader><CardTitle className="text-sm">Pedidos recebidos</CardTitle></CardHeader>
-      <CardContent data-food-group className="space-y-3">
+  return <div className="min-w-0 space-y-4">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <h2 className="text-[15px] font-semibold">Pedidos recebidos</h2>
+      <div className="flex items-center gap-2">
+        <Sheet open={zonesOpen} onOpenChange={setZonesOpen}>
+          <SheetTrigger asChild><Button size="sm" variant="outline" className="h-9 rounded-lg">
+            <MapPin className="size-4"/> Bairros
+          </Button></SheetTrigger>
+          <SheetContent side="right" className="w-full max-w-full gap-4 overflow-y-auto p-6 sm:max-w-lg">
+            <SheetHeader className="px-0 pt-4"><SheetTitle>Bairros de entrega</SheetTitle>
+              <SheetDescription>Taxas e prazos cadastrados.</SheetDescription>
+            </SheetHeader>
+            <DeliveryZones companyId={companyId} zones={data.deliveryZones} disabled={disabled||busy} onChanged={onChanged}/>
+          </SheetContent>
+        </Sheet>
+        <Sheet open={deliveryOpen} onOpenChange={setDeliveryOpen}>
+          <SheetTrigger asChild><Button size="sm" className="h-9 rounded-lg" disabled={disabled}>
+            <Plus className="size-4"/> Novo pedido
+          </Button></SheetTrigger>
+          <SheetContent side="right" className="w-full max-w-full gap-4 overflow-y-auto p-6 sm:max-w-lg">
+            <SheetHeader className="px-0 pt-4"><SheetTitle>Novo pedido para entrega</SheetTitle>
+              <SheetDescription>Preencha os dados e revise antes de confirmar.</SheetDescription>
+            </SheetHeader>
+            <form className="space-y-3" onSubmit={submitDelivery}>
+          <label className="block space-y-1 text-xs font-medium">Cliente<Input className="mt-1" maxLength={80} value={customer} placeholder="Nome do cliente" onChange={e=>setCustomer(e.target.value)} required/></label>
+          <label className="block space-y-1 text-xs font-medium">Endereço<Input className="mt-1" maxLength={200} value={address} placeholder="Rua, número e bairro" onChange={e=>setAddress(e.target.value)} required/></label>
+          {zones.length>0&&<label className="block space-y-1 text-xs font-medium">Bairro
+            <Select value={zone?.id??""} onValueChange={setZoneId}>
+              <SelectTrigger aria-label="Bairro do pedido"><SelectValue placeholder="Selecione o bairro"/></SelectTrigger>
+              <SelectContent>{zones.map(item=><SelectItem key={item.id} value={item.id}>
+                {item.name} · {brl(item.feeCents)} · {item.etaMinutes} min
+              </SelectItem>)}</SelectContent>
+            </Select>
+          </label>}
+          <label className="block space-y-1 text-xs font-medium">Produto
+            <Select value={chosen} onValueChange={setProduct}><SelectTrigger className="mt-1"><SelectValue placeholder="Escolher"/></SelectTrigger><SelectContent>{available.map(x=><SelectItem key={x.id} value={x.id}>{x.name} · {brl(x.priceCents)}</SelectItem>)}</SelectContent></Select></label>
+          <div className="flex gap-2"><Input type="number" min={1} max={99} aria-label="Quantidade" value={quantity} onChange={e=>setQuantity(Math.min(99,Math.max(1,Number(e.target.value)||1)))} className="w-20"/>
+            <Button type="button" variant="outline" disabled={!chosen||disabled||busy} onClick={addLine} className="h-10 flex-1 rounded-xl"><Plus className="size-4"/> Adicionar item</Button></div>
+          <div className="space-y-1">{cart.map(line=><div key={line.productId} className="flex justify-between text-xs"><span>{line.quantity}× {available.find(x=>x.id===line.productId)?.name}</span><Button data-food-text-action type="button" variant="ghost" size="xs" className="h-7 rounded-lg px-2 text-[11px] text-muted-foreground" onClick={()=>setCart(old=>old.filter(x=>x.productId!==line.productId))}>Retirar</Button></div>)}</div>
+          {zone&&<p className="text-xs text-muted-foreground">Taxa {brl(zone.feeCents)} · Previsão de {zone.etaMinutes} minutos</p>}
+          <div className="flex justify-between border-t pt-3 text-sm font-semibold"><span>Total</span><span>{brl(total)}</span></div>
+          <Button type="submit" disabled={disabled||busy||needsZone||!cart.length||cart.some(line=>!available.some(p=>p.id===line.productId))||!customer.trim()||!address.trim()} className="h-10 w-full rounded-xl">Revisar pedido</Button>
+        </form>
+            {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
+          </SheetContent>
+        </Sheet>
+      </div>
+    </div>
+    <Card className="gap-0 rounded-xl border-border/70 bg-white py-0 shadow-none">
+      <CardContent data-food-group className="space-y-3 p-4 sm:p-5">
         {data.orders.length===0?<p className="py-7 text-center text-sm text-muted-foreground">Ainda não há pedidos confirmados.</p>:
           data.orders.map(item=>{
             const next=nextStatus(item)
             const canDispatch=next!=="dispatched"||Boolean(item.courierId)
             const needsReplacement=item.status==="dispatched"&&!item.courierId&&!item.deliveryFailure
             const canAssign=item.channel==="delivery"&&(!["dispatched","delivered","cancelled"].includes(item.status)||needsReplacement)
-            return <div data-food-row key={item.id} className="rounded-2xl border border-[#e7ece8] bg-[#fcfdfc] p-4 transition-colors hover:border-[#cee1d2]">
+            return <div data-food-row key={item.id} className="rounded-xl border border-border/65 bg-white p-4 transition-colors hover:border-border">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div><p className="text-sm font-semibold">{item.channel==="table"?"Mesa "+(item.tableNumber??"?"):"Entrega"} · {item.customerName}</p>
                   <p className="mt-1 text-xs text-muted-foreground">{brl(item.totalCents)} · {new Date(item.createdAt).toLocaleString("pt-BR")}</p></div>
@@ -116,31 +166,6 @@ export function FoodOwnerOrders({companyId,data,disabled,loading,onPageChange,on
         </nav>}
       </CardContent>
     </Card>
-    <div className="space-y-4">
-      <Card className="gap-4 rounded-[20px] border-[#e6ece8] bg-white shadow-none"><CardHeader><CardTitle className="flex items-center gap-2 text-sm"><Package className="size-4 text-[#228050]"/> Novo pedido para entrega</CardTitle></CardHeader><CardContent>
-        <form className="space-y-3" onSubmit={submitDelivery}>
-          <label className="block space-y-1 text-xs font-medium">Cliente<Input className="mt-1" maxLength={80} value={customer} placeholder="Nome do cliente" onChange={e=>setCustomer(e.target.value)} required/></label>
-          <label className="block space-y-1 text-xs font-medium">Endereço<Input className="mt-1" maxLength={200} value={address} placeholder="Rua, número e bairro" onChange={e=>setAddress(e.target.value)} required/></label>
-          {zones.length>0&&<label className="block space-y-1 text-xs font-medium">Bairro
-            <Select value={zone?.id??""} onValueChange={setZoneId}>
-              <SelectTrigger aria-label="Bairro do pedido"><SelectValue placeholder="Selecione o bairro"/></SelectTrigger>
-              <SelectContent>{zones.map(item=><SelectItem key={item.id} value={item.id}>
-                {item.name} · {brl(item.feeCents)} · {item.etaMinutes} min
-              </SelectItem>)}</SelectContent>
-            </Select>
-          </label>}
-          <label className="block space-y-1 text-xs font-medium">Produto
-            <Select value={chosen} onValueChange={setProduct}><SelectTrigger className="mt-1"><SelectValue placeholder="Escolher"/></SelectTrigger><SelectContent>{available.map(x=><SelectItem key={x.id} value={x.id}>{x.name} · {brl(x.priceCents)}</SelectItem>)}</SelectContent></Select></label>
-          <div className="flex gap-2"><Input type="number" min={1} max={99} aria-label="Quantidade" value={quantity} onChange={e=>setQuantity(Math.min(99,Math.max(1,Number(e.target.value)||1)))} className="w-20"/>
-            <Button type="button" variant="outline" disabled={!chosen||disabled||busy} onClick={addLine} className="h-10 flex-1 rounded-xl"><Plus className="size-4"/> Adicionar item</Button></div>
-          <div className="space-y-1">{cart.map(line=><div key={line.productId} className="flex justify-between text-xs"><span>{line.quantity}× {available.find(x=>x.id===line.productId)?.name}</span><Button data-food-text-action type="button" variant="ghost" size="xs" className="h-7 rounded-lg px-2 text-[11px] text-muted-foreground" onClick={()=>setCart(old=>old.filter(x=>x.productId!==line.productId))}>Retirar</Button></div>)}</div>
-          {zone&&<p className="text-xs text-muted-foreground">Taxa {brl(zone.feeCents)} · Previsão de {zone.etaMinutes} minutos</p>}
-          <div className="flex justify-between border-t pt-3 text-sm font-semibold"><span>Total</span><span>{brl(total)}</span></div>
-          <Button type="submit" disabled={disabled||busy||needsZone||!cart.length||cart.some(line=>!available.some(p=>p.id===line.productId))||!customer.trim()||!address.trim()} className="h-10 w-full rounded-xl">Revisar pedido</Button>
-        </form>
-      </CardContent></Card>
-      <DeliveryZones companyId={companyId} zones={data.deliveryZones} disabled={disabled||busy} onChanged={onChanged}/>
-    </div>
     {error&&<p role="alert" className="text-sm text-destructive xl:col-span-2">{error}</p>}
     <Dialog open={Boolean(confirm)} onOpenChange={open=>{if(!open&&!busy)setConfirm(null)}}>
       <DialogContent className="gap-4"><DialogTitle>{confirm?.title}</DialogTitle><DialogDescription>{confirm?.description}</DialogDescription>

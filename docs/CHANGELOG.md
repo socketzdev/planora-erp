@@ -1,3 +1,11 @@
+## 22/11/2026 · Food frontend reestruturado em shadcn/ui
+
+- Adota Sidebar e SidebarInset originais do shadcn no painel do proprietário/gerência, com Sheet de navegação mobile.
+- Dashboard mostra pedidos recentes e mesas em uso reais, com KPIs concisos e sem textos de preenchimento.
+- Cardápio vira tabela filtrável; criação de categorias/produtos/mesas, pedidos/entrega, bairros, estoque e fichas técnicas ficam em painéis laterais.
+- Simplifica topbar e usa tokens neutros por escopo; mantém todas as APIs e permissões.
+- Testes de contrato e Playwright ajustados para novos fluxos. Build e E2E pendentes antes da homologação.
+
 ## 22/11/2026 · Planora Food repaginado em shadcn/ui
 
 - Workspace e todos os papéis de restaurante receberam uma interface white/light consistente, sidebar em desktop e navegação mobile limpa.

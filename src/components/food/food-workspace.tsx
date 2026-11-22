@@ -1,6 +1,5 @@
 import { lazy, Suspense } from "react"
-import { ArrowLeft, ChefHat, ChevronDown, LogOut, UserRound } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
+import { ArrowLeft, ChefHat, LogOut, UserRound } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -17,40 +16,32 @@ type Props={
   company:TenantCompany;companies:TenantCompany[];user:AuthUser
   onSelect:(value:string)=>void;onAccount:()=>void;onLogout:()=>Promise<void>
 }
-const roleName:Record<TenantCompany["role"],string>={
-  owner:"Proprietário",manager:"Gerência",waiter:"Atendimento",
-  cashier:"Caixa",courier:"Entregas",viewer:"Consulta",
-}
-
 export function FoodWorkspace({company,companies,user,onSelect,onAccount,onLogout}:Props){
-  return <div data-planora-food="true" data-food-shell className="min-h-svh bg-[#f8faf9] text-foreground">
-    <header data-food-topbar className="sticky top-0 z-30 border-b border-[#e9eeeb] bg-white/95 backdrop-blur-xl">
-      <div className="mx-auto flex h-[72px] max-w-[1480px] items-center justify-between gap-3 px-4 sm:px-7 lg:px-9">
+  return <div data-planora-food="true" data-food-shell className="min-h-svh bg-white text-foreground">
+    <header data-food-topbar className="sticky top-0 z-30 border-b border-border/70 bg-white/95 backdrop-blur-xl">
+      <div className="flex h-16 w-full items-center justify-between gap-3 px-4 sm:px-7 lg:px-8">
         <div className="flex min-w-0 items-center gap-3">
-          <span data-food-brand className="flex size-10 shrink-0 items-center justify-center rounded-[14px] border border-[#dceee2] bg-[#f0faf3] text-[#27754b]">
-            <ChefHat className="size-5" strokeWidth={1.9}/>
+          <span data-food-brand className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-muted/70 text-primary">
+            <ChefHat className="size-[18px]" strokeWidth={1.9}/>
           </span>
           <div className="min-w-0">
-            <p className="truncate text-[15px] font-semibold leading-5 tracking-[-.025em]">Planora <span className="text-[#2d8654]">Food</span></p>
+            <p className="truncate text-[14px] font-semibold leading-5 tracking-tight">Planora Food</p>
             <p className="truncate text-[11px] leading-4 text-muted-foreground">{company.name}</p>
           </div>
-          <Separator orientation="vertical" className="mx-2 hidden h-7 lg:block"/>
-          <Badge variant="secondary" className="hidden rounded-lg border border-[#e7ebe8] bg-[#f6f8f7] px-2.5 py-1 text-[11px] font-medium text-[#536359] shadow-none lg:inline-flex">{roleName[company.role]}</Badge>
-        </div>
+                  </div>
         <div data-food-topbar-actions className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {companies.length>1&&<Select value={company.id} onValueChange={onSelect}>
-            <SelectTrigger className="h-9 max-w-[130px] rounded-xl border-[#e7ebe8] bg-white text-xs shadow-none sm:max-w-[215px]" aria-label="Trocar restaurante">
+            <SelectTrigger className="h-9 max-w-[120px] rounded-lg border-border/70 bg-white text-xs shadow-none sm:max-w-[200px]" aria-label="Trocar restaurante">
               <SelectValue/>
-              <ChevronDown className="sr-only"/>
             </SelectTrigger>
             <SelectContent>{companies.map(item=><SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent>
           </Select>}
-          <Button variant="ghost" size="sm" className="h-9 rounded-xl px-2.5 text-[#57645b] hover:bg-[#f2f6f3] sm:px-3" onClick={onAccount} aria-label="Minha conta" title="Minha conta">
+          <Button variant="ghost" size="sm" className="h-9 rounded-lg px-2 text-muted-foreground hover:text-foreground sm:px-3" onClick={onAccount} aria-label="Minha conta" title="Minha conta">
             <ArrowLeft className="hidden size-4 md:block"/><UserRound className="size-4 md:hidden"/>
             <span className="hidden md:inline">Conta</span>
           </Button>
-          <Separator orientation="vertical" className="mx-0.5 h-5"/>
-          <Button variant="ghost" size="icon" className="size-9 rounded-xl text-[#69766c] hover:bg-red-50 hover:text-red-600" onClick={()=>void onLogout()} aria-label="Sair" title="Sair">
+          <Separator orientation="vertical" className="mx-0.5 h-5 bg-border/70"/>
+          <Button variant="ghost" size="icon" className="size-9 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={()=>void onLogout()} aria-label="Sair" title="Sair">
             <LogOut className="size-4"/>
           </Button>
         </div>

@@ -65,13 +65,13 @@ export function FoodCourierPanel({companyId,companyName}:{companyId:string;compa
     </div>
     {!canWrite&&!loading&&<p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">As entregas estão temporariamente bloqueadas pela licença. Nada foi marcado como concluído.</p>}
     {error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-    <div data-food-segments role="group" aria-label="Lista de entregas" className="grid grid-cols-2 gap-1.5 rounded-2xl border border-[#e9eeea] bg-[#f2f5f3] p-1.5">
+    <div data-food-segments role="group" aria-label="Lista de entregas" className="grid grid-cols-2 gap-1.5 rounded-2xl border border-border/70 bg-muted/50 p-1.5">
       <Button type="button" variant="ghost" size="lg" className={"h-10 rounded-xl text-[13px] font-medium "+(tab==="active"?"bg-white text-[#28774a] shadow-sm hover:bg-white":"text-[#7d8c82]")} aria-pressed={tab==="active"} disabled={loading||busy} onClick={()=>{setTab("active");setPage(1)}}>Em andamento</Button>
       <Button type="button" variant="ghost" size="lg" className={"h-10 rounded-xl text-[13px] font-medium "+(tab==="history"?"bg-white text-[#28774a] shadow-sm hover:bg-white":"text-[#7d8c82]")} aria-pressed={tab==="history"} disabled={loading||busy} onClick={()=>{setTab("history");setPage(1)}}>Histórico</Button>
     </div>
     {loading?<p role="status" className="text-sm text-muted-foreground">Consultando entregas...</p>:
-      deliveries.length===0?<Card className="rounded-[20px] border-[#e6ece8] bg-white shadow-none"><CardContent className="flex flex-col items-center gap-2 py-7 text-center"><Truck className="size-7 text-[#72ac8a]"/><p className="font-medium">Nenhuma entrega nesta lista</p><p className="text-xs text-muted-foreground">Novas entregas aparecerão quando a gerência atribuí-las.</p></CardContent></Card>:
-      <div className="space-y-3">{deliveries.map(item=><Card key={item.id} className="gap-4 rounded-[20px] border-[#e6ece8] bg-white py-4 shadow-none">
+      deliveries.length===0?<Card className="rounded-xl border-border/70 bg-white shadow-none"><CardContent className="flex flex-col items-center gap-2 py-7 text-center"><Truck className="size-7 text-[#72ac8a]"/><p className="font-medium">Nenhuma entrega nesta lista</p><p className="text-xs text-muted-foreground">Novas entregas aparecerão quando a gerência atribuí-las.</p></CardContent></Card>:
+      <div className="space-y-3">{deliveries.map(item=><Card key={item.id} className="gap-4 rounded-xl border-border/70 bg-white py-4 shadow-none">
         <CardContent className="space-y-3 px-5">
           <div data-food-wrap className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="font-semibold">{item.customerName}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(item.createdAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})} · {brl(item.totalCents)}</p></div>
             <Badge variant={item.status==="dispatched"?"success":"secondary"}>{item.deliveryReturnedAt?"Retornou":item.deliveryFailure?"Retorno pendente":item.status==="dispatched"?"Saiu para entrega":item.status==="delivered"?"Entregue":item.status==="cancelled"?"Cancelada":item.status==="ready"?"Pronto":item.status==="preparing"?"Preparando":"Pendente"}</Badge></div>

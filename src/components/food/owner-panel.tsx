@@ -1,13 +1,14 @@
 import { FoodCheckHistoryPanel } from "./check-history"
-import { lazy, Suspense, useCallback, useEffect, useState } from "react"
-import { AlertCircle, Armchair, ArrowUpRight, ClipboardList, Clock3, Printer, RefreshCw, Settings2, UtensilsCrossed } from "lucide-react"
+import { lazy, Suspense, useCallback, useEffect, useState, type CSSProperties } from "react"
+import { AlertCircle, Armchair, ArrowRight, ClipboardList, Clock3, Printer, RefreshCw, Settings2, UtensilsCrossed } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Separator } from "@/components/ui/separator"
+import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { Skeleton } from "@/components/ui/skeleton"
-import { foodClient, type FoodEvent, type FoodSnapshot } from "@/lib/api/food"
+import { brl, foodClient, type FoodEvent, type FoodSnapshot, type FoodOrder } from "@/lib/api/food"
 import { TeamManagement } from "@/components/tenant/team-management"
 import { FoodOwnerCatalog, FoodTableSetup } from "./owner-setup"
 import { FoodOwnerOrders } from "./owner-orders"
@@ -21,6 +22,11 @@ const FoodOwnerReports=lazy(()=>import("./owner-reports").then(m=>({default:m.Fo
 function elapsed(start:number,now:number){
   const minutes=Math.max(0,Math.floor((now-start)/60000))
   return minutes<60?minutes+" min":Math.floor(minutes/60)+"h "+String(minutes%60).padStart(2,"0")+"min"
+}
+
+const orderLabel:Record<FoodOrder["status"],string>={
+  confirmed:"Confirmado",preparing:"Preparando",ready:"Pronto",
+  dispatched:"Em entrega",delivered:"Entregue",cancelled:"Cancelado",
 }
 
 export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:string;companyName:string;role:"owner"|"manager";userId:string}){
@@ -67,32 +73,33 @@ export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:st
   }
 
   const metrics=data?[
-    {title:"Mesas livres",value:Math.max(0,data.summary.totalTables-data.summary.occupiedTables),icon:Armchair,detail:"Prontas para atender"},
-    {title:"Mesas ocupadas",value:data.summary.occupiedTables,icon:Clock3,detail:"Atendimentos em curso"},
-    {title:"Comandas abertas",value:data.summary.openChecks,icon:ClipboardList,detail:"Aguardando fechamento"},
-    {title:"Impressões pendentes",value:data.summary.pendingPrints??0,icon:Printer,detail:"Na fila de impressão"},
+    {title:"Pedidos em 24h",value:data.summary.ordersToday,icon:ClipboardList},
+    {title:"Mesas ocupadas",value:data.summary.occupiedTables,icon:Armchair},
+    {title:"Comandas abertas",value:data.summary.openChecks,icon:Clock3},
+    {title:"Impressões pendentes",value:data.summary.pendingPrints??0,icon:Printer},
   ]:[]
 
-  return <main data-food-page="owner" className="mx-auto max-w-[1480px] px-4 pb-32 pt-7 sm:px-7 md:pb-14 lg:px-9 lg:pt-9">
-    <div data-food-page-header data-food-owner-header={tab} className="mb-7 flex flex-wrap items-center justify-between gap-3">
-      <div className="min-w-0">
-        <p data-food-eyebrow className="mb-1.5 text-[11px] font-semibold uppercase tracking-[.13em] text-[#64816b]">Área de trabalho / {role==="owner"?"Proprietário":"Gerência"}</p>
-        <h1 data-food-title className="text-[27px] font-semibold leading-tight tracking-[-.045em] text-[#1d2921] sm:text-[32px]">
-          <span className="hidden md:inline">{tab==="overview"?"Visão geral":foodOwnerTabLabel(tab)}</span>
-          <span className="md:hidden">{tab==="overview"?"Visão geral":foodOwnerTabLabel(tab)}</span>
-        </h1>
-        <p data-food-subtitle className="mt-1 text-[13px] text-[#87958b]">{companyName}</p>
+  return <SidebarProvider defaultOpen className="min-h-[calc(100svh-64px)] bg-white" style={{"--sidebar-width":"15.5rem","--sidebar-width-icon":"3.5rem"} as CSSProperties}>
+    <FoodOwnerNavigation tab={tab} onChange={next=>{setTab(next);if(next==="overview")setOrdersPage(1)}}/>
+    <SidebarInset className="min-w-0 bg-white">
+    <div data-food-page="owner" className="mx-auto w-full max-w-[1450px] px-4 pb-28 pt-7 sm:px-7 md:pb-12 lg:px-10 lg:pt-9">
+    <div data-food-page-header data-food-owner-header={tab} className="mb-7 flex flex-wrap items-center justify-between gap-4">
+      <div className="flex min-w-0 items-center gap-3">
+        <SidebarTrigger className="hidden size-9 shrink-0 rounded-lg border border-border/70 text-muted-foreground md:inline-flex" aria-label="Alternar menu"/>
+        <div className="min-w-0">
+          <h1 data-food-title className="text-[26px] font-semibold tracking-[-.04em] text-foreground sm:text-[30px]">
+            {foodOwnerTabLabel(tab)}
+          </h1>
+          <p data-food-subtitle className="mt-0.5 truncate text-[13px] text-muted-foreground">{companyName}</p>
+        </div>
       </div>
-      <div className="flex items-center gap-2">
-        {!loading&&data&&<Badge variant="secondary" className="hidden rounded-lg border border-[#e4ece6] bg-white px-2.5 py-1 text-[11px] font-medium text-[#4d7b59] shadow-none sm:inline-flex">
-          <span aria-hidden="true" className="mr-1.5 size-1.5 rounded-full bg-[#67b581]"/> Dados atualizados
-        </Badge>}
-        <Button data-food-refresh variant="outline" size="sm" className="h-9 rounded-xl border-[#e4eae6] bg-white px-3 text-[#57695c] shadow-none" aria-label="Atualizar" disabled={loading} onClick={()=>void refresh()}>
-          <RefreshCw className={"size-4 "+(loading?"animate-spin":"")}/><span className="hidden sm:inline">Atualizar</span>
-        </Button>
-      </div>
+      <Button data-food-refresh variant="outline" size="sm" className="h-9 rounded-lg border-border/70 bg-white shadow-none"
+        aria-label="Atualizar" disabled={loading} onClick={()=>void refresh()}>
+        <RefreshCw className={"size-4 "+(loading?"animate-spin":"")}/>
+        <span className="hidden sm:inline">Atualizar</span>
+      </Button>
     </div>
-    {error&&<div role="alert" className="mb-5 flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50/60 p-4 text-sm text-red-800">
+    {error&&<div role="alert" className="mb-5 flex items-start gap-2.5 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-red-800">
       <AlertCircle className="mt-0.5 size-4 shrink-0"/><span className="flex-1">{error}</span>
       <Button variant="outline" size="xs" className="border-red-200 bg-white" onClick={()=>void refresh()}>Tentar novamente</Button>
     </div>}
@@ -100,9 +107,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:st
       Licença Food: {data.licenseStatus}. Consulta liberada, mas operações de escrita bloqueadas pelo servidor.
     </p>}
 
-    <div className="grid min-w-0 gap-6 md:grid-cols-[226px_minmax(0,1fr)] lg:gap-7">
-      <FoodOwnerNavigation tab={tab} onChange={setTab}/>
-      <section aria-live="polite" className="min-w-0 space-y-5">
+    <section aria-live="polite" className="min-w-0 space-y-5">
         {loading&&!data?<div role="status" className="space-y-5" aria-label="Carregando operação Food">
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[0,1,2,3].map(i=><Skeleton key={i} className="h-32 rounded-2xl"/>)}</div>
           <Skeleton className="h-52 rounded-2xl"/>
@@ -115,72 +120,94 @@ export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:st
         </Card>:<>
           {tab==="overview"&&<>
             <div data-food-metrics className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              {metrics.map(item=><Card key={item.title} className="gap-0 rounded-[20px] border-[#e6ece8] bg-white py-0 shadow-[0_2px_15px_rgba(27,43,31,.025)]">
-                <CardContent className="p-5">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-[12px] font-medium text-[#7c8b80]">{item.title}</p>
-                    <span className="flex size-9 items-center justify-center rounded-xl border border-[#edf1ed] bg-[#f7f9f7] text-[#66816c]"><item.icon className="size-[17px]" strokeWidth={1.8}/></span>
+              {metrics.map(metric=><Card key={metric.title} className="gap-0 rounded-xl border-border/70 bg-card py-0 shadow-none">
+                <CardContent className="flex items-start justify-between gap-3 p-5">
+                  <div className="min-w-0">
+                    <p className="text-[12px] text-muted-foreground">{metric.title}</p>
+                    <p className="mt-3 text-[30px] font-semibold leading-none tracking-tight tabular-nums">{metric.value}</p>
                   </div>
-                  <p className="mt-3 text-[32px] font-semibold leading-none tracking-[-.055em] text-[#233027] tabular-nums">{item.value}</p>
-                  <p className="mt-2 text-[11px] text-[#9ba79d]">{item.detail}</p>
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted/65 text-muted-foreground">
+                    <metric.icon aria-hidden="true" className="size-[17px]"/>
+                  </span>
                 </CardContent>
               </Card>)}
             </div>
-            <div className="grid min-w-0 gap-4 xl:grid-cols-[1.15fr_.85fr]">
-              <Card className="gap-0 rounded-[22px] border-[#e6ece8] bg-white py-0 shadow-none">
-                <CardHeader className="flex flex-row items-center justify-between gap-3 px-6 pb-3 pt-6">
-                  <div><CardTitle className="text-[15px] font-semibold tracking-tight">Operação de hoje</CardTitle>
-                    <p className="mt-1 text-[12px] text-muted-foreground">Movimentação das últimas 24 horas</p></div>
-                  <span className="flex size-9 items-center justify-center rounded-xl bg-[#f3f8f4] text-[#508b5f]"><ClipboardList className="size-[18px]"/></span>
+            <div className="grid min-w-0 items-start gap-4 2xl:grid-cols-[minmax(0,1.45fr)_minmax(300px,.75fr)]">
+              <Card className="gap-0 overflow-hidden rounded-xl border-border/70 py-0 shadow-none">
+                <CardHeader className="flex flex-row items-center justify-between gap-3 border-b px-5 py-4">
+                  <CardTitle className="text-[14px] font-semibold">Pedidos recentes</CardTitle>
+                  <Button variant="ghost" size="sm" onClick={()=>setTab("orders")} className="h-8 rounded-lg px-2 text-xs">
+                    Ver todos <ArrowRight className="size-3.5"/>
+                  </Button>
                 </CardHeader>
-                <CardContent className="space-y-4 px-6 pb-6">
-                  <Separator className="bg-[#edf1ed]"/>
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="text-sm text-[#66766b]">Pedidos registrados</p>
-                    <p className="text-xl font-semibold tabular-nums text-[#253328]">{data.summary.ordersToday}</p>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="text-sm text-[#66766b]">Mesas em atendimento</p>
-                    <p className="text-xl font-semibold tabular-nums text-[#253328]">{data.summary.occupiedTables}</p>
-                  </div>
-                  <p className="rounded-xl bg-[#f7f9f7] px-3 py-2.5 text-[11px] leading-relaxed text-[#7b8b7f]">
-                    Os valores de pagamentos estão no Caixa, sempre conforme o que foi registrado pela equipe.
-                  </p>
+                <CardContent className="px-5 py-1">
+                  {data.orders.length===0?<div className="flex min-h-40 flex-col items-center justify-center gap-2 text-center">
+                    <ClipboardList aria-hidden="true" className="size-6 text-muted-foreground/60"/>
+                    <p className="text-sm font-medium">Nenhum pedido ainda</p>
+                    <p className="text-xs text-muted-foreground">Os próximos pedidos aparecem aqui.</p>
+                  </div>:
+                  <div className="divide-y divide-border/70">
+                    {data.orders.slice(0,5).map(order=><div key={order.id} className="flex min-w-0 items-center justify-between gap-3 py-3.5">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted/55 text-muted-foreground">
+                        <ClipboardList className="size-4" aria-hidden="true"/>
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[13px] font-medium">{order.channel==="table"?"Mesa "+(order.tableNumber??""):(order.customerName||"Entrega")}</p>
+                        <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{new Date(order.createdAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})} · {brl(order.totalCents)}</p>
+                      </div>
+                      <Badge variant={order.status==="cancelled"?"destructive":order.status==="delivered"?"success":"secondary"} className="max-w-24 shrink-0">{orderLabel[order.status]}</Badge>
+                    </div>)}
+                  </div>}
                 </CardContent>
               </Card>
-              <Card data-food-quick-actions className="gap-0 rounded-[22px] border-[#e6ece8] bg-white py-0 shadow-none">
-                <CardHeader className="px-6 pb-3 pt-6">
-                  <CardTitle className="text-[15px] font-semibold tracking-tight">Acesso rápido</CardTitle>
-                  <p className="text-[12px] text-muted-foreground">Acompanhe o que precisa de atenção</p>
-                </CardHeader>
-                <CardContent className="grid gap-2 px-6 pb-6">
-                  {([{id:"orders",label:"Ver pedidos",icon:ClipboardList},{id:"tables",label:"Gerenciar mesas",icon:Armchair},{id:"cashier",label:"Abrir caixa",icon:ArrowUpRight}] as const).map(item=>
-                    <Button key={item.id} variant="outline" size="lg" className="h-11 w-full justify-start rounded-xl border-[#e9eeea] bg-white px-3 text-[13px] font-medium text-[#526657] shadow-none hover:bg-[#f7faf7]" onClick={()=>setTab(item.id)}>
-                      <item.icon className="size-[17px] text-[#568d63]"/>{item.label}<ArrowUpRight className="ml-auto size-4 text-[#9caea0]"/>
+              <div className="min-w-0 space-y-4">
+                <Card className="gap-0 rounded-xl border-border/70 py-0 shadow-none">
+                  <CardHeader className="flex flex-row items-center justify-between gap-2 border-b px-5 py-4">
+                    <CardTitle className="text-[14px] font-semibold">Mesas em uso</CardTitle>
+                    <Badge variant="secondary">{data.summary.occupiedTables}/{data.summary.totalTables}</Badge>
+                  </CardHeader>
+                  <CardContent className="px-5 py-3">
+                    {data.tables.filter(table=>table.checkId).length===0?
+                      <p className="py-4 text-center text-xs text-muted-foreground">Todas as mesas estão livres.</p>:
+                      <div className="divide-y divide-border/60">
+                        {data.tables.filter(table=>table.checkId).slice(0,4).map(table=>
+                          <div key={table.id} className="flex items-center justify-between gap-3 py-2.5 text-[13px]">
+                            <div className="min-w-0"><p className="font-medium">Mesa {table.number}</p><p className="truncate text-xs text-muted-foreground">{table.guestName??"Em atendimento"}</p></div>
+                            <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground"><Clock3 className="size-3.5" aria-hidden="true"/>{table.openedAt?elapsed(table.openedAt,clock):"Aberta"}</span>
+                          </div>)}
+                      </div>}
+                    <Button size="sm" variant="outline" onClick={()=>setTab("tables")} className="mt-2 h-8 w-full rounded-lg">Ver mesas</Button>
+                  </CardContent>
+                </Card>
+                <div data-food-quick-actions className="grid grid-cols-3 gap-2">
+                  {([{id:"orders",label:"Pedidos",icon:ClipboardList},{id:"tables",label:"Mesas",icon:Armchair},{id:"cashier",label:"Caixa",icon:Clock3}] as const).map(item=>
+                    <Button key={item.id} variant="outline" size="lg" onClick={()=>setTab(item.id)}
+                      className="h-12 min-w-0 gap-2 rounded-lg border-border/70 px-1.5 text-[12px] shadow-none">
+                      <item.icon aria-hidden="true" className="size-4 text-muted-foreground"/>{item.label}
                     </Button>)}
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             </div>
           </>}
           {tab==="tables"&&<>
             <FoodTableSetup companyId={companyId} disabled={disabled} onChanged={refresh}/>
             <div data-food-table-grid className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {data.tables.map(table=><Card key={table.id} data-food-table={table.checkId?"occupied":"free"}
-                className="gap-0 overflow-hidden rounded-[20px] border-[#e6ece8] bg-white py-0 shadow-none">
+                className="gap-0 overflow-hidden rounded-xl border-border/70 bg-white py-0 shadow-none">
                 <CardContent className="space-y-4 p-5">
                   <div className="flex items-start justify-between gap-3">
-                    <span className={"flex size-10 items-center justify-center rounded-xl "+(table.checkId?"bg-amber-50 text-amber-700":"bg-[#f0f8f1] text-[#538e62]")}><Armchair className="size-5"/></span>
-                    <Badge variant={table.checkId?"destructive":"success"} className="text-[10px]">{table.checkId?"Ocupada":"Livre"}</Badge>
+                    <span className="flex size-10 items-center justify-center rounded-lg bg-muted/65 text-muted-foreground"><Armchair className="size-5"/></span>
+                    <Badge variant={table.checkId?"secondary":"outline"} className="text-[10px]">{table.checkId?"Ocupada":"Livre"}</Badge>
                   </div>
                   <div className="min-w-0">
-                    <h2 className="text-[18px] font-semibold tracking-tight text-[#263328]">Mesa {table.number}</h2>
-                    <p className="mt-1 truncate text-[12px] text-[#829187]">{table.guestName??"Aguardando atendimento"}</p>
+                    <h2 className="text-[18px] font-semibold tracking-tight text-foreground">Mesa {table.number}</h2>
+                    <p className="mt-1 truncate text-[12px] text-muted-foreground">{table.guestName??"Aguardando atendimento"}</p>
                   </div>
-                  <Separator className="bg-[#eef1ee]"/>
-                  <div className="flex items-center gap-1.5 text-[11px] text-[#8d9a91]"><Clock3 className="size-3.5"/>{table.openedAt?elapsed(table.openedAt,clock):"Disponível para atendimento"}</div>
+                  <Separator className="bg-border/70"/>
+                  <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><Clock3 className="size-3.5"/>{table.openedAt?elapsed(table.openedAt,clock):"Disponível para atendimento"}</div>
                   {table.checkId&&<div className="grid gap-2">
-                    <Button size="sm" variant="outline" className="h-9 rounded-xl border-[#e6ece8]" onClick={()=>setViewing(table.checkId)}>Ver comanda</Button>
-                    <Button size="sm" variant="ghost" className="h-9 rounded-xl text-[#66776b]" disabled={disabled} onClick={()=>setClosing(table.checkId)}>Encerrar atendimento</Button>
+                    <Button size="sm" variant="outline" className="h-9 rounded-lg border-border/70" onClick={()=>setViewing(table.checkId)}>Ver comanda</Button>
+                    <Button size="sm" variant="ghost" className="h-9 rounded-lg text-muted-foreground" disabled={disabled} onClick={()=>setClosing(table.checkId)}>Encerrar atendimento</Button>
                   </div>}
                 </CardContent>
               </Card>)}
@@ -193,10 +220,10 @@ export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:st
           {tab==="print"&&<FoodOwnerPrint companyId={companyId} data={data} disabled={disabled} onChanged={refresh}/>}
           {tab==="cashier"&&<Suspense fallback={<Skeleton className="h-64 rounded-2xl"/>}><FoodCashierPanel companyId={companyId} companyName={companyName} role={role}/></Suspense>}
           {tab==="reports"&&<Suspense fallback={<Skeleton className="h-64 rounded-2xl"/>}><FoodOwnerReports companyId={companyId}/></Suspense>}
-          {tab==="team"&&<Card data-food-team-card className="gap-0 rounded-[22px] border-[#e6ece8] bg-white py-0 shadow-none"><CardContent className="p-4 sm:p-6">
+          {tab==="team"&&<Card data-food-team-card className="gap-0 rounded-[22px] border-border/70 bg-white py-0 shadow-none"><CardContent className="p-4 sm:p-6">
             <TeamManagement companyId={companyId} scope="tenant" actorRole={role} currentUserId={userId} onChanged={()=>void refresh()}/>
           </CardContent></Card>}
-          {tab==="logs"&&<Card className="gap-0 rounded-[22px] border-[#e6ece8] bg-white py-0 shadow-none">
+          {tab==="logs"&&<Card className="gap-0 rounded-[22px] border-border/70 bg-white py-0 shadow-none">
             <CardHeader className="px-6 pb-4 pt-6"><CardTitle className="flex items-center gap-2 text-[15px]"><Settings2 className="size-4 text-[#658a70]"/> Histórico auditável</CardTitle></CardHeader>
             <CardContent className="px-6 pb-6">{logs.length===0?<p className="py-5 text-center text-sm text-muted-foreground">Nenhum evento registrado.</p>:
               <div data-food-group className="divide-y divide-[#edf1ee]">
@@ -208,8 +235,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:st
             </CardContent>
           </Card>}
         </>}
-      </section>
-    </div>
+    </section>
 
     <Dialog open={Boolean(viewing)} onOpenChange={open=>{if(!open)setViewing(null)}}>
       <DialogContent className="max-h-[85svh] overflow-y-auto">
@@ -225,5 +251,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:st
         <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={()=>setClosing(null)}>Voltar</Button><Button disabled={busy} onClick={()=>void closeCheck()}>Confirmar encerramento</Button></div>
       </DialogContent>
     </Dialog>
-  </main>
+    </div>
+    </SidebarInset>
+  </SidebarProvider>
 }

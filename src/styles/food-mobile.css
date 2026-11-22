@@ -6,10 +6,35 @@
  * behavior (safe areas, small touch targets, print and mobile Radix portals).
  */
 [data-planora-food] {
-  --food-accent: #398659;
-  --food-border: #e7ece8;
-  --food-surface: #ffffff;
+  /* Food-only tokens: neutral surfaces with a restrained sage accent. */
+  --food-accent: #477c5a;
+  --food-border: #e8ebe8;
+  --food-surface: #fff;
+  --radius: 0.75rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.23 0.015 160);
+  --primary: oklch(0.42 0.082 156);
+  --primary-foreground: oklch(1 0 0);
+  --muted: oklch(0.974 0.002 155);
+  --muted-foreground: oklch(0.54 0.013 155);
+  --accent: oklch(0.955 0.014 155);
+  --accent-foreground: oklch(0.35 0.058 155);
+  --border: oklch(0.915 0.005 160);
+  --sidebar: oklch(0.987 0.002 155);
+  --sidebar-foreground: oklch(0.31 0.018 160);
+  --sidebar-accent: oklch(0.958 0.016 155);
+  --sidebar-accent-foreground: oklch(0.37 0.067 155);
+  --sidebar-border: oklch(0.926 0.005 160);
   -webkit-tap-highlight-color: transparent;
+}
+@media screen and (min-width:768px) {
+  /* shadcn Sidebar is fixed; keep it below the 64px global Food header. */
+  [data-planora-food] [data-slot="sidebar-container"] {
+    top: 64px;
+    bottom: 0;
+    height: calc(100svh - 64px);
+  }
+  [data-planora-food] [data-slot="sidebar-gap"] { background: var(--sidebar); }
 }
 [data-planora-food-mobile] {
   -webkit-tap-highlight-color: transparent;
@@ -112,7 +137,8 @@ body:has([data-planora-food]) [data-planora-ios-dialog] :where(button, input, se
     touch-action: manipulation;
     min-height: 44px;
   }
-  [data-planora-food]:has(:is(input:not([type="checkbox"],[type="radio"],[readonly]),textarea,[contenteditable="true"]):focus) [data-food-tabbar] {
+  [data-planora-food]:has(:is(input:not([type="checkbox"],[type="radio"],[readonly]),textarea,[contenteditable="true"]):focus) [data-food-tabbar],
+  body:has([data-slot="sheet-content"][data-state="open"]) [data-planora-food] [data-food-tabbar] {
     visibility: hidden;
   }
   /*
