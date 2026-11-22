@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react"
-import { ArrowDownRight, ArrowUpRight, BarChart3, Plus, ReceiptText, TrendingUp } from "lucide-react"
+import { ArrowDownRight, ArrowUpRight, BarChart3, Plus, TrendingUp } from "lucide-react"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
