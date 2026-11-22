@@ -447,3 +447,29 @@ test('manual Food expenses are authenticated, auditable, idempotent and tenant i
       .get(f.companyId).n,1)
   }finally{f.db.close()}
 })
+
+
+test('owner can open a free table from the mobile workflow and create a real printable order',()=>{
+  const f=fixture()
+  try{
+    const {product,table}=catalog(f)
+    const checkCommand={checkId:key(),tableId:table.id,guestName:'Cliente Mobile',idempotencyKey:key()}
+    const opened=openFoodCheck(f.db,f.users.owner,f.companyId,checkCommand)
+    assert.equal(opened.check.guestName,'Cliente Mobile')
+    assert.deepEqual(openFoodCheck(f.db,f.users.owner,f.companyId,checkCommand),opened)
+    const taken=foodSnapshot(f.db,f.users.owner,f.companyId).snapshot
+    assert.equal(taken.summary.occupiedTables,1)
+    assert.equal(taken.tables.find(item=>item.id===table.id)?.checkId,opened.check.id)
+    const orderCommand={
+      channel:'table',checkId:opened.check.id,
+      items:[{productId:product.id,quantity:2,note:'Sem cebola'}],
+      confirmed:true,idempotencyKey:key()
+    }
+    const confirmed=submitFoodOrder(f.db,f.users.owner,f.companyId,orderCommand)
+    assert.equal(confirmed.order.status,'confirmed')
+    assert.equal(confirmed.order.totalCents,5180)
+    assert.deepEqual(submitFoodOrder(f.db,f.users.owner,f.companyId,orderCommand),confirmed)
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS count FROM food_print_jobs WHERE company_id=?').get(f.companyId).count,1)
+    assert.equal(closeFoodCheck(f.db,f.users.owner,f.companyId,opened.check.id,{idempotencyKey:key(),confirmed:true}).error,'CHECK_HAS_PENDING_ORDERS')
+  }finally{f.db.close()}
+})
