@@ -204,7 +204,7 @@ export function closeFoodCheck(db,actor,companyId,checkId,body) {
     db.prepare("UPDATE food_checks SET status='closed',closed_at=? WHERE company_id=? AND id=?")
       .run(now,companyId,checkId)
     foodEvent(db,companyId,actorId,'check.closed',checkId,
-      {fiscalIssued:false,manuallyRecordedPayment:true},now)
+      {fiscalIssued:false,manuallyRecordedPayment:paid>0},now)
     return {check:{id:checkId,status:'closed',closedAt:now}}
   })
 }
