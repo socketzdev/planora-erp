@@ -1,3 +1,16 @@
+## Correção do erro genérico em “Abrir painel” (22/11/2026)
+
+Depois de integrar a PR #177, o frontend podia consultar `GET /api/admin/companies/:id/food-panel` enquanto o processo Node antigo ainda estava em execução. O `npm run dev:api` anterior executava `node server/index.mjs` **sem reinício automático**; o backend não reconhecia o endpoint, respondia HTTP 404 com somente `{code:"NOT_FOUND"}`, e `src/lib/api/request.ts` exibia `"Não foi possível concluir a solicitação."`. Também ocorre quando um deployment atualiza apenas o frontend sem publicar a API Node.
+
+Correções na branch `fix/food-panel-api-stale-error-20261122`:
+- `npm run dev:api` agora usa `node --watch server/index.mjs` (somente no desenvolvimento) para reiniciar após atualização de código Node;
+- `server/app.mjs` fornece mensagem útil para erros de rota 404;
+- `AuthApiError` preserva o status HTTP opcional;
+- `AdminFoodPanel` explica 404 de API desatualizada, ausência do proxy, conexão recusada e HTTP 500, com botão de tentar novamente;
+- regressões HTTP e Playwright escritas. Manter sem alegar build/CI se não executados.
+
+**Primeiro acesso após instalar a mudança:** é preciso reiniciar o processo Node **uma vez**, pois a versão antiga de `dev:api` não suporta watch. Usar `git pull origin main` após merge, parar o processo antigo (Ctrl+C) e rodar `npm run dev:api`; em outro terminal `npm run dev`. Para deployment remoto, publicar o backend e verificar encaminhamento `/api` ao Node; atualizar apenas `main` no GitHub não reinicia um serviço externo.
+
 ## Correção: botão Abrir painel no Superadmin (22/11/2026)
 
 O botão "Abrir painel" em detalhes da empresa antes levava somente à subpágina de configurações administrativas, sem consultar a operação Food. A nova branch `fix/real-company-food-panel-20261122` adiciona o componente `src/components/superadmin/admin-food-panel.tsx`, o endpoint `GET /api/admin/companies/:companyId/food-panel`, o serviço `server/admin-food-panel.mjs` e o tipo cliente em `src/lib/api/companies.ts`. O painel agora exibe dados reais de mesas, pedidos, cardápio, estoque, caixa e impressão, com paginação limitada e contadores completos. O Superadmin tem acesso somente de leitura: não ganha sessão tenant, não assume conta do proprietário, não executa mutações operacionais. O GET exige `requireSuperadmin`, isola as consultas pelo `company_id` e audita `company.food_panel_viewed`. Endereços de entrega e referências financeiras não são expostos. Recursos administrativos existentes (equipe e fuso horário) permanecem abaixo. Tests `tests/admin-food-panel.test.mjs` e `tests/e2e/company-details-mobile.spec.ts` exigem execução; não alegar homologação. Manter na PR, sem merge.
