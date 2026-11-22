@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react"
+import { lazy, Suspense, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react"
 import {
   ArrowLeft, ArrowRight, Building2, CalendarDays, CheckCircle2, Database,
   ExternalLink, Globe2, LockKeyhole, Pencil, RefreshCw, Settings2, ShieldCheck,
@@ -17,6 +17,7 @@ import { CompanyActionsMenu, type CompanyAction } from "./company-actions-menu"
 import { CompanyActivityHistory } from "./company-activity-history"
 import { EditCompanyDialog } from "./edit-company-dialog"
 import { CompanyProfileMedia } from "./company-profile-media"
+const AdminFoodPanel = lazy(() => import("./admin-food-panel").then(module => ({default:module.AdminFoodPanel})))
 
 type Props = {
   companyId: string
@@ -345,22 +346,10 @@ export function CompanyDetailsPage({
           </div>
         ) : (
           <>
-            <div className="min-w-0 rounded-2xl border border-[#dcebe1] bg-[#fbfdfb] p-3.5 sm:p-4">
-              <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
-                <ShieldCheck className="mt-0.5 size-5 shrink-0 text-[#188250]" />
-                <div className="min-w-0">
-                  <h2 className="text-[13px] font-semibold">Acesso administrativo à empresa</h2>
-                  <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
-                    Você está visualizando a gestão desta empresa como Superadmin, sem assumir a identidade
-                    do proprietário. Equipe, configurações e histórico usam APIs autorizadas por empresa.
-                    PDV, comandas e operação Food ainda não estão disponíveis.
-                  </p>
-                  {!active && <p className="mt-2 text-xs font-medium text-amber-700">
-                    Cadastro inativo: ações operacionais e gestão de equipe permanecem bloqueadas.
-                  </p>}
-                </div>
-              </div>
-            </div>
+            <Suspense fallback={<div role="status" className="rounded-2xl border bg-white p-6 text-sm text-muted-foreground">Carregando operação Food...</div>}>
+              <AdminFoodPanel key={companyId} companyId={companyId} onAccessRevoked={onAccessRevoked}/>
+            </Suspense>
+            <h2 className="pt-2 text-[14px] font-semibold tracking-tight">Administração da empresa</h2>
             <div className="grid min-w-0 gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,1fr)]">
               <div className="min-w-0 space-y-3 sm:space-y-4">
                 <Card className="min-w-0 rounded-2xl border-border/80 bg-white py-5 shadow-none">
