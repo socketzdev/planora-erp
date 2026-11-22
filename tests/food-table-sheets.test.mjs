@@ -54,7 +54,7 @@ test("top right actions distinguish closing panel from ending check and use real
   assert.match(owner,/foodClient\.register\(companyId\)/)
   assert.match(owner,/foodClient\.moveCheck\(companyId,viewing,transferTo\)/)
   assert.match(owner,/data-food-table-transfer-confirm/)
-  assert.match(owner,/foodClient\.closeCheck\(companyId,closing\)/)
+  assert.match(owner,/foodClient\.closeCheck\(companyId,closedId\)/)
   assert.match(owner,/<FoodSplitDialog key=\{splitAccount\.targetId\}/)
   assert.match(owner,/freeTables=data\?\.tables\.filter\(table=>!table\.checkId\)/)
 })
