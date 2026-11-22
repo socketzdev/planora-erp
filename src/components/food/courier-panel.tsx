@@ -1,5 +1,6 @@
 import { Input } from "@/components/ui/input"
 import { FoodCourierOrderCreator } from "./courier-order-creator"
+import { FoodPageHero } from "./food-artwork"
 import { useCallback, useEffect, useState } from "react"
 import { CheckCircle2, ClipboardList, History, MapPin, PackageCheck, Plus, RefreshCw, Truck } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -92,6 +93,7 @@ export function FoodCourierPanel({companyId,companyName}:{companyId:string;compa
         <Button data-food-refresh variant="outline" size="icon" className="size-10 rounded-xl border-border bg-white shadow-none" disabled={loading} onClick={()=>void refresh()} aria-label="Atualizar entregas"><RefreshCw className="size-4"/></Button>
       </div>
     </div>
+    <FoodPageHero kind="delivery" compact/>
     {notice&&<p role="status" className="rounded-xl border border-border bg-accent/30 px-4 py-3 text-sm text-foreground">{notice}</p>}
     {!canWrite&&!loading&&<p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">As entregas estão temporariamente bloqueadas pela licença. Nada foi marcado como concluído.</p>}
     {error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
