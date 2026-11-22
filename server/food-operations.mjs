@@ -89,6 +89,9 @@ export function submitFoodOrder(db,actor,companyId,body) {
         .get(companyId,body.checkId) : null
     if (body.channel === 'table' && (!check || check.status !== 'open'))
       return failure('CHECK_NOT_OPEN',409)
+    // Once a split payment starts, never silently increase the bill.
+    if (check && db.prepare('SELECT 1 FROM food_payments WHERE company_id=? AND check_id=? AND voided_at IS NULL LIMIT 1')
+      .get(companyId,check.id)) return failure('CHECK_HAS_PAYMENTS',409)
 
     const lines=[]
     let total=0
@@ -129,6 +132,14 @@ export function advanceFoodOrder(db,actor,companyId,orderId,body) {
     const expected=next[row.status]
     if (body.status==='cancelled' && !['confirmed','preparing'].includes(row.status))
       return failure('INVALID_ORDER_TRANSITION',409)
+    if (body.status==='cancelled') {
+      const hasPayment = row.channel==='table'
+        ? db.prepare('SELECT 1 FROM food_payments WHERE company_id=? AND check_id=? AND voided_at IS NULL LIMIT 1')
+          .get(companyId,row.check_id)
+        : db.prepare('SELECT 1 FROM food_payments WHERE company_id=? AND order_id=? AND voided_at IS NULL LIMIT 1')
+          .get(companyId,orderId)
+      if (hasPayment) return failure('ORDER_HAS_PAYMENTS',409)
+    }
     if (body.status!=='cancelled' && body.status!==expected)
       return failure('INVALID_ORDER_TRANSITION',409)
     if (body.status==='dispatched' && (!row.assigned_courier || row.channel!=='delivery'))
@@ -185,10 +196,15 @@ export function closeFoodCheck(db,actor,companyId,checkId,body) {
     if (!check) return failure('CHECK_NOT_OPEN',409)
     if (db.prepare("SELECT 1 FROM food_orders WHERE company_id=? AND check_id=? AND status NOT IN ('ready','cancelled') LIMIT 1")
       .get(companyId,checkId)) return failure('CHECK_HAS_PENDING_ORDERS',409)
+    const total = db.prepare("SELECT COALESCE(SUM(total_cents),0) AS cents FROM food_orders WHERE company_id=? AND check_id=? AND status!='cancelled'")
+      .get(companyId,checkId).cents
+    const paid = db.prepare('SELECT COALESCE(SUM(amount_cents),0) AS cents FROM food_payments WHERE company_id=? AND check_id=? AND voided_at IS NULL')
+      .get(companyId,checkId).cents
+    if (total!==paid) return failure('CHECK_PAYMENT_PENDING',409)
     db.prepare("UPDATE food_checks SET status='closed',closed_at=? WHERE company_id=? AND id=?")
       .run(now,companyId,checkId)
     foodEvent(db,companyId,actorId,'check.closed',checkId,
-      {fiscalIssued:false,paymentCaptured:false},now)
+      {fiscalIssued:false,manuallyRecordedPayment:true},now)
     return {check:{id:checkId,status:'closed',closedAt:now}}
   })
 }
