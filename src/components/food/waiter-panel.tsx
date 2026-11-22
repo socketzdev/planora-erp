@@ -255,23 +255,20 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
     {!data?<Card className="rounded-xl border-border/70 bg-white shadow-none"><CardContent className="py-6 text-sm text-muted-foreground">Sem dados locais disponíveis. Abra o Food ao menos uma vez conectado para baixar o cardápio e as mesas.</CardContent></Card>:
     <>
       {!data.canWrite&&!offline&&<p role="alert" className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">A licença Food está inativa. Novos pedidos não serão aceitos pelo servidor.</p>}
-      {tab==="tables"&&<div data-food-table-grid data-food-square-tables className="grid min-w-0 grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5">
+      {tab==="tables"&&<div data-food-table-grid data-food-square-tables className="grid min-w-0 grid-cols-3 gap-2 min-[390px]:grid-cols-4 sm:grid-cols-5 sm:gap-2.5 lg:grid-cols-6 xl:grid-cols-8">
         {tables.length===0&&<div className="col-span-2 rounded-xl border border-dashed bg-card"><FoodEmptyArtwork kind="tables" heading="Nenhuma mesa cadastrada" description="A gerência ainda não cadastrou mesas."/></div>}
-        {tables.map(table=><Button key={table.id} data-food-table={table.checkId ? "occupied" : "free"} variant="ghost" type="button" disabled={!table.checkId&&!canDraft} onClick={()=>{
-          setShowHistory(false)
-          setSelectedTableId(table.id)
-          if(table.checkId)setTab("order")
-          else {setOpening(table);setGuestName("")}
-        }} className={"flex aspect-square h-auto min-h-0 w-full min-w-0 flex-col items-stretch justify-between gap-1.5 whitespace-normal rounded-[18px] border p-3 text-left shadow-none transition-colors active:scale-[.99] sm:p-4 "+(table.checkId?"border-amber-200/70 bg-card hover:bg-amber-50/40":"border-border/80 bg-card hover:border-primary/25 hover:bg-muted/40")}>
-          <div className="flex items-center justify-between gap-1">
-            <Table2 aria-hidden="true" className={"size-4 shrink-0 "+(table.checkId?"text-amber-700":"text-emerald-700")}/>
-            <span aria-hidden="true" className={"size-2.5 shrink-0 rounded-full "+(table.checkId?"bg-amber-500":"bg-emerald-500")}/>
-          </div>
-          <div className="min-w-0">
-            <p className="truncate text-[19px] font-semibold tracking-[-.04em] sm:text-[23px]">Mesa {table.number}</p>
-            <p className="mt-0.5 truncate text-[11px] font-medium text-muted-foreground sm:text-xs">{table.guestName??(table.checkId?"Ocupada":"Livre")}</p>
-          </div>
-          <p className="truncate text-[10px] font-medium text-muted-foreground sm:text-[11px]">{table.openedAt?minutes(table.openedAt,now):canDraft?"Toque para abrir":"Abertura indisponível"}</p>
+        {tables.map(table=><Button key={table.id} data-food-table={table.checkId?"occupied":"free"} variant="ghost" type="button"
+          disabled={!table.checkId&&!canDraft} onClick={()=>{
+            setShowHistory(false)
+            setSelectedTableId(table.id)
+            if(table.checkId)setTab("order")
+            else {setOpening(table);setGuestName("")}
+          }}
+          className={"relative flex aspect-square h-auto min-h-0 w-full min-w-0 flex-col items-center justify-center gap-1 overflow-hidden whitespace-normal rounded-[16px] border p-1.5 text-center shadow-none transition-colors active:scale-[.98] sm:rounded-[18px] sm:p-2 "+(table.checkId?"border-amber-200 bg-amber-50/40 hover:bg-amber-50/60":"border-border/80 bg-card hover:border-primary/25 hover:bg-muted/40")}>
+          <span aria-hidden="true" className={"absolute left-2 top-2 size-1.5 rounded-full "+(table.checkId?"bg-amber-500":"bg-emerald-500")}/>
+          <span className="max-w-full truncate text-[23px] font-semibold leading-none tracking-[-.06em] sm:text-[28px]">{table.number}</span>
+          <span className="max-w-full truncate text-[10px] font-medium text-muted-foreground">{table.checkId?"Ocupada":"Livre"}</span>
+          {table.guestName&&<span className="w-full truncate text-[9px] text-muted-foreground" title={table.guestName}>{table.guestName}</span>}
         </Button>)}
       </div>}
       {tab==="order"&&<div className="space-y-4">
