@@ -563,3 +563,39 @@ test("gerente cria pedido de mesa no próprio painel Food",async({request,page})
       order.items.some(item=>item.name==="Prato QA"))).toBe(true)
   }finally{await food.owner.dispose();await waiter.dispose()}
 })
+
+
+test("sidebar Food usa shadcn inset, busca e recolhimento sem quebrar o iPhone",async({request,page},testInfo)=>{
+  const waiter=await contexts.newContext({baseURL:origin})
+  const food=await fixture(request,waiter,page.request)
+  try{
+    await page.setViewportSize({width:1440,height:900})
+    await page.goto("/")
+    const sidebar=page.locator('[data-food-sidebar][data-variant="inset"]')
+    await expect(sidebar).toBeVisible()
+    await expect(page.getByRole("navigation",{name:"Seções do Food"})).toBeVisible()
+    await testInfo.attach("Food shadcn sidebar - expandido",{
+      body:await page.screenshot({fullPage:true}),contentType:"image/png"
+    })
+    await page.getByRole("button",{name:"Alternar menu"}).click()
+    await expect(sidebar).toHaveAttribute("data-state","collapsed")
+    await testInfo.attach("Food shadcn sidebar - recolhido",{
+      body:await page.screenshot({fullPage:true}),contentType:"image/png"
+    })
+    await page.keyboard.press("Control+k")
+    await expect(sidebar).toHaveAttribute("data-state","expanded")
+    const search=page.getByRole("textbox",{name:"Buscar no menu"})
+    await search.fill("estoque")
+    await expect(sidebar.getByRole("button",{name:"Estoque"})).toBeVisible()
+    await expect(sidebar.getByRole("button",{name:"Pedidos"})).toHaveCount(0)
+    await sidebar.getByRole("button",{name:"Estoque"}).click()
+    await expect(page.getByRole("heading",{name:"Estoque"})).toBeVisible()
+    await expect(search).toHaveCount(0)
+    await page.setViewportSize({width:390,height:844})
+    await expect(page.locator("[data-food-tabbar]")).toBeVisible()
+    await expectFoodFits(page)
+    await testInfo.attach("Food shadcn sidebar - iPhone tabbar preservada",{
+      body:await page.screenshot({fullPage:true}),contentType:"image/png"
+    })
+  }finally{await food.owner.dispose();await waiter.dispose()}
+})
