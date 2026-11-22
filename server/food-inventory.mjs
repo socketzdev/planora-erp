@@ -134,7 +134,11 @@ export function readFoodInventory(db,user,companyId) {
     .all(companyId)
   const movements=db.prepare('SELECT m.id,m.stock_item_id AS stockItemId,s.name AS stockName,m.delta,m.reason,m.order_id AS orderId,m.note,m.created_at AS createdAt,u.email AS actorEmail FROM food_stock_movements m JOIN food_stock_items s ON s.company_id=m.company_id AND s.id=m.stock_item_id JOIN users u ON u.id=m.actor_id WHERE m.company_id=? ORDER BY m.created_at DESC,m.id DESC LIMIT 100')
     .all(companyId)
+  // Totals use the complete tenant dataset, not the paginated detail list.
+  const low=db.prepare('SELECT COUNT(*) AS count FROM food_stock_items WHERE company_id=? AND active=1 AND quantity<=minimum_quantity')
+    .get(companyId).count
+  const tracked=db.prepare('SELECT COUNT(DISTINCT product_id) AS count FROM food_product_ingredients WHERE company_id=?')
+    .get(companyId).count
   return {inventory:{companyId,items,recipes,movements,
-    lowCount:items.filter(x=>x.quantity<=x.minimumQuantity).length,
-    trackedProducts:new Set(recipes.map(x=>x.productId)).size}}
+    lowCount:low,trackedProducts:tracked}}
 }
