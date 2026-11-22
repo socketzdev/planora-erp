@@ -262,6 +262,19 @@ test.describe("visual mobile do Planora Food", () => {
       await testInfo.attach("Food proprietário - desktop 1024px",{
         body:await page.screenshot({fullPage:true}),contentType:"image/png"
       })
+      // At this width the sidebar consumes part of the viewport: metrics must
+      // still fit four columns and the operational panels should sit side by side.
+      await page.setViewportSize({width:1260,height:900})
+      const metricColumns=await owner.locator("[data-food-metrics]").evaluate(element=>
+        getComputedStyle(element).gridTemplateColumns.split(" ").filter(Boolean).length)
+      const operationColumns=await owner.locator("[data-food-overview-layout]").evaluate(element=>
+        getComputedStyle(element).gridTemplateColumns.split(" ").filter(Boolean).length)
+      expect(metricColumns).toBe(4)
+      expect(operationColumns).toBe(2)
+      await expectFoodFits(page)
+      await testInfo.attach("Food proprietário - desktop 1260px",{
+        body:await page.screenshot({fullPage:true}),contentType:"image/png"
+      })
       const desktop = page.getByRole("navigation", { name:"Seções do Food" })
       await expect(page.locator('[data-food-sidebar] [data-slot="sidebar-header"]')).toBeVisible()
       await expect(page.locator('[data-food-sidebar] [data-slot="sidebar-footer"]')).toBeVisible()
