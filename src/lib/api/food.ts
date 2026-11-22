@@ -94,8 +94,8 @@ export const foodClient={
   closeCheck:(companyId:string,checkId:string)=>
     requestWithMethod(base(companyId)+"/checks/"+encodeURIComponent(checkId)+"/close","PATCH",{confirmed:true,idempotencyKey:op()}),
   printPayload:(companyId:string,jobId:string)=>requestWithMethod<{job:{id:string;status:string};receipt:FoodReceipt}>(base(companyId)+"/print-jobs/"+encodeURIComponent(jobId)),
-  printAction:(companyId:string,jobId:string,action:"claim"|"confirm"|"fail"|"retry"|"review")=>
-    requestWithMethod(base(companyId)+"/print-jobs/"+encodeURIComponent(jobId),"PATCH",{action,idempotencyKey:op(),...(["confirm","retry"].includes(action)?{confirmed:true}:{})}),
+  printAction:(companyId:string,jobId:string,action:"claim"|"confirm"|"fail"|"retry"|"review"|"acknowledge")=>
+    requestWithMethod(base(companyId)+"/print-jobs/"+encodeURIComponent(jobId),"PATCH",{action,idempotencyKey:op(),...(["confirm","retry","acknowledge"].includes(action)?{confirmed:true}:{})}),
   printer:(companyId:string,paperWidthMm:58|80)=>
     requestWithMethod(base(companyId)+"/printer","PATCH",{paperWidthMm,idempotencyKey:op()}),
 }
