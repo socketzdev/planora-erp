@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { brl, foodClient, type FoodOfflineCommand, type FoodSnapshot, type FoodTable } from "@/lib/api/food"
-import { enqueueFoodCommand, offlineFoodSnapshot, pendingFoodCommands, recoverFoodWaiterScope, registerFoodOfflineShell, rememberFoodWaiterScope, saveFoodSnapshot, synchronizeFoodCommands, type PendingFoodCommand } from "@/lib/food/offline"
+import { enqueueFoodCommand, offlineFoodSnapshot, pendingFoodCommands, registerFoodOfflineShell, rememberFoodWaiterScope, saveFoodSnapshot, synchronizeFoodCommands, type PendingFoodCommand } from "@/lib/food/offline"
 
 type Tab="tables"|"order"|"sync"
 type Props={companyId:string;companyName:string;userId:string;offlineOnly?:boolean;onReconnect?:()=>void}
@@ -69,8 +69,10 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
   },[])
   useEffect(()=>{
     const handler=()=>{if(!offlineOnly)void refresh()}
+    const markOffline=()=>setOffline(true)
     window.addEventListener("online",handler)
-    return()=>window.removeEventListener("online",handler)
+    window.addEventListener("offline",markOffline)
+    return()=>{window.removeEventListener("online",handler);window.removeEventListener("offline",markOffline)}
   },[offlineOnly,refresh])
 
   const tables=useMemo(()=>{
