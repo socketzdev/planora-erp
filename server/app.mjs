@@ -68,7 +68,7 @@ export function createApiServer({ config, db }) {
         await handleAuthRoutes(context)
         return
       }
-      respond(res, 404, { code: 'NOT_FOUND', message: 'Rota da API não encontrada. Confira se o backend está atualizado e o proxy /api está correto.' })
+      respond(res, 404, { code: 'NOT_FOUND' })
     } catch (error) {
       if (error instanceof ApiError) { respond(res, error.status, { code: error.code, message: error.message }); return }
       if (error?.code === 'ABORT_ERR' || error?.code === 'ECONNRESET') return

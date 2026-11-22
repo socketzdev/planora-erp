@@ -4,14 +4,14 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { adminClient, tenantClient, type AuthUser, type TenantCompany, type WorkspaceStatus } from "@/lib/auth-client"
+import { tenantClient, type AuthUser, type TenantCompany, type WorkspaceStatus } from "@/lib/auth-client"
 import { ROLE_LABELS, TeamManagement } from "./team-management"
 import { SecurityPage } from "@/components/superadmin/security-page"
 import { FoodWorkspace } from "@/components/food/food-workspace"
 
-type Props = { user: AuthUser; onLogout: () => Promise<void>; busy: boolean; onSessionExpired: () => void; adminCompanyId?: string; onReturnToSuperadmin?: () => void }
+type Props = { user: AuthUser; onLogout: () => Promise<void>; busy: boolean; onSessionExpired: () => void }
 
-export function TenantWorkspace({user,onLogout,busy,onSessionExpired,adminCompanyId,onReturnToSuperadmin}:Props) {
+export function TenantWorkspace({user,onLogout,busy,onSessionExpired}:Props) {
   const [companies,setCompanies] = useState<TenantCompany[]>([])
   const [selected,setSelected] = useState("")
   const [loading,setLoading] = useState(true)
@@ -25,39 +25,6 @@ export function TenantWorkspace({user,onLogout,busy,onSessionExpired,adminCompan
   useEffect(() => {
     let active = true
     setLoading(true)
-    if (adminCompanyId) {
-      // Explicit platform inspection reuses the normal owner's landing flow.
-      // Only the list of companies and workspace metadata come from Admin API.
-      // Food operations stay in the same FoodWorkspace/foodClient used by owners.
-      setCompanies([])
-      setSelected("")
-      setWorkspace(null)
-      setWorkspaceError("")
-      adminClient.companyDetails(adminCompanyId).then(({details}) => {
-        if (!active) return
-        if (details.company.id !== adminCompanyId ||
-            details.isolation.workspace.companyId !== adminCompanyId)
-          throw new Error("A empresa retornada não corresponde ao acesso solicitado.")
-        if (details.company.status !== "active")
-          throw new Error("Esta empresa está desativada.")
-        const company: TenantCompany = {
-          id: details.company.id, name: details.company.name,
-          setupStatus: details.company.setupStatus, permission: "owner", role: "owner",
-        }
-        setCompanies([company])
-        setSelected(company.id)
-        setWorkspace(details.isolation.workspace)
-        setError("")
-      }).catch(reason => {
-        if (!active) return
-        setCompanies([])
-        setSelected("")
-        setWorkspace(null)
-        if ((reason as {code?:string})?.code === "UNAUTHENTICATED") onSessionExpired()
-        else setError(reason instanceof Error ? reason.message : "Não foi possível consultar a empresa.")
-      }).finally(() => { if(active) setLoading(false) })
-      return () => { active = false }
-    }
     tenantClient.companies().then(result => {
       if (!active) return
       setCompanies(result.companies)
@@ -73,10 +40,9 @@ export function TenantWorkspace({user,onLogout,busy,onSessionExpired,adminCompan
       else setError(reason instanceof Error ? reason.message : "Não foi possível carregar suas empresas.")
     }).finally(() => { if(active) setLoading(false) })
     return () => { active = false }
-  },[adminCompanyId,refresh,onSessionExpired])
+  },[refresh,onSessionExpired])
 
   useEffect(() => {
-    if (adminCompanyId) return
     let live = true
     setWorkspace(null)
     setWorkspaceError("")
@@ -89,29 +55,26 @@ export function TenantWorkspace({user,onLogout,busy,onSessionExpired,adminCompan
       else setWorkspaceError(reason instanceof Error ? reason.message : "Não foi possível consultar o ambiente.")
     })
     return () => { live = false }
-  },[adminCompanyId,selected,loading,refresh,onSessionExpired])
+  },[selected,loading,refresh,onSessionExpired])
 
   const company = companies.find(item => item.id === selected) ?? null
   if (foodOpen && company && workspace?.companyId === company.id && workspace.status === "ready" &&
       ["owner","manager","waiter","cashier","courier"].includes(company.role)) {
     return <FoodWorkspace key={company.id} company={company} companies={companies} user={user}
       onSelect={value=>{setSelected(value);setFoodOpen(true)}}
-      onAccount={()=>setFoodOpen(false)} onLogout={onLogout}
-      teamScope={adminCompanyId?"admin":"tenant"}
-      canOperate={!adminCompanyId||user.platformRole==="owner"||user.platformRole==="admin"}/>
+      onAccount={()=>setFoodOpen(false)} onLogout={onLogout}/>
   }
   return (
     <div data-planora-ios-tenant="true" className="min-h-svh bg-white text-foreground max-md:bg-[#f5f5f7]">
       <header className="border-b border-border/80 bg-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-5 py-4">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-4">
           <div className="flex items-center gap-2.5">
             <div className="flex size-9 items-center justify-center rounded-xl bg-[#eaf8ee] text-[#15804a]"><Building2 className="size-4" /></div>
             <div><p className="text-[15px] font-semibold tracking-tight">Planora</p>
               <p className="text-[11px] text-muted-foreground">Minha empresa</p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {adminCompanyId&&onReturnToSuperadmin&&<Button size="sm" variant="outline" onClick={onReturnToSuperadmin}><ArrowRight className="size-3.5 rotate-180"/> Voltar ao Superadmin</Button>}
+          <div className="flex items-center gap-2">
             <Button size="sm" variant={showSecurity ? "secondary" : "outline"} onClick={() => setShowSecurity(value => !value)}>
               <KeyRound className="size-3.5" /> Minha segurança
             </Button>
@@ -182,9 +145,8 @@ export function TenantWorkspace({user,onLogout,busy,onSessionExpired,adminCompan
           {company && ['owner','manager'].includes(company.role) ? (
             <Card className="rounded-2xl border-border/80 shadow-none">
               <CardContent className="p-5 sm:p-6">
-                <TeamManagement key={company.id} companyId={company.id} scope={adminCompanyId?"admin":"tenant"}
-                  actorRole={adminCompanyId&&user.platformRole==="viewer"?"viewer":company.role}
-                  currentUserId={user.id} onAccessRevoked={onSessionExpired} />
+                <TeamManagement key={company.id} companyId={company.id} scope="tenant"
+                  actorRole={company.role} currentUserId={user.id} onAccessRevoked={onSessionExpired} />
               </CardContent>
             </Card>
           ) : (

@@ -9,15 +9,6 @@ export const MANAGERS = ['owner','manager']
 export const SERVICE = ['owner','manager','waiter']
 export const PRINT_OPERATORS = ['owner','manager','cashier']
 
-// Opaque, server-only delegation marker. An HTTP client cannot construct this
-// symbol. Only routes/food.mjs sets it AFTER requireSuperadmin and tenant ID
-// agreement. It never creates/changes memberships or impersonates an owner.
-const ADMIN_FOOD_SCOPE = Symbol('planora.admin.food.company')
-export function scopedAdminFoodActor(admin, companyId) {
-  return {...admin, [ADMIN_FOOD_SCOPE]: companyId}
-}
-
-
 export function failure(error, status = 400) { return { error, status } }
 
 export function isBody(body, allowed, required = []) {
@@ -43,17 +34,6 @@ export function foodEvent(db, companyId, actorId, event, entityId, detail = {}, 
 // must be validated on every read, and AGAIN inside the write transaction.
 export function foodAccess(db, user, companyId, allowed = null) {
   if (!UUID.test(companyId)) return failure('TENANT_NOT_FOUND',404)
-  if (user?.[ADMIN_FOOD_SCOPE] === companyId) {
-    const company=db.prepare(
-      "SELECT id,name,setup_status FROM companies WHERE id=? AND status='active'"
-    ).get(companyId)
-    if (!company) return failure('TENANT_NOT_FOUND',404)
-    if (allowed && !allowed.includes('owner')) return failure('FOOD_FORBIDDEN',403)
-    return {tenant:{
-      companyId:company.id,name:company.name,role:'owner',permission:'owner',
-      setupStatus:company.setup_status,administrativeAccess:true
-    }}
-  }
   const tenant = tenantContext(db,user,companyId)
   if (!tenant) return failure('TENANT_NOT_FOUND',404)
   if (allowed && !allowed.includes(tenant.role)) return failure('FOOD_FORBIDDEN',403)

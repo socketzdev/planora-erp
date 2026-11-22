@@ -1,34 +1,3 @@
-## 22/11/2026 · Correção final do botão "Abrir painel": MESMO fluxo do login proprietário
-
-A implementação anterior PR #178 abriu `FoodOwnerEntry`, uma entrada alternativa que instanciava `FoodWorkspace` diretamente e ativava `adminMode`. Isso causava diferenças de interface, aviso extra, cabeçalho alterado e o botão de conta com comportamento distinto do proprietário.
-
-A correção em `fix/owner-login-identical-workspace-20261122` REMOVE `FoodOwnerEntry` e `adminMode` visual. O `SuperadminDashboard` passa a montar **o exato `TenantWorkspace` que o `App.tsx` monta quando o proprietário faz login**, selecionando a única empresa pelo `adminClient.companyDetails(companyId)`. Ambos os fluxos usam a mesma árvore `TenantWorkspace → FoodWorkspace → FoodOwnerPanel`, com o mesmo cabeçalho, menus, layout, comportamento de conta e navegação mobile. Nenhuma tela Food duplicada é mantida. O botão `Conta` navega para a própria tela de conta do TenantWorkspace; nesta tela, apenas para o Superadmin, existe `Voltar ao Superadmin`.
-
-A diferença técnica é o escopo de segurança: as operações Food do Superadmin continuam usando o cabeçalho interno conferido em toda requisição, com autorização pelo servidor, mesmo ID autenticado, auditoria e isolamento por empresa, sem criar sessão do proprietário. A aba Equipe usa os endpoints `scope=admin` somente nessa entrada. `viewer` tem UI de escrita bloqueada; escrita também é barrada no servidor. `TenantWorkspace` rejeita detalhes retornados com companyId divergente e empresas inativas.
-
-Testes de contrato UI em `tests/company-details-responsive.test.mjs` verificam o mesmo componente de entrada no `App` e no Superadmin, sem `FoodOwnerEntry` ou textos de admin. O Playwright verifica a tela real, cabeçalho idêntico, navegação `Conta`, retorno e recarga da rota. Testes ainda precisam ser executados; nenhum build/CI foi confirmado.
-
-## 22/11/2026 · "Abrir painel" = painel REAL do proprietário do Planora Food
-
-Correção de requisito: o antigo painel de consulta `AdminFoodPanel`, exibido dentro da página Superadmin, **não** atende ao botão "Abrir painel". A rota `/superadmin/companies/:companyId/painel` agora apresenta o próprio `FoodWorkspace` + `FoodOwnerPanel`, em tela cheia, com a navegação mobile e as telas reais de mesas, pedidos, caixa, estoque, impressão, relatórios e equipe. A sidebar Superadmin não aparece nesse fluxo. A saída "Voltar ao Superadmin" devolve o operador aos detalhes da empresa, inclusive ao recarregar a URL profunda.
-
-O Superadmin **não assume o usuário proprietário**: o backend valida `requireSuperadmin` (incluindo MFA exigido em produção) em toda requisição a `/api/tenants/:companyId/food/*` que contenha o header interno `X-Planora-Admin-Food: :companyId`. O header só é enviado pelo cliente Food quando o navegador está na rota explícita do painel da mesma empresa. O servidor confere igualdade com a empresa da URL, marca a autorização usando símbolo não serializável, revalida empresa ativa, sessão, licença e regras da operação, audita `admin.food_operation` no `admin_audit` e preserva `user.id` real para eventos da operação. Nunca grava membership de proprietário ou gera sessão de outra conta. Superadmin `viewer` recebe apenas consultas; escritas exigem cargo administrativo válido. A gestão da equipe no painel usa os endpoints específicos `scope="admin"`, não a equipe tenant.
-
-Testes novos: `tests/superadmin-food-owner-access.test.mjs` cobre API real do Food, criação de categoria/produto/mesa pelo Superadmin, isolamento por empresa, negação de não admins/viewers, mismatch de header, origem externa, empresa inativa, sessão revogada e auditoria. `tests/e2e/company-details-mobile.spec.ts` verifica transição para o Food real, reload, voltar ao Superadmin e layout mobile. **Testes e build ainda necessitam execução/CI.** Esta branch herda a correção de API desatualizada `fix/food-panel-api-stale-error-20261122`; não presumir merge até confirmação do GitHub.
-
-## Correção do erro genérico em “Abrir painel” (22/11/2026)
-
-Depois de integrar a PR #177, o frontend podia consultar `GET /api/admin/companies/:id/food-panel` enquanto o processo Node antigo ainda estava em execução. O `npm run dev:api` anterior executava `node server/index.mjs` **sem reinício automático**; o backend não reconhecia o endpoint, respondia HTTP 404 com somente `{code:"NOT_FOUND"}`, e `src/lib/api/request.ts` exibia `"Não foi possível concluir a solicitação."`. Também ocorre quando um deployment atualiza apenas o frontend sem publicar a API Node.
-
-Correções na branch `fix/food-panel-api-stale-error-20261122`:
-- `npm run dev:api` agora usa `node --watch server/index.mjs` (somente no desenvolvimento) para reiniciar após atualização de código Node;
-- `server/app.mjs` fornece mensagem útil para erros de rota 404;
-- `AuthApiError` preserva o status HTTP opcional;
-- `AdminFoodPanel` explica 404 de API desatualizada, ausência do proxy, conexão recusada e HTTP 500, com botão de tentar novamente;
-- regressões HTTP e Playwright escritas. Manter sem alegar build/CI se não executados.
-
-**Primeiro acesso após instalar a mudança:** é preciso reiniciar o processo Node **uma vez**, pois a versão antiga de `dev:api` não suporta watch. Usar `git pull origin main` após merge, parar o processo antigo (Ctrl+C) e rodar `npm run dev:api`; em outro terminal `npm run dev`. Para deployment remoto, publicar o backend e verificar encaminhamento `/api` ao Node; atualizar apenas `main` no GitHub não reinicia um serviço externo.
-
 ## Correção: botão Abrir painel no Superadmin (22/11/2026)
 
 O botão "Abrir painel" em detalhes da empresa antes levava somente à subpágina de configurações administrativas, sem consultar a operação Food. A nova branch `fix/real-company-food-panel-20261122` adiciona o componente `src/components/superadmin/admin-food-panel.tsx`, o endpoint `GET /api/admin/companies/:companyId/food-panel`, o serviço `server/admin-food-panel.mjs` e o tipo cliente em `src/lib/api/companies.ts`. O painel agora exibe dados reais de mesas, pedidos, cardápio, estoque, caixa e impressão, com paginação limitada e contadores completos. O Superadmin tem acesso somente de leitura: não ganha sessão tenant, não assume conta do proprietário, não executa mutações operacionais. O GET exige `requireSuperadmin`, isola as consultas pelo `company_id` e audita `company.food_panel_viewed`. Endereços de entrega e referências financeiras não são expostos. Recursos administrativos existentes (equipe e fuso horário) permanecem abaixo. Tests `tests/admin-food-panel.test.mjs` e `tests/e2e/company-details-mobile.spec.ts` exigem execução; não alegar homologação. Manter na PR, sem merge.

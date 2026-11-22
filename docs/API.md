@@ -1,17 +1,3 @@
-### Rota "Abrir painel" usa o mesmo TenantWorkspace do proprietário
-
-`/superadmin/companies/:companyId/painel` monta `TenantWorkspace` com `adminCompanyId`, após autenticação Superadmin. Apenas a descoberta da empresa selecionada e o status do workspace vêm de `GET /api/admin/companies/:companyId/details`. Todo o restante é o mesmo `FoodWorkspace`, `FoodOwnerPanel` e `foodClient` usados quando o proprietário real entra. Nenhum componente visual alternativo, modal de simulação, token do dono ou criação de membership é feito. A verificação do `companyId` retornado protege contra mismatch.
-
-Para chamadas Food, continuam sendo exigidos header `X-Planora-Admin-Food` específico da rota/empresa, sessão Superadmin válida, cargo adequado, MFA quando exigido, origem legítima, licenciamento e auditoria. Equipe usa `/api/admin/companies/:companyId/team` em vez de simular tenant membership. O botão Conta abre a mesma área `TenantWorkspace`; nela o operador pode voltar ao Superadmin.
-
-## Entrada Superadmin no painel real do Planora Food (22/11/2026)
-
-O botão **Abrir painel**, na página de detalhes da empresa, abre `/superadmin/companies/:companyId/painel` em tela cheia. O frontend monta os componentes `FoodWorkspace` e `FoodOwnerPanel` reais, com seus endpoints operacionais de Food, em vez de exibir uma visualização embutida no Superadmin.
-
-**Escopo autenticado:** somente quando a URL local corresponde exatamente a `/superadmin/companies/:companyId/painel`, o `foodClient` acrescenta `X-Planora-Admin-Food: :companyId` em requisições de `/api/tenants/:companyId/food/*`. O servidor exige sessão Superadmin ativa, verifica a correspondência entre header e URL, exige papel `owner`/`admin` da plataforma para escritas, exige MFA conforme ambiente, verifica empresa ativa, licença e idempotência, e audita operações com o ID real do Superadmin. `viewer` só consulta.
-
-O cabeçalho não é credencial, nem autoriza usuários comuns, nem cria vínculos de proprietário. Sem ele, todas as rotas tenant continuam exigindo membership. O acesso administrativo à equipe é separado (`/api/admin/companies/:companyId/team`). Não usar escopo administrativo em APIs de conta, billing ou autenticação. Evitar chamar o acesso de impersonação, pois não se substitui a identidade do proprietário.
-
 ## Planora Food v22
 
 As rotas a seguir usam o prefixo `/api/tenants/:companyId/food`. Escritas exigem sessão, Origin, licença vigente e `idempotencyKey`. As permissões dependem do cargo na empresa.

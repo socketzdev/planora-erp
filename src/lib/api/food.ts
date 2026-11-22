@@ -1,4 +1,4 @@
-import { requestWithMethod as sendFoodRequest } from "./request"
+import { requestWithMethod } from "./request"
 
 export type FoodRole = "owner" | "manager" | "waiter" | "cashier" | "courier"
 export type FoodPrintStation = "kitchen" | "bar"
@@ -92,21 +92,6 @@ export type FoodOfflineCommand =
 
 const base=(companyId:string)=>"/api/tenants/"+encodeURIComponent(companyId)+"/food"
 const op=()=>crypto.randomUUID()
-
-// Real owner Food UI uses exactly the same client for staff and Superadmin.
- // The extra header is ONLY attached when the browser is on the explicit,
- // company-scoped /superadmin/companies/:uuid/painel route. No persistent token
- // or fake tenant membership is created. Server re-authorizes every request.
-function requestWithMethod<T>(
-  path:string,method:"GET"|"POST"|"PATCH"|"DELETE"="GET",body?:object
-):Promise<T>{
-  const route=typeof window==="undefined"?null:
-    /^\/superadmin\/companies\/([a-f0-9-]{36})\/painel\/?$/i.exec(window.location.pathname)
-  const target=/^\/api\/tenants\/([a-f0-9-]{36})\/food(?:\/|\?|$)/i.exec(path)
-  const scope=route && target && route[1].toLowerCase()===target[1].toLowerCase()
-    ? {"X-Planora-Admin-Food":route[1]} : undefined
-  return sendFoodRequest<T>(path,method,body,scope)
-}
 
 export const foodClient={
   snapshot:(companyId:string,ordersPage=1)=>requestWithMethod<{snapshot:FoodSnapshot}>(base(companyId)+"/snapshot?ordersPage="+ordersPage),

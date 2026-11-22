@@ -13,9 +13,8 @@ const FoodCashierPanel=lazy(()=>import("./cashier-panel").then(m=>({default:m.Fo
 type Props={
   company:TenantCompany;companies:TenantCompany[];user:AuthUser
   onSelect:(value:string)=>void;onAccount:()=>void;onLogout:()=>Promise<void>
-  teamScope?:"tenant"|"admin";canOperate?:boolean
 }
-export function FoodWorkspace({company,companies,user,onSelect,onAccount,onLogout,teamScope="tenant",canOperate=true}:Props){
+export function FoodWorkspace({company,companies,user,onSelect,onAccount,onLogout}:Props){
   return <div data-planora-food="true" className="min-h-svh bg-white text-foreground max-md:bg-[#f5f5f7]">
     <header data-food-topbar className="sticky top-0 z-30 border-b border-[#e7ebe8] bg-white/95 backdrop-blur-xl max-md:bg-white/85">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
@@ -37,7 +36,7 @@ export function FoodWorkspace({company,companies,user,onSelect,onAccount,onLogou
     </header>
     <Suspense fallback={<p role="status" className="mx-auto max-w-5xl p-6 text-sm text-muted-foreground">Carregando ambiente Food...</p>}>
       {company.role==="owner"||company.role==="manager"
-        ? <FoodOwnerPanel companyId={company.id} companyName={company.name} role={company.role} userId={user.id} teamScope={teamScope} canOperate={canOperate}/>
+        ? <FoodOwnerPanel companyId={company.id} companyName={company.name} role={company.role} userId={user.id}/>
         : company.role==="waiter"
           ? <FoodWaiterPanel companyId={company.id} companyName={company.name} userId={user.id}/>
           : company.role==="courier"
