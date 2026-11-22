@@ -44,7 +44,7 @@ export const foodClient={
     requestWithMethod<{check:FoodCheck}>(base(companyId)+"/checks","POST",payload),
   order:(companyId:string,payload:Extract<FoodOfflineCommand,{kind:"order"}>["payload"])=>
     requestWithMethod<{order:Pick<FoodOrder,"id"|"channel"|"checkId"|"customerName"|"totalCents"|"status"|"createdAt"> & {printJobId:string}}>(base(companyId)+"/orders","POST",payload),
-  deliveryOrder:(companyId:string,customerName:string,deliveryAddress:string,items:{productId:string;quantity:number}[],idempotencyKey=op())=>>
+  deliveryOrder:(companyId:string,customerName:string,deliveryAddress:string,items:{productId:string;quantity:number}[],idempotencyKey=op())=>
     requestWithMethod(base(companyId)+"/orders","POST",{channel:"delivery",customerName,deliveryAddress,items,confirmed:true,idempotencyKey}),
   status:(companyId:string,orderId:string,status:FoodOrder["status"])=>
     requestWithMethod(base(companyId)+"/orders/"+encodeURIComponent(orderId)+"/status","PATCH",{status,idempotencyKey:op()}),
