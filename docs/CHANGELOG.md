@@ -1,3 +1,12 @@
+## 21/11/2026 · Remediações da auditoria da main
+
+- Dashboard passa a apresentar eventos de exclusão de empresas no histórico, sem ressuscitar dados pessoais excluídos; a consulta mantém somente eventos de entidade empresa.
+- A CSP do Caddy permite exclusivamente `https://images.unsplash.com` para a imagem editorial usada no modal de criação, sem permitir origens remotas para scripts.
+- Planos com licença passam a aplicar a franquia de membros em convites e novamente no aceite transacional. Resposta HTTP `409 LICENSE_USER_LIMIT`, sem cadastrar usuários órfãos.
+- A fila de recuperação filtra no SQLite licenças com vencimento em até três dias, sem trazer todas as licenças futuras para a memória.
+- Timeout de cliente usa mensagem contextual neutra, sem dizer incorretamente que uma empresa foi criada.
+- Testes de regressão foram adicionados. **Não há confirmação de execução de `npm test`, build, navegador ou CircleCI neste SHA até validar no ambiente apropriado.** O projeto não está liberado para produção por essas alterações.
+
 ## 21/11/2026 · Menu de ações de empresas
 
 - Lista mobile e tabela desktop usam os mesmos atalhos de edição, estrutura e menu de três pontos.
