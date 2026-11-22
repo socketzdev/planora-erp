@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Progress } from "@/components/ui/progress"
 import { Separator } from "@/components/ui/separator"
@@ -13,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { brl, foodClient, type FoodEvent, type FoodSnapshot, type FoodOrder } from "@/lib/api/food"
+import { brl, foodClient, type FoodEvent, type FoodSnapshot, type FoodOrder, type FoodTable } from "@/lib/api/food"
 import { TeamManagement } from "@/components/tenant/team-management"
 import type { TenantCompany } from "@/lib/api/tenants"
 import { FoodOwnerCatalog, FoodTableSetup } from "./owner-setup"
@@ -50,6 +51,10 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
   const [error,setError]=useState("")
   const [busy,setBusy]=useState(false)
   const [viewing,setViewing]=useState<string|null>(null)
+  const [opening,setOpening]=useState<FoodTable|null>(null)
+  const [guestName,setGuestName]=useState("")
+  const [openingError,setOpeningError]=useState("")
+  const openLock=useRef(false)
   const [closing,setClosing]=useState<string|null>(null)
   const [clock,setClock]=useState(()=>Date.now())
   // Ignore responses from superseded refreshes, including after a company/page switch.
@@ -88,6 +93,28 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
   },[companyId,tab,data?.orders.length])
 
   const disabled=!data?.canWrite||busy
+  async function openTableCheck(){
+    const name=guestName.trim()
+    if(!opening||disabled||openLock.current||name.length<2)return
+    openLock.current=true
+    setBusy(true);setOpeningError("")
+    try{
+      const result=await foodClient.check(companyId,{
+        idempotencyKey:crypto.randomUUID(),
+        checkId:crypto.randomUUID(),
+        tableId:opening.id,
+        guestName:name,
+      })
+      setOpening(null);setGuestName("")
+      await refresh()
+      setViewing(result.check.id)
+    }catch(reason){
+      setOpeningError(reason instanceof Error?reason.message:"Não foi possível abrir esta comanda.")
+    }finally{
+      setBusy(false)
+      openLock.current=false
+    }
+  }
   async function closeCheck(){
     if(!closing)return
     setBusy(true)
@@ -272,11 +299,10 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
           </>}
           {tab==="tables"&&<>
             <FoodTableSetup companyId={companyId} disabled={disabled} onChanged={refresh}/>
-            <div data-food-table-grid data-food-square-tables className="grid min-w-0 grid-cols-3 gap-2 min-[390px]:grid-cols-4 sm:grid-cols-5 sm:gap-2.5 lg:grid-cols-7 xl:grid-cols-9">
+            <div data-food-table-grid data-food-square-tables className="grid min-w-0 grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-7 xl:grid-cols-9">
               {data.tables.map(table=><div key={table.id} data-food-table={table.checkId?"occupied":"free"}
-                className={"relative flex aspect-square min-w-0 flex-col overflow-hidden rounded-[16px] border-[1.5px] p-1.5 text-center transition-colors sm:p-2 "+
+                className={"relative flex aspect-square min-w-0 flex-col overflow-hidden rounded-[18px] border-[1.5px] p-1.5 text-center transition-colors sm:p-2 "+
                   (table.checkId?"border-red-400 bg-red-200/75 hover:border-red-500":"border-emerald-400 bg-emerald-200/75 hover:border-emerald-500")}>
-                <span aria-hidden="true" className={"absolute left-2 top-2 size-2 rounded-full "+(table.checkId?"bg-red-600":"bg-emerald-600")}/>
                 {table.checkId&&<DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button type="button" variant="ghost" size="icon-xs" aria-label={"Menu da mesa "+table.number}
@@ -291,12 +317,18 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>}
-                {table.checkId?
-                  <Button type="button" variant="ghost" onClick={()=>setViewing(table.checkId)}
-                    aria-label={"Abrir comanda da mesa "+table.number}
-                    className="flex h-full min-h-0 w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1 text-center hover:bg-transparent">
-                    <span data-food-table-number className="w-full truncate text-center text-[28px] font-extrabold leading-none tracking-[-.06em] text-foreground sm:text-[32px]">{table.number}</span>
-                    <span className="w-full truncate text-center text-[10px] font-semibold text-red-800 sm:text-[11px]" title={table.guestName??"Comanda aberta"}>
+                <Button type="button" variant="ghost"
+                  data-food-table-action={table.checkId?"view":"open"}
+                  disabled={!table.checkId&&disabled}
+                  onClick={()=>{
+                    if(table.checkId)setViewing(table.checkId)
+                    else {setOpening(table);setGuestName("");setOpeningError("")}
+                  }}
+                  aria-label={table.checkId?"Abrir comanda da mesa "+table.number:"Abrir mesa "+table.number}
+                  className="flex h-full min-h-0 w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1 text-center hover:bg-transparent focus-visible:ring-2 focus-visible:ring-ring active:scale-[.98]">
+                  <span data-food-table-number className="w-full truncate text-center text-[28px] font-extrabold leading-none tracking-[-.06em] text-foreground sm:text-[32px]">{table.number}</span>
+                  {table.checkId?<>
+                    <span data-food-table-check className="max-w-full truncate rounded-md bg-red-100/90 px-1.5 py-0.5 text-center text-[10px] font-bold text-red-950 shadow-sm sm:text-[11px]" title={"Comanda: "+(table.guestName??"Aberta")}>
                       {table.guestName??"Comanda aberta"}
                     </span>
                     <span data-food-table-timer aria-label={"Tempo da comanda: "+formatFoodTableTime(table.openedAt,clock)}
@@ -304,12 +336,11 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                       <Clock3 aria-hidden="true" className="size-3 shrink-0"/>
                       <span>{formatFoodTableTime(table.openedAt,clock)}</span>
                     </span>
-                  </Button>:
-                  <div className="flex h-full min-w-0 flex-col items-center justify-center gap-0.5 text-center">
-                    <span data-food-table-number className="w-full truncate text-center text-[28px] font-extrabold leading-none tracking-[-.06em] text-foreground sm:text-[32px]">{table.number}</span>
+                  </>:<>
                     <span className="text-[10px] font-semibold text-emerald-800 sm:text-[11px]">Livre</span>
-                    <span className="text-[9px] text-emerald-900/80 sm:text-[10px]">Disponível</span>
-                  </div>}
+                    <span className="text-[9px] text-emerald-900/80 sm:text-[10px]">Toque para abrir</span>
+                  </>}
+                </Button>
               </div>)}
             </div>
             {data.tables.length===0&&<Card className="rounded-2xl border-dashed bg-white shadow-none"><CardContent className="p-2"><FoodEmptyArtwork kind="tables" heading="Nenhuma mesa cadastrada" description="Cadastre as mesas para iniciar o atendimento."/></CardContent></Card>}
@@ -337,6 +368,29 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
         </>}
     </section>
 
+    <Dialog open={Boolean(opening)} onOpenChange={value=>{
+      if(!value&&!busy){setOpening(null);setGuestName("");setOpeningError("")}
+    }}>
+      <DialogContent className="w-[calc(100vw-24px)] max-w-sm gap-4 rounded-[22px] p-5 sm:w-full sm:p-6">
+        <DialogTitle>Abrir mesa {opening?.number}</DialogTitle>
+        <DialogDescription>Digite o nome da pessoa responsável para criar uma comanda real nesta mesa.</DialogDescription>
+        <form onSubmit={event=>{event.preventDefault();void openTableCheck()}} className="space-y-4">
+          <label className="block space-y-2 text-sm font-medium">Nome do cliente
+            <Input autoFocus autoComplete="off" maxLength={80} minLength={2} value={guestName}
+              className="mt-2 min-h-11" placeholder="Nome na comanda"
+              onChange={event=>setGuestName(event.target.value)} required/>
+          </label>
+          {openingError&&<p role="alert" className="text-sm text-destructive">{openingError}</p>}
+          <div className="flex gap-2">
+            <Button type="button" variant="outline" className="min-h-11 flex-1"
+              disabled={busy} onClick={()=>{setOpening(null);setGuestName("");setOpeningError("")}}>Cancelar</Button>
+            <Button type="submit" className="min-h-11 flex-1" disabled={disabled||guestName.trim().length<2}>
+              {busy?"Abrindo...":"Abrir comanda"}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
     <Dialog open={Boolean(viewing)} onOpenChange={open=>{if(!open)setViewing(null)}}>
       <DialogContent className="max-h-[85svh] overflow-y-auto">
         <DialogTitle>Comanda da mesa</DialogTitle>
