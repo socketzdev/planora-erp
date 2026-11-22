@@ -1,3 +1,13 @@
+## 21/11/2026 · Planora Food terceira implementação em PR #176
+
+- Migração v20: ingredientes, fichas técnicas por produto, saldos, snapshots de consumo em cada pedido e movimentações imutáveis.
+- Um pedido é aceito somente se todos os ingredientes configurados estiverem disponíveis; baixa agregada e criação de impressão na mesma transação. Pedidos sem ficha seguem possíveis e são identificados como não monitorados.
+- Cancelamento da gerência devolve exatamente os ingredientes do snapshot original, independentemente de alterações posteriores da ficha técnica.
+- Garçom mobile identifica ingredientes esgotados, com validação efetiva no servidor quando um comando offline for sincronizado.
+- Proprietário e gerente ganham painéis clean de Estoque e Relatórios (7/30 dias), sem métricas financeiras inventadas.
+- Testes de integração e HTTP foram escritos, mas NÃO executados por indisponibilidade da CI. Sem merge e sem homologação.
+- Guia: FOOD_PHASE3_2026-11-21.md.
+
 ## 21/11/2026 · Planora Food, segunda implementação em PR #176
 
 - Schema v19, turnos de caixa, registros manuais de dinheiro/Pix/cartão, pagamentos parciais, movimentos de dinheiro e conciliação física.
