@@ -1,3 +1,12 @@
+## 22/11/2026 · Food: clique em Adicionar pedido com navegação visível
+
+- **Correção da experiência:** na comanda ocupada, o botão `Adicionar pedido` agora abre uma **tela distinta dentro do bottom sheet**, identificada pelo título `Adicionar pedido`, campo de busca e produtos; o rodapé muda para `Revisar pedido`. Não apenas alterna/coloca foco em conteúdo que já estava presente.
+- O editor tem botão `Voltar à comanda` para regressar sem perder o rascunho. A rolagem é reiniciada ao abrir o editor, garantindo visualização desde o topo no iPhone.
+- A abertura de uma mesa nova continua levando diretamente ao editor, com identificação da mesa/cliente. `Adicionar pedido` não permanece na tela de edição como um botão que aparenta não fazer nada.
+- Se a conta não tiver permissão de escrita no Food ou a licença estiver inativa, o botão exibe uma explicação no painel em vez de simplesmente ficar desabilitado e parecer quebrado. A API mantém suas restrições de acesso.
+- Playwright atualizado para exigir mudança visível de título, campo de busca, retorno à comanda, reabertura do editor, e para preservar envio real e reenvio idempotente.
+- **Validação:** não declarar testes, CircleCI ou UI em dispositivo real aprovados sem consultar as execuções.
+
 ## 22/11/2026 · Food: Adicionar pedido completo nas Mesas (PR #197)
 
 - Compositor compartilhado de pedidos de mesa para proprietário/gerente: busca no cardápio, categorias horizontais quando existirem múltiplas, itens ativos com disponibilidade, controles +/- com 44px, observações individuais de até 160 caracteres, limite de 30 produtos distintos e 99 unidades por produto.
