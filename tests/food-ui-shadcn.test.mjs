@@ -53,6 +53,13 @@ test('visão geral mostra apenas métricas e filas reais e preserva operações'
   assert.match(panel,/foodClient\.snapshot/)
   assert.match(panel,/data-food-metrics/)
   assert.match(panel,/data-food-quick-actions/)
+  // Wide content should use the available inset width, not viewport-only XL/2XL breakpoints.
+  assert.match(panel, /@container\/food-overview/)
+  assert.match(panel, /@min-\[850px\]\/food-overview:grid-cols-4/)
+  assert.match(panel, /@min-\[800px\]\/food-overview:grid-cols-/)
+  assert.match(panel, /data-food-overview-layout/)
+  assert.doesNotMatch(panel, /2xl:grid-cols-\[minmax\(0,1\.55fr\)/)
+  assert.doesNotMatch(panel, /ChevronRight aria-hidden=.*Restaurante/)
   assert.match(panel,/data-food-table-grid/)
   assert.match(panel,/data\.orders\.slice\(0,5\)/)
   assert.match(panel,/data\.tables\.filter\(table=>Boolean\(table\.checkId\)\)/)
