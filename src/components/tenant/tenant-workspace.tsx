@@ -59,7 +59,7 @@ export function TenantWorkspace({user,onLogout,busy,onSessionExpired}:Props) {
 
   const company = companies.find(item => item.id === selected) ?? null
   if (foodOpen && company && workspace?.companyId === company.id && workspace.status === "ready" &&
-      ["owner","manager","waiter","courier"].includes(company.role)) {
+      ["owner","manager","waiter","cashier","courier"].includes(company.role)) {
     return <FoodWorkspace key={company.id} company={company} companies={companies} user={user}
       onSelect={value=>{setSelected(value);setFoodOpen(true)}}
       onAccount={()=>setFoodOpen(false)} onLogout={onLogout}/>
@@ -140,7 +140,7 @@ export function TenantWorkspace({user,onLogout,busy,onSessionExpired}:Props) {
               </>}
             </CardContent>
           </Card>
-          {company && workspace?.status==="ready" && ["owner","manager","waiter","courier"].includes(company.role) &&
+          {company && workspace?.status==="ready" && ["owner","manager","waiter","cashier","courier"].includes(company.role) &&
             <Button onClick={()=>setFoodOpen(true)} className="w-full sm:w-fit">Abrir Planora Food <ArrowRight className="size-4"/></Button>}
           {company && ['owner','manager'].includes(company.role) ? (
             <Card className="rounded-2xl border-border/80 shadow-none">
