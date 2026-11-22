@@ -72,7 +72,9 @@ test("restaurant switches remount the entire Food UI and stale snapshots cannot 
   assert.match(owner, /const requestId=\+\+refreshRequestId\.current/)
   assert.equal((owner.match(/if\(requestId!==refreshRequestId\.current\)return/g) ?? []).length, 2,
     "both successful and failed stale responses must be ignored")
-  assert.match(owner, /return\(\)=>\{refreshRequestId\.current\+\+\}/,
+  assert.match(owner, /const requestRef=refreshRequestId/,
+    "cleanup must capture the request tracker inside the effect")
+  assert.match(owner, /return\(\)=>\{requestRef\.current\+\+\}/,
     "unmount or dependency change must invalidate pending snapshots")
   assert.match(owner, /if\(requestId===refreshRequestId\.current\)setLoading\(false\)/,
     "only the active request may clear the loading indicator")
