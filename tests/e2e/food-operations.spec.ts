@@ -222,6 +222,39 @@ test.describe("visual mobile do Planora Food", () => {
   const { viewport, deviceScaleFactor, hasTouch, isMobile, userAgent } = devices["iPhone 13"]
   test.use({ viewport, deviceScaleFactor, hasTouch, isMobile, userAgent })
 
+  test("tema shadcn do proprietário mantém cards, navegação e layout mobile", async ({ request, page }) => {
+    const waiter = await contexts.newContext({ baseURL: origin })
+    try {
+      await fixture(request, waiter, page.request)
+      await page.goto("/")
+      await expect(page.locator('[data-food-shell]')).toBeVisible()
+      const owner = page.locator('[data-food-page="owner"]')
+      await expect(owner).toBeVisible()
+      await expect(owner.locator('[data-food-metrics] [data-slot="card"]')).toHaveCount(4)
+      const actions = owner.locator('[data-food-quick-actions]')
+      await expect(actions).toBeVisible()
+      await expect(actions.locator('[data-slot="button"]')).toHaveCount(3)
+      for (const width of [320, 375, 390, 430, 767]) {
+        await page.setViewportSize({ width, height: 844 })
+        await expectFoodFits(page)
+        const nav = page.getByRole("navigation", { name:"Seções do Food" })
+        await expect(nav).toHaveCSS("position", "fixed")
+        await expect(nav.getByRole("button", { name:"Início" })).toHaveAttribute("data-slot", "button")
+      }
+      await page.getByRole("navigation", { name:"Seções do Food" }).getByRole("button", { name:"Mais" }).click()
+      const more = page.getByRole("dialog", { name:"Mais", exact:true })
+      await expect(more).toBeVisible()
+      await expect(more).toHaveCSS("border-top-left-radius", "26px")
+      await more.getByRole("button", { name:"Estoque" }).click()
+      await expect(page.getByText("Estoque e fichas técnicas", { exact:true })).toBeVisible()
+      await page.setViewportSize({ width:1024, height:900 })
+      await expectFoodFits(page)
+      const desktop = page.getByRole("navigation", { name:"Seções do Food" })
+      await expect(desktop).toHaveCSS("position", "static")
+      await expect(desktop.getByRole("button", { name:"Equipe" })).toBeVisible()
+    } finally { await waiter.dispose() }
+  })
+
   test("todas as seções da gerência ficam acessíveis pela navegação iOS", async ({ request, page }) => {
     const waiter = await contexts.newContext({ baseURL: origin })
     try {
