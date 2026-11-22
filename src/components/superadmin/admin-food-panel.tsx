@@ -149,7 +149,7 @@ export function AdminFoodPanel({companyId,onAccessRevoked}:{companyId:string;onA
           <div className="min-w-0"><p className="text-sm font-medium">{job.customerName}</p>
             <p className="mt-1 text-[11px] text-muted-foreground">{clock(job.createdAt)} · {job.attempts} tentativa(s)</p></div>
           <Badge variant={job.status==="confirmed"?"success":job.status==="failed"||job.status==="uncertain"?"destructive":"secondary"}>
-            {statusLabel[job.status]??job.status}</Badge>
+            {job.lastError==='ORDER_CANCELLED'?'Pedido cancelado':statusLabel[job.status]??job.status}</Badge>
         </div>)}</div>)}
       {tab==="cash"&&<Card className="border-[#e6ebe7] shadow-none"><CardContent className="space-y-4">
         <div className="flex items-center justify-between"><h3 className="text-sm font-semibold">Turno de caixa</h3>
