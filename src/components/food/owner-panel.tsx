@@ -1,5 +1,5 @@
 import { FoodCheckHistoryPanel } from "./check-history"
-import { lazy, Suspense, useCallback, useEffect, useState, type CSSProperties } from "react"
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from "react"
 import { AlertCircle, Armchair, ArrowRight, ChevronRight, ClipboardList, Clock3, Printer, RefreshCw, Settings2, UtensilsCrossed } from "lucide-react"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
@@ -49,17 +49,27 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
   const [viewing,setViewing]=useState<string|null>(null)
   const [closing,setClosing]=useState<string|null>(null)
   const [clock,setClock]=useState(()=>Date.now())
+  // Ignore responses from superseded refreshes, including after a company/page switch.
+  const refreshRequestId=useRef(0)
 
   const refresh=useCallback(async()=>{
+    const requestId=++refreshRequestId.current
     setLoading(true)
     try{
       const response=await foodClient.snapshot(companyId,ordersPage)
+      if(requestId!==refreshRequestId.current)return
       setData(response.snapshot);setError("")
     }catch(reason){
+      if(requestId!==refreshRequestId.current)return
       setData(null);setError(reason instanceof Error?reason.message:"Não foi possível consultar o restaurante.")
-    }finally{setLoading(false)}
+    }finally{
+      if(requestId===refreshRequestId.current)setLoading(false)
+    }
   },[companyId,ordersPage])
-  useEffect(()=>{void refresh()},[refresh])
+  useEffect(()=>{
+    void refresh()
+    return()=>{refreshRequestId.current++}
+  },[refresh])
   useEffect(()=>{
     const id=window.setInterval(()=>setClock(Date.now()),30000)
     return()=>window.clearInterval(id)
