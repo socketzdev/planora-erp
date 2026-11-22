@@ -1,6 +1,7 @@
 import { PLAN_CATALOG } from './plan-catalog.mjs'
 import { inTransaction } from './db-transaction.mjs'
 import { initializeFoodSchema } from './food-schema.mjs'
+import { initializeFoodCashierSchema } from './food-cashier-schema.mjs'
 
 export function initializeSchema(db) {
   db.exec(`
@@ -486,5 +487,6 @@ export function initializeSchema(db) {
         .run('Persistent company profile branding with validated image data',stamp)
     }
     initializeFoodSchema(db,stamp)
+    initializeFoodCashierSchema(db,stamp)
   })
 }
