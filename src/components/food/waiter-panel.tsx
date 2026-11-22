@@ -283,9 +283,9 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
             <div data-food-group className="space-y-2">{activeProducts.map(item=><div data-food-row key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-[#e6ebe7] bg-white p-3">
               <div className="min-w-0"><p className="text-[13px] font-medium">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{brl(item.priceCents)}</p>{(item.stockAvailable===false||item.stockAvailable===0)&&<p className="mt-1 text-[11px] font-medium text-rose-700">Indisponível no estoque</p>}</div>
               <div className="flex shrink-0 items-center gap-2">
-                <Button variant="outline" size="icon" className="size-10 rounded-xl" disabled={!cart[item.id]} aria-label={"Diminuir "+item.name} onClick={()=>setQty(item.id,-1)}><Minus className="size-4"/></Button>
+                <Button variant="outline" size="icon" className="size-11 rounded-xl" disabled={!cart[item.id]} aria-label={"Diminuir "+item.name} onClick={()=>setQty(item.id,-1)}><Minus className="size-4"/></Button>
                 <span className="min-w-5 text-center text-sm font-semibold">{cart[item.id]??0}</span>
-                <Button variant="outline" size="icon" className="size-10 rounded-xl" disabled={!canDraft||item.stockAvailable===false||item.stockAvailable===0} aria-label={"Adicionar "+item.name} onClick={()=>setQty(item.id,1)}><Plus className="size-4"/></Button>
+                <Button variant="outline" size="icon" className="size-11 rounded-xl" disabled={!canDraft||item.stockAvailable===false||item.stockAvailable===0} aria-label={"Adicionar "+item.name} onClick={()=>setQty(item.id,1)}><Plus className="size-4"/></Button>
               </div>
               {Boolean(cart[item.id])&&<label className="col-span-2 block space-y-1 text-xs text-muted-foreground">Observação
                 <Input aria-label={"Observação de "+item.name} className="min-h-10" maxLength={160}
