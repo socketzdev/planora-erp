@@ -137,7 +137,8 @@ body:has([data-planora-food]) [data-planora-ios-dialog] :where(button, input, se
     touch-action: manipulation;
     min-height: 44px;
   }
-  [data-planora-food]:has(:is(input:not([type="checkbox"],[type="radio"],[readonly]),textarea,[contenteditable="true"]):focus) [data-food-tabbar] {
+  [data-planora-food]:has(:is(input:not([type="checkbox"],[type="radio"],[readonly]),textarea,[contenteditable="true"]):focus) [data-food-tabbar],
+  body:has([data-slot="sheet-content"][data-state="open"]) [data-planora-food] [data-food-tabbar] {
     visibility: hidden;
   }
   /*
