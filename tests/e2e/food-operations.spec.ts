@@ -619,6 +619,12 @@ test("mesas do dono são tiles quadrados em mobile e desktop, sem banners no top
     await nav.getByRole("button",{name:"Mesas",exact:true}).click()
     const tiles=page.locator("[data-food-square-tables] [data-food-table]")
     await expect(tiles).toHaveCount(4)
+    await expect(page.locator('[data-food-square-tables] [data-food-table="occupied"]')).toHaveCount(1)
+    await expect(page.locator('[data-food-square-tables] [data-food-table="free"]')).toHaveCount(3)
+    await expect(tiles.first()).toHaveClass(/bg-red-50/)
+    await expect(tiles.nth(1)).toHaveClass(/bg-emerald-50/)
+    await expect(tiles.first()).toContainText("Cliente teste")
+    await expect(tiles.first().locator("[data-food-table-timer]")).toContainText(/\d{2}:\d{2}/)
     await expect(tiles.first().getByRole("button",{name:"Abrir comanda da mesa 1"})).toBeVisible()
     await tiles.first().getByRole("button",{name:"Menu da mesa 1"}).click()
     await expect(page.getByRole("menuitem",{name:"Encerrar atendimento"})).toBeVisible()
@@ -639,14 +645,20 @@ test("mesas do dono são tiles quadrados em mobile e desktop, sem banners no top
   }finally{await food.owner.dispose();await waiter.dispose()}
 })
 
-test("mesas do garçom são quadradas e preservam abertura de comanda sem banner",async({request,page},testInfo)=>{
+test("mesas do garçom exibem verde, vermelho e relógio sem perder abertura de comanda",async({request,page},testInfo)=>{
   const food=await fixture(request,page.request)
   try{
+    await food.open(food.tables[1].id,"Cliente garçom")
     await page.setViewportSize({width:390,height:844})
     await page.goto("/")
     await expect(page.locator("[data-food-page-hero]")).toHaveCount(0)
     const tiles=page.locator('[data-food-square-tables] [data-food-table]')
     await expect(tiles).toHaveCount(4)
+    await expect(tiles.nth(0)).toHaveClass(/bg-emerald-50/)
+    await expect(tiles.nth(1)).toHaveClass(/bg-red-50/)
+    await expect(tiles.nth(1)).toContainText("Cliente garçom")
+    await expect(tiles.nth(1).locator("[data-food-table-timer]")).toContainText(/\d{2}:\d{2}/)
+    await expect(tiles.nth(0).locator("[data-food-table-timer]")).toHaveCount(0)
     for(const width of [320,390,430,768,1024]){
       await page.setViewportSize({width,height:844})
       await expectFoodFits(page)
