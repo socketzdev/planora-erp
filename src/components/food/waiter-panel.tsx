@@ -3,11 +3,13 @@ import { FoodEmptyArtwork } from "./food-artwork"
 import { formatFoodTableTime } from "./table-clock"
 import { OfflineOrderEditor } from "./offline-order-editor"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { CheckCircle2, ClipboardList, Clock3, CloudOff, CloudUpload, Minus, Plus, RefreshCw, Table2, Wifi } from "lucide-react"
+import { CheckCircle2, ClipboardList, Clock3, CloudOff, CloudUpload, Ellipsis, Minus, Plus, RefreshCw, Table2, Wifi, X } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from "@/components/ui/sheet"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { brl, foodClient, type FoodOfflineCommand, type FoodOrderItem, type FoodSnapshot, type FoodTable } from "@/lib/api/food"
 import { canEditFoodConflict, editFoodConflict, retrySingleFoodOrder, clearFoodWaiterScope, enqueueFoodCommand, offlineFoodSnapshot, pendingFoodCommands, registerFoodOfflineShell, rememberFoodWaiterScope, recoverFoodWaiterScope, resolveFoodConflict, saveFoodSnapshot, sendFoodCommand, synchronizeFoodCommands, type PendingFoodCommand } from "@/lib/food/offline"
@@ -282,7 +284,41 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
             <span className="text-[9px] text-emerald-900/80 sm:text-[10px]">Toque para abrir</span>}
         </Button>)}
       </div>}
-      {tab==="order"&&<div className="space-y-4">
+      {tab==="order"&&<Sheet open onOpenChange={open=>{if(!open&&!busy){setTab("tables");setShowHistory(false)}}}>
+        <SheetContent side="bottom" showCloseButton={false} data-food-waiter-order-sheet
+          className="h-[min(90dvh,940px)] max-h-[calc(100dvh-12px)] w-full gap-0 overflow-hidden rounded-t-[28px] border-x-0 border-b-0 border-t border-border bg-background p-0 shadow-2xl sm:mx-auto sm:max-w-2xl">
+          <div aria-hidden="true" className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-muted-foreground/25"/>
+          <SheetHeader className="shrink-0 border-b border-border/70 px-4 pb-3 pt-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <SheetTitle className="truncate text-[21px] font-semibold tracking-tight">Mesa {selected?.number??"—"}</SheetTitle>
+                <SheetDescription className="truncate text-[12px]">{selected?.guestName??"Comanda de atendimento"}</SheetDescription>
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button type="button" size="icon" variant="outline" aria-label="Ações da comanda do garçom"
+                      className="size-11 rounded-xl"><Ellipsis aria-hidden="true" className="size-5"/></Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="min-w-52">
+                    <DropdownMenuItem disabled={!selected?.checkId||offline||offlineOnly} onSelect={()=>setShowHistory(true)}>
+                      Transferir mesa
+                    </DropdownMenuItem>
+                    <DropdownMenuItem disabled title="Divisão e pagamento são realizados no Caixa">
+                      Dividir comanda · Caixa
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={()=>{setTab("tables");setShowHistory(false)}}>Fechar painel</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <Button type="button" size="icon" variant="ghost" aria-label="Fechar painel da mesa"
+                  className="size-11 rounded-xl" onClick={()=>{setTab("tables");setShowHistory(false)}}>
+                  <X aria-hidden="true" className="size-5"/>
+                </Button>
+              </div>
+            </div>
+          </SheetHeader>
+          <div data-food-waiter-order-body className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
+            <div className="space-y-4">
         <div className="flex items-center justify-between rounded-2xl border bg-white p-4"><div>
           <p className="text-sm font-semibold">{selected?"Mesa "+selected.number:"Selecione uma mesa"}</p>
           <p className="mt-1 text-xs text-muted-foreground">{selected?.guestName??(selected?.checkId?"Comanda aberta":"Volte às mesas para iniciar a comanda.")}</p>
@@ -317,7 +353,18 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
             <Button className="min-h-12 w-full" disabled={!lines.length||lines.some(item=>item.stockAvailable===false||item.stockAvailable===0)||busy||!canDraft} onClick={reviewOrder}><ClipboardList className="size-4"/> Revisar e confirmar pedido</Button>
           </CardContent></Card>
         </>}
-      </div>}
+            </div>
+          </div>
+          <SheetFooter data-food-waiter-order-footer
+            className="shrink-0 flex-row gap-2 border-t border-border bg-background/95 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+            <Button type="button" variant="outline" className="min-h-12 min-w-0 flex-1 rounded-xl text-[12px]"
+              onClick={()=>setShowHistory(false)}>Adicionar pedido</Button>
+            <Button type="button" className="min-h-12 min-w-0 flex-1 rounded-xl text-[12px] font-semibold"
+              disabled={!selected?.checkId||!lines.length||lines.some(item=>item.stockAvailable===false||item.stockAvailable===0)||busy||!canDraft}
+              onClick={reviewOrder}>Finalizar pedido</Button>
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>}
       {tab==="sync"&&<div className="space-y-3">
         <Card className="gap-3 border-border shadow-none"><CardContent className="space-y-4">
           <div className="flex items-center gap-3"><CloudUpload className="size-6 text-primary"/><div><p className="font-semibold">Fila local</p><p className="text-xs text-muted-foreground">{queue.length} comando(s) aguardando confirmação do servidor.</p></div></div>
