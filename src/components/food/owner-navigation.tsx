@@ -71,6 +71,8 @@ export function FoodOwnerNavigation({tab,onChange,companyName,email,onAccount,on
 
   function choose(section:Section){
     setMoreOpen(false)
+    setSearchVisible(false)
+    setSearch("")
     onChange(section.id)
     if(isMobile)setOpenMobile(false)
     if(typeof window!=="undefined"&&window.matchMedia("(max-width: 767px)").matches)
