@@ -1,0 +1,104 @@
+import { useState } from "react"
+import { AlertTriangle, FileText, Printer, RefreshCw } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { brl, foodClient, type FoodReceipt, type FoodSnapshot } from "@/lib/api/food"
+
+type Props={companyId:string;data:FoodSnapshot;disabled:boolean;onChanged:()=>Promise<void>}
+export function FoodOwnerPrint({companyId,data,disabled,onChanged}:Props){
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState("")
+  const [receipt,setReceipt]=useState<FoodReceipt|null>(null)
+  const [jobId,setJobId]=useState("")
+  const [retryId,setRetryId]=useState<string|null>(null)
+  const [paper,setPaper]=useState<58|80>(data.printer?.paperWidthMm??80)
+  const [printingAttempted,setPrintingAttempted]=useState(false)
+  async function run(work:()=>Promise<unknown>,after?:()=>void){
+    setBusy(true);setError("")
+    try{await work();after?.();await onChanged()}
+    catch(reason){setError(reason instanceof Error?reason.message:"Não foi possível consultar a impressão.")}
+    finally{setBusy(false)}
+  }
+  async function open(job:string,claim:boolean){
+    await run(async()=>{
+      if(claim)await foodClient.printAction(companyId,job,"claim")
+      const result=await foodClient.printPayload(companyId,job)
+      setJobId(job);setReceipt(result.receipt);setPrintingAttempted(false)
+    })
+  }
+  function finish(action:"confirm"|"fail"){
+    if(!jobId)return
+    void run(()=>foodClient.printAction(companyId,jobId,action),()=>{
+      setReceipt(null);setJobId("");setPrintingAttempted(false)
+    })
+  }
+  return <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">
+    <Card className="gap-3 border-[#e7ebe8] shadow-none"><CardHeader><CardTitle className="flex items-center gap-2 text-sm"><Printer className="size-4 text-[#278a55]"/> Fila de comandas</CardTitle></CardHeader>
+      <CardContent className="space-y-2">
+        {data.printJobs.length===0?<p className="py-6 text-center text-sm text-muted-foreground">Nenhuma comanda foi criada.</p>:
+          data.printJobs.map(job=><div key={job.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#ecf0ed] p-3">
+            <div><p className="text-sm font-medium">{job.customerName}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{new Date(job.createdAt).toLocaleString("pt-BR")} · {job.attempts} tentativa(s)</p></div>
+            <div className="flex items-center gap-2">
+              <Badge variant={job.status==="confirmed"?"success":job.status==="uncertain"||job.status==="failed"?"destructive":"secondary"}>
+                {job.status==="queued"?"Pendente":job.status==="claimed"?"Em impressão":job.status==="confirmed"?"Confirmada":job.status==="uncertain"?"Conferir papel":"Falhou"}
+              </Badge>
+              {job.status==="queued"&&<Button size="sm" disabled={disabled||busy} onClick={()=>void open(job.id,true)}>Imprimir</Button>}
+              {job.status==="claimed"&&<Button size="sm" variant="outline" disabled={disabled||busy} onClick={()=>void open(job.id,false)}>Conferir</Button>}
+              {["failed","uncertain"].includes(job.status)&&<Button size="sm" variant="outline" disabled={disabled||busy} onClick={()=>setRetryId(job.id)}>Revisar</Button>}
+            </div>
+          </div>)}
+      </CardContent>
+    </Card>
+    <div className="space-y-4">
+      <Card className="gap-3 border-[#e7ebe8] shadow-none"><CardHeader><CardTitle className="text-sm">Impressora</CardTitle></CardHeader><CardContent className="space-y-3">
+        <p className="text-xs text-muted-foreground">Selecione a largura de papel e escolha a impressora pelo diálogo do sistema. Nenhum modelo é presumido.</p>
+        <Select value={String(paper)} onValueChange={value=>setPaper(Number(value) as 58|80)}>
+          <SelectTrigger aria-label="Largura do papel"><SelectValue/></SelectTrigger><SelectContent>
+            <SelectItem value="58">58 mm</SelectItem><SelectItem value="80">80 mm</SelectItem>
+          </SelectContent>
+        </Select>
+        <Button variant="outline" className="w-full" disabled={disabled||busy} onClick={()=>void run(()=>foodClient.printer(companyId,paper))}>Salvar preferência</Button>
+        <p className="text-xs text-muted-foreground">O navegador não consegue garantir que o papel saiu. Por isso, cada impressão exige confirmação manual e mantém logs.</p>
+      </CardContent></Card>
+      <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+        <span className="inline-flex items-center gap-2 font-semibold"><AlertTriangle className="size-4"/> Documento não fiscal</span>
+        <p className="mt-2 leading-relaxed">Impressões de cozinha não emitem NFC-e. A integração fiscal deve ser configurada e homologada antes de emitir notas.</p>
+      </div>
+    </div>
+    {error&&<p role="alert" className="text-sm text-destructive xl:col-span-2">{error}</p>}
+    <Dialog open={Boolean(receipt)} onOpenChange={open=>{if(!open&&!busy){setReceipt(null);setJobId("")}}}>
+      <DialogContent className="max-w-lg gap-4 overflow-y-auto p-5" style={{maxHeight:"90svh"}}>
+        <DialogTitle className="flex items-center gap-2"><FileText className="size-5"/> Conferir comanda</DialogTitle>
+        <DialogDescription>Confira cliente, mesa e itens antes de imprimir. Confirme o resultado físico depois.</DialogDescription>
+        {receipt&&<div data-food-print-sheet className="mx-auto w-full max-w-sm space-y-2 bg-white p-4 font-mono text-[12px] text-black" style={{"--food-paper-width":receipt.paperWidthMm+"mm"} as React.CSSProperties}>
+          <p className="text-center text-[14px] font-bold">{receipt.companyName}</p>
+          <p className="border-y border-dashed py-2 text-center font-bold">{receipt.heading}</p>
+          <p>Pedido: {receipt.orderId.slice(0,8).toUpperCase()}</p>
+          <p>{new Date(receipt.createdAt).toLocaleString("pt-BR")}</p>
+          <p>Cliente: {receipt.customerName}</p>
+          {receipt.tableNumber!==null&&<p>Mesa: {receipt.tableNumber}</p>}
+          {receipt.channel==="delivery"&&<p>Entrega: {receipt.deliveryAddress}</p>}
+          <div className="border-t border-dashed pt-2">{receipt.items.map((item,index)=><div key={index} className="flex justify-between gap-4 py-1">
+            <span>{item.quantity}× {item.name}</span><span>{brl(item.quantity*item.unit_price_cents)}</span>
+          </div>)}</div>
+          <div className="flex justify-between border-t border-dashed pt-2 font-bold"><span>Total</span><span>{brl(receipt.totalCents)}</span></div>
+          <p className="pt-2 text-center text-[10px]">NÃO É NOTA FISCAL · DOCUMENTO INTERNO</p>
+        </div>}
+        <Button className="w-full" disabled={busy} onClick={()=>{window.print();setPrintingAttempted(true)}}><Printer className="size-4"/> Abrir impressão do sistema</Button>
+        <p className="text-[11px] text-muted-foreground">Se o navegador for fechado ou a impressão ficar incerta, o responsável precisa revisar o log antes de tentar de novo.</p>
+        <div className="grid grid-cols-2 gap-2"><Button variant="outline" disabled={busy} onClick={()=>finish("fail")}>Não imprimiu</Button><Button disabled={busy||!printingAttempted} onClick={()=>finish("confirm")}>Saiu no papel</Button></div>
+      </DialogContent>
+    </Dialog>
+    <Dialog open={Boolean(retryId)} onOpenChange={open=>{if(!open&&!busy)setRetryId(null)}}>
+      <DialogContent className="gap-3"><DialogTitle>Reimprimir com segurança?</DialogTitle>
+        <DialogDescription>Confira primeiro a impressora. Se ela imprimiu a comanda anterior, uma nova tentativa produzirá duas vias. A decisão será registrada.</DialogDescription>
+        <div className="flex justify-end gap-2"><Button variant="outline" onClick={()=>setRetryId(null)}>Cancelar</Button>
+          <Button disabled={busy} onClick={()=>{if(retryId)void run(()=>foodClient.printAction(companyId,retryId,"retry"),()=>setRetryId(null))}}>Autorizar nova tentativa</Button></div>
+      </DialogContent>
+    </Dialog>
+  </div>
+}
