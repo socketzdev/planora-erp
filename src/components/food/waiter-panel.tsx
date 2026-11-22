@@ -38,8 +38,13 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
   const refresh=useCallback(async()=>{
     setError("")
     try {
-      const pending=await pendingFoodCommands(userId,companyId)
-      setQueue(pending)
+      try {
+        const pending=await pendingFoodCommands(userId,companyId)
+        setQueue(pending)
+      } catch {
+        setQueue([])
+        setNotice("O armazenamento offline está indisponível neste navegador. Pedidos online ainda podem funcionar.")
+      }
       if(offlineOnly) {
         const cached=await offlineFoodSnapshot(userId,companyId)
         setData(cached?.snapshot??null);setOffline(true)
@@ -50,7 +55,8 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
         setData(result.snapshot);setOffline(false)
         rememberFoodWaiterScope({userId,companyId,companyName,role:"waiter"})
         registerFoodOfflineShell()
-        await saveFoodSnapshot(userId,companyId,result.snapshot)
+        try {await saveFoodSnapshot(userId,companyId,result.snapshot)}
+        catch {setNotice("Não foi possível guardar cópia offline neste aparelho. Verifique espaço e permissões do navegador.")}
       } catch(reason) {
         if(!networkError(reason))throw reason
         const cached=await offlineFoodSnapshot(userId,companyId)
