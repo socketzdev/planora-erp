@@ -53,7 +53,7 @@ test("menu direito na mesa oferece detalhes e encerramento com permissão mantid
   assert.match(owner,/Finalizar pedido/)
   assert.match(owner,/Transferir mesa/)
   assert.match(owner,/Dividir comanda/)
-  assert.match(owner,/Encerrar atendimento/)
+  assert.match(owner,/Fechar Mesa/)
   assert.match(owner,/aria-label="Abrir menu"/)
 })
 

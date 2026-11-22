@@ -1,3 +1,21 @@
+## 22/11/2026 · Food: Adicionar pedido completo nas Mesas (PR #197)
+
+- Compositor compartilhado de pedidos de mesa para proprietário/gerente: busca no cardápio, categorias horizontais quando existirem múltiplas, itens ativos com disponibilidade, controles +/- com 44px, observações individuais de até 160 caracteres, limite de 30 produtos distintos e 99 unidades por produto.
+- Carrinho compacto exibido somente depois de selecionar produtos, com quantidades, total calculado em centavos, limpeza do rascunho e revisão contextual da mesa/cliente antes do envio.
+- Pedido criado pelo endpoint autenticado `POST /api/tenants/:id/food/orders` (canal table): o servidor confirma estoque, autorização, preços e imprime por fila auditada. Não há geração de nota fiscal nem garantia de impressão física.
+- Rascunhos ficam **em memória, por comanda e empresa**, sobrevivendo ao fechamento/reabertura do sheet durante a sessão. Não persistem após recarregar o navegador ou encerrar a sessão. Envio com ACK incerto conserva chave UUID e payload exato para reenvio idempotente; a comanda não pode ser fechada enquanto a solicitação está em andamento.
+- Em revisão, os botões comuns do rodapé cedem lugar à ação clara de confirmar ou corrigir o pedido; sem duplicar ações nem poluir estado vazio.
+- Playwright ampliado para 390px: categorias, observações, preservação do carrinho, confirmação real e simulação de falha de rede depois da gravação, com reenvio da mesma chave e apenas um pedido no servidor. Contratos Node adaptados.
+- **Validação:** testes remotos e build do HEAD ainda precisam terminar; não alegar E2E mobile ou CircleCI verde até conferir os resultados.
+
+## 22/11/2026 · Mesas Food: Fechar Mesa e Adicionar pedido (branch de revisão)
+
+- A ação antes chamada **Encerrar atendimento** passa a se chamar **Fechar Mesa**, tanto no menu do cartão quanto nas ações da comanda.
+- A confirmação de fechamento do proprietário/gerente foi movida para um **Sheet shadcn de baixo**, com nome e número da mesa, retorno explícito, botões de 48 px, rolagem e margem inferior da área segura. O servidor continua impedindo fechar comandas com saldo pendente; não há emissão fiscal.
+- O compositor real de pedidos por mesa mantém pesquisa, quantidade, observações, revisão e envio à API autenticada. Melhorias: estados de carregamento/erro, visual neutro, alvos de toque e reutilização da **mesma chave idempotente** ao repetir o mesmo pedido após falha incerta de conexão. Enquanto o ACK estiver incerto, não permite alterar o rascunho, evitando que uma nova chave gere uma segunda solicitação.
+- Testes de contrato e Playwright foram ajustados para o nome e o fechamento móvel a partir dos dois menus. **Ainda requer execução em CI/ambiente com checkout**, incluindo E2E mobile, lint e build; não há homologação em iPhone físico.
+- Escopo: `src/components/food/owner-panel.tsx`, `table-order-composer.tsx` e testes relacionados; sem alterações nas rotas de API, permissões, banco, mesa em si ou Superadmin.
+
 ## 22/11/2026 · Food frontend reestruturado em shadcn/ui
 
 - Adota Sidebar e SidebarInset originais do shadcn no painel do proprietário/gerência, com Sheet de navegação mobile.

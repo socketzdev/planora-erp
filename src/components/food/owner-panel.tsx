@@ -5,7 +5,6 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from "@/components/ui/sheet"
 import { Input } from "@/components/ui/input"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -24,7 +23,7 @@ import { FoodOwnerPrint } from "./owner-print"
 import { FoodOwnerNavigation, foodOwnerTabLabel, type FoodOwnerTab } from "./owner-navigation"
 import { FoodEmptyArtwork } from "./food-artwork"
 import { formatFoodTableTime } from "./table-clock"
-import { FoodTableOrderComposer, type FoodTableOrderActions } from "./table-order-composer"
+import { FoodTableOrderComposer, emptyFoodTableOrderDraft, type FoodTableOrderActions, type FoodTableOrderDraft } from "./table-order-composer"
 import { FoodSplitDialog } from "./check-split"
 
 const FoodCashierPanel=lazy(()=>import("./cashier-panel").then(m=>({default:m.FoodCashierPanel})))
@@ -55,6 +54,9 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
   const [busy,setBusy]=useState(false)
   const [viewing,setViewing]=useState<string|null>(null)
   const [showOrderComposer,setShowOrderComposer]=useState(false)
+  const [orderDrafts,setOrderDrafts]=useState<Record<string,FoodTableOrderDraft>>({})
+  const [orderReviewing,setOrderReviewing]=useState(false)
+  const [orderSending,setOrderSending]=useState(false)
   const [orderRevision,setOrderRevision]=useState(0)
   const [sheetView,setSheetView]=useState<"orders"|"history"|"transfer">("orders")
   const [transferTo,setTransferTo]=useState("")
@@ -94,6 +96,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
     void refresh()
     return()=>{requestRef.current++}
   },[refresh])
+  useEffect(()=>{setOrderDrafts({});setOrderReviewing(false)},[companyId])
   useEffect(()=>{
     const id=window.setInterval(()=>setClock(Date.now()),30000)
     return()=>window.clearInterval(id)
@@ -106,7 +109,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
     return()=>{live=false}
   },[companyId,tab,data?.orders.length])
 
-  const disabled=!data?.canWrite||busy
+  const disabled=!data?.canWrite||busy||orderSending
   async function openTableCheck(){
     const name=guestName.trim()
     if(!opening||disabled||openLock.current||name.length<2)return
@@ -161,13 +164,20 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
   }
   async function closeCheck(){
     if(!closing||busy)return
+    const closedId=closing
     setBusy(true);setClosingError("")
-    try{await foodClient.closeCheck(companyId,closing);setClosing(null);await refresh()}
+    try{
+      await foodClient.closeCheck(companyId,closedId)
+      setOrderDrafts(old=>{const next={...old};delete next[closedId];return next})
+      setClosing(null)
+      await refresh()
+    }
     catch(reason){setClosingError(reason instanceof Error?reason.message:"Não foi possível encerrar a comanda.")}
     finally{setBusy(false)}
   }
 
   const activeTable=data?.tables.find(table=>table.checkId===viewing)
+  const closingTable=data?.tables.find(table=>table.checkId===closing)
   const freeTables=data?.tables.filter(table=>!table.checkId)??[]
 
   const metrics=data?[
@@ -360,7 +370,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                   <DropdownMenuContent align="end" sideOffset={6} className="min-w-44">
                     <DropdownMenuItem onSelect={()=>{setSheetTableNumber(table.number);setSheetView("orders");setShowOrderComposer(false);setSheetError("");setViewing(table.checkId)}}>Ver comanda</DropdownMenuItem>
                     <DropdownMenuItem disabled={disabled} onSelect={()=>{setClosingError("");setClosing(table.checkId)}} className="text-destructive">
-                      Encerrar atendimento
+                      Fechar Mesa
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>}
@@ -455,7 +465,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
     </Sheet>
 
     <Sheet open={Boolean(viewing)} onOpenChange={value=>{
-      if(!value&&!busy){setViewing(null);setShowOrderComposer(false);setSheetView("orders");setTransferConfirm(false);setSheetError("")}
+      if(!value&&!busy&&!orderSending){setViewing(null);setShowOrderComposer(false);setSheetView("orders");setTransferConfirm(false);setSheetError("")}
     }}>
       <SheetContent side="bottom" showCloseButton={false} data-food-table-order-sheet
         className="h-[min(90dvh,940px)] max-h-[calc(100dvh-12px)] w-full gap-0 overflow-hidden rounded-t-[28px] border-x-0 border-b-0 border-t border-border bg-background p-0 shadow-2xl sm:mx-auto sm:max-w-2xl">
@@ -484,20 +494,20 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                   <DropdownMenuItem disabled={disabled||busy} onSelect={()=>void startSplit()}>
                     <Split aria-hidden="true" className="size-4"/> Dividir comanda
                   </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={()=>{setSheetView("history");setSheetError("")}}>
+                  <DropdownMenuItem disabled={orderSending} onSelect={()=>{setSheetView("history");setSheetError("")}}>
                     <ClipboardList aria-hidden="true" className="size-4"/> Consultar pedidos
                   </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={()=>{setViewing(null);setShowOrderComposer(false);setSheetView("orders")}}>
+                  <DropdownMenuItem disabled={orderSending} onSelect={()=>{setViewing(null);setShowOrderComposer(false);setSheetView("orders")}}>
                     <X aria-hidden="true" className="size-4"/> Fechar painel
                   </DropdownMenuItem>
                   <DropdownMenuItem disabled={disabled} className="text-destructive"
                     onSelect={()=>{setClosingError("");setClosing(viewing);setViewing(null);setShowOrderComposer(false)}}>
-                    Encerrar atendimento
+                    Fechar Mesa
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
               <Button type="button" variant="ghost" size="icon" aria-label="Fechar painel da comanda"
-                className="size-11 rounded-xl" onClick={()=>{setViewing(null);setShowOrderComposer(false);setSheetView("orders")}}>
+                className="size-11 rounded-xl" disabled={orderSending} onClick={()=>{setViewing(null);setShowOrderComposer(false);setSheetView("orders")}}>
                 <X aria-hidden="true" className="size-5"/>
               </Button>
             </div>
@@ -507,8 +517,15 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
           {sheetError&&<p role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-[12px] text-destructive">{sheetError}</p>}
           {viewing&&data&&sheetView==="orders"&&<>
             {showOrderComposer?
-              <FoodTableOrderComposer ref={orderActions} key={viewing} companyId={companyId} checkId={viewing}
-                products={data.products} disabled={disabled} onChanged={async()=>{
+              <FoodTableOrderComposer ref={orderActions} key={companyId+":"+viewing}
+                companyId={companyId} checkId={viewing}
+                tableNumber={activeTable?.number??sheetTableNumber??0}
+                guestName={activeTable?.guestName??null}
+                products={data.products} categories={data.categories}
+                draft={orderDrafts[viewing]??emptyFoodTableOrderDraft()}
+                onDraftChange={next=>setOrderDrafts(old=>({...old,[viewing]:next}))}
+                onReviewChange={setOrderReviewing} onBusyChange={setOrderSending}
+                disabled={disabled} onChanged={async()=>{
                   setOrderRevision(old=>old+1)
                   await refresh()
                 }}/>:
@@ -549,7 +566,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
               onClick={()=>setTransferConfirm(true)}>Continuar</Button>}
           </section>}
         </div>
-        <SheetFooter data-food-table-sheet-footer
+        {!(sheetView==="orders"&&showOrderComposer&&orderReviewing)&&<SheetFooter data-food-table-sheet-footer
           className="shrink-0 flex-row gap-2 border-t border-border/70 bg-background/95 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:px-6">
           {sheetView==="orders"?<>
             <Button type="button" className="min-h-12 min-w-0 flex-[1.15] rounded-xl px-2 text-[13px] font-semibold shadow-sm"
@@ -563,20 +580,36 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
             onClick={()=>{setSheetView("orders");setTransferConfirm(false);setSheetError("")}}>
             <ArrowLeft aria-hidden="true" className="size-4"/> Voltar à comanda
           </Button>}
-        </SheetFooter>
+        </SheetFooter>}
       </SheetContent>
     </Sheet>
 
     {splitAccount&&<FoodSplitDialog key={splitAccount.targetId} companyId={companyId} account={splitAccount}
       onClose={()=>{const id=splitAccount.targetId;setSplitAccount(null);setSheetView("orders");setViewing(id)}}
       onChanged={async()=>{setOrderRevision(old=>old+1);await refresh()}}/>}
-    <Dialog open={Boolean(closing)} onOpenChange={value=>{if(!value&&!busy){setClosing(null);setClosingError("")}}}>
-      <DialogContent className="gap-4"><DialogTitle>Encerrar atendimento da mesa?</DialogTitle>
-        <DialogDescription>Confira se todos os pedidos estão prontos e se o caixa registrou exatamente o valor devido. A mesa não será encerrada com saldo pendente. Este encerramento não emite nota fiscal.</DialogDescription>
-        {closingError&&<p role="alert" className="text-[12px] text-destructive">{closingError}</p>}
-        <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={()=>setClosing(null)}>Voltar</Button><Button disabled={busy} onClick={()=>void closeCheck()}>Confirmar encerramento</Button></div>
-      </DialogContent>
-    </Dialog>
+    <Sheet open={Boolean(closing)} onOpenChange={value=>{if(!value&&!busy){setClosing(null);setClosingError("")}}}>
+      <SheetContent side="bottom" showCloseButton={false} data-food-table-close-sheet
+        className="max-h-[calc(100dvh-12px)] w-full gap-0 overflow-y-auto overscroll-contain rounded-t-[28px] border-x-0 border-b-0 border-t border-border bg-background p-0 shadow-2xl sm:mx-auto sm:max-w-lg">
+        <div aria-hidden="true" className="mx-auto mt-3 h-1.5 w-10 shrink-0 rounded-full bg-muted-foreground/25"/>
+        <SheetHeader className="space-y-2 px-5 pb-3 pt-5 sm:px-6">
+          <SheetTitle className="pr-8 text-[22px] font-semibold tracking-tight">Fechar Mesa {closingTable?.number??""}?</SheetTitle>
+          <SheetDescription className="text-[13px] leading-relaxed">
+            {closingTable?.guestName&&<span className="mb-1 block font-medium text-foreground">{closingTable.guestName}</span>}
+            Confira os pedidos e pagamentos antes de liberar a mesa. Não é possível fechar uma comanda com saldo pendente.
+          </SheetDescription>
+        </SheetHeader>
+        <div className="space-y-4 px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-3 sm:px-6">
+          <p className="text-[12px] text-muted-foreground">O fechamento não emite nota fiscal.</p>
+          {closingError&&<p role="alert" className="rounded-xl bg-destructive/5 p-3 text-[13px] text-destructive">{closingError}</p>}
+          <div className="grid grid-cols-2 gap-3">
+            <Button type="button" variant="outline" className="min-h-12 rounded-xl" disabled={busy}
+              onClick={()=>{setClosing(null);setClosingError("")}}>Cancelar</Button>
+            <Button type="button" className="min-h-12 rounded-xl" disabled={busy||!closing}
+              onClick={()=>void closeCheck()}>{busy?"Fechando...":"Fechar Mesa"}</Button>
+          </div>
+        </div>
+      </SheetContent>
+    </Sheet>
     </div>
     </SidebarInset>
   </SidebarProvider>
