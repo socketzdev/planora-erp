@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react"
+import { useRef, useState, type CSSProperties } from "react"
 import { AlertTriangle, FileText, Printer } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -10,6 +10,7 @@ import { brl, foodClient, type FoodReceipt, type FoodSnapshot } from "@/lib/api/
 type Props={companyId:string;data:FoodSnapshot;disabled:boolean;onChanged:()=>Promise<void>}
 export function FoodOwnerPrint({companyId,data,disabled,onChanged}:Props){
   const [busy,setBusy]=useState(false)
+  const lock=useRef(false)
   const [error,setError]=useState("")
   const [receipt,setReceipt]=useState<FoodReceipt|null>(null)
   const [jobId,setJobId]=useState("")
@@ -17,10 +18,12 @@ export function FoodOwnerPrint({companyId,data,disabled,onChanged}:Props){
   const [paper,setPaper]=useState<58|80>(data.printer?.paperWidthMm??80)
   const [printingAttempted,setPrintingAttempted]=useState(false)
   async function run(work:()=>Promise<unknown>,after?:()=>void){
+    if(lock.current)return
+    lock.current=true
     setBusy(true);setError("")
     try{await work();after?.();await onChanged()}
     catch(reason){setError(reason instanceof Error?reason.message:"Não foi possível consultar a impressão.")}
-    finally{setBusy(false)}
+    finally{setBusy(false);lock.current=false}
   }
   async function open(job:string,claim:boolean){
     await run(async()=>{
