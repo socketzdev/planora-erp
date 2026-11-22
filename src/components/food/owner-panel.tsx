@@ -67,8 +67,10 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
     }
   },[companyId,ordersPage])
   useEffect(()=>{
+    // Capture the ref object inside the effect for a stable cleanup reference.
+    const requestRef=refreshRequestId
     void refresh()
-    return()=>{refreshRequestId.current++}
+    return()=>{requestRef.current++}
   },[refresh])
   useEffect(()=>{
     const id=window.setInterval(()=>setClock(Date.now()),30000)
