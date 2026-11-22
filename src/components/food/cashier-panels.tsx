@@ -12,22 +12,22 @@ export function RegisterSummary({data}:{data:FoodCashRegister}){
     {label:"Saldo a receber",value:brl(openBalance),icon:CreditCard},
     {label:"Dinheiro esperado",value:data.shift?brl(data.shift.expectedCashCents):"Turno fechado",icon:Banknote},
   ]
-  return <div data-food-cash-metrics className="grid gap-3 sm:grid-cols-3">{values.map(item=><Card key={item.label} className="gap-2 rounded-[20px] border-[#e6ece8] bg-white py-5 shadow-none">
+  return <div data-food-cash-metrics className="grid gap-3 sm:grid-cols-3">{values.map(item=><Card key={item.label} className="gap-2 rounded-xl border-border/70 bg-white py-5 shadow-none">
     <CardContent><div className="flex items-center justify-between text-xs text-muted-foreground"><span>{item.label}</span><item.icon className="size-[18px] text-[#688c70]"/></div>
-      <p className="mt-4 text-[26px] font-semibold tracking-[-.045em] text-[#243329]">{item.value}</p></CardContent>
+      <p className="mt-4 text-[26px] font-semibold tracking-[-.045em] text-foreground">{item.value}</p></CardContent>
   </Card>)}</div>
 }
 
 export function RegisterAccounts({data,selected,onSelect}:{data:FoodCashRegister;selected:string;onSelect:(value:string)=>void}){
   const accounts=[...data.checks,...data.deliveries].filter(item=>item.remainingCents>0)
-  return <Card className="gap-4 rounded-[20px] border-[#e6ece8] bg-white shadow-none">
+  return <Card className="gap-4 rounded-xl border-border/70 bg-white shadow-none">
     <CardHeader><CardTitle className="text-sm">Contas a receber</CardTitle></CardHeader>
     <CardContent data-food-group className="space-y-2">
       {!accounts.length?<div className="flex flex-col items-center gap-2 py-6 text-center"><CheckCircle2 className="size-6 text-[#2a8e58]"/><p className="text-sm font-medium">Nenhum saldo pendente</p><p className="text-xs text-muted-foreground">Atualize para conferir novas comandas.</p></div>:
         accounts.map(item=>{
           const key=item.targetType+":"+item.targetId
           return <Button data-food-row type="button" variant="ghost" key={key} onClick={()=>onSelect(key)} aria-pressed={selected===key}
-            className={"h-auto min-h-[78px] w-full flex-wrap justify-between gap-3 whitespace-normal rounded-2xl border p-3.5 text-left shadow-none transition-colors "+(selected===key?"border-[#9dceb0] bg-[#f2faf4] hover:bg-[#f2faf4]":"border-[#e9eeea] bg-white hover:bg-[#f8faf8]")}>
+            className={"h-auto min-h-[78px] w-full flex-wrap justify-between gap-3 whitespace-normal rounded-2xl border p-3.5 text-left shadow-none transition-colors "+(selected===key?"border-primary/30 bg-accent hover:bg-accent":"border-[#e9eeea] bg-white hover:bg-[#f8faf8]")}>
             <div className="min-w-0"><p className="truncate text-sm font-semibold">{item.targetType==="check"?"Mesa "+(item.tableNumber??"?"):"Entrega"} · {item.guestName??item.customerName}</p>
               <p className="mt-1 text-xs text-muted-foreground">{brl(item.paidCents)} de {brl(item.totalCents)} informado(s)</p></div>
             <div className="shrink-0 text-right"><p className="text-sm font-semibold">{brl(item.remainingCents)}</p><Badge variant="outline">Pendente</Badge></div>
@@ -39,7 +39,7 @@ export function RegisterAccounts({data,selected,onSelect}:{data:FoodCashRegister
 
 export function RegisterHistory({data,allowVoid,onVoid}:{data:FoodCashRegister;allowVoid:boolean;onVoid:(id:string)=>void}){
   return <div className="space-y-5">
-    <Card className="gap-4 rounded-[20px] border-[#e6ece8] bg-white shadow-none">
+    <Card className="gap-4 rounded-xl border-border/70 bg-white shadow-none">
       <CardHeader><CardTitle className="text-sm">Lançamentos recentes</CardTitle></CardHeader>
       <CardContent data-food-group className="space-y-2">
         {!data.payments.length?<p className="py-5 text-sm text-muted-foreground">Nenhum pagamento registrado.</p>:
@@ -51,7 +51,7 @@ export function RegisterHistory({data,allowVoid,onVoid}:{data:FoodCashRegister;a
           </div>)}
       </CardContent>
     </Card>
-    <Card className="gap-4 rounded-[20px] border-[#e6ece8] bg-white shadow-none">
+    <Card className="gap-4 rounded-xl border-border/70 bg-white shadow-none">
       <CardHeader><CardTitle className="text-sm">Últimos turnos encerrados</CardTitle></CardHeader>
       <CardContent data-food-group className="space-y-2">
         {!data.lastShifts.length?<p className="py-5 text-sm text-muted-foreground">Nenhum fechamento registrado.</p>:
@@ -66,7 +66,7 @@ export function RegisterHistory({data,allowVoid,onVoid}:{data:FoodCashRegister;a
 }
 
 export function RegisterMovements({data}:{data:FoodCashRegister}){
-  return <Card className="gap-4 rounded-[20px] border-[#e6ece8] bg-white shadow-none">
+  return <Card className="gap-4 rounded-xl border-border/70 bg-white shadow-none">
     <CardHeader><CardTitle className="flex items-center gap-2 text-sm"><Clock3 className="size-4"/> Movimentações do turno</CardTitle></CardHeader>
     <CardContent data-food-group className="space-y-2">
       {!data.movements.length?<p className="py-3 text-sm text-muted-foreground">Sem entradas ou saídas manuais.</p>:
