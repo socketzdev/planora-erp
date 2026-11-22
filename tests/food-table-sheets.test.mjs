@@ -79,6 +79,8 @@ test("quick add and finalize are separate and require review before server submi
   assert.match(owner,/orderActions\.current\?\.review\(\)/)
   assert.match(composer,/forwardRef<FoodTableOrderActions,Props>/)
   assert.match(composer,/useImperativeHandle\(ref/)
+  assert.match(composer,/focusSearch\(\)\{searchRef\.current\?\.focus\(\)\}/)
+  assert.match(owner,/orderActions\.current\?\.focusSearch\(\)/)
   assert.match(composer,/setReviewing\(true\)/)
   assert.match(composer,/data-food-table-order-review/)
   assert.match(composer,/data-food-table-order-confirm/)
