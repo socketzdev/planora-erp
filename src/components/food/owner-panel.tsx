@@ -1,6 +1,6 @@
 import { FoodCheckHistoryPanel } from "./check-history"
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from "react"
-import { AlertCircle, Armchair, ArrowRight, ClipboardList, Clock3, Printer, RefreshCw, Settings2, UtensilsCrossed } from "lucide-react"
+import { AlertCircle, Armchair, ArrowRight, ClipboardList, Clock3, Printer, RefreshCw, Settings2, UtensilsCrossed, XCircle } from "lucide-react"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -19,17 +19,12 @@ import { FoodOwnerCatalog, FoodTableSetup } from "./owner-setup"
 import { FoodOwnerOrders } from "./owner-orders"
 import { FoodOwnerPrint } from "./owner-print"
 import { FoodOwnerNavigation, foodOwnerTabLabel, type FoodOwnerTab } from "./owner-navigation"
-import { FoodEmptyArtwork, FoodPageHero, type FoodArtworkKind } from "./food-artwork"
+import { FoodEmptyArtwork } from "./food-artwork"
 
 const FoodCashierPanel=lazy(()=>import("./cashier-panel").then(m=>({default:m.FoodCashierPanel})))
 const FoodOwnerInventory=lazy(()=>import("./owner-inventory").then(m=>({default:m.FoodOwnerInventory})))
 const FoodOwnerReports=lazy(()=>import("./owner-reports").then(m=>({default:m.FoodOwnerReports})))
 const FoodOwnerInsights=lazy(()=>import("./owner-insights").then(m=>({default:m.FoodOwnerInsights})))
-const ownerArtwork:Record<FoodOwnerTab,FoodArtworkKind>={
-  overview:"overview",orders:"orders",tables:"tables",cashier:"cashier",catalog:"catalog",
-  inventory:"inventory",reports:"reports",print:"print",team:"team",logs:"logs",
-}
-
 function elapsed(start:number,now:number){
   const minutes=Math.max(0,Math.floor((now-start)/60000))
   return minutes<60?minutes+" min":Math.floor(minutes/60)+"h "+String(minutes%60).padStart(2,"0")+"min"
@@ -144,7 +139,6 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
         <span>Atualizar</span>
       </Button>
     </div>
-    <div className="mb-5"><FoodPageHero kind={ownerArtwork[tab]}/></div>
     {error&&<div role="alert" className="mb-5 flex items-start gap-2.5 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-red-800">
       <AlertCircle className="mt-0.5 size-4 shrink-0"/><span className="flex-1">{error}</span>
       <Button variant="outline" size="xs" className="border-red-200 bg-white" onClick={()=>void refresh()}>Tentar novamente</Button>
@@ -275,24 +269,34 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
           </>}
           {tab==="tables"&&<>
             <FoodTableSetup companyId={companyId} disabled={disabled} onChanged={refresh}/>
-            <div data-food-table-grid className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <div data-food-table-grid data-food-square-tables className="grid min-w-0 grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
               {data.tables.map(table=><Card key={table.id} data-food-table={table.checkId?"occupied":"free"}
-                className="gap-0 overflow-hidden rounded-xl border-border/70 bg-white py-0 shadow-none">
-                <CardContent className="space-y-4 p-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="flex size-10 items-center justify-center rounded-lg bg-muted/65 text-muted-foreground"><Armchair className="size-5"/></span>
-                    <Badge variant={table.checkId?"secondary":"outline"} className="text-[10px]">{table.checkId?"Ocupada":"Livre"}</Badge>
+                className="group aspect-square min-w-0 gap-0 overflow-hidden rounded-[18px] border-border/80 bg-card py-0 shadow-none transition-colors hover:border-primary/30 hover:bg-muted/20">
+                <CardContent className="flex h-full min-w-0 flex-col justify-between gap-1.5 p-2.5 sm:p-3.5">
+                  <div className="flex min-w-0 items-center justify-between gap-1">
+                    <span aria-hidden="true" className={"flex size-7 shrink-0 items-center justify-center rounded-lg "+(table.checkId?"bg-amber-50 text-amber-700":"bg-emerald-50 text-emerald-700")}>
+                      <Armchair className="size-4"/>
+                    </span>
+                    <Badge variant={table.checkId?"secondary":"outline"} className="min-w-0 shrink-0 px-1.5 py-0 text-[10px] font-medium">{table.checkId?"Ocupada":"Livre"}</Badge>
                   </div>
                   <div className="min-w-0">
-                    <h2 className="text-[18px] font-semibold tracking-tight text-foreground">Mesa {table.number}</h2>
-                    <p className="mt-1 truncate text-[12px] text-muted-foreground">{table.guestName??"Aguardando atendimento"}</p>
+                    <h2 className="truncate text-[16px] font-semibold tracking-[-.035em] text-foreground sm:text-[20px]">Mesa {table.number}</h2>
+                    <p className="truncate text-[11px] leading-4 text-muted-foreground" title={table.guestName??"Disponível"}>
+                      {table.guestName??"Disponível"}
+                    </p>
                   </div>
-                  <Separator className="bg-border/70"/>
-                  <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><Clock3 className="size-3.5"/>{table.openedAt?elapsed(table.openedAt,clock):"Disponível para atendimento"}</div>
-                  {table.checkId&&<div className="grid gap-2">
-                    <Button size="sm" variant="outline" className="h-9 rounded-lg border-border/70" onClick={()=>setViewing(table.checkId)}>Ver comanda</Button>
-                    <Button size="sm" variant="ghost" className="h-9 rounded-lg text-muted-foreground" disabled={disabled} onClick={()=>setClosing(table.checkId)}>Encerrar atendimento</Button>
-                  </div>}
+                  {table.checkId?
+                    <div className="flex min-w-0 items-center gap-1">
+                      <Button size="sm" variant="outline" className="h-8 min-w-0 flex-1 rounded-lg px-1.5 text-[10px] font-medium sm:text-[11px]"
+                        onClick={()=>setViewing(table.checkId)}>Ver comanda</Button>
+                      <Button size="icon-sm" variant="ghost" aria-label={"Encerrar atendimento da mesa "+table.number}
+                        title="Encerrar atendimento" className="size-8 shrink-0 rounded-lg text-muted-foreground hover:text-destructive"
+                        disabled={disabled} onClick={()=>setClosing(table.checkId)}><XCircle className="size-4"/></Button>
+                    </div>:
+                    <div className="flex min-w-0 items-center gap-1 truncate text-[10px] text-muted-foreground sm:text-[11px]">
+                      <Clock3 aria-hidden="true" className="size-3.5 shrink-0"/>
+                      <span className="truncate">Pronta para atender</span>
+                    </div>}
                 </CardContent>
               </Card>)}
             </div>
