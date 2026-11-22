@@ -152,6 +152,20 @@ test('delivery is only visible to assigned courier and has guarded transitions',
   }finally{f.db.close()}
 })
 
+test('a committed offline operation can be acknowledged after a later license suspension',()=>{
+  const f=fixture()
+  try{
+    const {table}=catalog(f)
+    const payload={checkId:key(),tableId:table.id,guestName:'Pedido Preservado',idempotencyKey:key()}
+    const first=openFoodCheck(f.db,f.users.waiter,f.companyId,payload)
+    assert.ok(first.check)
+    f.db.prepare("UPDATE billing_subscriptions SET status='suspended' WHERE company_id=?").run(f.companyId)
+    assert.deepEqual(openFoodCheck(f.db,f.users.waiter,f.companyId,payload),first)
+    assert.equal(openFoodCheck(f.db,f.users.waiter,f.companyId,{...payload,idempotencyKey:key(),checkId:key()}).error,'FOOD_LICENSE_REQUIRED')
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM food_checks WHERE company_id=?').get(f.companyId).n,1)
+  }finally{f.db.close()}
+})
+
 test('sessions are required for all Food writes, including cached offline commands',()=>{
   const f=fixture()
   try{
