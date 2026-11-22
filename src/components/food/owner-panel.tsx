@@ -191,11 +191,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                   </Button>
                 </CardHeader>
                 <CardContent className="px-0 py-0">
-                  {data.orders.length===0?<div className="flex min-h-44 flex-col items-center justify-center gap-2 px-5 py-8 text-center">
-                    <span className="mb-1 flex size-11 items-center justify-center rounded-2xl bg-muted"><ClipboardList aria-hidden="true" className="size-5 text-muted-foreground"/></span>
-                    <p className="text-sm font-medium">Nenhum pedido registrado</p>
-                    <p className="max-w-xs text-xs text-muted-foreground">Os próximos pedidos aparecerão aqui.</p>
-                  </div>:
+                  {data.orders.length===0?<FoodEmptyArtwork kind="orders" heading="Nenhum pedido registrado" description="Os próximos pedidos aparecerão aqui."/>:
                   <>
                     <div className="divide-y divide-border/60 sm:hidden">
                       {data.orders.slice(0,5).map(order=><div key={order.id} className="flex items-center justify-between gap-3 px-4 py-3">
@@ -245,7 +241,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                   <CardContent className="space-y-3 px-5 pb-5">
                     <Progress value={data.summary.totalTables>0?Math.round(100*data.summary.occupiedTables/data.summary.totalTables):0} aria-label="Porcentagem de mesas ocupadas"/>
                     {data.tables.filter(table=>Boolean(table.checkId)).length===0?
-                      <p className="py-3 text-xs text-muted-foreground">{data.summary.totalTables===0?"Nenhuma mesa cadastrada ainda.":"Nenhuma mesa ocupada no momento."}</p>:
+                      <div className="flex items-center gap-3 py-2"><img src="/illustrations/food/tables.svg" alt="" width={82} height={70} loading="lazy" className="h-[60px] w-[82px] shrink-0 object-contain"/><p className="text-xs text-muted-foreground">{data.summary.totalTables===0?"Nenhuma mesa cadastrada ainda.":"Nenhuma mesa ocupada no momento."}</p></div>:
                       <div className="divide-y divide-border/70">
                         {data.tables.filter(table=>Boolean(table.checkId)).slice(0,4).map(table=>
                           <div key={table.id} className="flex items-center justify-between gap-3 py-2.5">
