@@ -26,6 +26,30 @@ export type FoodReceipt = {
   totalCents: number; paperWidthMm: 58 | 80; heading: string
   items: {name: string; quantity: number; unit_price_cents: number}[]
 }
+export type FoodCashShift = {
+  id: string; status: "open" | "closed"; openedAt: number; openedBy: string
+  openingCashCents: number; expectedCashCents: number
+  countedCashCents: number | null; differenceCents: number | null
+  closedAt: number | null; closedBy: string | null
+}
+export type FoodCashAccount = {
+  targetType: "check" | "delivery"; targetId: string; status: string
+  guestName?: string; customerName?: string; tableNumber?: number
+  openedAt?: number; totalCents: number; paidCents: number; remainingCents: number
+}
+export type FoodCashPayment = {
+  id: string; shiftId: string; targetType: "check" | "delivery"
+  checkId: string | null; orderId: string | null; method: "cash" | "pix" | "card"
+  amountCents: number; verification: "manual_operator_attestation"
+  externalReference: string | null; recordedAt: number; voidedAt: number | null; operatorEmail: string
+}
+export type FoodCashRegister = {
+  companyId: string; canWrite: boolean; shift: FoodCashShift | null
+  checks: FoodCashAccount[]; deliveries: FoodCashAccount[]; payments: FoodCashPayment[]
+  movements: {id:string;direction:"in"|"out";amountCents:number;reason:string;createdAt:number}[]
+  lastShifts: FoodCashShift[]; paymentDisclaimer: string
+}
+
 export type FoodOfflineCommand =
   | {kind:"check"; payload:{idempotencyKey:string;checkId:string;tableId:string;guestName:string}}
   | {kind:"order"; payload:{idempotencyKey:string;checkId:string;channel:"table";items:{productId:string;quantity:number}[];confirmed:true}}
@@ -35,6 +59,21 @@ const op=()=>crypto.randomUUID()
 
 export const foodClient={
   snapshot:(companyId:string)=>requestWithMethod<{snapshot:FoodSnapshot}>(base(companyId)+"/snapshot"),
+  register:(companyId:string)=>requestWithMethod<{register:FoodCashRegister}>(base(companyId)+"/register"),
+  fiscalStatus:(companyId:string)=>requestWithMethod<{fiscal:{status:string;canIssue:false;realInvoiceIssued:false;credentialsConfigured:false;message:string}}>(base(companyId)+"/fiscal/status"),
+  openShift:(companyId:string,openingCashCents:number,idempotencyKey=op())=>
+    requestWithMethod<{shift:FoodCashShift}>(base(companyId)+"/register/shifts","POST",{openingCashCents,idempotencyKey}),
+  closeShift:(companyId:string,shiftId:string,countedCashCents:number,idempotencyKey=op())=>
+    requestWithMethod<{shift:FoodCashShift}>(base(companyId)+"/register/shifts/"+encodeURIComponent(shiftId)+"/close","PATCH",{countedCashCents,confirmed:true,idempotencyKey}),
+  recordPayment:(companyId:string,payload:{
+    targetType:"check"|"delivery";targetId:string;method:"cash"|"pix"|"card";amountCents:number
+    externalReference?:string;idempotencyKey:string;confirmed:true
+  })=>requestWithMethod<{payment:FoodCashPayment;balance:FoodCashAccount}>(base(companyId)+"/register/payments","POST",payload),
+  voidPayment:(companyId:string,paymentId:string,reason:string,idempotencyKey=op())=>
+    requestWithMethod(base(companyId)+"/register/payments/"+encodeURIComponent(paymentId)+"/void","PATCH",{reason,confirmed:true,idempotencyKey}),
+  cashMovement:(companyId:string,direction:"in"|"out",amountCents:number,reason:string,idempotencyKey=op())=>
+    requestWithMethod(base(companyId)+"/register/movements","POST",{direction,amountCents,reason,idempotencyKey}),
+
   deliveries:(companyId:string)=>requestWithMethod<{deliveries:Pick<FoodOrder,"id"|"customerName"|"deliveryAddress"|"status"|"totalCents"|"createdAt"|"updatedAt">[];canWrite:boolean}>(base(companyId)+"/deliveries"),
   logs:(companyId:string)=>requestWithMethod<{events:FoodEvent[]}>(base(companyId)+"/logs"),
   category:(companyId:string,name:string)=>requestWithMethod(base(companyId)+"/categories","POST",{name,idempotencyKey:op()}),
