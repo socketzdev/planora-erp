@@ -147,7 +147,7 @@ export function FoodOwnerNavigation({tab,onChange,companyName,email,onAccount,on
             </Button>
           </SheetTrigger>
           <SheetContent side="bottom" data-food-more showCloseButton={false}
-            className="max-h-[86svh] gap-3 overflow-y-auto rounded-t-3xl border-t bg-background p-5 pb-[max(24px,env(safe-area-inset-bottom))]">
+            className="max-h-[86svh] gap-3 overflow-y-auto rounded-t-[26px] border-t bg-background p-5 pb-[max(24px,env(safe-area-inset-bottom))]">
             <SheetHeader className="px-0 pb-2 pt-1 text-left">
               <SheetTitle className="text-xl">Mais</SheetTitle>
               <SheetDescription className="sr-only">Outras seções do restaurante</SheetDescription>
