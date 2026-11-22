@@ -42,7 +42,7 @@ test("top right actions distinguish closing panel from ending check and use real
   assert.match(owner,/aria-label="Ações da comanda"/)
   assert.match(owner,/Transferir mesa/)
   assert.match(owner,/Dividir comanda/)
-  assert.match(owner,/Ver histórico/)
+  assert.match(owner,/Consultar pedidos/)
   assert.match(owner,/Fechar painel/)
   assert.match(owner,/Encerrar atendimento/)
   assert.match(owner,/aria-label="Fechar painel da comanda"/)
