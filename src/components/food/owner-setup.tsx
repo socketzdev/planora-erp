@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react"
+import { useRef, useState, type FormEvent } from "react"
 import { Plus, UtensilsCrossed } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -13,13 +13,16 @@ export function FoodOwnerCatalog({companyId,data,disabled,onChanged}:Props){
   const [productName,setProductName]=useState("")
   const [price,setPrice]=useState("")
   const [busy,setBusy]=useState(false)
+  const lock=useRef(false)
   const [error,setError]=useState("")
   const target=data.categories.find(x=>x.id===categoryId)?.id??data.categories[0]?.id??""
   async function run(work:()=>Promise<unknown>,finish:()=>void){
+    if(lock.current)return
+    lock.current=true
     setBusy(true);setError("")
     try{await work();finish();await onChanged()}
     catch(reason){setError(reason instanceof Error?reason.message:"Não foi possível salvar o cadastro.")}
-    finally{setBusy(false)}
+    finally{setBusy(false);lock.current=false}
   }
   const addCategory=(event:FormEvent)=>{
     event.preventDefault()
