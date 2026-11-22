@@ -24,6 +24,14 @@ self.addEventListener("activate",event=>{
     await self.clients.claim()
   })())
 })
+self.addEventListener("message",event=>{
+  if(event.data?.type!=="CACHE_SHELL_ASSETS" || !Array.isArray(event.data.urls))return
+  const paths=event.data.urls.filter(path=>typeof path==="string"&&ASSET.test(path)).slice(0,100)
+  event.waitUntil((async()=>{
+    const cache=await caches.open(CACHE)
+    await Promise.allSettled(paths.map(path=>cache.add(path)))
+  })())
+})
 self.addEventListener("fetch",event=>{
   const request=event.request
   if(request.method!=="GET")return
