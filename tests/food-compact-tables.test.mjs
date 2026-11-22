@@ -17,7 +17,7 @@ test("mesas compactas continuam quadradas e arredondadas",()=>{
     assert.match(code,/rounded-\[18px\]/)
     assert.match(code,/items-center justify-center/)
     assert.match(code,/text-center/)
-    assert.match(code,/justify-center gap-1 text-center/)
+    assert.match(code,/justify-center gap-0\.5/)
     assert.match(code,/data-food-table=\{table\.checkId/)
   }
   const tile=owner.slice(owner.indexOf("{data.tables.map(table=><div"),owner.indexOf("</div>)}",owner.indexOf("{data.tables.map(table=><div"))+9)
