@@ -159,6 +159,26 @@ test('cancelled order restores the ORIGINAL recipe snapshot, not edited recipe',
   }finally{f.db.close()}
 })
 
+test('cancelling after preparation starts does not invent physically reusable stock',()=>{
+  const f=fixture()
+  try {
+    const rice=addIngredient(f,'Arroz',500)
+    setProductIngredient(f.db,f.user.owner,f.companyId,f.product.id,
+      cmd({stockItemId:rice.id,quantityPerUnit:200}))
+    const accepted=order(f,2).order
+    assert.equal(readFoodInventory(f.db,f.user.owner,f.companyId).inventory.items[0].quantity,100)
+    assert.equal(advanceFoodOrder(f.db,f.user.owner,f.companyId,accepted.id,
+      cmd({status:'preparing'})).order.status,'preparing')
+    assert.equal(advanceFoodOrder(f.db,f.user.owner,f.companyId,accepted.id,
+      cmd({status:'cancelled'})).order.status,'cancelled')
+    assert.equal(readFoodInventory(f.db,f.user.owner,f.companyId).inventory.items[0].quantity,100)
+    assert.equal(f.db.prepare("SELECT COUNT(*) AS n FROM food_stock_movements WHERE company_id=? AND reason='cancel_return'").get(f.companyId).n,0)
+    const log=f.db.prepare("SELECT COUNT(*) AS n FROM food_events WHERE company_id=? AND event='inventory.cancelled_after_preparation'")
+      .get(f.companyId)
+    assert.equal(log.n,1)
+  } finally {f.db.close()}
+})
+
 test('inventory and rolling operational reports never leak between restaurants',()=>{
   const f=fixture()
   try{
