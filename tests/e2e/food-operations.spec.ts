@@ -611,6 +611,7 @@ test("mesas do dono são tiles quadrados em mobile e desktop, sem banners no top
     await page.goto("/")
     await expect(page.locator("[data-food-page-hero]")).toHaveCount(0)
     const nav=page.getByRole("navigation",{name:"Seções do Food"})
+    await expect(nav.locator("[data-food-tabbar-items] > [data-slot=button]").first()).toBeVisible()
     const navOrder=await nav.locator("[data-food-tabbar-items] > [data-slot=button]").evaluateAll(elements=>elements.map(item=>item.textContent?.trim()))
     expect(navOrder.slice(0,3)).toEqual(["Início","Mesas","Pedidos"])
     await page.getByRole("button",{name:"Abrir menu"}).click()
