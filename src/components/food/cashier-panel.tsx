@@ -166,22 +166,22 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
     {loading&&!data?<p role="status" className="py-8 text-sm text-muted-foreground">Consultando caixa...</p>:data&&<>
       {!data.canWrite&&<p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">A licença está inativa. O histórico continua disponível, mas novos lançamentos estão bloqueados.</p>}
       <RegisterSummary data={data}/>
-      <div className="rounded-2xl border border-[#e4eee6] bg-[#f7faf7] p-4 text-xs leading-relaxed text-[#516b59]">
+      <div className="rounded-2xl border border-border/70 bg-muted/30 p-4 text-xs leading-relaxed text-[#516b59]">
         <ShieldCheck className="mr-1 inline size-4 text-[#358858]"/> O sistema registra o que o operador declarou ter recebido. Pix e cartão não são confirmados automaticamente por bancos ou adquirentes. Nenhum lançamento emite nota fiscal.
       </div>
-      {!open?<Card className="gap-4 rounded-[20px] border-[#e6ece8] bg-white shadow-none"><CardHeader><CardTitle className="text-base">Abrir caixa</CardTitle></CardHeader>
+      {!open?<Card className="gap-4 rounded-xl border-border/70 bg-white shadow-none"><CardHeader><CardTitle className="text-base">Abrir caixa</CardTitle></CardHeader>
         <CardContent><form onSubmit={openShift} className="flex max-w-md flex-wrap items-end gap-3">
           <label className="min-w-40 flex-1 space-y-1 text-xs font-medium">Fundo inicial em dinheiro (R$)
             <Input className="mt-1" inputMode="decimal" value={opening} onChange={e=>setOpening(e.target.value)} required/>
           </label>
           <Button type="submit" disabled={!data.canWrite||busy}><Plus className="size-4"/> Abrir turno</Button>
         </form></CardContent>
-      </Card>:<Card className="gap-4 rounded-[20px] border-[#e6ece8] bg-white shadow-none"><CardContent className="flex flex-wrap items-center justify-between gap-3">
+      </Card>:<Card className="gap-4 rounded-xl border-border/70 bg-white shadow-none"><CardContent className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5"><span className="flex size-10 items-center justify-center rounded-xl bg-[#eaf8ee] text-[#2a8e5d]"><Wallet className="size-5"/></span>
           <div><p className="text-sm font-semibold">Turno aberto</p><p className="text-xs text-muted-foreground">Desde {new Date(open.openedAt).toLocaleString("pt-BR")}</p></div></div>
         <Badge variant="success"><CheckCircle2 className="size-3"/> Recebimento habilitado</Badge>
       </CardContent></Card>}
-      <div data-food-segments role="group" aria-label="Seções do caixa" className="flex flex-wrap gap-1.5 rounded-2xl border border-[#e7ece8] bg-[#f3f6f4] p-1.5">
+      <div data-food-segments role="group" aria-label="Seções do caixa" className="flex flex-wrap gap-1.5 rounded-2xl border border-border/70 bg-muted/50 p-1.5">
         {([{id:"payments",label:"Recebimentos",icon:CreditCard},{id:"cash",label:"Dinheiro",icon:Banknote},{id:"history",label:"Histórico",icon:History}] as const).map(item=>
           <Button key={item.id} type="button" variant="ghost" size="lg" aria-pressed={tab===item.id} onClick={()=>setTab(item.id)} className={"h-10 flex-1 items-center gap-2 rounded-xl px-3 text-[12px] font-medium shadow-none sm:flex-none sm:px-4 "+(tab===item.id?"bg-white text-[#28774a] shadow-sm hover:bg-white":"text-[#859188] hover:bg-white/60")}>
             <item.icon className="size-4"/>{item.label}
@@ -189,7 +189,7 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
       </div>
       {tab==="payments"&&<div className="grid gap-4 lg:grid-cols-[1fr_330px]">
         <RegisterAccounts data={data} selected={selected} onSelect={choose}/>
-        <Card className="gap-4 rounded-[20px] border-[#e6ece8] bg-white shadow-none"><CardHeader><CardTitle className="text-sm">Registrar recebimento</CardTitle></CardHeader>
+        <Card className="gap-4 rounded-xl border-border/70 bg-white shadow-none"><CardHeader><CardTitle className="text-sm">Registrar recebimento</CardTitle></CardHeader>
           <CardContent><form className="space-y-4" onSubmit={submitPayment}>
             <div className="space-y-1 text-xs text-muted-foreground">
               {current?<><p className="font-semibold text-foreground">{current.guestName??current.customerName}</p><p>Saldo a receber: {brl(current.remainingCents)}</p></>:
@@ -224,7 +224,7 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
       {tab==="cash"&&<div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <RegisterMovements data={data}/>
         <div className="space-y-4">
-          <Card className="gap-4 rounded-[20px] border-[#e6ece8] bg-white shadow-none"><CardHeader><CardTitle className="text-sm">Entrada ou retirada de dinheiro</CardTitle></CardHeader>
+          <Card className="gap-4 rounded-xl border-border/70 bg-white shadow-none"><CardHeader><CardTitle className="text-sm">Entrada ou retirada de dinheiro</CardTitle></CardHeader>
             <CardContent><form className="space-y-3" onSubmit={submitMovement}>
               <Select value={movementDirection} onValueChange={value=>setMovementDirection(value as "in"|"out")}>
                 <SelectTrigger aria-label="Tipo de movimentação"><SelectValue/></SelectTrigger>
@@ -235,7 +235,7 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
               <Button className="w-full" disabled={!writable} type="submit">Revisar lançamento</Button>
             </form></CardContent>
           </Card>
-          {open&&<Card className="gap-4 rounded-[20px] border-[#e6ece8] bg-white shadow-none"><CardHeader><CardTitle className="text-sm">Fechar turno</CardTitle></CardHeader>
+          {open&&<Card className="gap-4 rounded-xl border-border/70 bg-white shadow-none"><CardHeader><CardTitle className="text-sm">Fechar turno</CardTitle></CardHeader>
             <CardContent><form className="space-y-3" onSubmit={closeShift}>
               <p className="text-xs text-muted-foreground">Dinheiro esperado: <strong className="text-foreground">{brl(open.expectedCashCents)}</strong></p>
               <label className="block space-y-1 text-xs font-medium">Valor contado fisicamente (R$)
