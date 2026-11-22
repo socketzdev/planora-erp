@@ -1,4 +1,5 @@
 import { DeliveryZones } from "./delivery-zones"
+import { FoodEmptyArtwork } from "./food-artwork"
 import { useRef, useState, type FormEvent } from "react"
 import { MapPin, Plus, Truck } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -183,7 +184,7 @@ export function FoodOwnerOrders({companyId,data,disabled,loading,onPageChange,on
     </div>
     <Card className="gap-0 rounded-xl border-border/70 bg-white py-0 shadow-none">
       <CardContent data-food-group className="space-y-3 p-4 sm:p-5">
-        {data.orders.length===0?<p className="py-7 text-center text-sm text-muted-foreground">Ainda não há pedidos confirmados.</p>:
+        {data.orders.length===0?<FoodEmptyArtwork kind="orders" heading="Nenhum pedido confirmado" description="Os novos pedidos do restaurante aparecerão aqui."/>:
           data.orders.map(item=>{
             const next=nextStatus(item)
             const canDispatch=next!=="dispatched"||Boolean(item.courierId)
