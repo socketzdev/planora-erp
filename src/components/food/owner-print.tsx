@@ -15,6 +15,7 @@ export function FoodOwnerPrint({companyId,data,disabled,onChanged}:Props){
   const [receipt,setReceipt]=useState<FoodReceipt|null>(null)
   const [jobId,setJobId]=useState("")
   const [retryId,setRetryId]=useState<string|null>(null)
+  const [acknowledgeId,setAcknowledgeId]=useState<string|null>(null)
   const [paper,setPaper]=useState<58|80>(data.printer?.paperWidthMm??80)
   const [printingAttempted,setPrintingAttempted]=useState(false)
   async function run(work:()=>Promise<unknown>,after?:()=>void){
@@ -58,7 +59,9 @@ export function FoodOwnerPrint({companyId,data,disabled,onChanged}:Props){
               {job.status==="claimed"&&job.leaseUntil!==null&&job.leaseUntil<Date.now()&&
                 <Button size="sm" variant="outline" disabled={disabled||busy}
                   onClick={()=>void run(()=>foodClient.printAction(companyId,job.id,"review"))}>Marcar incerta</Button>}
-              {["failed","uncertain"].includes(job.status)&&job.lastError!=="ORDER_CANCELLED"&&<Button size="sm" variant="outline" disabled={disabled||busy} onClick={()=>setRetryId(job.id)}>Revisar</Button>}
+              {job.status==="uncertain"&&<Button size="sm" variant="outline" disabled={disabled||busy}
+                onClick={()=>setAcknowledgeId(job.id)}>Saiu no papel</Button>}
+              {["failed","uncertain"].includes(job.status)&&job.lastError!=="ORDER_CANCELLED"&&<Button size="sm" variant="outline" disabled={disabled||busy} onClick={()=>setRetryId(job.id)}>Reimprimir</Button>}
             </div>
           </div>)}
       </CardContent>
@@ -101,6 +104,13 @@ export function FoodOwnerPrint({companyId,data,disabled,onChanged}:Props){
         <Button className="w-full" disabled={busy} onClick={()=>{window.print();setPrintingAttempted(true)}}><Printer className="size-4"/> Abrir impressão do sistema</Button>
         <p className="text-[11px] text-muted-foreground">Se o navegador for fechado ou a impressão ficar incerta, o responsável precisa revisar o log antes de tentar de novo.</p>
         <div className="grid grid-cols-2 gap-2"><Button variant="outline" disabled={busy} onClick={()=>finish("fail")}>Não imprimiu</Button><Button disabled={busy||!printingAttempted} onClick={()=>finish("confirm")}>Saiu no papel</Button></div>
+      </DialogContent>
+    </Dialog>
+    <Dialog open={Boolean(acknowledgeId)} onOpenChange={open=>{if(!open&&!busy)setAcknowledgeId(null)}}>
+      <DialogContent className="gap-3"><DialogTitle>Confirmar papel de impressão incerta?</DialogTitle>
+        <DialogDescription>Confira a via física, número do pedido, cliente e itens. Somente confirme quando tiver certeza de que a comanda já saiu. Isso evita uma reimpressão duplicada e registra seu usuário.</DialogDescription>
+        <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={()=>setAcknowledgeId(null)}>Voltar</Button>
+          <Button disabled={busy} onClick={()=>{if(acknowledgeId)void run(()=>foodClient.printAction(companyId,acknowledgeId,"acknowledge"),()=>setAcknowledgeId(null))}}>Conferi a via física</Button></div>
       </DialogContent>
     </Dialog>
     <Dialog open={Boolean(retryId)} onOpenChange={open=>{if(!open&&!busy)setRetryId(null)}}>
