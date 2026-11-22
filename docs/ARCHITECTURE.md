@@ -1,3 +1,5 @@
+> Nota atualizada em 21/11/2026: a seção abaixo é um snapshot histórico v6. A `main` já incorporou as migrações SQLite até v17, faturamento administrativo manual, notificações e perfil visual de empresas. Para a arquitetura atual, use o código em `server/routes/`, `server/db-schema.mjs` e `src/lib/api/` como fontes prioritárias.
+
 # Arquitetura atual do Planora
 
 **Snapshot:** arquitetura v6 na branch de desenvolvimento `feat/team-and-workspace-foundation-v6-20261117`; `main` permanece na v4 até merge. Arquitetura **single-server**, sem serviços externos mandatórios em runtime da API.

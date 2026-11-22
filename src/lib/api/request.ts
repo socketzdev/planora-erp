@@ -24,7 +24,7 @@ export async function request<T>(path: string, body?: Record<string, unknown>, m
     })
   } catch (reason) {
     if (reason instanceof Error && ['TimeoutError', 'AbortError'].includes(reason.name)) {
-      throw new AuthApiError('TIMEOUT', 'O servidor demorou a responder. A empresa pode ter sido criada; repita a solicitação usando a mesma chave.')
+      throw new AuthApiError('TIMEOUT', 'A solicitação demorou a responder. Confira se a operação foi concluída antes de tentar novamente.')
     }
     throw new AuthApiError('NETWORK', 'Não foi possível acessar o servidor. Verifique se a API está ligada.')
   }

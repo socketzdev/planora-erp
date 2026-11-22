@@ -1,3 +1,7 @@
+## Correção de limites de equipe por licença (21/11/2026)
+
+Para empresas com uma assinatura, `POST /api/tenants/:id/team` e `POST /api/admin/companies/:id/team` recusam um convite quando todos os assentos contratados já estão ocupados (`409 LICENSE_USER_LIMIT`). `POST /api/team/invitations/accept` revalida esse limite atomicamente antes de cadastrar o convidado; ao ultrapassar, devolve `409 LICENSE_USER_LIMIT`, preservando a conta, os vínculos e o token. O contrato da versão do plano é lido no servidor; não há confiança em limites fornecidos pela interface. Empresas sem contrato seguem o comportamento legado.
+
 ## Criação de empresa com avaliação inicial do plano (20/11/2026, branch de revisão)
 
 - `GET /api/admin/billing/plans`: resposta `{plans:BillingPlan[]}` com catálogo existente Core/Pro/Prime e versões/arquivo. Exige Superadmin, inclusive viewer para leitura.

@@ -1,3 +1,7 @@
+## Remediações da auditoria da main (21/11/2026)
+
+Branch: `fix/audit-remediations-20261121` (base `a2a06da20f22`). Foram reparados: histórico de eventos após exclusão de empresa no dashboard, CSP para a imagem externa Unsplash do wizard, quotas de usuários por contrato na criação e aceite de convites, fila de recuperação filtrada por vencimento próximo e erro de timeout com texto genérico. Os testes adicionais estão em `tests/company-management.test.mjs`, `tests/team.test.mjs`, `tests/billing-recovery.test.mjs` e `tests/production/deployment-files.test.mjs`. Sem checkout/Node CI neste ambiente e sem permissão para ler status do CircleCI via GitHub: **não declarar regressões verdes ou merge em main até validação remota do SHA**. A arquitetura de Food operacional, gateway e deploy real não foi construída nesta remediação.
+
 ## Menu de ações de empresas (21/11/2026)
 
 As linhas do diretório usam o mesmo grupo de atalhos no desktop e no mobile. `CompanyActionsMenu` e `CompanyActionDialog` também são usados nos detalhes. Ativar e desativar altera o status cadastral. O proprietário da plataforma pode solicitar `suspend` em `POST /api/admin/billing/subscriptions` para uma licença vigente e não gerenciada pelo gateway. A ação impede operações sujeitas à licença, preserva os prazos e registra `subscription.suspended_manually`. A exclusão usa a rota existente e exige empresa desativada, confirmação exata do nome e ausência de vínculos financeiros protegidos.

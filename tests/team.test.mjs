@@ -236,3 +236,47 @@ test('stale Superadmin actor cannot create invites after role revocation or deac
   assert.equal(createInvitation(f.db, actor, { email: 'denied2@example.test', role: 'owner' }).error, 'TEAM_FORBIDDEN')
   assert.equal(f.db.prepare("SELECT COUNT(*) AS total FROM company_invitations").get().total, 0)
 })
+
+
+test('licensed companies enforce team seats at invitation and acceptance without orphan accounts',async t=>{
+  const f=await fixture(t)
+  const now=Date.now()
+  const plan=f.db.prepare("SELECT id FROM billing_plan_versions WHERE code='core' AND version=1").get()
+  assert.ok(plan)
+  f.db.prepare(
+    "INSERT INTO billing_subscriptions(company_id,plan_code,plan_version_id,status,source,period_end,created_at,updated_at) " +
+    "VALUES(?,'core',?,'active','courtesy',?,?,?)"
+  ).run(f.a,plan.id,now+30*86_400_000,now,now)
+  // Two existing members occupy two of Core's four seats.
+  const invitation=await f.call(f.adminA,'POST',{email:'seat-test@example.test',role:'cashier'},f.admin)
+  assert.equal(invitation.status,201)
+  const token=invitation.body.invitation.token
+  f.db.prepare(
+    "INSERT INTO company_memberships(company_id,user_id,permission,tenant_role,created_at) " +
+    "VALUES(?,?,'member','cashier',?)"
+  ).run(f.a,f.ids.outsider,now)
+  const extra=randomUUID()
+  f.db.prepare(
+    "INSERT INTO users(id,email,password_hash,role,created_at,password_changed_at) VALUES(?,?,?,'user',?,?)"
+  ).run(extra,'seat-existing@example.test','not-a-real-hash',now,now)
+  f.db.prepare(
+    "INSERT INTO company_memberships(company_id,user_id,permission,tenant_role,created_at) " +
+    "VALUES(?,?,'member','cashier',?)"
+  ).run(f.a,extra,now)
+
+  const full=await f.call(f.adminA,'POST',{email:'another-seat@example.test',role:'cashier'},f.admin)
+  assert.equal(full.status,409)
+  assert.equal(full.body.code,'LICENSE_USER_LIMIT')
+  const refused=await f.call('/api/team/invitations/accept','POST',
+    {token,password:'seat-confirmation-password-123!'})
+  assert.equal(refused.status,409)
+  assert.equal(refused.body.code,'LICENSE_USER_LIMIT')
+  assert.equal(f.db.prepare("SELECT id FROM users WHERE email='seat-test@example.test'").get(),undefined)
+  const inviteHash=createHash('sha256').update(token).digest('hex')
+  assert.equal(f.db.prepare('SELECT consumed_at FROM company_invitations WHERE token_hash=?').get(inviteHash).consumed_at,null)
+  f.db.prepare('DELETE FROM company_memberships WHERE company_id=? AND user_id=?').run(f.a,extra)
+  const accepted=await f.call('/api/team/invitations/accept','POST',
+    {token,password:'seat-confirmation-password-123!'})
+  assert.equal(accepted.status,201)
+  assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM company_memberships WHERE company_id=?').get(f.a).n,4)
+})

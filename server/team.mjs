@@ -48,6 +48,20 @@ function memberRow(db, companyId, userId) {
 function memberRole(row) {
   return row ? effectiveRole(row) : null
 }
+
+// Licensing does not grant tenant access; it only caps the number of membership
+// seats. Unlicensed legacy workspaces retain their previous onboarding flow.
+// Check again inside the invitation acceptance transaction to prevent races.
+function companyUserLimitReached(db, companyId) {
+  const contract = db.prepare(
+    'SELECT v.max_users AS max_users FROM billing_subscriptions b ' +
+    'JOIN billing_plan_versions v ON v.id=b.plan_version_id WHERE b.company_id=?'
+  ).get(companyId)
+  if (!contract) return false
+  const seats = db.prepare('SELECT COUNT(*) AS count FROM company_memberships WHERE company_id=?')
+    .get(companyId).count
+  return seats >= contract.max_users
+}
 function teamAudit(db, actorId, companyId, event, detail) {
   db.prepare(`
     INSERT INTO tenant_audit(id,company_id,actor_id,event,details_json,created_at)
@@ -104,6 +118,7 @@ export function createInvitation(db, actor, body) {
       WHERE m.company_id=? AND u.email=?
     `).get(actor.companyId, email)
     if (existing) return { error: 'ALREADY_MEMBER' }
+    if (companyUserLimitReached(db, actor.companyId)) return { error: 'LICENSE_USER_LIMIT' }
     db.prepare(`UPDATE company_invitations SET revoked_at=?
       WHERE company_id=? AND email=? AND consumed_at IS NULL AND revoked_at IS NULL`)
       .run(now,actor.companyId,email)
@@ -249,6 +264,8 @@ export function acceptInvitation(db, token, user, newPasswordHash, options = {})
         ? effectiveRole(inviter) : null
     if (!inviter || inviter.active !== 1 || !canAssign(issuerRole,invite.tenant_role))
       return { error:'INVITE_UNAVAILABLE' }
+    // Prevent creating an orphan account when the final licensed seat is gone.
+    if (companyUserLimitReached(db, invite.company_id)) return { error:'LICENSE_USER_LIMIT' }
     let account = user ? db.prepare('SELECT id,email,active FROM users WHERE id=? AND active=1').get(user.id) : null
     if (user && !account) return { error:'UNAUTHENTICATED' }
     if (account && account.email.toLowerCase() !== invite.email.toLowerCase()) return { error:'INVITE_EMAIL_MISMATCH' }

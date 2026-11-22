@@ -10,6 +10,10 @@ test("production templates keep API loopback and browser/API on the same TLS ori
   assert.match(caddy, /header_up X-Real-IP \{remote_host\}/)
   assert.match(caddy, /Strict-Transport-Security\s+"max-age=31536000"/)
   assert.match(caddy, /Content-Security-Policy.*frame-ancestors 'none'/)
+  // The modal's published photo uses this exact, narrowly scoped CDN.
+  // Other remote images and scripts remain blocked by the production CSP.
+  assert.match(caddy, /img-src 'self' data: https:\/\/images\.unsplash\.com;/)
+  assert.match(caddy, /script-src 'self'/)
   assert.match(caddy, /@api path \/api\/\*/)
   assert.match(caddy, /root \* \/srv\/planora\/dist/)
   assert.doesNotMatch(caddy, /Access-Control-Allow-Origin\s+\*/)

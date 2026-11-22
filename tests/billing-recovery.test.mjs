@@ -27,6 +27,18 @@ test('recovery reminders are durable and deduplicated; no fake delivery',()=>{
   assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM billing_invoices').get().n,0)
   f.db.close()
 })
+test('recovery queue skips distant subscriptions and includes the exact three-day deadline',()=>{
+  const f=fixture()
+  try {
+    changeSubscription(f.db,f.owner,{companyId:f.companyId,planCode:'core',action:'trial',idempotencyKey:randomUUID()},null,f.now)
+    assert.equal(queueRecoveryNotices(f.db,f.now),0)
+    assert.equal(queueRecoveryNotices(f.db,f.now+11*DAY-1),0)
+    assert.equal(queueRecoveryNotices(f.db,f.now+11*DAY),1)
+    assert.equal(queueRecoveryNotices(f.db,f.now+11*DAY),0)
+    assert.equal(f.db.prepare('SELECT kind FROM billing_recovery_notices').get().kind,'expiry_soon')
+  } finally { f.db.close() }
+})
+
 test('owner can grant one seven-day recovery window; access expires at exact boundary',()=>{
   const f=fixture()
   changeSubscription(f.db,f.owner,{companyId:f.companyId,planCode:'core',action:'trial',idempotencyKey:randomUUID()},null,f.now)

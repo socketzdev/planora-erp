@@ -85,10 +85,10 @@ export async function handleTenantInvitationRoutes({ req, res, config, db, path 
     const result = acceptInvitation(db,body.token,current,passwordHash,{config,code:body.code})
     if (result.error) {
       const status = ['INVALID_OWNER_OTP','INVITE_IDENTITY_VERIFICATION_REQUIRED'].includes(result.error) ? 403 :
-        result.error==='WHATSAPP_PHONE_IN_USE' ? 409 : result.error==='INVITE_EMAIL_MISMATCH' || result.error==='ALREADY_MEMBER' ||
+        result.error==='WHATSAPP_PHONE_IN_USE' || result.error==='LICENSE_USER_LIMIT' ? 409 : result.error==='INVITE_EMAIL_MISMATCH' || result.error==='ALREADY_MEMBER' ||
         result.error==='INVITE_LOGIN_REQUIRED' ? 409 : result.error==='UNAUTHENTICATED' ? 401 :
         result.error==='INVITE_PASSWORD_REQUIRED' ? 400 : 404
-      throw new ApiError(status,result.error,'Não foi possível aceitar o convite.')
+      throw new ApiError(status,result.error,result.error==='LICENSE_USER_LIMIT' ? 'O plano desta empresa atingiu o limite de usuários.' : 'Não foi possível aceitar o convite.')
     }
     respond(res,201,{ membership:result })
     return true
