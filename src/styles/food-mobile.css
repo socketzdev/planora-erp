@@ -85,7 +85,7 @@ body:has([data-planora-food]) [data-planora-ios-dialog] :where(button, input, se
   [data-food-topbar] {
     padding-top: env(safe-area-inset-top, 0px);
   }
-  [data-food-topbar] > div {
+  [data-food-topbar][data-food-staff-topbar] > div {
     min-height: 62px;
     height: auto;
     padding-block: 10px;
