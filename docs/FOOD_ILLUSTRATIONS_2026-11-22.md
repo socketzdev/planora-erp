@@ -2,12 +2,16 @@
 
 Data: 2026-11-22.
 
-## Implementação
+## Atualização de layout (22/11/2026)
+
+Por preferência de produto, os banners fotográficos de topo foram removidos das telas administrativas e dos painéis de garçom, delivery e caixa. O componente `FoodPageHero` também foi retirado da aplicação. As 12 ilustrações SVG locais continuam sendo utilizadas nos estados vazios, sem adicionar imagens enormes antes de dados e ações. As mesas do administrador e do garçom são apresentadas como tiles quadrados (1:1), e a tipografia do Food usa San Francisco nativa em iOS/macOS, com alternativas de sistema para os demais dispositivos. O Superadmin mantém sua identidade e fonte.
+
+## Histórico: implementação original
 - 12 ilustrações vetoriais originais dentro de `public/illustrations/food/*.svg`, carregadas por `src/components/food/food-artwork.tsx`.
-- Componente `FoodPageHero` reutilizado em **todas as dez páginas** do dono/administrador e nos apps independentes de garçom, entregador e caixa.
+- Histórico: o componente `FoodPageHero` era utilizado em todas as dez páginas e nos apps de funcionários, mas **foi retirado** na atualização de layout.
 - Componente `FoodEmptyArtwork` em estados sem registros, sem criar métricas falsas e sem fazer imagens de pratos passarem por fotos reais dos produtos do cliente.
-- Fotografia editorial onde faz sentido: visão geral (cozinha), pedidos (pizzas), mesas (salão), catálogo (pizza) e delivery (estabelecimento).
-- Fotos externas usam `loading="lazy"`, largura otimizada e fallback local em erro. Todos os SVGs funcionam offline, inclusive no app mobile do garçom.
+- Histórico: fotografia editorial era usada nos banners de visão geral, pedidos, mesas, catálogo e delivery. Atualmente as páginas **não carregam** essas fotografias.
+- Atualmente só os SVGs locais são usados nos estados vazios: carregamento adiado, sem requisições a provedores externos.
 - Mobile mantém as ações em primeiro plano, artes com descrição e composição compacta; navegação e permissões não foram alteradas.
 
 ## Fotos pesquisadas e autoria
