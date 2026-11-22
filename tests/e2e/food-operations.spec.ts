@@ -255,6 +255,39 @@ test.describe("visual mobile do Planora Food", () => {
     } finally { await waiter.dispose() }
   })
 
+  test("cadastros só aparecem em Sheets e mantêm navegação e operação mobile",async({request,page})=>{
+    const waiter=await contexts.newContext({baseURL:origin})
+    try{
+      await fixture(request,waiter,page.request)
+      await page.setViewportSize({width:320,height:720})
+      await page.goto("/")
+      const bar=page.getByRole("navigation",{name:"Seções do Food"})
+      await bar.getByRole("button",{name:"Mais"}).click()
+      await page.getByRole("dialog",{name:"Mais",exact:true}).getByRole("button",{name:"Cardápio"}).click()
+      await expect(page.getByRole("heading",{name:"Itens cadastrados"})).toBeVisible()
+      await expect(page.getByRole("button",{name:"Novo produto"})).toBeVisible()
+      await expect(page.getByRole("textbox",{name:"Nome"})).toHaveCount(0)
+      await page.getByRole("button",{name:"Categorias",exact:true}).click()
+      await expect(page.getByRole("dialog",{name:"Categorias",exact:true})).toBeVisible()
+      await page.keyboard.press("Escape")
+      await page.getByRole("button",{name:"Novo produto"}).click()
+      await expect(page.getByRole("dialog",{name:"Novo produto",exact:true})).toBeVisible()
+      await expect(page.getByRole("textbox",{name:"Nome"})).toBeVisible()
+      await page.keyboard.press("Escape")
+      await bar.getByRole("button",{name:"Mesas",exact:true}).click()
+      await page.getByRole("button",{name:"Nova mesa"}).click()
+      await expect(page.getByRole("dialog",{name:"Nova mesa",exact:true})).toBeVisible()
+      await page.keyboard.press("Escape")
+      await bar.getByRole("button",{name:"Pedidos",exact:true}).click()
+      await expect(page.getByRole("heading",{name:"Pedidos recebidos"})).toBeVisible()
+      await expect(page.getByRole("textbox",{name:"Cliente",exact:true})).toHaveCount(0)
+      await page.getByRole("button",{name:"Novo pedido"}).click()
+      await expect(page.getByRole("dialog",{name:"Novo pedido para entrega"})).toBeVisible()
+      await expect(page.getByRole("textbox",{name:"Cliente",exact:true})).toBeVisible()
+      await expectFoodFits(page)
+    }finally{await waiter.dispose()}
+  })
+
   test("todas as seções da gerência ficam acessíveis pela navegação iOS", async ({ request, page }) => {
     const waiter = await contexts.newContext({ baseURL: origin })
     try {
