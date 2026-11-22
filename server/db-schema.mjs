@@ -1,5 +1,6 @@
 import { PLAN_CATALOG } from './plan-catalog.mjs'
 import { inTransaction } from './db-transaction.mjs'
+import { initializeFoodSchema } from './food-schema.mjs'
 
 export function initializeSchema(db) {
   db.exec(`
@@ -484,5 +485,6 @@ export function initializeSchema(db) {
       db.prepare('INSERT INTO schema_migrations(version,description,applied_at) VALUES(17,?,?)')
         .run('Persistent company profile branding with validated image data',stamp)
     }
+    initializeFoodSchema(db,stamp)
   })
 }
