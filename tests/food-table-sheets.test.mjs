@@ -54,6 +54,22 @@ test("top right actions distinguish closing panel from ending check and use real
   assert.match(owner,/freeTables=data\?\.tables\.filter\(table=>!table\.checkId\)/)
 })
 
+test("waiter has equivalent two-step bottom sheets without bypassing offline order safety",()=>{
+  const waiter=read("src/components/food/waiter-panel.tsx")
+  assert.match(waiter,/data-food-waiter-open-sheet/)
+  assert.match(waiter,/data-food-waiter-order-sheet/)
+  assert.match(waiter,/data-food-waiter-order-footer/)
+  assert.match(waiter,/side="bottom"/)
+  assert.match(waiter,/h-\[min\(58dvh,580px\)\]/)
+  assert.match(waiter,/h-\[min\(90dvh,940px\)\]/)
+  assert.match(waiter,/setTab\("order"\)/)
+  assert.match(waiter,/setTab\("tables"\)/)
+  assert.match(waiter,/onClick=\{reviewOrder\}/)
+  assert.match(waiter,/data-food-check-control/)
+  assert.match(waiter,/enqueueFoodCommand/)
+  assert.match(waiter,/Dividir comanda · Caixa/)
+})
+
 test("quick add and finalize are separate and require review before server submission",()=>{
   const owner=read("src/components/food/owner-panel.tsx")
   const composer=read("src/components/food/table-order-composer.tsx")
