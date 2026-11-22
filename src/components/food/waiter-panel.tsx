@@ -398,17 +398,34 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
         </Button>)}
       </div>
     </nav>
-    <Dialog open={Boolean(opening)} onOpenChange={open=>{if(!open&&!busy)setOpening(null)}}>
-      <DialogContent className="max-w-sm gap-4"><DialogTitle>Abrir mesa {opening?.number}</DialogTitle>
-        <DialogDescription>Informe o nome da pessoa responsável pela comanda.</DialogDescription>
-        <label className="space-y-2 text-sm font-medium">Nome do cliente
-          <Input className="mt-2 min-h-11" autoComplete="off" maxLength={80} value={guestName} placeholder="Nome para identificar a comanda" onChange={event=>setGuestName(event.target.value)}/>
-        </label>
-        {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
-        <p className="text-xs text-muted-foreground">{offline?"A abertura ficará pendente neste aparelho.":"A mesa ficará marcada como ocupada."}</p>
-        <div className="flex gap-2"><Button variant="outline" className="flex-1" disabled={busy} onClick={()=>setOpening(null)}>Voltar</Button><Button className="flex-1" disabled={busy||!canDraft||guestName.trim().length<2} onClick={()=>void openCheck()}>Abrir comanda</Button></div>
-      </DialogContent>
-    </Dialog>
+    <Sheet open={Boolean(opening)} onOpenChange={open=>{if(!open&&!busy){setOpening(null);setGuestName("")}}}>
+      <SheetContent side="bottom" showCloseButton={false} data-food-waiter-open-sheet
+        className="h-[min(58dvh,580px)] max-h-[calc(100dvh-24px)] w-full gap-0 overflow-hidden rounded-t-[28px] border-x-0 border-b-0 border-t border-border bg-background p-0 shadow-2xl sm:mx-auto sm:max-w-lg">
+        <div aria-hidden="true" className="mx-auto mt-3 h-1.5 w-10 shrink-0 rounded-full bg-muted-foreground/25"/>
+        <SheetHeader className="relative shrink-0 px-5 pb-5 pt-5">
+          <SheetTitle className="pr-12 text-[23px] font-semibold tracking-tight">Abrir mesa {opening?.number}</SheetTitle>
+          <SheetDescription className="text-[13px]">Nome do cliente responsável pela comanda.</SheetDescription>
+          <Button type="button" variant="ghost" size="icon" aria-label="Fechar abertura da mesa" className="absolute right-4 top-4 size-11 rounded-full"
+            disabled={busy} onClick={()=>{setOpening(null);setGuestName("")}}><X aria-hidden="true" className="size-5"/></Button>
+        </SheetHeader>
+        <form data-food-waiter-opening-form className="flex min-h-0 flex-1 flex-col px-5 pb-[max(16px,env(safe-area-inset-bottom))]"
+          onSubmit={event=>{event.preventDefault();void openCheck()}}>
+          <label htmlFor="waiter-table-guest" className="text-[13px] font-semibold">Nome do cliente</label>
+          <Input id="waiter-table-guest" className="mt-2 h-12 rounded-xl text-base" autoComplete="off" maxLength={80}
+            minLength={2} required value={guestName} placeholder="Ex.: João Silva"
+            onChange={event=>setGuestName(event.target.value)}/>
+          {error&&<p role="alert" className="mt-3 text-[12px] text-destructive">{error}</p>}
+          <p className="mt-3 text-[12px] text-muted-foreground">{offline?"A comanda ficará pendente no aparelho até sincronizar.":"Você será levado direto aos pedidos após abrir."}</p>
+          <div className="mt-auto grid grid-cols-2 gap-2 pt-5">
+            <Button type="button" variant="outline" className="min-h-12 rounded-xl" disabled={busy}
+              onClick={()=>{setOpening(null);setGuestName("")}}>Cancelar</Button>
+            <Button type="submit" className="min-h-12 rounded-xl" disabled={busy||!canDraft||guestName.trim().length<2}>
+              {busy?"Abrindo...":"Abrir comanda"}
+            </Button>
+          </div>
+        </form>
+      </SheetContent>
+    </Sheet>
     {editing?.kind==="order"&&<OfflineOrderEditor key={editing.id} products={activeProducts}
       initial={editing.payload.items} busy={busy} error={error} onClose={()=>setEditing(null)} onSave={items=>void saveCorrection(items)}/>}
     <Dialog open={Boolean(discarding)} onOpenChange={value=>{if(!value&&!busy)setDiscarding(null)}}>
