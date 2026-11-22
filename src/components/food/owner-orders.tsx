@@ -68,8 +68,8 @@ export function FoodOwnerOrders({companyId,data,disabled,loading,onPageChange,on
   }
   const statusText:Record<string,string>={confirmed:"Confirmado",preparing:"Preparando",ready:"Pronto",dispatched:"Em entrega",delivered:"Entregue",cancelled:"Cancelado"}
   const nextLabel:Record<string,string>={preparing:"Iniciar preparo",ready:"Marcar pronto",dispatched:"Despachar"}
-  return <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
-    <Card className="gap-3 border-[#e7ebe8] shadow-none"><CardHeader><CardTitle className="text-sm">Pedidos recebidos</CardTitle></CardHeader>
+  return <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+    <Card className="gap-4 rounded-[20px] border-[#e6ece8] bg-white shadow-none"><CardHeader><CardTitle className="text-sm">Pedidos recebidos</CardTitle></CardHeader>
       <CardContent data-food-group className="space-y-3">
         {data.orders.length===0?<p className="py-7 text-center text-sm text-muted-foreground">Ainda não há pedidos confirmados.</p>:
           data.orders.map(item=>{
@@ -77,7 +77,7 @@ export function FoodOwnerOrders({companyId,data,disabled,loading,onPageChange,on
             const canDispatch=next!=="dispatched"||Boolean(item.courierId)
             const needsReplacement=item.status==="dispatched"&&!item.courierId&&!item.deliveryFailure
             const canAssign=item.channel==="delivery"&&(!["dispatched","delivered","cancelled"].includes(item.status)||needsReplacement)
-            return <div data-food-row key={item.id} className="rounded-2xl border border-[#eaeeeb] p-4">
+            return <div data-food-row key={item.id} className="rounded-2xl border border-[#e7ece8] bg-[#fcfdfc] p-4 transition-colors hover:border-[#cee1d2]">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div><p className="text-sm font-semibold">{item.channel==="table"?"Mesa "+(item.tableNumber??"?"):"Entrega"} · {item.customerName}</p>
                   <p className="mt-1 text-xs text-muted-foreground">{brl(item.totalCents)} · {new Date(item.createdAt).toLocaleString("pt-BR")}</p></div>
@@ -117,7 +117,7 @@ export function FoodOwnerOrders({companyId,data,disabled,loading,onPageChange,on
       </CardContent>
     </Card>
     <div className="space-y-4">
-      <Card className="gap-3 border-[#e7ebe8] shadow-none"><CardHeader><CardTitle className="flex items-center gap-2 text-sm"><Package className="size-4 text-[#228050]"/> Novo pedido para entrega</CardTitle></CardHeader><CardContent>
+      <Card className="gap-4 rounded-[20px] border-[#e6ece8] bg-white shadow-none"><CardHeader><CardTitle className="flex items-center gap-2 text-sm"><Package className="size-4 text-[#228050]"/> Novo pedido para entrega</CardTitle></CardHeader><CardContent>
         <form className="space-y-3" onSubmit={submitDelivery}>
           <label className="block space-y-1 text-xs font-medium">Cliente<Input className="mt-1" maxLength={80} value={customer} placeholder="Nome do cliente" onChange={e=>setCustomer(e.target.value)} required/></label>
           <label className="block space-y-1 text-xs font-medium">Endereço<Input className="mt-1" maxLength={200} value={address} placeholder="Rua, número e bairro" onChange={e=>setAddress(e.target.value)} required/></label>
@@ -132,11 +132,11 @@ export function FoodOwnerOrders({companyId,data,disabled,loading,onPageChange,on
           <label className="block space-y-1 text-xs font-medium">Produto
             <Select value={chosen} onValueChange={setProduct}><SelectTrigger className="mt-1"><SelectValue placeholder="Escolher"/></SelectTrigger><SelectContent>{available.map(x=><SelectItem key={x.id} value={x.id}>{x.name} · {brl(x.priceCents)}</SelectItem>)}</SelectContent></Select></label>
           <div className="flex gap-2"><Input type="number" min={1} max={99} aria-label="Quantidade" value={quantity} onChange={e=>setQuantity(Math.min(99,Math.max(1,Number(e.target.value)||1)))} className="w-20"/>
-            <Button type="button" variant="outline" disabled={!chosen||disabled||busy} onClick={addLine} className="flex-1"><Plus className="size-4"/> Adicionar item</Button></div>
-          <div className="space-y-1">{cart.map(line=><div key={line.productId} className="flex justify-between text-xs"><span>{line.quantity}× {available.find(x=>x.id===line.productId)?.name}</span><button data-food-text-action type="button" className="text-muted-foreground underline" onClick={()=>setCart(old=>old.filter(x=>x.productId!==line.productId))}>Retirar</button></div>)}</div>
+            <Button type="button" variant="outline" disabled={!chosen||disabled||busy} onClick={addLine} className="h-10 flex-1 rounded-xl"><Plus className="size-4"/> Adicionar item</Button></div>
+          <div className="space-y-1">{cart.map(line=><div key={line.productId} className="flex justify-between text-xs"><span>{line.quantity}× {available.find(x=>x.id===line.productId)?.name}</span><Button data-food-text-action type="button" variant="ghost" size="xs" className="h-7 rounded-lg px-2 text-[11px] text-muted-foreground" onClick={()=>setCart(old=>old.filter(x=>x.productId!==line.productId))}>Retirar</Button></div>)}</div>
           {zone&&<p className="text-xs text-muted-foreground">Taxa {brl(zone.feeCents)} · Previsão de {zone.etaMinutes} minutos</p>}
           <div className="flex justify-between border-t pt-3 text-sm font-semibold"><span>Total</span><span>{brl(total)}</span></div>
-          <Button type="submit" disabled={disabled||busy||needsZone||!cart.length||cart.some(line=>!available.some(p=>p.id===line.productId))||!customer.trim()||!address.trim()} className="w-full">Revisar pedido</Button>
+          <Button type="submit" disabled={disabled||busy||needsZone||!cart.length||cart.some(line=>!available.some(p=>p.id===line.productId))||!customer.trim()||!address.trim()} className="h-10 w-full rounded-xl">Revisar pedido</Button>
         </form>
       </CardContent></Card>
       <DeliveryZones companyId={companyId} zones={data.deliveryZones} disabled={disabled||busy} onChanged={onChanged}/>
