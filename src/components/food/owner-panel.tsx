@@ -23,6 +23,7 @@ import { FoodOwnerNavigation, foodOwnerTabLabel, type FoodOwnerTab } from "./own
 const FoodCashierPanel=lazy(()=>import("./cashier-panel").then(m=>({default:m.FoodCashierPanel})))
 const FoodOwnerInventory=lazy(()=>import("./owner-inventory").then(m=>({default:m.FoodOwnerInventory})))
 const FoodOwnerReports=lazy(()=>import("./owner-reports").then(m=>({default:m.FoodOwnerReports})))
+const FoodOwnerInsights=lazy(()=>import("./owner-insights").then(m=>({default:m.FoodOwnerInsights})))
 
 function elapsed(start:number,now:number){
   const minutes=Math.max(0,Math.floor((now-start)/60000))
@@ -171,6 +172,10 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                 </CardContent>
               </Card>)}
             </div>
+
+            <Suspense fallback={<Skeleton className="h-72 w-full rounded-2xl"/>}>
+              <FoodOwnerInsights companyId={companyId}/>
+            </Suspense>
 
             <div data-food-overview-layout className="grid min-w-0 items-start gap-4 @min-[800px]/food-overview:grid-cols-[minmax(0,1.55fr)_minmax(280px,.85fr)]">
               <Card className="min-w-0 gap-0 overflow-hidden rounded-2xl border-border/80 bg-card py-0 shadow-none">
