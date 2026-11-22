@@ -133,6 +133,28 @@ test('manager void keeps history, restores check balance and rejects post-shift 
   }finally{f.db.close()}
 })
 
+test('cash payment cannot be voided after funds were withdrawn, until replenished',()=>{
+  const f=setup()
+  try{
+    openFoodShift(f.db,f.user.cashier,f.companyId,cmd({openingCashCents:0}))
+    const payment=recordFoodPayment(f.db,f.user.cashier,f.companyId,cmd({
+      targetType:'check',targetId:f.check.id,method:'cash',amountCents:5000,confirmed:true
+    })).payment
+    assert.equal(recordFoodCashMovement(f.db,f.user.cashier,f.companyId,cmd({
+      direction:'out',amountCents:4000,reason:'Recolhimento caixa'
+    })).movement.direction,'out')
+    const first=voidFoodPayment(f.db,f.user.owner,f.companyId,payment.id,
+      cmd({reason:'Correção de pagamento',confirmed:true}))
+    assert.equal(first.error,'INSUFFICIENT_CASH_TO_VOID')
+    assert.equal(f.db.prepare('SELECT voided_at FROM food_payments WHERE id=?').get(payment.id).voided_at,null)
+    recordFoodCashMovement(f.db,f.user.cashier,f.companyId,cmd({
+      direction:'in',amountCents:4000,reason:'Reversao recolhimento'
+    }))
+    assert.equal(voidFoodPayment(f.db,f.user.owner,f.companyId,payment.id,
+      cmd({reason:'Correção de pagamento',confirmed:true})).payment.status,'voided')
+  }finally{f.db.close()}
+})
+
 test('delivery payments are scoped by order, not customer-controlled totals',()=>{
   const f=setup()
   try{
