@@ -1,8 +1,10 @@
-import { useRef, useState } from "react"
+import { forwardRef, useImperativeHandle, useRef, useState } from "react"
 import { Minus, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { brl, foodClient, type FoodProduct } from "@/lib/api/food"
+
+export type FoodTableOrderActions={review:()=>void}
 
 type Props={
   companyId:string
@@ -14,13 +16,14 @@ type Props={
 
 // Owner/manager quick orders use the same guarded API as the waiter.
 /// The server validates role, license, stock, check status, totals, and printer queue.
-export function FoodTableOrderComposer({companyId,checkId,products,disabled,onChanged}:Props){
+export const FoodTableOrderComposer=forwardRef<FoodTableOrderActions,Props>(function FoodTableOrderComposer({companyId,checkId,products,disabled,onChanged},ref){
   const [quantities,setQuantities]=useState<Record<string,number>>({})
   const [notes,setNotes]=useState<Record<string,string>>({})
   const [reviewing,setReviewing]=useState(false)
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState("")
   const [notice,setNotice]=useState("")
+  const [search,setSearch]=useState("")
   const lock=useRef(false)
   const active=products.filter(product=>Boolean(product.active))
   const available=(product:FoodProduct)=>product.stockAvailable!==false&&product.stockAvailable!==0
@@ -29,6 +32,12 @@ export function FoodTableOrderComposer({companyId,checkId,products,disabled,onCh
       product,quantity:quantities[product.id],note:notes[product.id]?.trim()??"",
     }))
   const total=lines.reduce((sum,line)=>sum+line.quantity*line.product.priceCents,0)
+  const visible=active.filter(product=>product.name.toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR")))
+  useImperativeHandle(ref,()=>({review(){
+    if(disabled||busy)return
+    if(lines.length===0){setError("Adicione pelo menos um item antes de finalizar o pedido.");return}
+    setError("");setReviewing(true)
+  }}),[disabled,busy,lines.length])
 
   function changeQuantity(product:FoodProduct,delta:number){
     if(busy||reviewing||disabled||(!available(product)&&delta>0))return
@@ -83,19 +92,21 @@ export function FoodTableOrderComposer({companyId,checkId,products,disabled,onCh
         </div>
       </div>:
       <>
-        <div className="max-h-[34svh] space-y-2 overflow-y-auto overscroll-contain pr-1">
-          {active.map(product=><div key={product.id} className="rounded-xl border border-border bg-background p-2.5">
+        <Input aria-label="Buscar item do cardápio" value={search} onChange={event=>setSearch(event.target.value)}
+          placeholder="Buscar no cardápio" className="min-h-11" autoComplete="off"/>
+        <div className="max-h-[44svh] space-y-2 overflow-y-auto overscroll-contain pr-1">
+          {visible.map(product=><div key={product.id} className="rounded-xl border border-border bg-background p-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <p className="truncate text-xs font-medium" title={product.name}>{product.name}</p>
                 <p className="mt-0.5 text-[11px] text-muted-foreground">{brl(product.priceCents)}{!available(product)?" · Indisponível":""}</p>
               </div>
               <div className="flex shrink-0 items-center gap-1">
-                <Button type="button" variant="outline" size="icon" className="size-9 rounded-lg"
+                <Button type="button" variant="outline" size="icon" className="size-11 rounded-lg"
                   aria-label={"Diminuir "+product.name} disabled={disabled||busy||!quantities[product.id]}
                   onClick={()=>changeQuantity(product,-1)}><Minus className="size-3.5"/></Button>
                 <span className="min-w-5 text-center text-xs font-semibold tabular-nums">{quantities[product.id]??0}</span>
-                <Button type="button" variant="outline" size="icon" className="size-9 rounded-lg"
+                <Button type="button" variant="outline" size="icon" className="size-11 rounded-lg"
                   aria-label={"Adicionar "+product.name} disabled={disabled||busy||!available(product)||quantities[product.id]>=99}
                   onClick={()=>changeQuantity(product,1)}><Plus className="size-3.5"/></Button>
               </div>
@@ -110,4 +121,4 @@ export function FoodTableOrderComposer({companyId,checkId,products,disabled,onCh
           onClick={()=>{setError("");setReviewing(true)}}>Revisar pedido {lines.length>0?"· "+brl(total):""}</Button>
       </>}
   </section>
-}
+})
