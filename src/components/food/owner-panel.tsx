@@ -173,7 +173,20 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                     <p className="text-sm font-medium">Nenhum pedido registrado</p>
                     <p className="max-w-xs text-xs text-muted-foreground">Os pedidos confirmados aparecerão aqui.</p>
                   </div>:
-                  <Table>
+                  <>
+                    <div className="divide-y divide-border/60 sm:hidden">
+                      {data.orders.slice(0,5).map(order=><div key={order.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-[13px] font-medium">{order.channel==="table"?"Mesa "+(order.tableNumber??"?"):(order.customerName||"Entrega")}</p>
+                          <p className="mt-1 text-[11px] text-muted-foreground">{new Date(order.createdAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p className="text-xs font-semibold tabular-nums">{brl(order.totalCents)}</p>
+                          <Badge variant={order.status==="cancelled"?"destructive":order.status==="delivered"?"success":"secondary"} className="mt-1 text-[10px]">{orderLabel[order.status]}</Badge>
+                        </div>
+                      </div>)}
+                    </div>
+                    <Table className="hidden sm:table">
                     <TableHeader><TableRow className="bg-muted/35 hover:bg-muted/35">
                       <TableHead className="pl-5">Pedido</TableHead>
                       <TableHead className="hidden sm:table-cell">Horário</TableHead>
@@ -195,7 +208,8 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                         </Badge>
                       </TableCell>
                     </TableRow>)}</TableBody>
-                  </Table>}
+                    </Table>
+                  </>}
                 </CardContent>
               </Card>
 
