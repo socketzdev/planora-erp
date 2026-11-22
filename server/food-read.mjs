@@ -6,7 +6,17 @@ export function foodSnapshot(db,user,companyId) {
   const scope=foodAccess(db,user,companyId,['owner','manager','waiter','cashier'])
   if (scope.error) return scope
   const categories=db.prepare('SELECT id,name FROM food_categories WHERE company_id=? ORDER BY sort_order,id LIMIT 100').all(companyId)
-  const products=db.prepare('SELECT id,category_id AS categoryId,name,price_cents AS priceCents,active FROM food_products WHERE company_id=? ORDER BY name,id LIMIT 300').all(companyId)
+  // Each device gets an availability hint. The authoritative stock check
+  // still runs inside the order transaction, especially after offline replay.
+  const products=db.prepare(
+    "SELECT p.id,p.category_id AS categoryId,p.name,p.price_cents AS priceCents,p.active,"+
+    " EXISTS(SELECT 1 FROM food_product_ingredients r WHERE r.company_id=p.company_id AND r.product_id=p.id) AS stockTracked,"+
+    " (p.active=1 AND NOT EXISTS(SELECT 1 FROM food_product_ingredients r"+
+    " JOIN food_stock_items s ON s.company_id=r.company_id AND s.id=r.stock_item_id"+
+    " WHERE r.company_id=p.company_id AND r.product_id=p.id"+
+    " AND (s.quantity<r.quantity_per_unit OR s.active=0))) AS stockAvailable"+
+    " FROM food_products p WHERE p.company_id=? ORDER BY p.name,p.id LIMIT 300"
+  ).all(companyId)
   const tables=db.prepare("SELECT t.id,t.number,t.label,ch.id AS checkId,ch.guest_name AS guestName,ch.opened_at AS openedAt FROM food_tables t LEFT JOIN food_checks ch ON ch.company_id=t.company_id AND ch.table_id=t.id AND ch.status='open' WHERE t.company_id=? ORDER BY t.number LIMIT 200")
     .all(companyId)
   const checks=db.prepare("SELECT id,table_id AS tableId,guest_name AS guestName,opened_at AS openedAt FROM food_checks WHERE company_id=? AND status='open' ORDER BY opened_at LIMIT 200")
