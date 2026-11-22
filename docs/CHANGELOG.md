@@ -1,3 +1,10 @@
+## 22/11/2026 · Superadmin: "Abrir painel" com operação Food real (em PR)
+
+- Remove o bloco simulado que dizia que PDV/comandas não estavam disponíveis e exibe dados Food de verdade nas abas Resumo, Mesas, Pedidos, Cardápio, Estoque, Impressão e Caixa.
+- Consulta autenticada, auditada e isolada por empresa, sem impersonar o proprietário ou conceder permissões de escrita.
+- Mantém a gestão administrativa existente e o design responsivo mobile; trata o ambiente ainda não provisionado sem inventar dados.
+- Testes de contrato HTTP e navegação mobile adicionados, ainda não executados neste ambiente; sem merge na main.
+
 ## 22/11/2026 · Visual mobile do Planora Food
 
 - Gerência e garçom usam navegação inferior flutuante. A folha Mais agrupa as seções secundárias da gerência e a aba Pendentes mostra a fila do garçom.
