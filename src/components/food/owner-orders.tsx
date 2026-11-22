@@ -49,7 +49,7 @@ export function FoodOwnerOrders({companyId,data,disabled,onChanged}:Props){
       setCustomer("");setAddress("");setCart([])
     })
   }
-  function nextStatus(item:FoodOrder){
+  function nextStatus(item:FoodOrder):FoodOrder["status"]|null{
     if(item.status==="confirmed")return "preparing"
     if(item.status==="preparing")return "ready"
     if(item.status==="ready"&&item.channel==="delivery")return "dispatched"
