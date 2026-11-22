@@ -47,8 +47,9 @@ export function FoodOwnerOrders({companyId,data,disabled,onChanged}:Props){
   function submitDelivery(event:FormEvent){
     event.preventDefault()
     if(!customer.trim()||!address.trim()||!cart.length)return
+    const idempotencyKey=crypto.randomUUID()
     ask("Confirmar pedido de entrega",customer+" · "+brl(total)+" · "+cart.length+" item(ns). Uma comanda interna entrará na fila de impressão.",async()=>{
-      await foodClient.deliveryOrder(companyId,customer,address,cart)
+      await foodClient.deliveryOrder(companyId,customer,address,cart,idempotencyKey)
       setCustomer("");setAddress("");setCart([])
     })
   }
