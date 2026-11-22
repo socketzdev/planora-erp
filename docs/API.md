@@ -1,3 +1,19 @@
+## API Food v18 (PR em revisão, 21/11/2026)
+
+Base `/api/tenants/:companyId/food`; sessão HttpOnly e vínculo da empresa obrigatórios, sem bypass Superadmin. Mutações exigem Origin exata, licença vigente, workspace preparado, corpo JSON, `idempotencyKey` UUID novo por operação e validação transacional de RBAC.
+
+- `GET /snapshot`: visão com mesas e `checkId` ativo, categorias, cardápio, pedidos permitidos ao cargo, entregadores, jobs de impressão e estado de licença.
+- `POST /categories`: `{name,idempotencyKey}`; `POST /products`: `{categoryId,name,priceCents,idempotencyKey}`; `POST /tables`: `{number,idempotencyKey}`, todos somente owner/manager.
+- `POST /checks`: `{checkId,tableId,guestName,idempotencyKey}` (owner/manager/waiter); nome obrigatório, mesa livre.
+- `POST /orders`: `{channel:'table',checkId,items:[{productId,quantity}],confirmed:true,idempotencyKey}` ou `{channel:'delivery',customerName,deliveryAddress,items,confirmed:true,idempotencyKey}` (entrega somente owner/manager). Preços recalculados pelo servidor; confirmação é durável e cria um único job de impressão.
+- `PATCH /orders/:id/status`: `{status,idempotencyKey}` (owner/manager); `PATCH /orders/:id/courier`: `{courierId,idempotencyKey}`.
+- `GET /deliveries` (somente courier, somente as atribuídas); `PATCH /deliveries/:id/complete` com `{confirmed:true,idempotencyKey}` (depois de dispatched).
+- `PATCH /checks/:id/close`: `{confirmed:true,idempotencyKey}` (owner/manager, apenas com pedidos prontos/cancelados). **Não** gera pagamento.
+- `GET /print-jobs/:id`: comanda interna **não fiscal**; `PATCH /print-jobs/:id`: `{action:'claim'|'confirm'|'fail'|'retry',confirmed?:true,idempotencyKey}`. Não autorreimprimir jobs incertos.
+- `PATCH /printer`: `{paperWidthMm:58|80,idempotencyKey}`, configura a largura. `GET /logs`: trilha de auditoria para owner/manager.
+
+Erros típicos: 401 `UNAUTHENTICATED`, 403 `FOOD_FORBIDDEN`/`FOOD_LICENSE_REQUIRED`, 404 `TENANT_NOT_FOUND`, 409 `TABLE_OCCUPIED`/`IDEMPOTENCY_CONFLICT`/`CHECK_NOT_OPEN`/`INVALID_ORDER_TRANSITION`. Respostas não autorizam acesso fiscal. Operações offline são submetidas ao mesmo endpoint, com a mesma chave, somente após reconexão e autenticação.
+
 ## Correção de limites de equipe por licença (21/11/2026)
 
 Para empresas com uma assinatura, `POST /api/tenants/:id/team` e `POST /api/admin/companies/:id/team` recusam um convite quando todos os assentos contratados já estão ocupados (`409 LICENSE_USER_LIMIT`). `POST /api/team/invitations/accept` revalida esse limite atomicamente antes de cadastrar o convidado; ao ultrapassar, devolve `409 LICENSE_USER_LIMIT`, preservando a conta, os vínculos e o token. O contrato da versão do plano é lido no servidor; não há confiança em limites fornecidos pela interface. Empresas sem contrato seguem o comportamento legado.
