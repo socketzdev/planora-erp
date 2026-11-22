@@ -52,7 +52,7 @@ export async function handleTenantRoutes({ req, res, config, db, path }) {
       const code = result.error
       const status = code==='UNAUTHENTICATED' ? 401 : code==='TEAM_FORBIDDEN' || code==='TEAM_SELF_CHANGE_FORBIDDEN' ? 403 :
         code==='MEMBER_NOT_FOUND' || code==='INVITE_UNAVAILABLE' ? 404 :
-        code==='ALREADY_MEMBER' || code==='LAST_OWNER' ? 409 :
+        code==='ALREADY_MEMBER' || code==='LAST_OWNER' || code==='LICENSE_USER_LIMIT' ? 409 :
         code==='INVITE_LIMIT' ? 429 : 400
       throw new ApiError(status,code,'Não foi possível atualizar a equipe.')
     }
