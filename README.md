@@ -1,4 +1,4 @@
-> **Planora Food, etapa 3 (PR #176):** estoque de ingredientes, fichas técnicas, baixa transacional, devolução após cancelamento e relatórios de 7/30 dias foram adicionados à branch de revisão. Sem testes completos, sem produção e sem merge. Consulte [docs/FOOD_PHASE3_2026-11-21.md](docs/FOOD_PHASE3_2026-11-21.md).
+> **Planora Food, etapa 3 (PR #176):** estoque de ingredientes, fichas técnicas, baixa transacional, devolução controlada antes do preparo e relatórios de 7/30 dias foram adicionados à branch de revisão. Sem testes completos, sem produção e sem merge. Consulte [docs/FOOD_PHASE3_2026-11-21.md](docs/FOOD_PHASE3_2026-11-21.md).
 
 > **Planora Food fase 2 (PR #176):** caixa manual com pagamentos parciais, turnos e conferência. Não há integração bancária, fiscal ou homologação da impressora. Leia [docs/FOOD_PHASE2_2026-11-21.md](docs/FOOD_PHASE2_2026-11-21.md). PR rascunho sem merge.
 
