@@ -1,4 +1,6 @@
+import { randomUUID } from 'node:crypto'
 import { audit } from '../store.mjs'
+import { adminFoodPanel } from '../admin-food-panel.mjs'
 import {
   adminOverview,
   createCompany,
@@ -29,6 +31,19 @@ export async function handleCompanyRoutes({ req, res, config, db, path, requestU
     respond(res,result.replayed ? 200 : 201,result)
     return true
   }
+  // This is a REAL Food inspection, not a tenant session or owner impersonation.
+  // Only authenticated platform administrators may see the selected restaurant.
+  const foodPanelPath = /^\/api\/admin\/companies\/([a-f0-9-]{36})\/food-panel$/i.exec(path)
+  if (foodPanelPath && req.method === 'GET') {
+    const user=requireSuperadmin(db,req,config)
+    const panel=adminFoodPanel(db,foodPanelPath[1])
+    if(!panel)throw new ApiError(404,'COMPANY_NOT_FOUND','Empresa não encontrada.')
+    db.prepare("INSERT INTO admin_audit(id,actor_id,entity_type,entity_id,event,details_json,created_at) VALUES(?,?,?,?,?,NULL,?)")
+      .run(randomUUID(),user.id,'company',panel.companyId,'company.food_panel_viewed',Date.now())
+    respond(res,200,{panel})
+    return true
+  }
+
   // Explicit, scoped Superadmin inspection. A company UUID alone is never an
   // authorization grant, and this route never creates a tenant session.
   const companyDetailsPath = /^\/api\/admin\/companies\/([a-f0-9-]{36})\/details$/i.exec(path)
