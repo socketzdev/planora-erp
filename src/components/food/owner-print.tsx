@@ -44,11 +44,11 @@ export function FoodOwnerPrint({companyId,data,disabled,onChanged}:Props){
               <p className="mt-1 text-xs text-muted-foreground">{new Date(job.createdAt).toLocaleString("pt-BR")} · {job.attempts} tentativa(s)</p></div>
             <div className="flex items-center gap-2">
               <Badge variant={job.status==="confirmed"?"success":job.status==="uncertain"||job.status==="failed"?"destructive":"secondary"}>
-                {job.status==="queued"?"Pendente":job.status==="claimed"?"Em impressão":job.status==="confirmed"?"Confirmada":job.status==="uncertain"?"Conferir papel":"Falhou"}
+                {job.lastError==="ORDER_CANCELLED"?"Pedido cancelado":job.status==="queued"?"Pendente":job.status==="claimed"?"Em impressão":job.status==="confirmed"?"Confirmada":job.status==="uncertain"?"Conferir papel":"Falhou"}
               </Badge>
               {job.status==="queued"&&<Button size="sm" disabled={disabled||busy} onClick={()=>void open(job.id,true)}>Imprimir</Button>}
               {job.status==="claimed"&&<Button size="sm" variant="outline" disabled={disabled||busy} onClick={()=>void open(job.id,false)}>Conferir</Button>}
-              {["failed","uncertain"].includes(job.status)&&<Button size="sm" variant="outline" disabled={disabled||busy} onClick={()=>setRetryId(job.id)}>Revisar</Button>}
+              {["failed","uncertain"].includes(job.status)&&job.lastError!=="ORDER_CANCELLED"&&<Button size="sm" variant="outline" disabled={disabled||busy} onClick={()=>setRetryId(job.id)}>Revisar</Button>}
             </div>
           </div>)}
       </CardContent>
