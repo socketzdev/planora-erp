@@ -99,6 +99,25 @@ test('recipe reserves multiple ingredients atomically when an order is confirmed
   }finally{f.db.close()}
 })
 
+test('two different products sharing one ingredient cannot oversell combined stock',()=>{
+  const f=fixture()
+  try{
+    const rice=addIngredient(f,'Arroz',100)
+    const second=createFoodProduct(f.db,f.user.owner,f.companyId,
+      cmd({name:'Arroz extra',categoryId:f.category.id,priceCents:600})).product
+    setProductIngredient(f.db,f.user.owner,f.companyId,f.product.id,
+      cmd({stockItemId:rice.id,quantityPerUnit:60}))
+    setProductIngredient(f.db,f.user.owner,f.companyId,second.id,
+      cmd({stockItemId:rice.id,quantityPerUnit:60}))
+    const payload=cmd({channel:'table',checkId:f.check.id,confirmed:true,
+      items:[{productId:f.product.id,quantity:1},{productId:second.id,quantity:1}]})
+    assert.equal(submitFoodOrder(f.db,f.user.waiter,f.companyId,payload).error,'INSUFFICIENT_STOCK')
+    assert.equal(readFoodInventory(f.db,f.user.owner,f.companyId).inventory.items[0].quantity,100)
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM food_orders WHERE company_id=?').get(f.companyId).n,0)
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM food_print_jobs WHERE company_id=?').get(f.companyId).n,0)
+  } finally {f.db.close()}
+})
+
 test('out-of-stock order is denied without creating orders, paper or partial consumption',()=>{
   const f=fixture()
   try{
