@@ -38,9 +38,9 @@ test("owner dashboard uses canonical shadcn composition and operational data", (
   const nav = read("src/components/food/owner-navigation.tsx")
   const workspace = read("src/components/food/food-workspace.tsx")
   for (const part of ["SidebarProvider","SidebarInset","Table","Progress","Card","Badge"])
-    assert.match(panel, new RegExp("<" + part + "(?:[\\s>])"), part + " must render")
+    assert.match(panel, new RegExp("<" + part + "(?:[\\s/>])"), part + " must render")
   for (const part of ["SidebarHeader","SidebarContent","SidebarFooter","SidebarRail","DropdownMenu","SheetContent"])
-    assert.match(nav, new RegExp("<" + part + "(?:[\\s>])"), part + " must render")
+    assert.match(nav, new RegExp("<" + part + "(?:[\\s/>])"), part + " must render")
   assert.match(panel, /foodClient\.snapshot/)
   assert.match(panel, /data-food-metrics/)
   assert.match(panel, /data-food-topbar/)
@@ -52,7 +52,7 @@ test("staff panels preserve UI primitives and transaction handlers", () => {
   for (const path of ["cashier-panel.tsx", "courier-panel.tsx"]) {
     const source = read("src/components/food/" + path)
     for (const part of ["Tabs", "TabsList", "TabsTrigger", "TabsContent"])
-      assert.match(source,new RegExp("<"+part+"(?:[\\s>])"))
+      assert.match(source,new RegExp("<"+part+"(?:[\\s/>])"))
   }
   const cashier = read("src/components/food/cashier-panel.tsx")
   assert.match(cashier,/foodClient\.voidPayment/)
