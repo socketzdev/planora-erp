@@ -19,7 +19,7 @@ O Planora agora possui código para **vincular o número com senha + MFA e confi
 - Banco SQLite WAL com migrações aditivas, backup online criptografado AES-256-GCM, verificação e restauração para caminho novo.
 - Testes HTTP/SQLite, unitários e Playwright; scripts de benchmark e deploy exemplo com Caddy.
 
-**Não implementado:** ERP Food operacional, ações de mesas, comandas, PDV, estoque, impressão, financeiro/cobrança,  agente de IA, app móvel. O isolamento v4/v5/v6 é lógico, não segregação física nem API de pedidos. Convites exigem compartilhamento manual, sem verificação de e-mail de novos usuários. `status=active` é somente o status do cadastro.
+**Não implementado:** ERP Food operacional, ações de mesas, comandas, PDV, estoque, impressão, cobrança recorrente real com gateway, agente de IA, aplicativo móvel nativo. **Implementado como controle interno:** licenças, avaliações e catálogo de planos sem processamento real de pagamentos. O isolamento v4/v5/v6 é lógico, não segregação física nem API de pedidos. Convites exigem compartilhamento manual, sem verificação de e-mail de novos usuários. `status=active` é somente o status do cadastro.
 
 ## Tecnologias
 
