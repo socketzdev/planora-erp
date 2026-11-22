@@ -1,0 +1,113 @@
+import { useState, type FormEvent } from "react"
+import { Package, Plus, Truck } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { brl, foodClient, type FoodOrder, type FoodSnapshot } from "@/lib/api/food"
+
+type Props={companyId:string;data:FoodSnapshot;disabled:boolean;onChanged:()=>Promise<void>}
+export function FoodOwnerOrders({companyId,data,disabled,onChanged}:Props){
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState("")
+  const [confirm,setConfirm]=useState<{title:string;description:string;run:()=>Promise<unknown>}|null>(null)
+  const [customer,setCustomer]=useState("")
+  const [address,setAddress]=useState("")
+  const [product,setProduct]=useState("")
+  const [quantity,setQuantity]=useState(1)
+  const [cart,setCart]=useState<{productId:string;quantity:number}[]>([])
+  const [assigned,setAssigned]=useState<Record<string,string>>({})
+  const available=data.products.filter(item=>Boolean(item.active))
+  const chosen=available.some(item=>item.id===product)?product:available[0]?.id??""
+  const total=cart.reduce((sum,line)=>{
+    const item=available.find(value=>value.id===line.productId)
+    return sum+(item?.priceCents??0)*line.quantity
+  },0)
+  async function run(action:()=>Promise<unknown>){
+    setBusy(true);setError("")
+    try{await action();await onChanged();setConfirm(null)}
+    catch(reason){setError(reason instanceof Error?reason.message:"Não foi possível concluir a operação.")}
+    finally{setBusy(false)}
+  }
+  const ask=(title:string,description:string,action:()=>Promise<unknown>)=>setConfirm({title,description,run:action})
+  function addLine(){
+    if(!chosen)return
+    setCart(previous=>{
+      const existing=previous.find(item=>item.productId===chosen)
+      if(existing)return previous.map(item=>item.productId===chosen
+        ?{...item,quantity:Math.min(99,item.quantity+quantity)}:item)
+      return [...previous,{productId:chosen,quantity}]
+    })
+  }
+  function submitDelivery(event:FormEvent){
+    event.preventDefault()
+    if(!customer.trim()||!address.trim()||!cart.length)return
+    ask("Confirmar pedido de entrega",customer+" · "+brl(total)+" · "+cart.length+" item(ns). Uma comanda interna entrará na fila de impressão.",async()=>{
+      await foodClient.deliveryOrder(companyId,customer,address,cart)
+      setCustomer("");setAddress("");setCart([])
+    })
+  }
+  function nextStatus(item:FoodOrder){
+    if(item.status==="confirmed")return "preparing"
+    if(item.status==="preparing")return "ready"
+    if(item.status==="ready"&&item.channel==="delivery")return "dispatched"
+    return null
+  }
+  const statusText:Record<string,string>={confirmed:"Confirmado",preparing:"Preparando",ready:"Pronto",dispatched:"Em entrega",delivered:"Entregue",cancelled:"Cancelado"}
+  const nextLabel:Record<string,string>={preparing:"Iniciar preparo",ready:"Marcar pronto",dispatched:"Despachar"}
+  return <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+    <Card className="gap-3 border-[#e7ebe8] shadow-none"><CardHeader><CardTitle className="text-sm">Pedidos recebidos</CardTitle></CardHeader>
+      <CardContent className="space-y-3">
+        {data.orders.length===0?<p className="py-7 text-center text-sm text-muted-foreground">Ainda não há pedidos confirmados.</p>:
+          data.orders.map(item=>{
+            const next=nextStatus(item)
+            const canDispatch=next!=="dispatched"||Boolean(item.courierId)
+            return <div key={item.id} className="rounded-2xl border border-[#eaeeeb] p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div><p className="text-sm font-semibold">{item.channel==="table"?"Mesa "+(item.tableNumber??"?"):"Entrega"} · {item.customerName}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{brl(item.totalCents)} · {new Date(item.createdAt).toLocaleString("pt-BR")}</p></div>
+                <Badge variant={item.status==="ready"||item.status==="delivered"?"success":"secondary"}>{statusText[item.status]??item.status}</Badge>
+              </div>
+              {item.channel==="delivery"&&data.couriers.length>0&&!["dispatched","delivered","cancelled"].includes(item.status)&&
+                <div className="mt-3 flex max-w-md items-center gap-2"><Truck className="size-4 text-muted-foreground"/>
+                  <Select value={assigned[item.id]??item.courierId??""} onValueChange={value=>setAssigned(old=>({...old,[item.id]:value}))}>
+                    <SelectTrigger aria-label={"Entregador do pedido "+item.id} className="flex-1"><SelectValue placeholder="Escolher entregador"/></SelectTrigger>
+                    <SelectContent>{data.couriers.map(c=><SelectItem key={c.userId} value={c.userId}>{c.email}</SelectItem>)}</SelectContent>
+                  </Select>
+                  <Button variant="outline" disabled={disabled||busy||!(assigned[item.id]??item.courierId)} onClick={()=>ask("Atribuir entrega","Este entregador receberá acesso ao endereço do pedido.",()=>foodClient.assign(companyId,item.id,assigned[item.id]??item.courierId??""))}>Atribuir</Button>
+                </div>}
+              {next&&<div className="mt-3 flex flex-wrap gap-2">
+                <Button size="sm" disabled={disabled||busy||!canDispatch} onClick={()=>ask(nextLabel[next],"Confirme que a etapa foi realmente concluída.",()=>foodClient.status(companyId,item.id,next))}>{nextLabel[next]}</Button>
+                {["confirmed","preparing"].includes(item.status)&&<Button size="sm" variant="outline" disabled={disabled||busy} onClick={()=>ask("Cancelar pedido?","O cancelamento será registrado. A comanda já pode ter sido impressa.",()=>foodClient.status(companyId,item.id,"cancelled"))}>Cancelar</Button>}
+                {next==="dispatched"&&!canDispatch&&<span className="text-xs text-amber-700">Atribua um entregador primeiro.</span>}
+              </div>}
+            </div>
+          })}
+      </CardContent>
+    </Card>
+    <div className="space-y-4">
+      <Card className="gap-3 border-[#e7ebe8] shadow-none"><CardHeader><CardTitle className="flex items-center gap-2 text-sm"><Package className="size-4 text-[#228050]"/> Novo pedido para entrega</CardTitle></CardHeader><CardContent>
+        <form className="space-y-3" onSubmit={submitDelivery}>
+          <label className="block space-y-1 text-xs font-medium">Cliente<Input className="mt-1" maxLength={80} value={customer} placeholder="Nome do cliente" onChange={e=>setCustomer(e.target.value)} required/></label>
+          <label className="block space-y-1 text-xs font-medium">Endereço<Input className="mt-1" maxLength={200} value={address} placeholder="Rua, número e bairro" onChange={e=>setAddress(e.target.value)} required/></label>
+          <label className="block space-y-1 text-xs font-medium">Produto
+            <Select value={chosen} onValueChange={setProduct}><SelectTrigger className="mt-1"><SelectValue placeholder="Escolher"/></SelectTrigger><SelectContent>{available.map(x=><SelectItem key={x.id} value={x.id}>{x.name} · {brl(x.priceCents)}</SelectItem>)}</SelectContent></Select></label>
+          <div className="flex gap-2"><Input type="number" min={1} max={99} aria-label="Quantidade" value={quantity} onChange={e=>setQuantity(Math.min(99,Math.max(1,Number(e.target.value)||1)))} className="w-20"/>
+            <Button type="button" variant="outline" disabled={!chosen||disabled||busy} onClick={addLine} className="flex-1"><Plus className="size-4"/> Adicionar item</Button></div>
+          <div className="space-y-1">{cart.map(line=><div key={line.productId} className="flex justify-between text-xs"><span>{line.quantity}× {available.find(x=>x.id===line.productId)?.name}</span><button type="button" className="text-muted-foreground underline" onClick={()=>setCart(old=>old.filter(x=>x.productId!==line.productId))}>Retirar</button></div>)}</div>
+          <div className="flex justify-between border-t pt-3 text-sm font-semibold"><span>Total</span><span>{brl(total)}</span></div>
+          <Button type="submit" disabled={disabled||busy||!cart.length||!customer.trim()||!address.trim()} className="w-full">Revisar pedido</Button>
+        </form>
+      </CardContent></Card>
+      <p className="px-1 text-xs text-muted-foreground">Pedidos geram comandas internas. A nota fiscal exige integração separada.</p>
+    </div>
+    {error&&<p role="alert" className="text-sm text-destructive xl:col-span-2">{error}</p>}
+    <Dialog open={Boolean(confirm)} onOpenChange={open=>{if(!open&&!busy)setConfirm(null)}}>
+      <DialogContent className="gap-4"><DialogTitle>{confirm?.title}</DialogTitle><DialogDescription>{confirm?.description}</DialogDescription>
+        <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={()=>setConfirm(null)}>Voltar</Button><Button disabled={busy} onClick={()=>{if(confirm)void run(confirm.run)}}>Confirmar</Button></div>
+      </DialogContent>
+    </Dialog>
+  </div>
+}
