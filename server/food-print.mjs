@@ -10,7 +10,7 @@ export function printJobAction(db,actor,companyId,jobId,body) {
       (body.confirmed!==undefined && typeof body.confirmed!=='boolean'))
     return failure('INVALID_PRINT_ACTION')
   const roles=body.action==='retry' ? MANAGERS : PRINT_OPERATORS
-  return foodWrite(db,actor,companyId,roles,'print.action:'+jobId,body,({companyId,actorId,now}) => {
+  return foodWrite(db,actor,companyId,roles,'print.action:'+jobId,body,({companyId,actorId,role,now}) => {
     const job=db.prepare('SELECT j.*,o.status AS order_status FROM food_print_jobs j JOIN food_orders o ON o.company_id=j.company_id AND o.id=j.order_id WHERE j.company_id=? AND j.id=?').get(companyId,jobId)
     if (!job) return failure('PRINT_JOB_NOT_FOUND',404)
     if (job.status==='claimed' && job.lease_until < now && body.action!=='retry') {
@@ -24,8 +24,7 @@ export function printJobAction(db,actor,companyId,jobId,body) {
     // acknowledge the uncertain paper instead of triggering duplicate output.
     if (body.action==='acknowledge') {
       if (job.status!=='uncertain') return failure('PRINT_ACK_NOT_AVAILABLE',409)
-      if (job.claimed_by!==actorId &&
-        !MANAGERS.includes(db.prepare("SELECT CASE WHEN m.permission='owner' THEN 'owner' ELSE m.tenant_role END AS role FROM company_memberships m WHERE m.company_id=? AND m.user_id=?").get(companyId,actorId)?.role))
+      if (job.claimed_by!==actorId && !MANAGERS.includes(role))
         return failure('PRINT_ACK_FORBIDDEN',403)
       db.prepare("UPDATE food_print_jobs SET status='confirmed',confirmed_at=?,updated_at=?,lease_until=NULL WHERE company_id=? AND id=?")
         .run(now,now,companyId,jobId)
