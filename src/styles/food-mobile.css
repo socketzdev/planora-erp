@@ -5,7 +5,13 @@
  * shadcn components and Tailwind utilities. CSS here only handles browser
  * behavior (safe areas, small touch targets, print and mobile Radix portals).
  */
-[data-planora-food] {
+/* Radix portals render below body, outside the Food root.
+ * Apply the SAME Food tokens to portal surfaces, without altering Superadmin. */
+[data-planora-food],
+body:has([data-planora-food]) [data-slot="sheet-content"],
+body:has([data-planora-food]) [data-slot="dialog-content"],
+body:has([data-planora-food]) [data-slot="dropdown-menu-content"],
+body:has([data-planora-food]) [data-slot="select-content"] {
   /* Food-only tokens: neutral surfaces with a restrained sage accent. */
   --food-accent: #477c5a;
   --food-border: #e8ebe8;
