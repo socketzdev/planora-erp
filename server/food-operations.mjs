@@ -135,6 +135,10 @@ export function advanceFoodOrder(db,actor,companyId,orderId,body) {
       return failure('COURIER_REQUIRED',409)
     db.prepare('UPDATE food_orders SET status=?,updated_at=? WHERE company_id=? AND id=?')
       .run(body.status,now,companyId,orderId)
+    if (body.status==='cancelled') {
+      db.prepare("UPDATE food_print_jobs SET status='failed',last_error='ORDER_CANCELLED',updated_at=? WHERE company_id=? AND order_id=? AND status='queued'")
+        .run(now,companyId,orderId)
+    }
     foodEvent(db,companyId,actorId,'order.status_changed',orderId,{from:row.status,to:body.status},now)
     return {order:{id:orderId,status:body.status}}
   })
