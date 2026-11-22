@@ -69,6 +69,8 @@ test('Abrir painel reads real, company-scoped Food data without impersonating an
   assert.equal(result.body.panel.products[0].name,'Suco natural')
   assert.equal(result.body.panel.orders[0].deliveryAddress,undefined)
   assert.equal(result.body.panel.sessionToken,undefined)
+  // The administrator's personal session must not grant tenant mutation APIs.
+  assert.equal((await f.request('/api/tenants/'+f.company.id+'/food/snapshot')).status,404)
   assert.ok(f.db.prepare("SELECT 1 FROM admin_audit WHERE actor_id=? AND entity_id=? AND event='company.food_panel_viewed'").get(f.ids.admin,f.company.id))
   const another=await f.request('/api/admin/companies/'+f.other.id+'/food-panel')
   assert.equal(another.status,200)
