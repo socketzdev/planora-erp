@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { foodClient, type FoodEvent, type FoodSnapshot } from "@/lib/api/food"
 import { TeamManagement } from "@/components/tenant/team-management"
+import { AuthApiError } from "@/lib/auth-client"
 import { FoodOwnerCatalog, FoodTableSetup } from "./owner-setup"
 import { FoodOwnerOrders } from "./owner-orders"
 import { FoodOwnerPrint } from "./owner-print"
@@ -15,6 +16,17 @@ const FoodCashierPanel=lazy(()=>import("./cashier-panel").then(m=>({default:m.Fo
 const FoodOwnerInventory=lazy(()=>import("./owner-inventory").then(m=>({default:m.FoodOwnerInventory})))
 const FoodOwnerReports=lazy(()=>import("./owner-reports").then(m=>({default:m.FoodOwnerReports})))
 
+function foodOwnerLoadError(reason:unknown):string {
+  if(reason instanceof AuthApiError){
+    if(reason.code==="NOT_FOUND" || (reason.status===404 && reason.code==="REQUEST_FAILED"))
+      return "A API ainda não reconhece a rota Food. Reinicie o backend com npm run dev:api e atualize a página. Em produção, publique também a API Node.js."
+    if(reason.code==="NETWORK")
+      return "A API do Planora Food está inacessível. Confira se npm run dev:api está rodando na porta 8787."
+    if(reason.code==="INVALID_RESPONSE")
+      return "A API respondeu com conteúdo inesperado. Confira o proxy de /api e a versão do backend."
+  }
+  return reason instanceof Error?reason.message:"Não foi possível consultar o restaurante."
+}
 function elapsed(start:number,now:number){
   const minutes=Math.max(0,Math.floor((now-start)/60000))
   return minutes<60?minutes+" min":Math.floor(minutes/60)+"h "+String(minutes%60).padStart(2,"0")+"min"
@@ -37,7 +49,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,adminMode=fals
       const response=await foodClient.snapshot(companyId,ordersPage)
       setData(response.snapshot);setError("")
     }catch(reason){
-      setData(null);setError(reason instanceof Error?reason.message:"Não foi possível consultar o restaurante.")
+      setData(null);setError(foodOwnerLoadError(reason))
     }finally{setLoading(false)}
   },[companyId,ordersPage])
   useEffect(()=>{void refresh()},[refresh])
