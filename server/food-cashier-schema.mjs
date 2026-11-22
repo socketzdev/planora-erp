@@ -29,9 +29,9 @@ export function initializeFoodCashierSchema(db, stamp) {
     " external_reference TEXT, recorded_by TEXT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,",
     " recorded_at INTEGER NOT NULL, voided_at INTEGER, voided_by TEXT REFERENCES users(id) ON DELETE RESTRICT,",
     " void_reason TEXT, PRIMARY KEY(company_id,id),",
-    " FOREIGN KEY(company_id,shift_id) REFERENCES food_cash_shifts(company_id,id) ON DELETE RESTRICT,",
-    " FOREIGN KEY(company_id,check_id) REFERENCES food_checks(company_id,id) ON DELETE RESTRICT,",
-    " FOREIGN KEY(company_id,order_id) REFERENCES food_orders(company_id,id) ON DELETE RESTRICT,",
+    " FOREIGN KEY(company_id,shift_id) REFERENCES food_cash_shifts(company_id,id) ON DELETE CASCADE,",
+    " FOREIGN KEY(company_id,check_id) REFERENCES food_checks(company_id,id) ON DELETE CASCADE,",
+    " FOREIGN KEY(company_id,order_id) REFERENCES food_orders(company_id,id) ON DELETE CASCADE,",
     " CHECK((target_type='check' AND check_id IS NOT NULL AND order_id IS NULL)",
     " OR (target_type='delivery' AND order_id IS NOT NULL AND check_id IS NULL)),",
     " CHECK((voided_at IS NULL AND voided_by IS NULL AND void_reason IS NULL)",
@@ -49,7 +49,7 @@ export function initializeFoodCashierSchema(db, stamp) {
     " reason TEXT NOT NULL CHECK(length(reason) BETWEEN 4 AND 120),",
     " actor_id TEXT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,",
     " created_at INTEGER NOT NULL, PRIMARY KEY(company_id,id),",
-    " FOREIGN KEY(company_id,shift_id) REFERENCES food_cash_shifts(company_id,id) ON DELETE RESTRICT);",
+    " FOREIGN KEY(company_id,shift_id) REFERENCES food_cash_shifts(company_id,id) ON DELETE CASCADE);",
     "CREATE INDEX food_cash_movements_shift ON food_cash_movements(company_id,shift_id,created_at DESC);"
   ].join('\n'))
   db.prepare('INSERT INTO schema_migrations(version,description,applied_at) VALUES(19,?,?)')
