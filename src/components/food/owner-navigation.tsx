@@ -1,8 +1,8 @@
-import { useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import {
   BarChart3, Check, ChefHat, ChevronRight, ChevronsUpDown, ClipboardList,
   Clock3, Ellipsis, History, LayoutGrid, LogOut, PackageCheck, Printer,
-  Settings2, UsersRound, UtensilsCrossed, Wallet,
+  Search, Settings2, UsersRound, UtensilsCrossed, Wallet, X,
 } from "lucide-react"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
@@ -14,9 +14,9 @@ import {
   Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger,
 } from "@/components/ui/sheet"
 import {
-  Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel,
-  SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarRail,
-  SidebarSeparator,
+  Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent,
+  SidebarGroupLabel, SidebarHeader, SidebarInput, SidebarMenu, SidebarMenuButton,
+  SidebarMenuItem, SidebarRail, useSidebar,
 } from "@/components/ui/sidebar"
 
 const sections = [
@@ -35,12 +35,16 @@ const sections = [
 export type FoodOwnerTab = typeof sections[number]["id"]
 type Section = typeof sections[number]
 
-const primary = sections.slice(0,4)
-const more = sections.slice(4)
-const groups = [
-  { label:"Operação", items:sections.slice(0,6) },
-  { label:"Gestão", items:sections.slice(6) },
+// Match the compact shadcn navigation composition used by the Superadmin.
+// Keep every screen accessible; only the desktop presentation changes.
+const groups:{label:string; ids:FoodOwnerTab[]}[]=[
+  {label:"Painel",ids:["overview","reports"]},
+  {label:"Operação",ids:["orders","tables","cashier","print"]},
+  {label:"Gestão",ids:["catalog","inventory","team","logs"]},
 ]
+
+const primary=sections.slice(0,4)
+const more=sections.slice(4)
 
 export function foodOwnerTabLabel(tab:FoodOwnerTab){
   return sections.find(item=>item.id===tab)?.label??"Visão geral"
@@ -57,59 +61,132 @@ type Props = {
 
 export function FoodOwnerNavigation({tab,onChange,companyName,email,onAccount,onLogout}:Props){
   const [moreOpen,setMoreOpen]=useState(false)
-  const initials = email.split("@")[0]?.slice(0,2).toUpperCase() || "PF"
+  const [searchVisible,setSearchVisible]=useState(false)
+  const [search,setSearch]=useState("")
+  const searchRef=useRef<HTMLInputElement>(null)
+  const {isMobile,setOpenMobile,setOpen}=useSidebar()
+  const initials=email.split("@")[0]?.slice(0,2).toUpperCase()||"PF"
+  const query=search.trim().toLocaleLowerCase("pt-BR")
+  const hasMatches=sections.some(item=>item.label.toLocaleLowerCase("pt-BR").includes(query))
 
   function choose(section:Section){
     setMoreOpen(false)
+    setSearchVisible(false)
+    setSearch("")
     onChange(section.id)
-    if(typeof window!=="undefined" && window.matchMedia("(max-width: 767px)").matches)
+    if(isMobile)setOpenMobile(false)
+    if(typeof window!=="undefined"&&window.matchMedia("(max-width: 767px)").matches)
       window.scrollTo({top:0,behavior:"auto"})
   }
 
+  const openSearch=useCallback(()=>{
+    if(isMobile)setOpenMobile(true)
+    else setOpen(true)
+    setSearchVisible(true)
+    requestAnimationFrame(()=>searchRef.current?.focus())
+  },[isMobile,setOpenMobile,setOpen])
+
+  useEffect(()=>{
+    const listener=(event:KeyboardEvent)=>{
+      if(!(event.ctrlKey||event.metaKey)||event.key.toLowerCase()!=="k")return
+      if(document.querySelector('[role="dialog"][data-state="open"]'))return
+      const target=event.target
+      if(target instanceof HTMLElement&&(target.isContentEditable||["INPUT","TEXTAREA","SELECT"].includes(target.tagName)))return
+      event.preventDefault()
+      openSearch()
+    }
+    window.addEventListener("keydown",listener)
+    return()=>window.removeEventListener("keydown",listener)
+  },[openSearch])
+
   return <>
-    <Sidebar data-food-sidebar collapsible="icon" variant="sidebar" className="border-r border-sidebar-border/70 bg-sidebar">
-      <SidebarHeader className="gap-3 border-b border-sidebar-border/60 px-3 py-4">
-        <div className="flex min-w-0 items-center gap-3 px-1 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-foreground text-background">
-            <ChefHat aria-hidden="true" className="size-[18px]"/>
-          </div>
-          <div className="min-w-0 flex-1 overflow-hidden group-data-[collapsible=icon]:hidden">
-            <p className="truncate text-[13px] font-semibold leading-5 tracking-tight">{companyName}</p>
-            <p className="truncate text-[11px] text-muted-foreground">Planora Food</p>
-          </div>
+    <Sidebar data-food-sidebar collapsible="icon" variant="inset" className="border-r border-sidebar-border/70">
+      <SidebarHeader className="gap-2 pb-1 pt-3">
+        <div className="flex items-center justify-between px-1 md:hidden">
+          <span className="text-[18px] font-semibold tracking-tight">Menu do restaurante</span>
+          <Button type="button" variant="ghost" size="icon" aria-label="Fechar menu" onClick={()=>setOpenMobile(false)} className="size-10 rounded-full">
+            <X aria-hidden="true" className="size-4"/>
+          </Button>
         </div>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton size="lg" tooltip="Planora Food" onClick={()=>choose(sections[0])}
+              className="h-11 gap-2.5 rounded-lg px-2 text-sidebar-foreground">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-[9px] bg-foreground text-background">
+                <ChefHat aria-hidden="true" className="size-[19px]"/>
+              </span>
+              <span className="min-w-0 flex-1 overflow-hidden text-left">
+                <span className="block truncate text-[15px] font-semibold tracking-[-.04em]">Planora<span className="text-primary">.</span> Food</span>
+                <span className="block truncate text-[10px] font-medium text-muted-foreground">{companyName}</span>
+              </span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
       </SidebarHeader>
 
-      <SidebarContent className="gap-2 px-2 pt-4">
+      <SidebarContent className="gap-0">
+        <SidebarGroup className="px-2 pb-2 pt-1">
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton type="button" tooltip="Buscar páginas · Ctrl + K"
+                onClick={()=>{
+                  if(searchVisible){setSearchVisible(false);setSearch("")}
+                  else openSearch()
+                }}
+                className="h-9 rounded-lg px-2.5 text-[12px] text-sidebar-foreground/75 hover:bg-sidebar-accent">
+                <Search aria-hidden="true" className="size-4"/>
+                <span>Buscar páginas</span>
+                <span className="ml-auto rounded border border-sidebar-border/70 px-1.5 py-0.5 text-[10px] text-muted-foreground group-data-[collapsible=icon]:hidden">Ctrl K</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+          {searchVisible&&<div className="relative mt-2 group-data-[collapsible=icon]:hidden">
+            <Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"/>
+            <SidebarInput ref={searchRef} value={search} onChange={event=>setSearch(event.target.value)}
+              aria-label="Buscar no menu" placeholder="Pesquisar seções..." className="h-9 rounded-lg bg-background pl-8 pr-8 text-[12px]"/>
+            <Button variant="ghost" size="icon-xs" aria-label="Limpar pesquisa"
+              onClick={()=>{setSearch("");searchRef.current?.focus()}}
+              className="absolute right-1 top-1/2 -translate-y-1/2"><X className="size-3.5"/></Button>
+          </div>}
+        </SidebarGroup>
+
         <nav aria-label="Seções do Food">
-          {groups.map((group,index)=><div key={group.label}>
-            {index>0&&<SidebarSeparator className="mx-2 my-3 w-auto opacity-65"/>}
-            <SidebarGroup className="p-1">
-              <SidebarGroupLabel className="px-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/80">{group.label}</SidebarGroupLabel>
-              <SidebarMenu className="gap-0.5">
-                {group.items.map(section=><SidebarMenuItem key={section.id}>
-                  <SidebarMenuButton type="button" size="lg" tooltip={section.label}
-                    isActive={tab===section.id} aria-current={tab===section.id?"page":undefined}
-                    onClick={()=>choose(section)}
-                    className="h-10 rounded-xl px-3 text-[13px] text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent/55 data-[active=true]:bg-sidebar-accent/80 data-[active=true]:font-semibold data-[active=true]:text-sidebar-accent-foreground">
-                    <section.icon aria-hidden="true" className="size-[17px]"/>
-                    <span>{section.label}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>)}
-              </SidebarMenu>
+          {groups.map(group=>{
+            const visible=sections.filter(section=>group.ids.includes(section.id)&&section.label.toLocaleLowerCase("pt-BR").includes(query))
+            if(!visible.length)return null
+            return <SidebarGroup key={group.label} className="px-2 py-1.5">
+              <SidebarGroupLabel className="h-8 px-2.5 text-[11px] font-medium text-sidebar-foreground/60">{group.label}</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu className="gap-0.5">
+                  {visible.map(section=><SidebarMenuItem key={section.id}>
+                    <SidebarMenuButton type="button" size="default" tooltip={section.label}
+                      isActive={tab===section.id} aria-current={tab===section.id?"page":undefined}
+                      onClick={()=>choose(section)}
+                      className="h-9 rounded-lg px-2.5 text-[12px] font-medium text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-sidebar-foreground data-[active=true]:bg-sidebar-accent data-[active=true]:font-semibold data-[active=true]:text-sidebar-foreground">
+                      <section.icon aria-hidden="true" className="size-4"/>
+                      <span>{section.label}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>)}
+                </SidebarMenu>
+              </SidebarGroupContent>
             </SidebarGroup>
-          </div>)}
+          })}
+          {query&&!hasMatches&&<p role="status" className="px-4 py-3 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">Nenhuma seção encontrada.</p>}
         </nav>
       </SidebarContent>
-      <SidebarFooter className="border-t border-sidebar-border/60 p-2">
+
+      <SidebarFooter className="gap-1 border-t border-sidebar-border/60 px-2 pb-3 pt-2">
         <SidebarMenu>
           <SidebarMenuItem>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <SidebarMenuButton size="lg" tooltip="Minha conta" className="h-12 rounded-xl px-2 hover:bg-sidebar-accent/55">
-                  <Avatar className="size-8"><AvatarFallback className="bg-muted text-[11px] font-semibold text-foreground">{initials}</AvatarFallback></Avatar>
+                <SidebarMenuButton size="lg" tooltip="Minha conta"
+                  className="h-11 gap-2.5 rounded-lg px-2 hover:bg-sidebar-accent">
+                  <Avatar className="size-8">
+                    <AvatarFallback className="bg-muted text-[11px] font-semibold text-sidebar-foreground">{initials}</AvatarFallback>
+                  </Avatar>
                   <span className="min-w-0 flex-1 truncate text-left text-[12px] font-medium">{email}</span>
-                  <ChevronsUpDown aria-hidden="true" className="ml-auto size-4 text-muted-foreground"/>
+                  <ChevronsUpDown aria-hidden="true" className="ml-auto size-4 text-muted-foreground group-data-[collapsible=icon]:hidden"/>
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" side="top" className="w-60">
