@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react"
+import { useRef, useState, type FormEvent } from "react"
 import { Package, Plus, Truck } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -11,6 +11,7 @@ import { brl, foodClient, type FoodOrder, type FoodSnapshot } from "@/lib/api/fo
 type Props={companyId:string;data:FoodSnapshot;disabled:boolean;onChanged:()=>Promise<void>}
 export function FoodOwnerOrders({companyId,data,disabled,onChanged}:Props){
   const [busy,setBusy]=useState(false)
+  const lock=useRef(false)
   const [error,setError]=useState("")
   const [confirm,setConfirm]=useState<{title:string;description:string;run:()=>Promise<unknown>}|null>(null)
   const [customer,setCustomer]=useState("")
@@ -26,10 +27,12 @@ export function FoodOwnerOrders({companyId,data,disabled,onChanged}:Props){
     return sum+(item?.priceCents??0)*line.quantity
   },0)
   async function run(action:()=>Promise<unknown>){
+    if(lock.current)return
+    lock.current=true
     setBusy(true);setError("")
     try{await action();await onChanged();setConfirm(null)}
     catch(reason){setError(reason instanceof Error?reason.message:"Não foi possível concluir a operação.")}
-    finally{setBusy(false)}
+    finally{setBusy(false);lock.current=false}
   }
   const ask=(title:string,description:string,action:()=>Promise<unknown>)=>setConfirm({title,description,run:action})
   function addLine(){
