@@ -1,19 +1,22 @@
+import { Input } from "@/components/ui/input"
 import { useCallback, useEffect, useState } from "react"
 import { CheckCircle2, MapPin, PackageCheck, RefreshCw, Truck } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
-import { brl, foodClient, type FoodOrder } from "@/lib/api/food"
+import { brl, foodClient, type FoodDelivery } from "@/lib/api/food"
 
-type Delivery=Pick<FoodOrder,"id"|"customerName"|"deliveryAddress"|"status"|"totalCents"|"createdAt"|"updatedAt">
 export function FoodCourierPanel({companyId,companyName}:{companyId:string;companyName:string}){
-  const [deliveries,setDeliveries]=useState<Delivery[]>([])
+  const [deliveries,setDeliveries]=useState<FoodDelivery[]>([])
   const [canWrite,setCanWrite]=useState(false)
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState("")
   const [busy,setBusy]=useState(false)
   const [confirmId,setConfirmId]=useState<string|null>(null)
+  const [failedId,setFailedId]=useState<string|null>(null)
+  const [failureReason,setFailureReason]=useState("")
+  const [failureKey,setFailureKey]=useState("")
   const [confirmationKey,setConfirmationKey]=useState("")
   const [tab,setTab]=useState<"active"|"history">("active")
   const [page,setPage]=useState(1)
@@ -44,6 +47,15 @@ export function FoodCourierPanel({companyId,companyName}:{companyId:string;compa
     }catch(reason){setError(reason instanceof Error?reason.message:"A entrega não foi confirmada.")}
     finally{setBusy(false)}
   }
+  async function reportFailure(){
+    if(!failedId||failureReason.trim().length<4||busy)return
+    setBusy(true);setError("")
+    try{
+      await foodClient.failDelivery(companyId,failedId,failureReason.trim(),failureKey)
+      setFailedId(null);await refresh()
+    }catch(reason){setError(reason instanceof Error?reason.message:"Não foi possível registrar a ocorrência.")}
+    finally{setBusy(false)}
+  }
   return <main data-planora-food-mobile="courier" className="mx-auto w-full max-w-lg space-y-5 px-4 pb-32 pt-6 sm:px-6">
     <div className="flex items-start justify-between gap-4">
       <div><p className="text-[12px] font-semibold text-[#29915b]">MINHAS ENTREGAS</p>
@@ -62,9 +74,15 @@ export function FoodCourierPanel({companyId,companyName}:{companyId:string;compa
       <div className="space-y-3">{deliveries.map(item=><Card key={item.id} className="gap-3 rounded-[22px] border-[#e6eae7] py-4 shadow-none">
         <CardContent className="space-y-3 px-5">
           <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="font-semibold">{item.customerName}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(item.createdAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})} · {brl(item.totalCents)}</p></div>
-            <Badge variant={item.status==="dispatched"?"success":"secondary"}>{item.status==="dispatched"?"Saiu para entrega":item.status==="delivered"?"Entregue":item.status==="cancelled"?"Cancelada":item.status==="ready"?"Pronto":item.status==="preparing"?"Preparando":"Pendente"}</Badge></div>
+            <Badge variant={item.status==="dispatched"?"success":"secondary"}>{item.deliveryReturnedAt?"Retornou":item.deliveryFailure?"Retorno pendente":item.status==="dispatched"?"Saiu para entrega":item.status==="delivered"?"Entregue":item.status==="cancelled"?"Cancelada":item.status==="ready"?"Pronto":item.status==="preparing"?"Preparando":"Pendente"}</Badge></div>
           <div className="flex items-start gap-2 rounded-xl bg-[#f7f8f7] p-3 text-sm"><MapPin className="mt-0.5 size-4 shrink-0 text-[#7d9185]"/><span className="break-words">{item.deliveryAddress}</span></div>
-          {item.status==="dispatched"&&<Button className="min-h-12 w-full" disabled={!canWrite||busy} onClick={()=>{setConfirmId(item.id);setConfirmationKey(crypto.randomUUID())}}><PackageCheck className="size-4"/> Confirmar entrega</Button>}
+          {item.deliveryZone&&<p className="text-xs text-muted-foreground">{item.deliveryZone}
+            {item.deliveryEtaAt&&" · Previsão "+new Date(item.deliveryEtaAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</p>}
+          {item.deliveryFailure&&<p className="break-words text-sm text-muted-foreground">{item.deliveryFailure}</p>}
+          {item.status==="dispatched"&&!item.deliveryFailure&&<div className="space-y-2"><Button className="min-h-12 w-full" disabled={!canWrite||busy} onClick={()=>{setConfirmId(item.id);setConfirmationKey(crypto.randomUUID())}}><PackageCheck className="size-4"/> Confirmar entrega</Button>
+            <Button variant="outline" className="min-h-11 w-full" disabled={!canWrite||busy}
+              onClick={()=>{setError("");setFailedId(item.id);setFailureReason("");setFailureKey(crypto.randomUUID())}}>Registrar falha de entrega</Button>
+          </div>}
         </CardContent></Card>)}</div>}
     {(page>1||hasMore)&&<nav aria-label="Paginação de entregas" className="flex items-center justify-between gap-2">
       <Button variant="outline" size="sm" disabled={loading||busy||page===1} onClick={()=>setPage(page-1)}>Anterior</Button>
@@ -72,6 +90,16 @@ export function FoodCourierPanel({companyId,companyName}:{companyId:string;compa
       <Button variant="outline" size="sm" disabled={loading||busy||!hasMore} onClick={()=>setPage(page+1)}>Próxima</Button>
     </nav>}
     <p className="px-1 text-[11px] text-muted-foreground">Confirmações exigem internet e acesso ativo. O painel não rastreia sua localização.</p>
+    <Dialog open={Boolean(failedId)} onOpenChange={open=>{if(!open&&!busy)setFailedId(null)}}>
+      <DialogContent className="max-w-sm">
+        <DialogTitle>Entrega não realizada?</DialogTitle>
+        <DialogDescription>Informe a ocorrência e devolva o pedido. O restaurante confirma o retorno.</DialogDescription>
+        <Input aria-label="Motivo da falha" maxLength={160} value={failureReason}
+          onChange={event=>{setFailureReason(event.target.value);setFailureKey(crypto.randomUUID())}}/>
+        {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
+        <Button disabled={busy||failureReason.trim().length<4} onClick={()=>void reportFailure()}>Registrar falha</Button>
+      </DialogContent>
+    </Dialog>
     <Dialog open={Boolean(selected)} onOpenChange={value=>{if(!value&&!busy)setConfirmId(null)}}>
       <DialogContent className="max-w-sm gap-4 p-6">
         <CheckCircle2 className="size-7 text-[#278753]"/>

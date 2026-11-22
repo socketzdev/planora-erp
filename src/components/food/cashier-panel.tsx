@@ -1,3 +1,4 @@
+import { FoodSplitDialog } from "./check-split"
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { AlertCircle, Banknote, CheckCircle2, CreditCard, History, Plus, RefreshCw, ShieldCheck, Wallet } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -31,6 +32,8 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
   const lock=useRef(false)
   const [tab,setTab]=useState<Tab>("payments")
   const [action,setAction]=useState<Action|null>(null)
+  const [shareId,setShareId]=useState("")
+  const [editingSplit,setEditingSplit]=useState(false)
   const [selected,setSelected]=useState("")
   const [amount,setAmount]=useState("")
   const [method,setMethod]=useState<"cash"|"pix"|"card">("cash")
@@ -59,13 +62,16 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
 
   const accounts=[...(data?.checks??[]),...(data?.deliveries??[])].filter(item=>item.remainingCents>0)
   const current=accounts.find(item=>item.targetType+":"+item.targetId===selected)??null
+  const shares=current?.shares?.filter(share=>share.remainingCents>0)??[]
+  const share=shares.find(item=>item.id===shareId)
+  const paymentLimit=share?.remainingCents??current?.remainingCents??0
   const open=data?.shift??null
   const writable=Boolean(data?.canWrite && open && !busy)
 
   function choose(key:string){
-    setSelected(key)
+    setShareId("");setSelected(key)
     const account=accounts.find(item=>item.targetType+":"+item.targetId===key)
-    if(account)setAmount(amountInput(account.remainingCents))
+    if(account)setAmount(account.shares?.length?"":amountInput(account.remainingCents))
   }
   function ask(title:string,detail:string,run:()=>Promise<unknown>){
     if(lock.current)return
@@ -105,21 +111,22 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
   }
   function submitPayment(event:FormEvent){
     event.preventDefault()
-    if(!current||!writable)return
+    if(!current||!writable||(shares.length>0&&!share))return
     const cents=parseBRL(amount)
-    if(cents===null||cents<=0||cents>current.remainingCents){
+    if(cents===null||cents<=0||cents>paymentLimit){
       setError("Digite um valor acima de zero e até o saldo restante da conta.");return
     }
     if(reference&&reference.trim().length<3){setError("A referência deve ter pelo menos 3 caracteres.");return}
     const key=crypto.randomUUID()
     const title="Confirmar recebimento?"
     const detail=(current.guestName??current.customerName??"Cliente")+" · "+
-      brl(cents)+" · "+(method==="cash"?"Dinheiro":method==="pix"?"Pix externo":"Cartão externo")+
+      (share?share.label+" · ":"")+brl(cents)+" · "+(method==="cash"?"Dinheiro":method==="pix"?"Pix externo":"Cartão externo")+
       ". Você confirma manualmente o recebimento, não a autorização bancária."
     ask(title,detail,async()=>{
       await foodClient.recordPayment(companyId,{
         idempotencyKey:key,targetType:current.targetType,targetId:current.targetId,
         method,amountCents:cents,confirmed:true,
+        ...(share&&{shareId:share.id}),
         ...(reference.trim()?{externalReference:reference.trim()}:{})
       })
       setReference("");setAmount("")
@@ -188,6 +195,16 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
               {current?<><p className="font-semibold text-foreground">{current.guestName??current.customerName}</p><p>Saldo a receber: {brl(current.remainingCents)}</p></>:
                 <p>Selecione uma conta pendente à esquerda.</p>}
             </div>
+            {current?.targetType==="check"&&current.paidCents===0&&<Button type="button" variant="outline"
+              disabled={!data?.canWrite||busy} onClick={()=>setEditingSplit(true)}>{current.shares?.length?"Editar divisão":"Dividir conta"}</Button>}
+            {shares.length>0&&<label className="block space-y-1 text-xs font-medium">Parte da conta
+              <Select value={shareId} onValueChange={id=>{
+                setShareId(id);const value=shares.find(item=>item.id===id);if(value)setAmount(amountInput(value.remainingCents))
+              }}>
+                <SelectTrigger aria-label="Parte da conta"><SelectValue placeholder="Selecione uma parte"/></SelectTrigger>
+                <SelectContent>{shares.map(item=><SelectItem key={item.id} value={item.id}>{item.label} · {brl(item.remainingCents)}</SelectItem>)}</SelectContent>
+              </Select>
+            </label>}
             <label className="block space-y-1 text-xs font-medium">Valor recebido (R$)
               <Input className="mt-1" inputMode="decimal" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="0,00" required/>
             </label>
@@ -200,7 +217,7 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
             {method!=="cash"&&<label className="block space-y-1 text-xs font-medium">Referência externa (opcional)
               <Input className="mt-1" maxLength={100} value={reference} placeholder="ID do comprovante" onChange={e=>setReference(e.target.value)}/>
             </label>}
-            <Button className="min-h-11 w-full" type="submit" disabled={!current||!writable}><CheckCircle2 className="size-4"/> Revisar recebimento</Button>
+            <Button className="min-h-11 w-full" type="submit" disabled={!current||!writable||(shares.length>0&&!share)}><CheckCircle2 className="size-4"/> Revisar recebimento</Button>
           </form></CardContent>
         </Card>
       </div>}
@@ -230,6 +247,8 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
       </div>}
       {tab==="history"&&<RegisterHistory data={data} allowVoid={canCorrect} onVoid={id=>{setVoidReason("");setVoidId(id)}}/>}
     </>}
+    {editingSplit&&current?.targetType==="check"&&<FoodSplitDialog key={current.targetId} companyId={companyId} account={current}
+      onClose={()=>setEditingSplit(false)} onChanged={async()=>{setShareId("");setAmount("");await refresh()}}/>}
     <Dialog open={Boolean(action)} onOpenChange={value=>{if(!value&&!busy)setAction(null)}}>
       <DialogContent className="max-w-sm gap-4"><ShieldCheck className="size-6 text-[#368457]"/>
         <DialogTitle>{action?.title}</DialogTitle><DialogDescription className="leading-relaxed">{action?.detail}</DialogDescription>

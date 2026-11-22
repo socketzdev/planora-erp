@@ -1,3 +1,4 @@
+import { FoodStockControl } from "./stock-control"
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { AlertTriangle, ClipboardList, PackageCheck, Plus, RefreshCw } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -14,6 +15,7 @@ const unitName:Record<string,string>={g:"g",ml:"ml",un:"un."}
 const integer=(s:string)=>/^\d{1,9}$/.test(s)?Number(s):null
 
 export function FoodOwnerInventory({companyId,products,disabled,onChanged}:Props){
+  const [control,setControl]=useState<{item:FoodStockItem|null}|null>(null)
   const [inventory,setInventory]=useState<FoodInventory|null>(null)
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState("")
@@ -78,7 +80,11 @@ export function FoodOwnerInventory({companyId,products,disabled,onChanged}:Props
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="text-base font-semibold">Estoque e fichas técnicas</h2>
         <p className="mt-1 text-xs text-muted-foreground">Controle por unidade, grama ou mililitro. A baixa ocorre no servidor ao confirmar cada pedido.</p></div>
-      <Button variant="outline" size="sm" disabled={loading} onClick={()=>void refresh()}><RefreshCw className="size-4"/> Atualizar</Button>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" disabled={disabled||loading||(inventory?.items.length??0)<2}
+          onClick={()=>setControl({item:null})}>Produção em lote</Button>
+        <Button variant="outline" size="sm" disabled={loading} onClick={()=>void refresh()}><RefreshCw className="size-4"/> Atualizar</Button>
+      </div>
     </div>
     {error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {inventory&&inventory.lowCount>0&&<p role="status" className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
@@ -98,6 +104,7 @@ export function FoodOwnerInventory({companyId,products,disabled,onChanged}:Props
                     <Badge variant={item.quantity<=item.minimumQuantity?"destructive":"secondary"}>{item.quantity<=item.minimumQuantity?"Baixo":"Disponível"}</Badge></div>
                   <Button variant="outline" size="sm" disabled={disabled||busy}
                     onClick={()=>setAdjust({item,direction:"in",amount:"",note:""})}>Movimentar</Button>
+                  <Button variant="ghost" size="sm" disabled={disabled||busy} onClick={()=>setControl({item})}>Conferir</Button>
                 </div>
               </div>)}
           </CardContent>
@@ -109,7 +116,7 @@ export function FoodOwnerInventory({companyId,products,disabled,onChanged}:Props
                 <div><p className="font-medium">{entry.stockName}</p><p className="mt-1 text-muted-foreground">
                   {entry.reason==="purchase"?"Compra":entry.reason==="waste"?"Perda":entry.reason==="correction"?"Correção":entry.reason==="sale"?"Pedido confirmado":"Pedido cancelado"}
                   {" · "}{new Date(entry.createdAt).toLocaleString("pt-BR")}
-                </p></div>
+                </p>{entry.note&&<p className="break-words text-muted-foreground">{entry.note}</p>}</div>
                 <span className={"shrink-0 font-semibold "+(entry.delta<0?"text-rose-700":"text-emerald-700")}>
                   {entry.delta>0?"+":""}{entry.delta}</span>
               </div>)}
@@ -156,6 +163,9 @@ export function FoodOwnerInventory({companyId,products,disabled,onChanged}:Props
           </CardContent></Card>
       </div>
     </div>
+    {control&&inventory&&<FoodStockControl companyId={companyId} items={inventory.items} item={control.item}
+      disabled={disabled||busy} onClose={()=>setControl(null)}
+      onChanged={async()=>{await Promise.all([refresh(),onChanged()])}}/>}
     <Dialog open={Boolean(adjust)} onOpenChange={open=>{if(!open&&!busy)setAdjust(null)}}>
       <DialogContent className="max-w-sm gap-4"><DialogTitle>Movimentar {adjust?.item.name}</DialogTitle>
         <DialogDescription>Registre a quantidade física real. Cada movimentação fica vinculada ao seu usuário. A quantidade não pode ficar negativa.</DialogDescription>

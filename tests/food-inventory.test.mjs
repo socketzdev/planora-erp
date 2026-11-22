@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { recordFoodProduction, recordFoodStockCount } from '../server/food-stock-service.mjs'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { openDatabase } from '../server/db.mjs'
@@ -242,5 +243,31 @@ test('inventory and rolling operational reports never leak between restaurants',
     assert.equal(readFoodReport(f.db,f.user.owner,f.otherId,7).error,'TENANT_NOT_FOUND')
     assert.equal(readFoodReport(f.db,f.user.owner,f.companyId,5).error,'INVALID_REPORT_PERIOD')
     assert.equal(accepted.order.status,'confirmed')
+  }finally{f.db.close()}
+})
+
+test('production and physical stock counts are balanced, idempotent and reject stale inventory',()=>{
+  const f=fixture()
+  try {
+    const raw=addIngredient(f,'Tomate',600)
+    const produced=addIngredient(f,'Molho preparado',0)
+    const batch=cmd({outputId:produced.id,quantity:400,ingredients:[{id:raw.id,quantity:500}],note:'Panela da manhã'})
+    const first=recordFoodProduction(f.db,f.user.owner,f.companyId,batch)
+    assert.ok(first.batch)
+    assert.deepEqual(recordFoodProduction(f.db,f.user.owner,f.companyId,batch),first)
+    assert.equal(recordFoodProduction(f.db,f.user.owner,f.companyId,{...batch,idempotencyKey:uid()}).error,'INSUFFICIENT_STOCK')
+    assert.ok(setProductIngredient(f.db,f.user.owner,f.companyId,f.product.id,
+      cmd({stockItemId:produced.id,quantityPerUnit:30})).recipe)
+    assert.ok(order(f).order)
+    const get=(id)=>readFoodInventory(f.db,f.user.owner,f.companyId).inventory.items.find(item=>item.id===id)
+    assert.equal(get(raw.id).quantity,100)
+    assert.equal(get(produced.id).quantity,370)
+    assert.equal(get(produced.id).salesConsumption7d,30)
+    assert.equal(recordFoodStockCount(f.db,f.user.owner,f.companyId,produced.id,
+      cmd({expected:400,counted:350,note:'Conferência de turno'})).error,'STOCK_COUNT_STALE')
+    const result=recordFoodStockCount(f.db,f.user.owner,f.companyId,produced.id,
+      cmd({expected:370,counted:350,note:'Conferência de turno'}))
+    assert.equal(result.count.delta,-20)
+    assert.equal(get(produced.id).quantity,350)
   }finally{f.db.close()}
 })

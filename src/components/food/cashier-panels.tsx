@@ -44,7 +44,7 @@ export function RegisterHistory({data,allowVoid,onVoid}:{data:FoodCashRegister;a
       <CardContent className="space-y-2">
         {!data.payments.length?<p className="py-5 text-sm text-muted-foreground">Nenhum pagamento registrado.</p>:
           data.payments.map(item=><div key={item.id} className="flex items-start justify-between gap-3 border-b border-[#edf0ed] py-3 last:border-0">
-            <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><p className="text-sm font-semibold">{brl(item.amountCents)}</p><Badge variant={item.voidedAt?"destructive":"secondary"}>{item.voidedAt?"Anulado":paymentMethodLabel[item.method]}</Badge></div>
+            <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><p className="text-sm font-semibold">{brl(item.amountCents)}</p><Badge variant={item.voidedAt?"destructive":"secondary"}>{item.voidedAt?"Anulado":paymentMethodLabel[item.method]}</Badge>{item.shareLabel&&<Badge variant="outline">{item.shareLabel}</Badge>}</div>
               <p className="mt-1 text-xs text-muted-foreground">{item.operatorEmail} · {new Date(item.recordedAt).toLocaleString("pt-BR")}</p>
               <p className="mt-1 text-[11px] text-muted-foreground">{item.externalReference||"Registro manual do operador"}</p></div>
             {allowVoid&&!item.voidedAt&&data.shift?.id===item.shiftId&&<Button variant="outline" size="sm" onClick={()=>onVoid(item.id)}>Corrigir</Button>}

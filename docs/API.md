@@ -1,3 +1,14 @@
+## Planora Food v22
+
+As rotas a seguir usam o prefixo `/api/tenants/:companyId/food`. Escritas exigem sessão, Origin, licença vigente e `idempotencyKey`. As permissões dependem do cargo na empresa.
+
+- `GET /checks/:id?page=1` devolve histórico paginado, preços registrados e observações dos itens. `PATCH /checks/:id/table` recebe `tableId` para mover a comanda inteira a uma mesa livre. `PATCH /orders/:id/check` recebe `checkId` para transferir um pedido entre comandas abertas. Conta dividida, pagamentos e impressão iniciada protegem as operações que poderiam invalidá-los.
+- `GET /checks/:id/shares` devolve as linhas disponíveis para divisão por item. `PATCH /checks/:id/shares` aceita `mode: equal | items | clear`. Nos dois modos de divisão, `people` recebe nomes em `label`; em `items`, cada pessoa envia uma lista `items` com `orderId`, `position` e `quantity`. `POST /register/payments` exige `shareId` quando a conta está dividida e respeita o saldo de cada parte.
+- `POST /orders` aceita `note` por linha, com até 160 caracteres. O servidor captura setor, preço e observação na confirmação e retorna `printJobIds` com uma via para cada setor utilizado. `PATCH /products/:id/print-station` configura `station: kitchen | bar`. `GET /print-jobs?station=all&review=0&page=1` lista a fila por setor e necessidade de conferência. O perfil de papel 58/80 mm é compartilhado, e a seleção da impressora física segue pelo diálogo do sistema.
+- `POST /inventory/batches` recebe `outputId`, `quantity`, `ingredients: [{id,quantity}]` e `note`. Consumo e rendimento são registrados na mesma transação. `POST /inventory/items/:id/count` recebe `expected`, `counted` e `note` e devolve a divergência; se o saldo mudar durante a contagem, exige nova conferência.
+- `POST /delivery/zones` cadastra ou altera `id?`, `name`, `feeCents`, `etaMinutes` e `active`. Bairros ativos aparecem no snapshot da gerência. `POST /orders` usa `deliveryZoneId` e aceita `expectedDeliveryFeeCents` como proteção contra alteração de taxa. `PATCH /deliveries/:id/fail` exige entregador atribuído e `reason`; `PATCH /deliveries/:id/return` exige gerência e `confirmed: true`. Taxa e prazo são registrados no pedido; a confirmação de retorno preserva os lançamentos anteriores para conferência.
+- Uma rejeição definitiva durante sincronização permite corrigir o pedido salvo e reenviar apenas sua nova versão, com outra chave idempotente e a ordem causal original. Respostas de confirmação desconhecida mantêm a chave anterior.
+
 ## Ajustes do Food após a revisão do PR #176
 
 - `GET /api/tenants/:companyId/food/snapshot?ordersPage=1` prioriza pedidos em andamento e inclui `ordersPage` e `hasMoreOrders`. `GET /api/tenants/:companyId/food/deliveries?tab=active&page=1` aceita `active`, `history` ou `all` e devolve `page` e `hasMore`.

@@ -1,14 +1,22 @@
-import { useRef, useState, type CSSProperties } from "react"
+import { flushSync } from "react-dom"
+import { useEffect, useRef, useState, type CSSProperties } from "react"
 import { AlertTriangle, FileText, Printer } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { brl, foodClient, type FoodReceipt, type FoodSnapshot } from "@/lib/api/food"
+import { brl, foodClient, stationLabel, type FoodPrintStation, type FoodReceipt, type FoodPrintJob, type FoodSnapshot } from "@/lib/api/food"
 
 type Props={companyId:string;data:FoodSnapshot;disabled:boolean;onChanged:()=>Promise<void>}
 export function FoodOwnerPrint({companyId,data,disabled,onChanged}:Props){
+  const [page,setPage]=useState(1)
+  const [queue,setQueue]=useState<{jobs:FoodPrintJob[];page:number;hasMore:boolean}|null>(null)
+  const [loadingQueue,setLoadingQueue]=useState(true)
+  const [station,setStation]=useState("all")
+  const [reviewOnly,setReviewOnly]=useState(false)
+  const [productId,setProductId]=useState("")
+  const [productStation,setProductStation]=useState<FoodPrintStation>("kitchen")
   const [busy,setBusy]=useState(false)
   const lock=useRef(false)
   const [error,setError]=useState("")
@@ -21,11 +29,20 @@ export function FoodOwnerPrint({companyId,data,disabled,onChanged}:Props){
   const [canStart,setCanStart]=useState(false)
   const [canResolve,setCanResolve]=useState(false)
   const printSheet=useRef<HTMLDivElement>(null)
+  const [revision,setRevision]=useState(0)
+  useEffect(()=>{
+    let live=true
+    foodClient.printQueue(companyId,station,reviewOnly,page)
+      .then(result=>{if(live)setQueue(result)})
+      .catch(reason=>{if(live){setQueue(null);setError(reason instanceof Error?reason.message:"Fila indisponível.")}})
+      .finally(()=>{if(live)setLoadingQueue(false)})
+    return()=>{live=false}
+  },[companyId,station,reviewOnly,page,revision,data.printJobs])
   async function run(work:()=>Promise<unknown>,after?:()=>void){
     if(lock.current)return
     lock.current=true
     setBusy(true);setError("")
-    try{await work();after?.();await onChanged()}
+    try{await work();after?.();setRevision(value=>value+1);await onChanged()}
     catch(reason){setError(reason instanceof Error?reason.message:"Não foi possível consultar a impressão.")}
     finally{setBusy(false);lock.current=false}
   }
@@ -41,13 +58,14 @@ export function FoodOwnerPrint({companyId,data,disabled,onChanged}:Props){
     if(!jobId||!canStart||printingAttempted||disabled)return
     void run(async()=>{
       const result=await foodClient.printAction(companyId,jobId,"start")
-      if(result.printJob.started!==true){
+      if(result.printJob.started!==true||!result.receipt){
         setCanStart(false);setCanResolve(false)
         await onChanged()
         throw new Error("A reserva de impressão venceu. Revise a fila e confira o papel.")
       }
       setCanStart(false)
-      setPrintingAttempted(true)
+      const latestReceipt=result.receipt
+      flushSync(()=>{setReceipt(latestReceipt);setPrintingAttempted(true)})
       const sheet=printSheet.current
       if(!sheet)return
       sheet.setAttribute("data-food-print-authorized","")
@@ -65,13 +83,22 @@ export function FoodOwnerPrint({companyId,data,disabled,onChanged}:Props){
       setReceipt(null);setJobId("");setPrintingAttempted(false)
     })
   }
+  const jobs=queue?.jobs??[]
   return <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">
     <Card className="gap-3 border-[#e7ebe8] shadow-none"><CardHeader><CardTitle className="flex items-center gap-2 text-sm"><Printer className="size-4 text-[#278a55]"/> Fila de comandas</CardTitle></CardHeader>
       <CardContent className="space-y-2">
-        {data.printJobs.length===0?<p className="py-6 text-center text-sm text-muted-foreground">Nenhuma comanda foi criada.</p>:
-          data.printJobs.map(job=><div key={job.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#ecf0ed] p-3">
+        <div className="flex flex-wrap gap-2">
+          <Select value={station} onValueChange={value=>{setLoadingQueue(true);setPage(1);setStation(value)}}>
+            <SelectTrigger aria-label="Setor da fila"><SelectValue/></SelectTrigger>
+            <SelectContent><SelectItem value="all">Todos os setores</SelectItem><SelectItem value="kitchen">Cozinha</SelectItem><SelectItem value="bar">Bar</SelectItem></SelectContent>
+          </Select>
+          <Button size="sm" variant={reviewOnly?"default":"outline"} aria-pressed={reviewOnly}
+            onClick={()=>{setLoadingQueue(true);setPage(1);setReviewOnly(value=>!value)}}>Aguardando conferência</Button>
+        </div>
+        {loadingQueue?<p role="status" className="text-sm text-muted-foreground">Consultando fila…</p>:jobs.length===0?<p className="py-6 text-center text-sm text-muted-foreground">Nenhuma comanda nesta fila.</p>:
+          jobs.map(job=><div key={job.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#ecf0ed] p-3">
             <div><p className="text-sm font-medium">{job.customerName}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{new Date(job.createdAt).toLocaleString("pt-BR")} · {job.attempts} tentativa(s)</p></div>
+              <p className="mt-1 text-xs text-muted-foreground">{stationLabel[job.station]} · {new Date(job.createdAt).toLocaleString("pt-BR")} · {job.attempts} tentativa(s)</p></div>
             <div className="flex items-center gap-2">
               <Badge variant={job.status==="confirmed"?"success":job.status==="uncertain"||job.status==="failed"?"destructive":"secondary"}>
                 {job.lastError==="ORDER_CANCELLED"?"Pedido cancelado":job.status==="queued"?"Pendente":job.status==="claimed"?"Em impressão":job.status==="confirmed"?"Confirmada":job.status==="uncertain"?"Conferir papel":"Falhou"}
@@ -86,6 +113,12 @@ export function FoodOwnerPrint({companyId,data,disabled,onChanged}:Props){
               {["failed","uncertain"].includes(job.status)&&job.lastError!=="ORDER_CANCELLED"&&<Button size="sm" variant="outline" disabled={disabled||busy} onClick={()=>setRetryId(job.id)}>Reimprimir</Button>}
             </div>
           </div>)}
+        {queue&&(queue.page>1||queue.hasMore)&&<nav aria-label="Paginação da fila" className="flex justify-between gap-2">
+          <Button size="sm" variant="outline" disabled={loadingQueue||queue.page===1}
+            onClick={()=>{setLoadingQueue(true);setPage(queue.page-1)}}>Anterior</Button>
+          <Button size="sm" variant="outline" disabled={loadingQueue||!queue.hasMore}
+            onClick={()=>{setLoadingQueue(true);setPage(queue.page+1)}}>Próxima</Button>
+        </nav>}
       </CardContent>
     </Card>
     <div className="space-y-4">
@@ -99,6 +132,25 @@ export function FoodOwnerPrint({companyId,data,disabled,onChanged}:Props){
         <Button variant="outline" className="w-full" disabled={disabled||busy} onClick={()=>void run(()=>foodClient.printer(companyId,paper))}>Salvar preferência</Button>
         <p className="text-xs text-muted-foreground">O navegador não consegue garantir que o papel saiu. Por isso, cada impressão exige confirmação manual e mantém logs.</p>
       </CardContent></Card>
+      <Card className="gap-3 border-[#e7ebe8] shadow-none">
+        <CardHeader><CardTitle className="text-sm">Setor por produto</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          <Select value={productId} onValueChange={id=>{
+            setProductId(id);setProductStation(data.products.find(product=>product.id===id)?.station??"kitchen")
+          }}>
+            <SelectTrigger aria-label="Produto para impressão"><SelectValue placeholder="Escolha o produto"/></SelectTrigger>
+            <SelectContent>{data.products.map(product=><SelectItem key={product.id} value={product.id}>
+              {product.name} · {stationLabel[product.station]}
+            </SelectItem>)}</SelectContent>
+          </Select>
+          <Select value={productStation} onValueChange={value=>setProductStation(value as FoodPrintStation)}>
+            <SelectTrigger aria-label="Setor do produto"><SelectValue/></SelectTrigger>
+            <SelectContent><SelectItem value="kitchen">Cozinha</SelectItem><SelectItem value="bar">Bar</SelectItem></SelectContent>
+          </Select>
+          <Button variant="outline" className="w-full" disabled={disabled||busy||!productId}
+            onClick={()=>void run(()=>foodClient.printStation(companyId,productId,productStation))}>Salvar setor</Button>
+        </CardContent>
+      </Card>
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
         <span className="inline-flex items-center gap-2 font-semibold"><AlertTriangle className="size-4"/> Documento não fiscal</span>
         <p className="mt-2 leading-relaxed">Impressões de cozinha não emitem NFC-e. A integração fiscal deve ser configurada e homologada antes de emitir notas.</p>
@@ -111,15 +163,16 @@ export function FoodOwnerPrint({companyId,data,disabled,onChanged}:Props){
         <DialogDescription>Confira cliente, mesa e itens antes de imprimir. Confirme o resultado físico depois.</DialogDescription>
         {receipt&&<div ref={printSheet} data-food-print-sheet className="mx-auto w-full max-w-sm space-y-2 bg-white p-4 font-mono text-[12px] text-black" style={{"--food-paper-width":receipt.paperWidthMm+"mm"} as CSSProperties}>
           <p className="text-center text-[14px] font-bold">{receipt.companyName}</p>
-          <p className="border-y border-dashed py-2 text-center font-bold">{receipt.heading}</p>
+          <p className="border-y border-dashed py-2 text-center font-bold">{receipt.heading} · {stationLabel[receipt.station]}</p>
           <p>Pedido: {receipt.orderId.slice(0,8).toUpperCase()}</p>
           <p>{new Date(receipt.createdAt).toLocaleString("pt-BR")}</p>
           <p>Cliente: {receipt.customerName}</p>
           {receipt.tableNumber!==null&&<p>Mesa: {receipt.tableNumber}</p>}
           {receipt.channel==="delivery"&&<p>Entrega: {receipt.deliveryAddress}</p>}
           <div className="border-t border-dashed pt-2">{receipt.items.map((item,index)=><div key={index} className="flex justify-between gap-4 py-1">
-            <span>{item.quantity}× {item.name}</span><span>{brl(item.quantity*item.unit_price_cents)}</span>
+            <span>{item.quantity}× {item.name}{item.note&&<span className="block break-words">{item.note}</span>}</span><span>{brl(item.quantity*item.unit_price_cents)}</span>
           </div>)}</div>
+          {receipt.deliveryFeeCents>0&&<p>Taxa de entrega: {brl(receipt.deliveryFeeCents)}</p>}
           <div className="flex justify-between border-t border-dashed pt-2 font-bold"><span>Total</span><span>{brl(receipt.totalCents)}</span></div>
           <p className="pt-2 text-center text-[10px]">NÃO É NOTA FISCAL · DOCUMENTO INTERNO</p>
         </div>}

@@ -1,3 +1,11 @@
+## Melhorias operacionais do Planora Food no PR #176
+
+A migração v22 preserva as filas antigas na via Geral, com os mesmos estados, reservas e tentativas. Pedidos novos capturam observações e setores. O servidor separa os fluxos de comandas, estoque e delivery em `server/food-check-service.mjs`, `server/food-stock-service.mjs` e `server/food-delivery-service.mjs`. As rotas estão descritas em [API.md](API.md).
+
+A edição offline cria uma nova chave idempotente dentro da transação IndexedDB e preserva a posição na fila. Uma resposta de rede ambígua mantém o comando original para reenvio seguro. Transferências, pagamentos divididos, produção e contagem física conservam as transações do SQLite. Uma entrega devolvida mantém os recebimentos anteriores e exige conferência para eventual correção no caixa ou no estoque.
+
+Impressão usa a via por setor e a seleção de impressora do sistema. Equipamento físico e Safari em iPhone ainda exigem homologação. O PR segue em rascunho.
+
 ## Revisão do PR #176 (22/11/2026)
 
 O PR segue em rascunho. A migração v21 adiciona `food_print_jobs.started_at` e marca reservas anteriores como incertas. O backend permite um único início autorizado por tentativa de impressão. A empresa com turno de Food recebe `COMPANY_HAS_FOOD_CASH_RECORDS` ao tentar excluir seu cadastro.

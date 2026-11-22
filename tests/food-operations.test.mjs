@@ -1,4 +1,6 @@
 import test from 'node:test'
+import { moveFoodCheck, moveFoodOrder, readFoodCheckHistory } from '../server/food-check-service.mjs'
+import { confirmFoodDeliveryReturn, reportFoodDeliveryFailure, saveFoodDeliveryZone } from '../server/food-delivery-service.mjs'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { openDatabase } from '../server/db.mjs'
@@ -9,8 +11,8 @@ import {
   createFoodCategory, createFoodProduct, createFoodTable, openFoodCheck,
   submitFoodOrder, advanceFoodOrder, assignFoodCourier, completeFoodDelivery, closeFoodCheck
 } from '../server/food-operations.mjs'
-import { foodSnapshot, assignedFoodDeliveries, recentFoodEvents } from '../server/food-read.mjs'
-import { printJobAction, printJobPayload, configureFoodPrinter } from '../server/food-print.mjs'
+import { foodSnapshot, assignedFoodDeliveries, recentFoodEvents, readFoodPrintQueue } from '../server/food-read.mjs'
+import { printJobAction, printJobPayload, configureFoodPrinter, setFoodPrintStation } from '../server/food-print.mjs'
 
 const key=()=>randomUUID()
 function fixture(){
@@ -321,5 +323,67 @@ test('v21 migration keeps existing print attempts and sends old claims for manua
     })
     assert.equal(find.get(second.printJobId).status,'queued')
     assert.deepEqual(f.db.prepare('PRAGMA foreign_key_check').all(),[])
+  }finally{f.db.close()}
+})
+
+test('notes and station tickets survive transferring an order between open tables',()=>{
+  const f=fixture()
+  try{
+    const {category,product,table}=catalog(f)
+    const drink=createFoodProduct(f.db,f.users.owner,f.companyId,{categoryId:category.id,name:'Suco',priceCents:800,idempotencyKey:key()}).product
+    assert.ok(setFoodPrintStation(f.db,f.users.owner,f.companyId,drink.id,{station:'bar',idempotencyKey:key()}).product)
+    const source=open(f,table.id).check
+    const destination=createFoodTable(f.db,f.users.owner,f.companyId,{number:8,idempotencyKey:key()}).table
+    const second=open(f,destination.id).check
+    const third=createFoodTable(f.db,f.users.owner,f.companyId,{number:9,idempotencyKey:key()}).table
+    const request={checkId:source.id,channel:'table',confirmed:true,idempotencyKey:key(),
+      items:[{productId:product.id,quantity:2,note:'Sem cebola'},{productId:drink.id,quantity:1,note:'Sem gelo'}]}
+    const placed=submitFoodOrder(f.db,f.users.waiter,f.companyId,request)
+    assert.equal(placed.order.totalCents,5980)
+    assert.equal(placed.order.printJobIds.length,2)
+    assert.deepEqual(submitFoodOrder(f.db,f.users.waiter,f.companyId,request),placed)
+    const [kitchen,bar]=placed.order.printJobIds.map(id=>printJobPayload(f.db,f.companyId,id).receipt)
+    assert.deepEqual(kitchen.items.map(item=>[item.name,item.note]),[['Prato feito','Sem cebola']])
+    assert.deepEqual(bar.items.map(item=>[item.name,item.note]),[['Suco','Sem gelo']])
+    assert.equal(readFoodPrintQueue(f.db,f.users.owner,f.companyId,'bar').jobs.length,1)
+    assert.equal(moveFoodCheck(f.db,f.users.waiter,f.companyId,source.id,{tableId:destination.id,idempotencyKey:key()}).error,'TABLE_OCCUPIED')
+    assert.equal(moveFoodCheck(f.db,f.users.waiter,f.companyId,source.id,{tableId:third.id,idempotencyKey:key()}).check.tableNumber,9)
+    assert.equal(readFoodCheckHistory(f.db,f.users.waiter,f.companyId,source.id).orders[0].items[0].note,'Sem cebola')
+    assert.equal(moveFoodOrder(f.db,f.users.waiter,f.companyId,placed.order.id,{checkId:second.id,idempotencyKey:key()}).checkId,second.id)
+    assert.equal(readFoodCheckHistory(f.db,f.users.waiter,f.companyId,source.id).totalCents,0)
+    assert.equal(readFoodCheckHistory(f.db,f.users.waiter,f.companyId,second.id).totalCents,5980)
+    assert.equal(printJobPayload(f.db,f.companyId,placed.order.printJobId).receipt.tableNumber,8)
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM food_print_jobs').get().n,2)
+  }finally{f.db.close()}
+})
+
+test('delivery zone prices are snapshotted and unsuccessful orders require managerial return',()=>{
+  const f=fixture()
+  try {
+    const {product}=catalog(f)
+    const zone=saveFoodDeliveryZone(f.db,f.users.owner,f.companyId,
+      {name:'Centro',feeCents:450,etaMinutes:35,active:true,idempotencyKey:key()}).zone
+    const input={channel:'delivery',customerName:'Cliente QA',deliveryAddress:'Rua aberta, 123',
+      items:[{productId:product.id,quantity:1}],confirmed:true}
+    assert.equal(submitFoodOrder(f.db,f.users.owner,f.companyId,{...input,idempotencyKey:key()}).error,'DELIVERY_ZONE_REQUIRED')
+    assert.equal(submitFoodOrder(f.db,f.users.owner,f.companyId,{...input,deliveryZoneId:zone.id,
+      expectedDeliveryFeeCents:100,idempotencyKey:key()}).error,'DELIVERY_FEE_CHANGED')
+    const order=submitFoodOrder(f.db,f.users.owner,f.companyId,{...input,deliveryZoneId:zone.id,
+      expectedDeliveryFeeCents:450,idempotencyKey:key()}).order
+    assert.equal(order.totalCents,3040)
+    assert.ok(saveFoodDeliveryZone(f.db,f.users.owner,f.companyId,
+      {id:zone.id,name:'Centro Histórico',feeCents:700,etaMinutes:50,active:true,idempotencyKey:key()}).zone)
+    assert.ok(assignFoodCourier(f.db,f.users.owner,f.companyId,order.id,{courierId:f.ids.courier,idempotencyKey:key()}).delivery)
+    for(const status of ['preparing','ready','dispatched'])
+      assert.ok(advanceFoodOrder(f.db,f.users.owner,f.companyId,order.id,{status,idempotencyKey:key()}).order)
+    const delivery=assignedFoodDeliveries(f.db,f.users.courier,f.companyId,'active').deliveries[0]
+    assert.equal(delivery.deliveryZone,'Centro')
+    assert.equal(delivery.deliveryFeeCents,450)
+    assert.equal(delivery.deliveryEtaAt-order.createdAt,35*60000)
+    assert.equal(reportFoodDeliveryFailure(f.db,f.users.courier,f.companyId,order.id,{reason:'Cliente ausente',idempotencyKey:key()}).delivery.status,'failed')
+    assert.equal(completeFoodDelivery(f.db,f.users.courier,f.companyId,order.id,{confirmed:true,idempotencyKey:key()}).error,'DELIVERY_NOT_DISPATCHED')
+    assert.equal(confirmFoodDeliveryReturn(f.db,f.users.owner,f.companyId,order.id,{confirmed:true,idempotencyKey:key()}).delivery.status,'returned')
+    assert.equal(assignedFoodDeliveries(f.db,f.users.courier,f.companyId,'active').deliveries.length,0)
+    assert.equal(assignedFoodDeliveries(f.db,f.users.courier,f.companyId,'history').deliveries[0].deliveryFailure,'Cliente ausente')
   }finally{f.db.close()}
 })

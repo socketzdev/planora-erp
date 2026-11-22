@@ -1,3 +1,5 @@
+import { checkChangeBlock } from './food-check-service.mjs'
+import { quoteFoodDelivery } from './food-delivery-service.mjs'
 import { randomUUID } from 'node:crypto'
 import { stockPlanForOrder, consumeOrderStock, restoreOrderStock } from './food-inventory.mjs'
 import { cleanText, failure, foodEvent, foodWrite, isBody, MANAGERS, positiveInt, SERVICE, UUID } from './food-core.mjs'
@@ -69,18 +71,20 @@ export function openFoodCheck(db,actor,companyId,body) {
 // Every price is snapshotted from the server catalogue. A browser cannot set
 // totals, prices, printed status or which company receives a food order.
 export function submitFoodOrder(db,actor,companyId,body) {
-  if (!isBody(body,['idempotencyKey','checkId','channel','customerName','deliveryAddress','items','confirmed'],
+  if (!isBody(body,['idempotencyKey','checkId','channel','customerName','deliveryAddress','deliveryZoneId','expectedDeliveryFeeCents','items','confirmed'],
       ['idempotencyKey','channel','items','confirmed']) ||
       !['table','delivery'].includes(body.channel) || body.confirmed !== true ||
       !Array.isArray(body.items) || body.items.length < 1 || body.items.length > 30 ||
-      body.items.some(line => !isBody(line,['productId','quantity'],['productId','quantity']) ||
-        !UUID.test(line.productId) || !positiveInt(line.quantity,99)) ||
+      body.items.some(line => !isBody(line,['productId','quantity','note'],['productId','quantity']) ||
+        !UUID.test(line.productId) || !positiveInt(line.quantity,99) || (line.note!==undefined && !cleanText(line.note,160))) ||
       new Set(body.items.map(x=>x.productId)).size !== body.items.length)
     return failure('INVALID_ORDER')
-  if (body.channel === 'table' && (!UUID.test(body.checkId) || body.customerName !== undefined || body.deliveryAddress !== undefined))
+  if (body.channel === 'table' && (!UUID.test(body.checkId) || body.customerName !== undefined || body.deliveryAddress !== undefined || body.deliveryZoneId!==undefined || body.expectedDeliveryFeeCents!==undefined))
     return failure('INVALID_ORDER')
   if (body.channel === 'delivery' && (body.checkId !== undefined ||
-      !cleanText(body.customerName,80,2) || !cleanText(body.deliveryAddress,200,8)))
+      !cleanText(body.customerName,80,2) || !cleanText(body.deliveryAddress,200,8) ||
+      (body.deliveryZoneId!==undefined&&!UUID.test(body.deliveryZoneId)) ||
+      (body.expectedDeliveryFeeCents!==undefined&&(!Number.isInteger(body.expectedDeliveryFeeCents)||body.expectedDeliveryFeeCents<0))))
     return failure('INVALID_ORDER')
 
   const roles=body.channel === 'table' ? SERVICE : MANAGERS
@@ -90,19 +94,23 @@ export function submitFoodOrder(db,actor,companyId,body) {
         .get(companyId,body.checkId) : null
     if (body.channel === 'table' && (!check || check.status !== 'open'))
       return failure('CHECK_NOT_OPEN',409)
-    // Once a split payment starts, never silently increase the bill.
-    if (check && db.prepare('SELECT 1 FROM food_payments WHERE company_id=? AND check_id=? AND voided_at IS NULL LIMIT 1')
-      .get(companyId,check.id)) return failure('CHECK_HAS_PAYMENTS',409)
+    const blocked=check ? checkChangeBlock(db,companyId,check.id) : null
+    if(blocked)return failure(blocked,409)
 
+    const quote=body.channel==='delivery' ? quoteFoodDelivery(db,companyId,body.deliveryZoneId) :
+      {name:null,feeCents:0,etaMinutes:null}
+    if(quote.error)return quote
+    if(body.expectedDeliveryFeeCents!==undefined&&body.expectedDeliveryFeeCents!==quote.feeCents)
+      return failure('DELIVERY_FEE_CHANGED',409)
     const lines=[]
-    let total=0
+    let total=quote.feeCents
     for (const item of body.items) {
-      const product=db.prepare('SELECT id,name,price_cents,active FROM food_products WHERE company_id=? AND id=?')
+      const product=db.prepare('SELECT id,name,price_cents,active,print_station FROM food_products WHERE company_id=? AND id=?')
         .get(companyId,item.productId)
       if (!product || product.active !== 1) return failure('PRODUCT_UNAVAILABLE',409)
       total += product.price_cents * item.quantity
       if (!Number.isSafeInteger(total) || total > 100000000) return failure('ORDER_TOTAL_TOO_LARGE')
-      lines.push({productId:product.id,name:product.name,quantity:item.quantity,unitPriceCents:product.price_cents})
+      lines.push({productId:product.id,name:product.name,quantity:item.quantity,unitPriceCents:product.price_cents,station:product.print_station,note:item.note===undefined?null:cleanText(item.note,160)})
     }
 
     // Plan and validate every ingredient before creating a bill or print job.
@@ -111,19 +119,23 @@ export function submitFoodOrder(db,actor,companyId,body) {
     if(stockPlan.error)return stockPlan
     const id=randomUUID(), customerName=check?.guest_name ?? cleanText(body.customerName,80,2)
     const address=body.channel === 'delivery' ? cleanText(body.deliveryAddress,200,8) : null
-    db.prepare("INSERT INTO food_orders(company_id,id,check_id,channel,customer_name,delivery_address,status,total_cents,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,'confirmed',?,?,?,?)")
-      .run(companyId,id,check?.id??null,body.channel,customerName,address,total,actorId,now,now)
-    const insert=db.prepare('INSERT INTO food_order_items(company_id,order_id,position,product_id,name,quantity,unit_price_cents) VALUES(?,?,?,?,?,?,?)')
+    db.prepare("INSERT INTO food_orders(company_id,id,check_id,channel,customer_name,delivery_address,status,total_cents,created_by,created_at,updated_at,delivery_zone,delivery_fee_cents,delivery_eta_at) VALUES(?,?,?,?,?,?,'confirmed',?,?,?,?,?,?,?)")
+      .run(companyId,id,check?.id??null,body.channel,customerName,address,total,actorId,now,now,quote.name,quote.feeCents,quote.etaMinutes===null?null:now+quote.etaMinutes*60000)
+    const insert=db.prepare('INSERT INTO food_order_items(company_id,order_id,position,product_id,name,quantity,unit_price_cents,print_station,note) VALUES(?,?,?,?,?,?,?,?,?)')
     for (const [i,line] of lines.entries())
-      insert.run(companyId,id,i+1,line.productId,line.name,line.quantity,line.unitPriceCents)
+      insert.run(companyId,id,i+1,line.productId,line.name,line.quantity,line.unitPriceCents,line.station,line.note)
     consumeOrderStock(db,companyId,id,actorId,now,stockPlan)
-    const jobId=randomUUID()
-    db.prepare("INSERT INTO food_print_jobs(company_id,id,order_id,status,created_at,updated_at) VALUES(?,?,?,'queued',?,?)")
-      .run(companyId,jobId,id,now,now)
+    const jobIds=[]
+    const print=db.prepare("INSERT INTO food_print_jobs(company_id,id,order_id,station,status,created_at,updated_at) VALUES(?,?,?,?,'queued',?,?)")
+    for(const station of new Set(lines.map(line=>line.station))){
+      const jobId=randomUUID()
+      jobIds.push(jobId)
+      print.run(companyId,jobId,id,station,now,now)
+    }
     foodEvent(db,companyId,actorId,'order.confirmed',id,
-      {channel:body.channel,items:lines.length,totalCents:total,printJobId:jobId},now)
+      {channel:body.channel,items:lines.length,totalCents:total,printJobId:jobIds[0],printJobIds:jobIds},now)
     return {order:{id,channel:body.channel,checkId:check?.id??null,customerName,totalCents:total,
-      status:'confirmed',createdAt:now,printJobId:jobId}}
+      status:'confirmed',createdAt:now,printJobId:jobIds[0],printJobIds:jobIds}}
   })
 }
 
@@ -146,6 +158,7 @@ export function advanceFoodOrder(db,actor,companyId,orderId,body) {
     if (body.status==='cancelled' && !['confirmed','preparing'].includes(row.status))
       return failure('INVALID_ORDER_TRANSITION',409)
     if (body.status==='cancelled') {
+      if(row.check_id&&checkChangeBlock(db,companyId,row.check_id)==='CHECK_HAS_SHARES')return failure('CHECK_HAS_SHARES',409)
       const hasPayment = row.channel==='table'
         ? db.prepare('SELECT 1 FROM food_payments WHERE company_id=? AND check_id=? AND voided_at IS NULL LIMIT 1')
           .get(companyId,row.check_id)
@@ -177,9 +190,9 @@ export function assignFoodCourier(db,actor,companyId,orderId,body) {
   if (!UUID.test(orderId) || !bodyValid(body,['courierId']) || !UUID.test(body.courierId))
     return failure('INVALID_COURIER')
   return foodWrite(db,actor,companyId,MANAGERS,'delivery.assign:'+orderId,body,({companyId,actorId,now}) => {
-    const order=db.prepare('SELECT channel,status,assigned_courier FROM food_orders WHERE company_id=? AND id=?').get(companyId,orderId)
+    const order=db.prepare('SELECT channel,status,assigned_courier,delivery_failed_at FROM food_orders WHERE company_id=? AND id=?').get(companyId,orderId)
     if (!order || order.channel!=='delivery') return failure('DELIVERY_NOT_FOUND',404)
-    const recovering=order.status==='dispatched' && !isFoodCourier(db,companyId,order.assigned_courier)
+    const recovering=order.delivery_failed_at===null && order.status==='dispatched' && !isFoodCourier(db,companyId,order.assigned_courier)
     if (!recovering && !['confirmed','preparing','ready'].includes(order.status))
       return failure('DELIVERY_ALREADY_DISPATCHED',409)
     if (!isFoodCourier(db,companyId,body.courierId)) return failure('COURIER_NOT_FOUND',404)
@@ -195,11 +208,11 @@ export function completeFoodDelivery(db,actor,companyId,orderId,body) {
   if (!UUID.test(orderId) || !bodyValid(body,['confirmed']) || body.confirmed!==true)
     return failure('INVALID_DELIVERY_CONFIRMATION')
   return foodWrite(db,actor,companyId,['courier'],'delivery.complete:'+orderId,body,({companyId,actorId,now}) => {
-    const order=db.prepare('SELECT assigned_courier,status,channel FROM food_orders WHERE company_id=? AND id=?')
+    const order=db.prepare('SELECT assigned_courier,status,channel,delivery_failed_at FROM food_orders WHERE company_id=? AND id=?')
       .get(companyId,orderId)
     if (!order || order.channel!=='delivery' || order.assigned_courier!==actorId)
       return failure('DELIVERY_NOT_FOUND',404)
-    if (order.status!=='dispatched') return failure('DELIVERY_NOT_DISPATCHED',409)
+    if (order.status!=='dispatched'||order.delivery_failed_at!==null) return failure('DELIVERY_NOT_DISPATCHED',409)
     db.prepare("UPDATE food_orders SET status='delivered',updated_at=? WHERE company_id=? AND id=?").run(now,companyId,orderId)
     foodEvent(db,companyId,actorId,'delivery.delivered',orderId,{},now)
     return {delivery:{id:orderId,status:'delivered'}}

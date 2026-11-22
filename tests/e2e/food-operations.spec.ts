@@ -43,7 +43,7 @@ async function fixture(admin: APIRequestContext, waiter: APIRequestContext, owne
       items: [{ productId: product.id, quantity: 1 }],
     }, 201)
   }
-  return { owner, base, tables, open, order }
+  return { owner, base, tables, open, order, product, category }
 }
 
 test("o garçom mantém rascunhos separados por comanda", async ({ request, page }) => {
@@ -55,6 +55,7 @@ test("o garçom mantém rascunhos separados por comanda", async ({ request, page
     await page.goto("/")
     await page.getByRole("button", { name: /Mesa 1/ }).click()
     await page.getByRole("button", { name: "Adicionar Prato QA" }).click()
+    await page.getByRole("textbox", { name: "Observação de Prato QA" }).fill("Sem cebola")
     await page.getByRole("button", { name: "Mesas", exact: true }).click()
     await page.getByRole("button", { name: /Mesa 2/ }).click()
     await expect(page.getByRole("button", { name: "Revisar e confirmar pedido" })).toBeDisabled()
@@ -64,6 +65,22 @@ test("o garçom mantém rascunhos separados por comanda", async ({ request, page
     const review = page.getByRole("dialog", { name: "Conferir antes de enviar" })
     await expect(review).toContainText("Mesa primeira")
     await expect(review).toContainText("1× Prato QA")
+    await expect(review).toContainText("Sem cebola")
+    await review.getByRole("checkbox").check()
+    await review.getByRole("button", { name: "Confirmar envio" }).click()
+    await expect(review).toBeHidden()
+    await page.getByRole("button", { name: /Mesa 1/ }).click()
+    await page.getByRole("button", { name: "Histórico da comanda" }).click()
+    const history = page.getByRole("region", { name: "Histórico da comanda" })
+    await expect(history).toContainText("Sem cebola")
+    await history.getByRole("combobox", { name: "Mesa de destino" }).click()
+    await page.getByRole("option", { name: "Mesa 3", exact: true }).click()
+    await history.getByRole("button", { name: "Transferir", exact: true }).click()
+    await expect.poll(async () => {
+      const response = await fixtureData.owner.get(fixtureData.base + "/snapshot")
+      const { snapshot } = await response.json()
+      return snapshot.tables.find((table: {number:number}) => table.number === 3).guestName
+    }).toBe("Mesa primeira")
   } finally { await fixtureData.owner.dispose() }
 })
 
@@ -125,4 +142,71 @@ test("a comanda abre o diálogo do sistema uma vez e registra confirmação de p
     await expect(page.getByText("Confirmada", { exact: true })).toBeVisible()
     await expect(dialog).toBeHidden()
   } finally { await waiter.dispose() }
+})
+
+
+test("o garçom corrige um pedido offline e reenvia somente aquele pedido", async ({ request, page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const { owner, base, tables, open, product, category } = await fixture(request, page.request)
+  try {
+    const { check } = await open(tables[0].id, "Cliente da primeira mesa")
+    await open(tables[1].id, "Cliente da segunda mesa")
+    const stock = await owner.post(base + "/inventory/items", { headers, data: {
+      name: "Ingrediente QA", unit: "un", minimumQuantity: 1, idempotencyKey: uuid(),
+    } })
+    expect(stock.status(), await stock.text()).toBe(201)
+    const { item: stockItem } = await stock.json()
+    async function adjust(delta: number) {
+      const response = await owner.post(base + "/inventory/items/" + stockItem.id + "/adjust", { headers, data: {
+        delta, reason: delta > 0 ? "purchase" : "waste", note: "Ajuste da conferência", idempotencyKey: uuid(),
+      } })
+      expect(response.status(), await response.text()).toBe(201)
+    }
+    await adjust(1)
+    const recipe = await owner.patch(base + "/inventory/products/" + product.id + "/ingredient", { headers, data: {
+      stockItemId: stockItem.id, quantityPerUnit: 1, idempotencyKey: uuid(),
+    } })
+    expect(recipe.status(), await recipe.text()).toBe(200)
+    const alternative = await owner.post(base + "/products", { headers, data: {
+      name: "Alternativa QA", priceCents: 1900, categoryId: category.id, idempotencyKey: uuid(),
+    } })
+    expect(alternative.status(), await alternative.text()).toBe(201)
+
+    await page.goto("/")
+    await expect(page.getByRole("button", { name: /Mesa 2/ })).toBeVisible()
+    await expect.poll(() => page.evaluate(() => Boolean(localStorage.getItem("planora-food-offline-scope-v1")))).toBe(true)
+    await context.setOffline(true)
+    await expect(page.getByText("Modo offline · dados locais")).toBeVisible()
+    for (const table of [1, 2]) {
+      await page.getByRole("button", { name: "Mesas", exact: true }).click()
+      await page.getByRole("button", { name: new RegExp("Mesa " + table) }).click()
+      await page.getByRole("button", { name: "Adicionar Prato QA" }).click()
+      await page.getByRole("button", { name: "Revisar e confirmar pedido" }).click()
+      const review = page.getByRole("dialog", { name: "Conferir antes de enviar" })
+      await review.getByRole("checkbox").check()
+      await review.getByRole("button", { name: "Salvar pendente" }).click()
+      await expect(review).toBeHidden()
+    }
+    await adjust(-1)
+    await context.setOffline(false)
+    await expect(page.getByText("Conectado ao restaurante")).toBeVisible()
+    await page.getByRole("button", { name: /Pendentes/ }).click()
+    await page.getByRole("button", { name: "Sincronizar agora" }).click()
+    await expect(page.getByRole("button", { name: "Corrigir pedido" })).toHaveCount(2)
+    const conflict = page.getByRole("button", { name: "Corrigir pedido" }).first()
+    await conflict.click()
+    const editor = page.getByRole("dialog", { name: "Corrigir pedido offline" })
+    await editor.getByRole("combobox", { name: "Produto do item 1" }).click()
+    await page.getByRole("option", { name: "Alternativa QA" }).click()
+    await editor.getByRole("button", { name: "Salvar correção" }).click()
+    await expect(editor).toBeHidden()
+    await page.getByRole("button", { name: "Reenviar este pedido" }).click()
+    await expect(page.getByText("Pedido corrigido e confirmado pelo servidor.")).toBeVisible()
+    await expect(page.getByRole("button", { name: "Corrigir pedido" })).toHaveCount(1)
+    const response = await owner.get(base + "/checks/" + check.id)
+    expect(response.status()).toBe(200)
+    const { orders } = await response.json()
+    expect(orders).toHaveLength(1)
+    expect(orders[0].items[0].name).toBe("Alternativa QA")
+  } finally { await owner.dispose() }
 })

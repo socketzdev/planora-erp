@@ -139,6 +139,12 @@ export function readFoodInventory(db,user,companyId) {
     .get(companyId).count
   const tracked=db.prepare('SELECT COUNT(DISTINCT product_id) AS count FROM food_product_ingredients WHERE company_id=?')
     .get(companyId).count
-  return {inventory:{companyId,items,recipes,movements,
+  const consumption=db.prepare(`
+    SELECT stock_item_id AS stockItemId, -SUM(delta) AS quantity
+    FROM food_stock_movements WHERE company_id=? AND created_at>=? AND reason IN ('sale','cancel_return')
+    GROUP BY stock_item_id
+  `).all(companyId,Date.now()-7*86400000)
+  const sales=new Map(consumption.map(row=>[row.stockItemId,row.quantity]))
+  return {inventory:{companyId,items:items.map(item=>({...item,salesConsumption7d:sales.get(item.id)??0})),recipes,movements,
     lowCount:low,trackedProducts:tracked}}
 }

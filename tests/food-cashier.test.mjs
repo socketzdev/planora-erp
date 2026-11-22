@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { setFoodCheckShares } from '../server/food-check-service.mjs'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { openDatabase } from '../server/db.mjs'
@@ -188,5 +189,28 @@ test('administrative deletion preserves Food cash history without a platform inv
     assert.equal(deleteCompany(f.db,f.user.admin,f.companyId,{confirmName:'Pizzaria Caixa'}).error,'COMPANY_HAS_FOOD_CASH_RECORDS')
     assert.ok(f.db.prepare('SELECT 1 FROM food_payments WHERE id=? AND shift_id=?').get(payment.id,shift.id))
     assert.ok(f.db.prepare('SELECT 1 FROM companies WHERE id=?').get(f.companyId))
+  }finally{f.db.close()}
+})
+
+test('split by people or by item allocates exact cents and keeps each payment within its share',()=>{
+  const f=setup()
+  try {
+    const split=body=>setFoodCheckShares(f.db,f.user.cashier,f.companyId,f.check.id,cmd(body))
+    const thirds=split({mode:'equal',people:[{label:'Ana'},{label:'Bia'},{label:'Caio'}]})
+    assert.deepEqual(thirds.shares.map(share=>share.amountCents),[1767,1767,1766])
+    const portion={orderId:f.order.id,position:1,quantity:1}
+    assert.equal(split({mode:'items',people:[{label:'Ana',items:[portion]},{label:'Bia',items:[{...portion,quantity:2}]}]}).error,'INVALID_CHECK_SPLIT')
+    const parts=split({mode:'items',people:[{label:'Ana',items:[portion]},{label:'Bia',items:[portion]}]})
+    assert.deepEqual(parts.shares.map(share=>share.amountCents),[2650,2650])
+    assert.ok(openFoodShift(f.db,f.user.cashier,f.companyId,cmd({openingCashCents:0})).shift)
+    const payment=(amountCents,shareId)=>recordFoodPayment(f.db,f.user.cashier,f.companyId,
+      cmd({targetType:'check',targetId:f.check.id,method:'pix',amountCents,confirmed:true,...(shareId&&{shareId})}))
+    assert.equal(payment(1000).error,'PAYMENT_SHARE_REQUIRED')
+    assert.equal(payment(2700,parts.shares[0].id).error,'PAYMENT_EXCEEDS_SHARE')
+    assert.equal(payment(2650,parts.shares[0].id).balance.shares[0].remainingCents,0)
+    assert.equal(split({mode:'clear'}).error,'CHECK_HAS_PAYMENTS')
+    const settled=payment(2650,parts.shares[1].id).balance
+    assert.equal(settled.remainingCents,0)
+    assert.equal(settled.shares[1].remainingCents,0)
   }finally{f.db.close()}
 })

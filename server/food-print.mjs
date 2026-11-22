@@ -49,7 +49,7 @@ export function printJobAction(db,actor,companyId,jobId,body) {
       db.prepare('UPDATE food_print_jobs SET started_at=?,updated_at=? WHERE company_id=? AND id=?')
         .run(now,now,companyId,jobId)
       foodEvent(db,companyId,actorId,'print.started',jobId,{attempt:job.attempts},now)
-      return {printJob:{id:jobId,status:'claimed',started:true}}
+      return {printJob:{id:jobId,status:'claimed',started:true},receipt:printJobPayload(db,companyId,jobId,actorId).receipt}
     }
     if (body.action==='confirm') {
       if (job.status!=='claimed' || job.claimed_by!==actorId) return failure('PRINT_JOB_NOT_CLAIMED',409)
@@ -92,11 +92,11 @@ export function configureFoodPrinter(db,actor,companyId,body) {
 // Output is plain structured text for the operating system print dialog. It is
 // NOT a fiscal document and contains no NFC-e, tax amount or authorization key.
 export function printJobPayload(db,companyId,jobId,userId=null) {
-  const job=db.prepare("SELECT j.id,j.status,j.attempts,j.claimed_by,j.lease_until,j.started_at,j.order_id,o.channel,o.status AS order_status,o.customer_name,o.delivery_address,o.created_at,o.total_cents,o.check_id,c.name AS company_name,t.number AS table_number FROM food_print_jobs j JOIN food_orders o ON o.company_id=j.company_id AND o.id=j.order_id JOIN companies c ON c.id=j.company_id LEFT JOIN food_checks ch ON ch.company_id=o.company_id AND ch.id=o.check_id LEFT JOIN food_tables t ON t.company_id=ch.company_id AND t.id=ch.table_id WHERE j.company_id=? AND j.id=?")
+  const job=db.prepare("SELECT j.id,j.station,j.status,j.attempts,j.claimed_by,j.lease_until,j.started_at,j.order_id,o.channel,o.status AS order_status,o.customer_name,o.delivery_address,o.created_at,o.total_cents,o.delivery_fee_cents,o.check_id,c.name AS company_name,t.number AS table_number FROM food_print_jobs j JOIN food_orders o ON o.company_id=j.company_id AND o.id=j.order_id JOIN companies c ON c.id=j.company_id LEFT JOIN food_checks ch ON ch.company_id=o.company_id AND ch.id=o.check_id LEFT JOIN food_tables t ON t.company_id=ch.company_id AND t.id=ch.table_id WHERE j.company_id=? AND j.id=?")
     .get(companyId,jobId)
   if (!job) return null
-  const items=db.prepare('SELECT name,quantity,unit_price_cents FROM food_order_items WHERE company_id=? AND order_id=? ORDER BY position')
-    .all(companyId,job.order_id)
+  const items=db.prepare('SELECT name,quantity,unit_price_cents,note FROM food_order_items WHERE company_id=? AND order_id=? AND (?=\'all\' OR print_station=?) ORDER BY position')
+    .all(companyId,job.order_id,job.station,job.station)
   const settings=db.prepare('SELECT paper_width_mm FROM food_print_settings WHERE company_id=?').get(companyId)
   const heldByUser=job.status==='claimed' && userId!==null && job.claimed_by===userId && job.lease_until>=Date.now()
   return {
@@ -104,9 +104,23 @@ export function printJobPayload(db,companyId,jobId,userId=null) {
       canStart:heldByUser && job.started_at===null && job.order_status!=='cancelled',
       canResolve:heldByUser},
     receipt:{orderId:job.order_id,companyName:job.company_name,customerName:job.customer_name,
-      channel:job.channel,tableNumber:job.table_number??null,deliveryAddress:job.delivery_address,
-      createdAt:job.created_at,totalCents:job.total_cents,items,
+      channel:job.channel,station:job.station,tableNumber:job.table_number??null,deliveryAddress:job.delivery_address,
+      createdAt:job.created_at,
+      totalCents:job.station==='all'?job.total_cents:items.reduce((sum,line)=>sum+line.quantity*line.unit_price_cents,0),
+      deliveryFeeCents:job.station==='all'?job.delivery_fee_cents:0,items,
       paperWidthMm:settings?.paper_width_mm??80,
       heading:'COMANDA INTERNA - NAO FISCAL'}
   }
+}
+
+export function setFoodPrintStation(db,actor,companyId,id,body) {
+  if(!UUID.test(id)||!isBody(body,['idempotencyKey','station'],['idempotencyKey','station'])||
+     !['kitchen','bar'].includes(body.station))return failure('INVALID_PRINT_STATION')
+  return foodWrite(db,actor,companyId,MANAGERS,'product.station:'+id,body,({companyId,actorId,now})=>{
+    const changed=db.prepare('UPDATE food_products SET print_station=? WHERE company_id=? AND id=?')
+      .run(body.station,companyId,id)
+    if(!changed.changes)return failure('PRODUCT_NOT_FOUND',404)
+    foodEvent(db,companyId,actorId,'product.print_station_changed',id,{station:body.station},now)
+    return {product:{id,station:body.station}}
+  })
 }

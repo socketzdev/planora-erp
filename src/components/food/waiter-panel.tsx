@@ -1,3 +1,5 @@
+import { FoodCheckHistoryPanel } from "./check-history"
+import { OfflineOrderEditor } from "./offline-order-editor"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { CheckCircle2, ClipboardList, CloudOff, CloudUpload, Minus, Plus, RefreshCw, Table2, Wifi } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -5,8 +7,8 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { brl, foodClient, type FoodOfflineCommand, type FoodSnapshot, type FoodTable } from "@/lib/api/food"
-import { clearFoodWaiterScope, enqueueFoodCommand, offlineFoodSnapshot, pendingFoodCommands, registerFoodOfflineShell, rememberFoodWaiterScope, recoverFoodWaiterScope, resolveFoodConflict, saveFoodSnapshot, sendFoodCommand, synchronizeFoodCommands, type PendingFoodCommand } from "@/lib/food/offline"
+import { brl, foodClient, type FoodOfflineCommand, type FoodOrderItem, type FoodSnapshot, type FoodTable } from "@/lib/api/food"
+import { canEditFoodConflict, editFoodConflict, retrySingleFoodOrder, clearFoodWaiterScope, enqueueFoodCommand, offlineFoodSnapshot, pendingFoodCommands, registerFoodOfflineShell, rememberFoodWaiterScope, recoverFoodWaiterScope, resolveFoodConflict, saveFoodSnapshot, sendFoodCommand, synchronizeFoodCommands, type PendingFoodCommand } from "@/lib/food/offline"
 
 type Tab="tables"|"order"|"sync"
 type OrderDraft=Extract<FoodOfflineCommand,{kind:"order"}>
@@ -14,7 +16,7 @@ type CheckDraft=Extract<FoodOfflineCommand,{kind:"check"}>
 type Cart=Record<string,number>
 type OrderReview={
   command:OrderDraft; tableNumber:number; guestName:string|null
-  lines:{id:string;name:string;quantity:number;priceCents:number}[]; total:number
+  lines:{id:string;name:string;quantity:number;priceCents:number;note?:string}[]; total:number
 }
 type Props={companyId:string;companyName:string;userId:string;offlineOnly?:boolean;onReconnect?:()=>void}
 const minutes=(openedAt:number,now:number)=>{
@@ -34,6 +36,9 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
   const [selectedTableId,setSelectedTableId]=useState("")
   const [guestName,setGuestName]=useState("")
   const [opening,setOpening]=useState<FoodTable|null>(null)
+  const [notes,setNotes]=useState<Record<string,Record<string,string>>>({})
+  const [showHistory,setShowHistory]=useState(false)
+  const [editing,setEditing]=useState<PendingFoodCommand|null>(null)
   const [carts,setCarts]=useState<Record<string,Cart>>({})
   const [orderReview,setOrderReview]=useState<OrderReview|null>(null)
   const [discarding,setDiscarding]=useState<PendingFoodCommand|null>(null)
@@ -104,9 +109,10 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
   },[data,queue])
   const selected=tables.find(table=>table.id===selectedTableId)??null
   const cart=selected?.checkId ? carts[selected.checkId]??{} : {}
+  const checkNotes=selected?.checkId ? notes[selected.checkId]??{} : {}
   const activeProducts=data?.products.filter(product=>Boolean(product.active))??[]
   const lines=activeProducts.filter(product=>Boolean(cart[product.id])).map(product=>({
-    ...product,quantity:cart[product.id]
+    ...product,quantity:cart[product.id],note:checkNotes[product.id]?.trim()
   }))
   const total=lines.reduce((sum,item)=>sum+item.priceCents*item.quantity,0)
   const canDraft=offline||Boolean(data?.canWrite)
@@ -148,7 +154,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
     setReviewed(false)
     setOrderReview({
       command:{kind:"order",payload:{idempotencyKey:crypto.randomUUID(),checkId:selected.checkId,
-        channel:"table",items:lines.map(item=>({productId:item.id,quantity:item.quantity})),confirmed:true}},
+        channel:"table",items:lines.map(item=>({productId:item.id,quantity:item.quantity,...(item.note&&{note:item.note})})),confirmed:true}},
       tableNumber:selected.number,guestName:selected.guestName,lines,total,
     })
   }
@@ -159,6 +165,11 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
     try{
       await send(orderReview.command)
       setCarts(old=>{
+        const next={...old}
+        delete next[orderReview.command.payload.checkId]
+        return next
+      })
+      setNotes(old=>{
         const next={...old}
         delete next[orderReview.command.payload.checkId]
         return next
@@ -193,6 +204,29 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
     }catch(reason){setError(reason instanceof Error?reason.message:"Não foi possível descartar o rascunho.")}
     finally{setBusy(false);operationLock.current=false}
   }
+  async function saveCorrection(items:FoodOrderItem[]){
+    if(!editing||operationLock.current)return
+    operationLock.current=true
+    setBusy(true);setError("")
+    try{
+      await editFoodConflict(userId,companyId,editing.id,items)
+      setQueue(await pendingFoodCommands(userId,companyId));setEditing(null)
+      setNotice("Correção salva. Reenvie o pedido quando estiver conectado.")
+    }catch(reason){setError(reason instanceof Error?reason.message:"Não foi possível corrigir o pedido.")}
+    finally{setBusy(false);operationLock.current=false}
+  }
+  async function retryOrder(id:string){
+    if(offline||offlineOnly||operationLock.current)return
+    operationLock.current=true
+    setBusy(true);setError("")
+    try{
+      await retrySingleFoodOrder(userId,companyId,id)
+      await refresh();setNotice("Pedido corrigido e confirmado pelo servidor.")
+    }catch(reason){
+      await refresh()
+      setError(reason instanceof Error?reason.message:"Pedido ainda não confirmado.")
+    }finally{setBusy(false);operationLock.current=false}
+  }
   function setQty(productId:string,diff:number){
     const checkId=selected?.checkId
     if(!checkId)return
@@ -223,6 +257,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
       {tab==="tables"&&<div className="grid grid-cols-2 gap-3">
         {tables.length===0&&<p className="col-span-2 rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">A gerência ainda não cadastrou mesas.</p>}
         {tables.map(table=><button key={table.id} type="button" disabled={!table.checkId&&!canDraft} onClick={()=>{
+          setShowHistory(false)
           setSelectedTableId(table.id)
           if(table.checkId)setTab("order")
           else {setOpening(table);setGuestName("")}
@@ -238,14 +273,29 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
           <p className="mt-1 text-xs text-muted-foreground">{selected?.guestName??(selected?.checkId?"Comanda aberta":"Volte às mesas para iniciar a comanda.")}</p>
         </div><Badge variant={selected?.checkId?"success":"secondary"}>{selected?.checkId?"Aberta":"Sem comanda"}</Badge></div>
         {selected?.checkId&&<>
+          <Button variant="outline" className="min-h-11 w-full" disabled={offline||offlineOnly||
+            queue.some(item=>item.kind==="check"&&item.payload.checkId===selected.checkId&&!item.error)}
+            aria-expanded={showHistory&&!offline} onClick={()=>setShowHistory(value=>!value)}>Histórico da comanda</Button>
+          {showHistory&&!offline&&!offlineOnly&&<FoodCheckHistoryPanel key={selected.checkId} companyId={companyId}
+            checkId={selected.checkId} tables={tables} canMove={Boolean(data.canWrite)&&!busy}
+            onChanged={async tableId=>{await refresh();if(tableId)setSelectedTableId(tableId)}}/>}
           {activeProducts.length===0?<p className="rounded-xl border p-4 text-sm text-muted-foreground">O cardápio não tem itens ativos.</p>:
-            <div className="space-y-2">{activeProducts.map(item=><div key={item.id} className="flex items-center justify-between gap-3 rounded-2xl border border-[#e6ebe7] bg-white p-3">
+            <div className="space-y-2">{activeProducts.map(item=><div key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-[#e6ebe7] bg-white p-3">
               <div className="min-w-0"><p className="text-[13px] font-medium">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{brl(item.priceCents)}</p>{(item.stockAvailable===false||item.stockAvailable===0)&&<p className="mt-1 text-[11px] font-medium text-rose-700">Indisponível no estoque</p>}</div>
               <div className="flex shrink-0 items-center gap-2">
                 <Button variant="outline" size="icon" className="size-10 rounded-xl" disabled={!cart[item.id]} aria-label={"Diminuir "+item.name} onClick={()=>setQty(item.id,-1)}><Minus className="size-4"/></Button>
                 <span className="min-w-5 text-center text-sm font-semibold">{cart[item.id]??0}</span>
                 <Button variant="outline" size="icon" className="size-10 rounded-xl" disabled={!canDraft||item.stockAvailable===false||item.stockAvailable===0} aria-label={"Adicionar "+item.name} onClick={()=>setQty(item.id,1)}><Plus className="size-4"/></Button>
-              </div></div>)}</div>}
+              </div>
+              {Boolean(cart[item.id])&&<label className="col-span-2 block space-y-1 text-xs text-muted-foreground">Observação
+                <Input aria-label={"Observação de "+item.name} className="min-h-10" maxLength={160}
+                  placeholder="Ex.: sem cebola" value={checkNotes[item.id]??""} disabled={!canDraft}
+                  onChange={event=>{
+                    const value=event.target.value, checkId=selected.checkId
+                    if(checkId)setNotes(old=>({...old,[checkId]:{...old[checkId],[item.id]:value}}))
+                  }}/>
+              </label>}
+            </div>)}</div>}
           <Card className="gap-2 rounded-2xl border-[#e7ebe8] bg-white py-4 shadow-none"><CardContent className="space-y-3">
             <div className="flex justify-between text-sm"><span>Itens selecionados</span><strong>{lines.reduce((sum,item)=>sum+item.quantity,0)}</strong></div>
             <div className="flex justify-between border-t pt-3 text-sm font-semibold"><span>Total da comanda</span><span>{brl(total)}</span></div>
@@ -266,8 +316,14 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
           {item.kind==="check"&&<p className="mt-1 text-xs">Mesa {data.tables.find(table=>table.id===item.payload.tableId)?.number??"—"}</p>}
           {item.error&&<div className="mt-2 space-y-2">
             <p className="text-xs text-rose-800">{item.error}</p>
-            <Button size="sm" variant="outline" disabled={busy} onClick={()=>setDiscarding(item)}>Descartar rascunho</Button>
+            <div className="flex flex-wrap gap-2">
+              {canEditFoodConflict(item)&&<Button size="sm" disabled={busy}
+                onClick={()=>{setError("");setEditing(item)}}>Corrigir pedido</Button>}
+              <Button size="sm" variant="outline" disabled={busy} onClick={()=>setDiscarding(item)}>Descartar rascunho</Button>
+            </div>
           </div>}
+          {item.kind==="order"&&item.edited&&<Button size="sm" variant="outline" className="mt-2"
+            disabled={busy||offline||offlineOnly} onClick={()=>void retryOrder(item.id)}>Reenviar este pedido</Button>}
         </div>)}
       </div>}
     </>}
@@ -291,6 +347,8 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
         <div className="flex gap-2"><Button variant="outline" className="flex-1" disabled={busy} onClick={()=>setOpening(null)}>Voltar</Button><Button className="flex-1" disabled={busy||!canDraft||guestName.trim().length<2} onClick={()=>void openCheck()}>Abrir comanda</Button></div>
       </DialogContent>
     </Dialog>
+    {editing?.kind==="order"&&<OfflineOrderEditor key={editing.id} products={activeProducts}
+      initial={editing.payload.items} busy={busy} error={error} onClose={()=>setEditing(null)} onSave={items=>void saveCorrection(items)}/>}
     <Dialog open={Boolean(discarding)} onOpenChange={value=>{if(!value&&!busy)setDiscarding(null)}}>
       <DialogContent className="max-w-sm gap-4"><DialogTitle>Descartar rascunho local?</DialogTitle>
         <DialogDescription>{discarding?.kind==="check" ?
@@ -306,7 +364,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
         <DialogDescription>Confira a mesa, o nome da pessoa e todos os itens. O pedido não pode ser alterado automaticamente depois de confirmado.</DialogDescription>
         <div className="rounded-xl bg-[#f7faf8] p-3 text-sm">
           <p className="font-semibold">Mesa {orderReview?.tableNumber}{orderReview?.guestName && " · "+orderReview.guestName}</p>
-          <div className="mt-3 space-y-1">{orderReview?.lines.map(item=><div key={item.id} className="flex justify-between gap-3 text-xs"><span>{item.quantity}× {item.name}</span><span>{brl(item.quantity*item.priceCents)}</span></div>)}</div>
+          <div className="mt-3 space-y-1">{orderReview?.lines.map(item=><div key={item.id} className="flex justify-between gap-3 text-xs"><span>{item.quantity}× {item.name}{item.note&&<span className="block break-words text-muted-foreground">{item.note}</span>}</span><span>{brl(item.quantity*item.priceCents)}</span></div>)}</div>
           <p className="mt-3 border-t pt-2 text-right font-semibold">Total {brl(orderReview?.total??0)}</p>
         </div>
         {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}

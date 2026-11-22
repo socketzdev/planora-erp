@@ -1,4 +1,4 @@
-import type { FoodOfflineCommand, FoodSnapshot } from "@/lib/api/food"
+import type { FoodOfflineCommand, FoodOrderItem, FoodSnapshot } from "@/lib/api/food"
 import { foodClient } from "@/lib/api/food"
 import { AuthApiError } from "@/lib/api/request"
 
@@ -8,7 +8,7 @@ const DATABASE = "planora-food-offline-v1"
 const SCOPE = "planora-food-offline-scope-v1"
 const SHIFT_MS = 8 * 60 * 60 * 1000
 export type OfflineScope={userId:string;companyId:string;companyName:string;role:"waiter";savedAt:number}
-export type PendingFoodCommand=FoodOfflineCommand & {id:string;userId:string;companyId:string;createdAt:number;error?:string}
+export type PendingFoodCommand=FoodOfflineCommand & {id:string;userId:string;companyId:string;createdAt:number;error?:string;errorCode?:string;edited?:boolean;originalId?:string}
 type OfflineSnapshot={key:string;savedAt:number;snapshot:FoodSnapshot}
 
 function openDb():Promise<IDBDatabase>{
@@ -41,7 +41,7 @@ async function store<T>(name:"queue"|"snapshots",mode:IDBTransactionMode,run:(ob
 const scopeKey=(userId:string,companyId:string)=>userId+":"+companyId
 
 function minimalFoodSnapshot(snapshot:FoodSnapshot):FoodSnapshot{
-  return {...snapshot,orders:[],printJobs:[],couriers:[],printer:null,
+  return {...snapshot,orders:[],printJobs:[],couriers:[],deliveryZones:[],printer:null,
     tables:snapshot.tables.map(table=>({...table,guestName:null})),checks:[]}
 }
 
@@ -88,7 +88,7 @@ export async function pendingFoodCommands(userId:string,companyId:string):Promis
     request.onerror=()=>reject(request.error)
   })
   const scoped=all.filter(item=>item.userId===userId && item.companyId===companyId)
-    .sort((a,b)=>a.createdAt-b.createdAt || a.id.localeCompare(b.id))
+    .sort((a,b)=>a.createdAt-b.createdAt || (a.originalId??a.id).localeCompare(b.originalId??b.id))
   const openings=new Map(scoped.filter(item=>item.kind==="check").map(item=>[item.payload.checkId,item]))
   // The opening must precede its orders even when two timestamps tie or the device clock changes.
   return [...new Set(scoped.flatMap(item=>{
@@ -100,7 +100,7 @@ async function discardFoodCommand(id:string){
   await store<void>("queue","readwrite",(s,done)=>{s.delete(id);done()})
 }
 const reviewableErrors=new Set([
-  "TABLE_OCCUPIED","TABLE_NOT_FOUND","CHECK_ID_CONFLICT","CHECK_NOT_OPEN","CHECK_HAS_PAYMENTS",
+  "TABLE_OCCUPIED","TABLE_NOT_FOUND","CHECK_ID_CONFLICT","CHECK_NOT_OPEN","CHECK_HAS_PAYMENTS","CHECK_HAS_SHARES",
   "PRODUCT_UNAVAILABLE","INSUFFICIENT_STOCK","STOCK_LIMIT_REACHED","ORDER_TOTAL_TOO_LARGE",
   "INVALID_ORDER","INVALID_CHECK",
 ])
@@ -124,6 +124,57 @@ export function resolveFoodConflict(userId:string,companyId:string,id:string):Pr
   }))
 }
 
+const editableConflicts=new Set(["PRODUCT_UNAVAILABLE","INSUFFICIENT_STOCK","STOCK_LIMIT_REACHED","INVALID_ORDER","ORDER_TOTAL_TOO_LARGE"])
+
+export function canEditFoodConflict(command:PendingFoodCommand):boolean{
+  return command.kind==="order" && editableConflicts.has(command.errorCode??"")
+}
+
+function markFoodConflict(id:string,reason:AuthApiError){
+  return store<void>("queue","readwrite",(s,done)=>{
+    const lookup=s.get(id)
+    lookup.onsuccess=()=>{
+      if(lookup.result)s.put({...lookup.result,error:reason.message,errorCode:reason.code})
+      done()
+    }
+  })
+}
+
+export function editFoodConflict(userId:string,companyId:string,id:string,items:FoodOrderItem[]){
+  return withQueueLock(userId,companyId,()=>store<void>("queue","readwrite",(s,done,reject)=>{
+    const lookup=s.get(id)
+    lookup.onsuccess=()=>{
+      const prior=lookup.result as PendingFoodCommand|undefined
+      if(!prior||prior.kind!=="order"||prior.userId!==userId||prior.companyId!==companyId||!canEditFoodConflict(prior)){
+        reject(new Error("Este pedido já foi atualizado."))
+        return
+      }
+      const key=crypto.randomUUID()
+      s.add({...prior,id:key,payload:{...prior.payload,items,idempotencyKey:key},
+        error:undefined,errorCode:undefined,edited:true,originalId:prior.originalId??prior.id})
+      s.delete(id)
+      done()
+    }
+  }))
+}
+
+export function retrySingleFoodOrder(userId:string,companyId:string,id:string){
+  return withQueueLock(userId,companyId,async()=>{
+    const queue=await pendingFoodCommands(userId,companyId)
+    const index=queue.findIndex(item=>item.id===id)
+    const command=queue[index]
+    if(!command||command.kind!=="order")throw new Error("Pedido já atualizado.")
+    if(queue.slice(0,index).some(item=>item.payload.checkId===command.payload.checkId))
+      throw new Error("Envie primeiro as operações anteriores desta comanda.")
+    try{await sendFoodCommand(companyId,command)}
+    catch(reason){
+      if(reason instanceof AuthApiError&&reviewableErrors.has(reason.code))await markFoodConflict(id,reason)
+      throw reason
+    }
+    await discardFoodCommand(id)
+  })
+}
+
 export async function sendFoodCommand(companyId:string,command:FoodOfflineCommand){
   const received=command.kind==="check"
     ? (await foodClient.check(companyId,command.payload))?.check?.id===command.payload.checkId
@@ -144,13 +195,7 @@ export function synchronizeFoodCommands(userId:string,companyId:string){
         await sendFoodCommand(companyId,command)
       }catch(reason){
         if(!(reason instanceof AuthApiError) || !reviewableErrors.has(reason.code))throw reason
-        await store<void>("queue","readwrite",(s,done)=>{
-          const lookup=s.get(command.id)
-          lookup.onsuccess=()=>{
-            if(lookup.result)s.put({...lookup.result,error:reason.message})
-            done()
-          }
-        })
+        await markFoodConflict(command.id,reason)
         blocked.add(checkId)
         conflicts++
         continue

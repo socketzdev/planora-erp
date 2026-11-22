@@ -1,3 +1,12 @@
+## 22/11/2026 · Operação do Planora Food no PR #176
+
+- Mesas e comandas ganham histórico paginado, observações por item e transferência entre mesas abertas ou para uma mesa livre.
+- Caixa divide a conta igualmente entre pessoas ou distribui unidades por item. O servidor preserva os centavos e valida os recebimentos por parte.
+- Cozinha e bar recebem vias próprias com observações. A fila permite filtrar por setor e localizar impressões que exigem conferência.
+- Garçons podem corrigir um pedido rejeitado durante a sincronização e reenviar só aquele pedido, preservando as demais pendências.
+- Estoque registra produção em lote, rendimento, contagem física e consumo líquido dos últimos sete dias.
+- Delivery registra taxa e previsão por bairro. O entregador informa a falha, e a gerência confirma a devolução física.
+
 ## 22/11/2026 · Correções da revisão do Planora Food
 
 - Carrinhos separados por comanda e confirmação vinculada à comanda revisada. A fila offline preserva conflitos locais, sincroniza comandas independentes e permite descarte explícito.

@@ -1,11 +1,14 @@
+import { moveFoodCheck, moveFoodOrder, readFoodCheckHistory, readFoodSplitOptions, setFoodCheckShares } from '../food-check-service.mjs'
+import { confirmFoodDeliveryReturn, reportFoodDeliveryFailure, saveFoodDeliveryZone } from '../food-delivery-service.mjs'
+import { recordFoodProduction, recordFoodStockCount } from '../food-stock-service.mjs'
 import { ApiError, readJson, requireSameOrigin, respond } from '../http.mjs'
 import { requireUser } from '../http-session.mjs'
 import {
   advanceFoodOrder, assignFoodCourier, closeFoodCheck, completeFoodDelivery,
   createFoodCategory, createFoodProduct, createFoodTable, openFoodCheck, submitFoodOrder,
 } from '../food-operations.mjs'
-import { assignedFoodDeliveries, foodSnapshot, readFoodPrintPayload, recentFoodEvents } from '../food-read.mjs'
-import { configureFoodPrinter, printJobAction } from '../food-print.mjs'
+import { assignedFoodDeliveries, foodSnapshot, readFoodPrintPayload, readFoodPrintQueue, recentFoodEvents } from '../food-read.mjs'
+import { configureFoodPrinter, printJobAction, setFoodPrintStation } from '../food-print.mjs'
 import { openFoodShift, readFoodRegister, recordFoodPayment, voidFoodPayment, closeFoodShift, recordFoodCashMovement } from '../food-cashier.mjs'
 import { foodAccess } from '../food-core.mjs'
 import { createStockItem, adjustStock, setProductIngredient, readFoodInventory } from '../food-inventory.mjs'
@@ -38,6 +41,12 @@ export async function handleFoodRoutes({req,res,config,db,path,requestUrl}) {
         message:'Emissão fiscal desabilitada. Configure um provedor homologado antes de emitir NFC-e.'
       }}
     }
+    else if (suffix.length===3 && suffix[0]==='checks' && suffix[2]==='shares')
+      result=readFoodSplitOptions(db,user,companyId,suffix[1])
+    else if (suffix.length===2 && suffix[0]==='checks')
+      result=readFoodCheckHistory(db,user,companyId,suffix[1],query.get('page')??1)
+    else if(suffix.length===1&&suffix[0]==='print-jobs')
+      result=readFoodPrintQueue(db,user,companyId,query.get('station')??'all',query.get('review')??'0',query.get('page')??1)
     else if (suffix.length===2 && suffix[0]==='print-jobs')
       result=readFoodPrintPayload(db,user,companyId,suffix[1])
     else throw new ApiError(404,'NOT_FOUND','Recurso Food não encontrado.')
@@ -51,7 +60,13 @@ export async function handleFoodRoutes({req,res,config,db,path,requestUrl}) {
   const body=await readJson(req)
   let result=null
 
-  if(method==='POST' && suffix.length===2 && suffix[0]==='inventory' && suffix[1]==='items'){
+  if(method==='POST' && suffix.length===2 && suffix[0]==='inventory' && suffix[1]==='batches'){
+    result=recordFoodProduction(db,user,companyId,body)
+  } else if(method==='POST' && suffix.length===4 && suffix[0]==='inventory' && suffix[1]==='items' && suffix[3]==='count'){
+    result=recordFoodStockCount(db,user,companyId,suffix[2],body)
+  } else if(method==='POST' && suffix.length===2 && suffix[0]==='delivery' && suffix[1]==='zones'){
+    result=saveFoodDeliveryZone(db,user,companyId,body)
+  } else if(method==='POST' && suffix.length===2 && suffix[0]==='inventory' && suffix[1]==='items'){
     result=createStockItem(db,user,companyId,body)
   } else if(method==='POST' && suffix.length===4 && suffix[0]==='inventory' && suffix[1]==='items' && suffix[3]==='adjust'){
     result=adjustStock(db,user,companyId,suffix[2],body)
@@ -66,6 +81,18 @@ export async function handleFoodRoutes({req,res,config,db,path,requestUrl}) {
     if (suffix[0]==='checks') result=openFoodCheck(db,user,companyId,body)
     if (suffix[0]==='orders') result=submitFoodOrder(db,user,companyId,body)
   } else if (method==='PATCH') {
+    if(suffix.length===3 && suffix[0]==='checks' && suffix[2]==='table')
+      result=moveFoodCheck(db,user,companyId,suffix[1],body)
+    if(suffix.length===3 && suffix[0]==='checks' && suffix[2]==='shares')
+      result=setFoodCheckShares(db,user,companyId,suffix[1],body)
+    if(suffix.length===3 && suffix[0]==='orders' && suffix[2]==='check')
+      result=moveFoodOrder(db,user,companyId,suffix[1],body)
+    if(suffix.length===3 && suffix[0]==='products' && suffix[2]==='print-station')
+      result=setFoodPrintStation(db,user,companyId,suffix[1],body)
+    if(suffix.length===3 && suffix[0]==='deliveries' && suffix[2]==='fail')
+      result=reportFoodDeliveryFailure(db,user,companyId,suffix[1],body)
+    if(suffix.length===3 && suffix[0]==='deliveries' && suffix[2]==='return')
+      result=confirmFoodDeliveryReturn(db,user,companyId,suffix[1],body)
     if(suffix.length===4 && suffix[0]==='inventory' && suffix[1]==='products' && suffix[3]==='ingredient')
       result=setProductIngredient(db,user,companyId,suffix[2],body)
     if (suffix.length===4 && suffix[0]==='register' && suffix[1]==='shifts' && suffix[3]==='close')
@@ -88,6 +115,18 @@ export async function handleFoodRoutes({req,res,config,db,path,requestUrl}) {
   if (!result) throw new ApiError(404,'NOT_FOUND','Recurso Food não encontrado.')
   if (result.error) {
     const messages={
+      CHECK_HAS_SHARES:'Remova a divisão da conta antes de alterar os pedidos.',
+      CHECK_PRINTING:'A impressão já foi iniciada. Confira o resultado antes de transferir.',
+      INVALID_CHECK_SPLIT:'Distribua todas as unidades exatamente uma vez e confira os participantes.',
+      PAYMENT_SHARE_REQUIRED:'Selecione uma parte válida da conta dividida.',
+      PAYMENT_EXCEEDS_SHARE:'Este valor excede o saldo da parte selecionada.',
+      DELIVERY_ZONE_EXISTS:'Já existe um bairro com este nome.',
+      DELIVERY_ZONE_REQUIRED:'Selecione um bairro de entrega.',
+      DELIVERY_ZONE_UNAVAILABLE:'O bairro selecionado foi desativado. Atualize os pedidos.',
+      DELIVERY_FEE_CHANGED:'A taxa mudou. Atualize os pedidos e revise o valor.',
+      DELIVERY_RETURN_NOT_PENDING:'Esta entrega não tem retorno pendente.',
+      INVALID_STOCK_BATCH:'Confira o rendimento, os ingredientes e a identificação do lote.',
+      STOCK_COUNT_STALE:'O saldo mudou desde a contagem. Atualize o estoque e confira os valores.',
       INVALID_FOOD_PAGE:'Confira a página ou a lista de entregas solicitada.',
       FOOD_LICENSE_REQUIRED:'A licença da empresa não permite novas operações.',
       TABLE_OCCUPIED:'A mesa já tem uma comanda aberta. Atualize antes de continuar.',

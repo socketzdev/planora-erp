@@ -1,3 +1,4 @@
+import { FoodCheckHistoryPanel } from "./check-history"
 import { lazy, Suspense, useCallback, useEffect, useState } from "react"
 import { AlertCircle, ClipboardList, Clock3, History, LayoutGrid, Printer, RefreshCw, Settings2, UsersRound, UtensilsCrossed, Wallet, PackageCheck, BarChart3 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -38,6 +39,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:st
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState("")
   const [busy,setBusy]=useState(false)
+  const [viewing,setViewing]=useState<string|null>(null)
   const [closing,setClosing]=useState<string|null>(null)
   const [clock,setClock]=useState(()=>Date.now())
 
@@ -113,7 +115,10 @@ export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:st
                   <div className="flex justify-between gap-3"><p className="text-lg font-semibold">Mesa {table.number}</p><Badge variant={table.checkId?"destructive":"success"}>{table.checkId?"Ocupada":"Livre"}</Badge></div>
                   <p className="min-h-5 text-sm">{table.guestName??"Aguardando atendimento"}</p>
                   <p className="text-xs text-muted-foreground">{table.openedAt?elapsed(table.openedAt,clock):"Sem tempo de ocupação"}</p>
-                  {table.checkId&&<Button size="sm" variant="outline" className="mt-2 w-full" disabled={disabled} onClick={()=>setClosing(table.checkId)}>Encerrar atendimento</Button>}
+                  {table.checkId&&<div className="mt-2 grid gap-2">
+                    <Button size="sm" variant="outline" onClick={()=>setViewing(table.checkId)}>Ver comanda</Button>
+                    <Button size="sm" variant="outline" disabled={disabled} onClick={()=>setClosing(table.checkId)}>Encerrar atendimento</Button>
+                  </div>}
                 </CardContent>
               </Card>)}
             </div>
@@ -135,6 +140,14 @@ export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:st
         </>}
       </section>
     </div>
+    <Dialog open={Boolean(viewing)} onOpenChange={open=>{if(!open)setViewing(null)}}>
+      <DialogContent className="max-h-[85svh] overflow-y-auto">
+        <DialogTitle>Comanda da mesa</DialogTitle>
+        <DialogDescription>Confira os pedidos e os detalhes do atendimento.</DialogDescription>
+        {viewing&&data&&<FoodCheckHistoryPanel key={viewing} companyId={companyId} checkId={viewing}
+          tables={data.tables} canMove={!disabled} onChanged={refresh}/>}
+      </DialogContent>
+    </Dialog>
     <Dialog open={Boolean(closing)} onOpenChange={value=>{if(!value&&!busy)setClosing(null)}}>
       <DialogContent className="gap-4"><DialogTitle>Encerrar atendimento da mesa?</DialogTitle>
         <DialogDescription>Confira se todos os pedidos estão prontos e se o caixa registrou exatamente o valor devido. A mesa não será encerrada com saldo pendente. Este encerramento não emite nota fiscal.</DialogDescription>
