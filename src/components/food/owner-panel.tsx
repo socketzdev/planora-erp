@@ -21,6 +21,7 @@ import { FoodOwnerOrders } from "./owner-orders"
 import { FoodOwnerPrint } from "./owner-print"
 import { FoodOwnerNavigation, foodOwnerTabLabel, type FoodOwnerTab } from "./owner-navigation"
 import { FoodEmptyArtwork } from "./food-artwork"
+import { formatFoodTableTime } from "./table-clock"
 
 const FoodCashierPanel=lazy(()=>import("./cashier-panel").then(m=>({default:m.FoodCashierPanel})))
 const FoodOwnerInventory=lazy(()=>import("./owner-inventory").then(m=>({default:m.FoodOwnerInventory})))
@@ -271,15 +272,16 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
           </>}
           {tab==="tables"&&<>
             <FoodTableSetup companyId={companyId} disabled={disabled} onChanged={refresh}/>
-            <div data-food-table-grid data-food-square-tables className="grid min-w-0 grid-cols-3 gap-2 min-[390px]:grid-cols-4 sm:grid-cols-5 sm:gap-2.5 lg:grid-cols-6 xl:grid-cols-8">
+            <div data-food-table-grid data-food-square-tables className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
               {data.tables.map(table=><div key={table.id} data-food-table={table.checkId?"occupied":"free"}
-                className={"relative flex aspect-square min-w-0 flex-col items-center justify-center overflow-hidden rounded-[16px] border p-1.5 text-center transition-colors sm:rounded-[18px] sm:p-2 "+(table.checkId?"border-amber-200 bg-amber-50/40":"border-border/80 bg-card hover:border-primary/25")}>
-                <span aria-hidden="true" className={"absolute left-2 top-2 size-1.5 rounded-full "+(table.checkId?"bg-amber-500":"bg-emerald-500")}/>
+                className={"relative flex aspect-square min-w-0 flex-col overflow-hidden rounded-[20px] border p-3 transition-colors sm:p-4 "+
+                  (table.checkId?"border-red-200 bg-red-50/80 hover:border-red-300":"border-emerald-200 bg-emerald-50/70 hover:border-emerald-300")}>
+                <span aria-hidden="true" className={"absolute left-3 top-3 size-2.5 rounded-full "+(table.checkId?"bg-red-500":"bg-emerald-500")}/>
                 {table.checkId&&<DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button type="button" variant="ghost" size="icon-xs" aria-label={"Menu da mesa "+table.number}
-                      className="absolute right-0.5 top-0.5 z-10 size-8 rounded-xl text-muted-foreground hover:bg-background/80">
-                      <Ellipsis aria-hidden="true" className="size-4"/>
+                      className="absolute right-1.5 top-1.5 z-10 size-9 rounded-xl text-foreground/65 hover:bg-background/80">
+                      <Ellipsis aria-hidden="true" className="size-5"/>
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" sideOffset={6} className="min-w-44">
@@ -292,14 +294,21 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                 {table.checkId?
                   <Button type="button" variant="ghost" onClick={()=>setViewing(table.checkId)}
                     aria-label={"Abrir comanda da mesa "+table.number}
-                    className="flex h-full min-h-0 w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-2 hover:bg-transparent">
-                    <span className="text-[23px] font-semibold leading-none tracking-[-.06em] sm:text-[28px]">{table.number}</span>
-                    <span className="w-full truncate text-[10px] text-muted-foreground">Ocupada</span>
-                    <span className="w-full truncate text-[9px] text-muted-foreground" title={table.guestName??""}>{table.guestName??""}</span>
+                    className="flex h-full min-h-0 w-full min-w-0 flex-col items-start justify-center gap-1 rounded-xl px-0 py-8 text-left hover:bg-transparent">
+                    <span className="w-full truncate text-[20px] font-semibold leading-tight tracking-[-.045em] text-foreground sm:text-[23px]">Mesa {table.number}</span>
+                    <span className="w-full truncate text-[12px] font-medium text-red-700" title={table.guestName??"Comanda aberta"}>
+                      {table.guestName??"Comanda aberta"}
+                    </span>
+                    <span data-food-table-timer aria-label={"Tempo da comanda: "+formatFoodTableTime(table.openedAt,clock)}
+                      className="mt-1 inline-flex w-full items-center gap-1.5 text-[12px] font-medium tabular-nums text-red-700/85">
+                      <Clock3 aria-hidden="true" className="size-3.5 shrink-0"/>
+                      <span>{formatFoodTableTime(table.openedAt,clock)}</span>
+                    </span>
                   </Button>:
-                  <div className="flex min-w-0 flex-col items-center justify-center gap-1">
-                    <span className="text-[23px] font-semibold leading-none tracking-[-.06em] sm:text-[28px]">{table.number}</span>
-                    <span className="text-[10px] font-medium text-muted-foreground">Livre</span>
+                  <div className="flex h-full min-w-0 flex-col items-start justify-center gap-1">
+                    <span className="w-full truncate text-[20px] font-semibold leading-tight tracking-[-.045em] text-foreground sm:text-[23px]">Mesa {table.number}</span>
+                    <span className="text-[12px] font-medium text-emerald-700">Livre</span>
+                    <span className="text-[11px] text-emerald-800/70">Disponível</span>
                   </div>}
               </div>)}
             </div>
