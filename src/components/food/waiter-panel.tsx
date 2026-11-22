@@ -35,6 +35,8 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
   const [tab,setTab]=useState<Tab>("tables")
   const [selectedTableId,setSelectedTableId]=useState("")
   const [guestName,setGuestName]=useState("")
+  const [orderSearch,setOrderSearch]=useState("")
+  const orderSearchRef=useRef<HTMLInputElement>(null)
   const [opening,setOpening]=useState<FoodTable|null>(null)
   const [notes,setNotes]=useState<Record<string,Record<string,string>>>({})
   const [showHistory,setShowHistory]=useState(false)
@@ -114,6 +116,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
   const cart=selected?.checkId ? carts[selected.checkId]??{} : {}
   const checkNotes=selected?.checkId ? notes[selected.checkId]??{} : {}
   const activeProducts=data?.products.filter(product=>Boolean(product.active))??[]
+  const visibleProducts=activeProducts.filter(product=>product.name.toLocaleLowerCase("pt-BR").includes(orderSearch.trim().toLocaleLowerCase("pt-BR")))
   const lines=activeProducts.filter(product=>Boolean(cart[product.id])).map(product=>({
     ...product,quantity:cart[product.id],note:checkNotes[product.id]?.trim()
   }))
@@ -331,7 +334,11 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
             checkId={selected.checkId} tables={tables} canMove={Boolean(data.canWrite)&&!busy}
             onChanged={async tableId=>{await refresh();if(tableId)setSelectedTableId(tableId)}}/>}
           {activeProducts.length===0?<p className="rounded-xl border p-4 text-sm text-muted-foreground">O cardápio não tem itens ativos.</p>:
-            <div data-food-group className="space-y-2">{activeProducts.map(item=><div data-food-row key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-border bg-white p-3">
+            <div className="space-y-2">
+              <Input ref={orderSearchRef} aria-label="Buscar item do cardápio" className="min-h-11"
+                autoComplete="off" value={orderSearch} placeholder="Buscar produto"
+                onChange={event=>setOrderSearch(event.target.value)}/>
+              <div data-food-group className="space-y-2">{visibleProducts.map(item=><div data-food-row key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-border bg-white p-3">
               <div className="min-w-0"><p className="text-[13px] font-medium">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{brl(item.priceCents)}</p>{(item.stockAvailable===false||item.stockAvailable===0)&&<p className="mt-1 text-[11px] font-medium text-rose-700">Indisponível no estoque</p>}</div>
               <div className="flex shrink-0 items-center gap-2">
                 <Button variant="outline" size="icon" className="size-11 rounded-xl" disabled={!cart[item.id]} aria-label={"Diminuir "+item.name} onClick={()=>setQty(item.id,-1)}><Minus className="size-4"/></Button>
@@ -346,7 +353,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
                     if(checkId)setNotes(old=>({...old,[checkId]:{...old[checkId],[item.id]:value}}))
                   }}/>
               </label>}
-            </div>)}</div>}
+            </div>)}</div></div>}
           <Card className="gap-2 rounded-2xl border-border bg-white py-4 shadow-none"><CardContent className="space-y-3">
             <div className="flex justify-between text-sm"><span>Itens selecionados</span><strong>{lines.reduce((sum,item)=>sum+item.quantity,0)}</strong></div>
             <div className="flex justify-between border-t pt-3 text-sm font-semibold"><span>Total da comanda</span><span>{brl(total)}</span></div>
@@ -358,7 +365,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
           <SheetFooter data-food-waiter-order-footer
             className="shrink-0 flex-row gap-2 border-t border-border bg-background/95 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
             <Button type="button" variant="outline" className="min-h-12 min-w-0 flex-1 rounded-xl text-[12px]"
-              onClick={()=>setShowHistory(false)}>Adicionar pedido</Button>
+              onClick={()=>{setShowHistory(false);orderSearchRef.current?.focus()}}>Adicionar pedido</Button>
             <Button type="button" className="min-h-12 min-w-0 flex-1 rounded-xl text-[12px] font-semibold"
               disabled={!selected?.checkId||!lines.length||lines.some(item=>item.stockAvailable===false||item.stockAvailable===0)||busy||!canDraft}
               onClick={reviewOrder}>Finalizar pedido</Button>
