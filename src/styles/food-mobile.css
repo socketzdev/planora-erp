@@ -38,6 +38,17 @@
     animation-duration: 0s !important;
   }
 }
+@media (min-width: 768px) {
+  [data-food-tabbar] {
+    left: 50%;
+    right: auto;
+    width: min(100%, 32rem);
+    transform: translateX(-50%);
+    border-left: 1px solid #e1e4e2;
+    border-right: 1px solid #e1e4e2;
+    border-radius: 22px 22px 0 0;
+  }
+}
 @media print {
   @page { margin: 3mm; }
   body * { visibility: hidden !important; }
