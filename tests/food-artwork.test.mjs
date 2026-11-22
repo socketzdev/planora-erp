@@ -47,7 +47,9 @@ test("Owner and waiter tables are square compact shadcn tiles; actions and statu
     assert.match(source,/aspect-square/,name)
     assert.match(source,/data-food-table=\{table\.checkId/,name)
   }
-  assert.match(owner,/onClick=\{\(\)=>setViewing\(table\.checkId\)\}/)
+  assert.match(owner,/data-food-table-action=\{table\.checkId\?"view":"open"\}/)
+  assert.match(owner,/foodClient\.check\(companyId,\{/)
+  assert.match(owner,/if\(table\.checkId\)\{setShowOrderComposer\(false\);setViewing\(table\.checkId\)\}/)
   assert.match(owner,/onSelect=\{\(\)=>setClosing\(table\.checkId\)\}/)
   assert.match(owner,/disabled=\{disabled\}/)
   assert.match(waiter,/disabled=\{!table\.checkId&&!canDraft\}/)
