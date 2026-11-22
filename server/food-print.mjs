@@ -1,0 +1,82 @@
+import { cleanText, failure, foodEvent, foodWrite, isBody, MANAGERS, PRINT_OPERATORS, UUID } from './food-core.mjs'
+
+// A browser print dialog does not provide trustworthy physical-delivery receipts.
+// Claiming and manual confirmation are separate audited actions. Expired leases
+// become UNCERTAIN, never silently requeued: automatic retry could print twice.
+export function printJobAction(db,actor,companyId,jobId,body) {
+  if (!UUID.test(jobId) || !isBody(body,['idempotencyKey','action','confirmed'],['idempotencyKey','action']) ||
+      !['claim','confirm','fail','retry'].includes(body.action) ||
+      (['confirm','retry'].includes(body.action) && body.confirmed!==true) ||
+      (body.confirmed!==undefined && typeof body.confirmed!=='boolean'))
+    return failure('INVALID_PRINT_ACTION')
+  const roles=body.action==='retry' ? MANAGERS : PRINT_OPERATORS
+  return foodWrite(db,actor,companyId,roles,'print.action:'+jobId,body,({companyId,actorId,now}) => {
+    const job=db.prepare('SELECT * FROM food_print_jobs WHERE company_id=? AND id=?').get(companyId,jobId)
+    if (!job) return failure('PRINT_JOB_NOT_FOUND',404)
+    if (job.status==='claimed' && job.lease_until < now && body.action!=='retry') {
+      db.prepare("UPDATE food_print_jobs SET status='uncertain',updated_at=?,last_error='CLAIM_EXPIRED' WHERE company_id=? AND id=?")
+        .run(now,companyId,jobId)
+      foodEvent(db,companyId,actorId,'print.uncertain',jobId,{reason:'CLAIM_EXPIRED'},now)
+      return {printJob:{id:jobId,status:'uncertain',requiresReview:true}}
+    }
+    if (body.action==='claim') {
+      if (job.status!=='queued') return failure('PRINT_JOB_NOT_QUEUED',409)
+      db.prepare("UPDATE food_print_jobs SET status='claimed',attempts=attempts+1,claimed_by=?,lease_until=?,last_error=NULL,updated_at=? WHERE company_id=? AND id=?")
+        .run(actorId,now+120000,now,companyId,jobId)
+      foodEvent(db,companyId,actorId,'print.claimed',jobId,{attempt:job.attempts+1},now)
+      return {printJob:{id:jobId,status:'claimed',attempts:job.attempts+1,leaseUntil:now+120000}}
+    }
+    if (body.action==='confirm') {
+      if (job.status!=='claimed' || job.claimed_by!==actorId) return failure('PRINT_JOB_NOT_CLAIMED',409)
+      db.prepare("UPDATE food_print_jobs SET status='confirmed',updated_at=?,confirmed_at=?,lease_until=NULL WHERE company_id=? AND id=?")
+        .run(now,now,companyId,jobId)
+      foodEvent(db,companyId,actorId,'print.confirmed_manually',jobId,{attempts:job.attempts},now)
+      return {printJob:{id:jobId,status:'confirmed',verifiedByHuman:true}}
+    }
+    if (body.action==='fail') {
+      if (job.status!=='claimed' || job.claimed_by!==actorId) return failure('PRINT_JOB_NOT_CLAIMED',409)
+      db.prepare("UPDATE food_print_jobs SET status='failed',last_error='OPERATOR_REPORTED_FAILURE',updated_at=?,lease_until=NULL WHERE company_id=? AND id=?")
+        .run(now,companyId,jobId)
+      foodEvent(db,companyId,actorId,'print.failed',jobId,{attempts:job.attempts},now)
+      return {printJob:{id:jobId,status:'failed'}}
+    }
+    if (!['failed','uncertain'].includes(job.status) ||
+        job.claimed_by===actorId && job.status==='claimed')
+      return failure('PRINT_RETRY_NOT_ALLOWED',409)
+    db.prepare("UPDATE food_print_jobs SET status='queued',claimed_by=NULL,lease_until=NULL,last_error=NULL,updated_at=? WHERE company_id=? AND id=?")
+      .run(now,companyId,jobId)
+    foodEvent(db,companyId,actorId,'print.retry_authorized',jobId,
+      {previousStatus:job.status,duplicatePaperPossible:true},now)
+    return {printJob:{id:jobId,status:'queued'}}
+  })
+}
+
+export function configureFoodPrinter(db,actor,companyId,body) {
+  if (!isBody(body,['idempotencyKey','paperWidthMm'],['idempotencyKey','paperWidthMm']) ||
+      ![58,80].includes(body.paperWidthMm)) return failure('INVALID_PRINTER_SETTINGS')
+  return foodWrite(db,actor,companyId,MANAGERS,'printer.configure',body,({companyId,actorId,now}) => {
+    db.prepare("INSERT INTO food_print_settings(company_id,paper_width_mm,updated_at,updated_by) VALUES(?,?,?,?) ON CONFLICT(company_id) DO UPDATE SET paper_width_mm=excluded.paper_width_mm,updated_at=excluded.updated_at,updated_by=excluded.updated_by")
+      .run(companyId,body.paperWidthMm,now,actorId)
+    foodEvent(db,companyId,actorId,'printer.configured',companyId,{paperWidthMm:body.paperWidthMm},now)
+    return {printer:{paperWidthMm:body.paperWidthMm,driver:'system-dialog',automaticConfirmation:false}}
+  })
+}
+
+// Output is plain structured text for the operating system print dialog. It is
+// NOT a fiscal document and contains no NFC-e, tax amount or authorization key.
+export function printJobPayload(db,companyId,jobId) {
+  const job=db.prepare("SELECT j.id,j.status,j.attempts,j.order_id,o.channel,o.customer_name,o.delivery_address,o.created_at,o.total_cents,o.check_id,c.name AS company_name,t.number AS table_number FROM food_print_jobs j JOIN food_orders o ON o.company_id=j.company_id AND o.id=j.order_id JOIN companies c ON c.id=j.company_id LEFT JOIN food_checks ch ON ch.company_id=o.company_id AND ch.id=o.check_id LEFT JOIN food_tables t ON t.company_id=ch.company_id AND t.id=ch.table_id WHERE j.company_id=? AND j.id=?")
+    .get(companyId,jobId)
+  if (!job) return null
+  const items=db.prepare('SELECT name,quantity,unit_price_cents FROM food_order_items WHERE company_id=? AND order_id=? ORDER BY position')
+    .all(companyId,job.order_id)
+  const settings=db.prepare('SELECT paper_width_mm FROM food_print_settings WHERE company_id=?').get(companyId)
+  return {
+    job:{id:job.id,status:job.status,attempts:job.attempts},
+    receipt:{orderId:job.order_id,companyName:job.company_name,customerName:job.customer_name,
+      channel:job.channel,tableNumber:job.table_number??null,deliveryAddress:job.delivery_address,
+      createdAt:job.created_at,totalCents:job.total_cents,items,
+      paperWidthMm:settings?.paper_width_mm??80,
+      heading:'COMANDA INTERNA - NAO FISCAL'}
+  }
+}
