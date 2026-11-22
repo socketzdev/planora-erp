@@ -35,15 +35,16 @@ body:has([data-planora-food]) [data-slot="select-content"] {
   --border: oklch(0.916 0.004 160);
   --input: oklch(0.914 0.004 160);
   --ring: oklch(0.62 0.072 154);
-  --sidebar: oklch(0.985 0.002 155);
+  --sidebar: oklch(0.991 0.001 155);
   --sidebar-foreground: oklch(0.26 0.012 160);
   --sidebar-primary: oklch(0.44 0.091 154);
   --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.95 0.017 155);
+  --sidebar-accent: oklch(0.965 0.012 155);
   --sidebar-accent-foreground: oklch(0.37 0.072 156);
   --sidebar-border: oklch(0.912 0.004 160);
   --sidebar-ring: oklch(0.62 0.072 154);
   -webkit-tap-highlight-color: transparent;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
 }
 @media screen and (min-width:768px) {
   /* The canonical shadcn Sidebar occupies the full viewport;
@@ -152,7 +153,9 @@ body:has([data-planora-food]) [data-planora-ios-dialog] :where(button, input, se
     min-height: 44px;
   }
   [data-planora-food]:has(:is(input:not([type="checkbox"],[type="radio"],[readonly]),textarea,[contenteditable="true"]):focus) [data-food-tabbar],
-  body:has([data-slot="sheet-content"][data-state="open"]) [data-planora-food] [data-food-tabbar] {
+  body:has([data-slot="sheet-content"][data-state="open"]) [data-planora-food] [data-food-tabbar],
+  body:has([data-slot="sheet-content"][data-state="open"]) [data-food-courier-tabbar],
+  [data-planora-food]:has(input:focus) [data-food-courier-tabbar] {
     visibility: hidden;
   }
   /*
@@ -223,12 +226,10 @@ body:has([data-planora-food]) [data-planora-ios-dialog] :where(button, input, se
 }
 
 @media screen and (min-width: 768px) {
-  /* Waiter's tab bar can still be used when a tablet-sized browser opens it. */
+  /* Staff controls are inline on desktop instead of a floating iPhone bar. */
   [data-planora-food-mobile="waiter"] [data-food-tabbar] {
-    left: 50%;
-    right: auto;
-    width: min(100%, 32rem);
-    transform: translateX(-50%);
-    border-radius: 20px 20px 0 0;
+    width: 100%;
+    transform: none;
+    margin-inline: 0;
   }
 }
