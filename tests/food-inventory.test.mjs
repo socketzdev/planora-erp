@@ -119,6 +119,28 @@ test('out-of-stock order is denied without creating orders, paper or partial con
   }finally{f.db.close()}
 })
 
+test('a repeated confirmed order does not reserve ingredients or create a second print job',()=>{
+  const f=fixture()
+  try {
+    const rice=addIngredient(f,'Arroz',100)
+    setProductIngredient(f.db,f.user.owner,f.companyId,f.product.id,cmd({stockItemId:rice.id,quantityPerUnit:100}))
+    const payload=cmd({checkId:f.check.id,channel:'table',items:[{productId:f.product.id,quantity:1}],confirmed:true})
+    const accepted=submitFoodOrder(f.db,f.user.waiter,f.companyId,payload)
+    assert.ok(accepted.order)
+    assert.deepEqual(submitFoodOrder(f.db,f.user.waiter,f.companyId,payload),accepted)
+    assert.equal(order(f,1).error,'INSUFFICIENT_STOCK')
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM food_orders WHERE company_id=?').get(f.companyId).n,1)
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM food_print_jobs WHERE company_id=?').get(f.companyId).n,1)
+    assert.equal(readFoodInventory(f.db,f.user.owner,f.companyId).inventory.items[0].quantity,0)
+    const cancellation=cmd({status:'cancelled'})
+    const reversed=advanceFoodOrder(f.db,f.user.owner,f.companyId,accepted.order.id,cancellation)
+    assert.equal(reversed.order.status,'cancelled')
+    assert.deepEqual(advanceFoodOrder(f.db,f.user.owner,f.companyId,accepted.order.id,cancellation),reversed)
+    assert.equal(readFoodInventory(f.db,f.user.owner,f.companyId).inventory.items[0].quantity,100)
+    assert.equal(f.db.prepare("SELECT COUNT(*) AS n FROM food_stock_movements WHERE company_id=? AND reason='cancel_return'").get(f.companyId).n,1)
+  } finally {f.db.close()}
+})
+
 test('cancelled order restores the ORIGINAL recipe snapshot, not edited recipe',()=>{
   const f=fixture()
   try{
