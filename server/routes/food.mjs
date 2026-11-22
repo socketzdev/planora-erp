@@ -7,7 +7,7 @@ import {
   advanceFoodOrder, assignFoodCourier, closeFoodCheck, completeFoodDelivery,
   createFoodCategory, createFoodProduct, createFoodTable, openFoodCheck, submitFoodOrder,
 } from '../food-operations.mjs'
-import { assignedFoodDeliveries, foodSnapshot, readFoodPrintPayload, readFoodPrintQueue, recentFoodEvents } from '../food-read.mjs'
+import { assignedFoodDeliveries, foodCourierOrderCatalog, foodSnapshot, readFoodPrintPayload, readFoodPrintQueue, recentFoodEvents } from '../food-read.mjs'
 import { configureFoodPrinter, printJobAction, setFoodPrintStation } from '../food-print.mjs'
 import { openFoodShift, readFoodRegister, recordFoodPayment, voidFoodPayment, closeFoodShift, recordFoodCashMovement } from '../food-cashier.mjs'
 import { foodAccess } from '../food-core.mjs'
@@ -27,6 +27,7 @@ export async function handleFoodRoutes({req,res,config,db,path,requestUrl}) {
     const query=requestUrl.searchParams
     let result
     if (suffix.length===1 && suffix[0]==='snapshot') result=foodSnapshot(db,user,companyId,query.get('ordersPage')??1)
+    else if (suffix.length===1 && suffix[0]==='order-catalog') result=foodCourierOrderCatalog(db,user,companyId)
     else if (suffix.length===1 && suffix[0]==='deliveries') result=assignedFoodDeliveries(db,user,companyId,query.get('tab')??'all',query.get('page')??1)
     else if (suffix.length===1 && suffix[0]==='logs') result=recentFoodEvents(db,user,companyId)
     else if (suffix.length===1 && suffix[0]==='register') result=readFoodRegister(db,user,companyId)
