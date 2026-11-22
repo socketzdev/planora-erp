@@ -1,3 +1,7 @@
+## Controle de assentos conforme o plano (21/11/2026)
+
+Quando a empresa tem assinatura registrada, os convites por tenant observam o `max_users` da **versão contratada** do plano (Core, Pro ou Prime). A API impede a emissão de novos convites se os assentos já estiverem ocupados e, obrigatoriamente, reconta `company_memberships` **dentro da transação de aceite**. O aceite excedente retorna `409 LICENSE_USER_LIMIT`, sem criar uma conta órfã ou consumir o token; o convite pode ser aceito após liberar um assento. Membros existentes não são excluídos automaticamente quando o plano é reduzido. Empresas legadas sem assinatura continuam com o fluxo anterior até um contrato ser atribuído. Convites pendentes não reservam assentos; o aceite é a checagem autoritativa. O limite de usuários não representa a implementação futura de terminais e filiais.
+
 ## Convites globais de administradores v12
 
 O fluxo `/api/admin/team/invitations` pertence somente à **equipe administrativa global** e é independente dos convites de membros por empresa neste documento. Proprietário da plataforma pode convidar alguém com conta já criada ou cadastrar uma conta nova após validação via WhatsApp Meta; o convite é de 48 horas, uso único e revogável. Veja [PLATFORM_ADMIN_INVITATIONS.md](PLATFORM_ADMIN_INVITATIONS.md). Não confundir os cargos `owner|admin|viewer` da plataforma com os cargos de funcionários de empresas.
