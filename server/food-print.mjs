@@ -5,7 +5,7 @@ import { failure, foodEvent, foodWrite, isBody, MANAGERS, PRINT_OPERATORS, UUID 
 // become UNCERTAIN, never silently requeued: automatic retry could print twice.
 export function printJobAction(db,actor,companyId,jobId,body) {
   if (!UUID.test(jobId) || !isBody(body,['idempotencyKey','action','confirmed'],['idempotencyKey','action']) ||
-      !['claim','confirm','fail','retry'].includes(body.action) ||
+      !['claim','confirm','fail','retry','review'].includes(body.action) ||
       (['confirm','retry'].includes(body.action) && body.confirmed!==true) ||
       (body.confirmed!==undefined && typeof body.confirmed!=='boolean'))
     return failure('INVALID_PRINT_ACTION')
@@ -19,6 +19,7 @@ export function printJobAction(db,actor,companyId,jobId,body) {
       foodEvent(db,companyId,actorId,'print.uncertain',jobId,{reason:'CLAIM_EXPIRED'},now)
       return {printJob:{id:jobId,status:'uncertain',requiresReview:true}}
     }
+    if (body.action==='review') return failure('PRINT_REVIEW_NOT_NEEDED',409)
     if (body.action==='claim') {
       if (job.order_status==='cancelled') return failure('ORDER_CANCELLED',409)
       if (job.status!=='queued') return failure('PRINT_JOB_NOT_QUEUED',409)
