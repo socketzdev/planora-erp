@@ -28,10 +28,11 @@ async function store<T>(name:"queue"|"snapshots",mode:IDBTransactionMode,run:(ob
   return new Promise<T>((resolve,reject)=>{
     const transaction=db.transaction(name,mode)
     const objectStore=transaction.objectStore(name)
-    let completed=false,value:T
+    let completed=false
+    let value:T|undefined
     const done=(result:T)=>{value=result;completed=true}
     run(objectStore,done,reject)
-    transaction.oncomplete=()=>{db.close(); if(completed)resolve(value);else reject(new Error("Operação local incompleta."))}
+    transaction.oncomplete=()=>{db.close(); if(completed)resolve(value as T);else reject(new Error("Operação local incompleta."))}
     transaction.onerror=()=>{db.close();reject(transaction.error)}
     transaction.onabort=()=>{db.close();reject(transaction.error)}
   })
