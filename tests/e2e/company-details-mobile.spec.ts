@@ -26,6 +26,21 @@ async function createCompany(page: Page, name: string) {
   await card.getByRole("button", { name: "Abrir detalhes de " + name }).click()
 }
 
+test("Abrir painel informa como corrigir API desatualizada ou rota não publicada",async({page})=>{
+  await page.setViewportSize({width:390,height:844})
+  await login(page)
+  const name="Food API stale "+Date.now()
+  await createCompany(page,name)
+  await page.route("**/api/admin/companies/*/food-panel",route=>route.fulfill({
+    status:404,contentType:"application/json",body:JSON.stringify({code:"NOT_FOUND"})
+  }))
+  await page.getByRole("button",{name:"Abrir painel"}).click()
+  const panel=page.locator('[data-company-page="panel"]')
+  await expect(panel.getByRole("alert")).toContainText("API ainda não reconhece a rota do painel Food")
+  await expect(panel.getByRole("alert")).toContainText("npm run dev:api")
+  await expect(panel.getByRole("button",{name:"Tentar novamente"})).toBeVisible()
+})
+
 for (const width of [320, 375, 390, 430]) {
   test("detalhes da empresa responsivos a " + width + "px", async ({ page }) => {
     await page.setViewportSize({ width, height: width <= 375 ? 667 : 844 })
