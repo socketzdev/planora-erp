@@ -105,7 +105,7 @@ test('out-of-stock order is denied without creating orders, paper or partial con
     const bean=addIngredient(f,'Feijão',500,50)
     setProductIngredient(f.db,f.user.owner,f.companyId,f.product.id,cmd({stockItemId:rice.id,quantityPerUnit:120}))
     setProductIngredient(f.db,f.user.owner,f.companyId,f.product.id,cmd({stockItemId:bean.id,quantityPerUnit:80}))
-    assert.equal(foodSnapshot(f.db,f.user.waiter,f.companyId).snapshot.products[0].stockAvailable,false)
+    assert.equal(foodSnapshot(f.db,f.user.waiter,f.companyId).snapshot.products[0].stockAvailable,0)
     const rejected=order(f,1)
     assert.equal(rejected.error,'INSUFFICIENT_STOCK')
     assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM food_orders WHERE company_id=?').get(f.companyId).n,0)
@@ -114,7 +114,7 @@ test('out-of-stock order is denied without creating orders, paper or partial con
     assert.equal(readFoodInventory(f.db,f.user.owner,f.companyId).inventory.items.find(x=>x.id===rice.id).quantity,100)
     const refill=adjustStock(f.db,f.user.owner,f.companyId,rice.id,cmd({delta:300,reason:'purchase',note:'Reposição'}))
     assert.equal(refill.item.quantity,400)
-    assert.equal(foodSnapshot(f.db,f.user.waiter,f.companyId).snapshot.products[0].stockAvailable,true)
+    assert.equal(foodSnapshot(f.db,f.user.waiter,f.companyId).snapshot.products[0].stockAvailable,1)
     assert.ok(order(f,1).order)
   }finally{f.db.close()}
 })
