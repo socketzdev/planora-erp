@@ -133,7 +133,7 @@ export function TenantWorkspace({user,onLogout,busy,onSessionExpired}:Props) {
                   {!workspace && !workspaceError && <p role="status" className="mt-2 text-[11px] text-muted-foreground">Verificando estrutura do ambiente...</p>}
                   {workspace && <p className="mt-2 text-[11px] text-muted-foreground">
                     {workspace.status === "ready"
-                      ? "Estrutura isolada preparada. O cardápio e as mesas começam vazios; comandas, PDV e impressão serão disponibilizados durante a implementação do atendimento."
+                      ? "Ambiente preparado. O painel Food mostra os recursos disponíveis para seu cargo e sua licença."
                       : "O ambiente desta empresa ainda não foi preparado. Solicite ao Superadmin que conclua o provisionamento."}
                   </p>}
                 </div>
@@ -153,7 +153,7 @@ export function TenantWorkspace({user,onLogout,busy,onSessionExpired}:Props) {
             <Card className="rounded-2xl border-border/80 shadow-none">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base"><UsersRound className="size-4 text-[#16804f]" /> Equipe</CardTitle>
-                <CardDescription>Seu cargo não permite administrar pessoas. O acesso a mesas, comandas e caixa será disponibilizado quando o Food estiver pronto.</CardDescription>
+                <CardDescription>Seu cargo não permite administrar pessoas.</CardDescription>
               </CardHeader>
             </Card>
           )}

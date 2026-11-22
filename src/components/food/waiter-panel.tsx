@@ -109,6 +109,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
     ...product,quantity:cart[product.id]
   }))
   const total=lines.reduce((sum,item)=>sum+item.priceCents*item.quantity,0)
+  const canDraft=offline||Boolean(data?.canWrite)
 
   // Success means server ACK, or durable local queue commit with explicit
   // "pending" wording. Failed server validation never becomes offline work.
@@ -130,7 +131,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
     if(!waitingForSameCheck)setOffline(true)
   }
   async function openCheck(){
-    if(!opening||busy||operationLock.current||guestName.trim().length<2)return
+    if(!opening||!canDraft||busy||operationLock.current||guestName.trim().length<2)return
     operationLock.current=true
     setBusy(true);setError("")
     try{
@@ -143,7 +144,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
     finally{setBusy(false);operationLock.current=false}
   }
   function reviewOrder(){
-    if(!selected?.checkId||!lines.length||busy)return
+    if(!selected?.checkId||!lines.length||busy||!canDraft)return
     setReviewed(false)
     setOrderReview({
       command:{kind:"order",payload:{idempotencyKey:crypto.randomUUID(),checkId:selected.checkId,
@@ -152,7 +153,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
     })
   }
   async function sendOrder(){
-    if(!orderReview||!reviewed||busy||operationLock.current)return
+    if(!orderReview||!reviewed||!canDraft||busy||operationLock.current)return
     operationLock.current=true
     setBusy(true);setError("")
     try{
@@ -221,14 +222,14 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
       {!data.canWrite&&!offline&&<p role="alert" className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">A licença Food está inativa. Novos pedidos não serão aceitos pelo servidor.</p>}
       {tab==="tables"&&<div className="grid grid-cols-2 gap-3">
         {tables.length===0&&<p className="col-span-2 rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">A gerência ainda não cadastrou mesas.</p>}
-        {tables.map(table=><button key={table.id} type="button" onClick={()=>{
+        {tables.map(table=><button key={table.id} type="button" disabled={!table.checkId&&!canDraft} onClick={()=>{
           setSelectedTableId(table.id)
           if(table.checkId)setTab("order")
           else {setOpening(table);setGuestName("")}
         }} className={"min-h-36 rounded-[22px] border p-4 text-left transition-transform active:scale-[.98] "+(table.checkId?"border-[#f3caca] bg-[#fff4f3]":"border-[#bee7cb] bg-[#f0fbf3]")}>
           <div className="flex justify-between"><p className="text-lg font-semibold">Mesa {table.number}</p><span aria-hidden="true" className={"mt-2 size-2.5 rounded-full "+(table.checkId?"bg-[#dd5353]":"bg-[#31a66c]")}/></div>
           <p className="mt-3 min-h-8 break-words text-[13px] font-medium">{table.guestName??(table.checkId?"Ocupada":"Livre")}</p>
-          <p className="mt-2 text-[12px] text-muted-foreground">{table.openedAt?minutes(table.openedAt,now):"Toque para abrir"}</p>
+          <p className="mt-2 text-[12px] text-muted-foreground">{table.openedAt?minutes(table.openedAt,now):canDraft?"Toque para abrir":"Abertura indisponível"}</p>
         </button>)}
       </div>}
       {tab==="order"&&<div className="space-y-4">
@@ -243,12 +244,12 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
               <div className="flex shrink-0 items-center gap-2">
                 <Button variant="outline" size="icon" className="size-10 rounded-xl" disabled={!cart[item.id]} aria-label={"Diminuir "+item.name} onClick={()=>setQty(item.id,-1)}><Minus className="size-4"/></Button>
                 <span className="min-w-5 text-center text-sm font-semibold">{cart[item.id]??0}</span>
-                <Button variant="outline" size="icon" className="size-10 rounded-xl" disabled={item.stockAvailable===false||item.stockAvailable===0} aria-label={"Adicionar "+item.name} onClick={()=>setQty(item.id,1)}><Plus className="size-4"/></Button>
+                <Button variant="outline" size="icon" className="size-10 rounded-xl" disabled={!canDraft||item.stockAvailable===false||item.stockAvailable===0} aria-label={"Adicionar "+item.name} onClick={()=>setQty(item.id,1)}><Plus className="size-4"/></Button>
               </div></div>)}</div>}
           <Card className="gap-2 rounded-2xl border-[#e7ebe8] bg-white py-4 shadow-none"><CardContent className="space-y-3">
             <div className="flex justify-between text-sm"><span>Itens selecionados</span><strong>{lines.reduce((sum,item)=>sum+item.quantity,0)}</strong></div>
             <div className="flex justify-between border-t pt-3 text-sm font-semibold"><span>Total da comanda</span><span>{brl(total)}</span></div>
-            <Button className="min-h-12 w-full" disabled={!lines.length||lines.some(item=>item.stockAvailable===false||item.stockAvailable===0)||busy||(!data.canWrite&&!offline)} onClick={reviewOrder}><ClipboardList className="size-4"/> Revisar e confirmar pedido</Button>
+            <Button className="min-h-12 w-full" disabled={!lines.length||lines.some(item=>item.stockAvailable===false||item.stockAvailable===0)||busy||!canDraft} onClick={reviewOrder}><ClipboardList className="size-4"/> Revisar e confirmar pedido</Button>
           </CardContent></Card>
         </>}
       </div>}
@@ -287,7 +288,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
         </label>
         {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
         <p className="text-xs text-muted-foreground">{offline?"A abertura ficará pendente neste aparelho.":"A mesa ficará marcada como ocupada."}</p>
-        <div className="flex gap-2"><Button variant="outline" className="flex-1" disabled={busy} onClick={()=>setOpening(null)}>Voltar</Button><Button className="flex-1" disabled={busy||guestName.trim().length<2} onClick={()=>void openCheck()}>Abrir comanda</Button></div>
+        <div className="flex gap-2"><Button variant="outline" className="flex-1" disabled={busy} onClick={()=>setOpening(null)}>Voltar</Button><Button className="flex-1" disabled={busy||!canDraft||guestName.trim().length<2} onClick={()=>void openCheck()}>Abrir comanda</Button></div>
       </DialogContent>
     </Dialog>
     <Dialog open={Boolean(discarding)} onOpenChange={value=>{if(!value&&!busy)setDiscarding(null)}}>
@@ -312,7 +313,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
         <label className="flex items-start gap-3 text-xs leading-relaxed"><input type="checkbox" checked={reviewed} onChange={event=>setReviewed(event.target.checked)} className="mt-0.5 size-4 accent-[#2a9461]"/>
           Conferi a mesa, o nome e os itens. Entendo que uma falha de conexão deixa o envio pendente.</label>
         <div className="flex gap-2"><Button variant="outline" className="flex-1" disabled={busy} onClick={()=>setOrderReview(null)}>Corrigir</Button>
-          <Button className="flex-1" disabled={!reviewed||busy} onClick={()=>void sendOrder()}>{offline?"Salvar pendente":"Confirmar envio"}</Button></div>
+          <Button className="flex-1" disabled={!reviewed||!canDraft||busy} onClick={()=>void sendOrder()}>{offline?"Salvar pendente":"Confirmar envio"}</Button></div>
       </DialogContent>
     </Dialog>
   </main>

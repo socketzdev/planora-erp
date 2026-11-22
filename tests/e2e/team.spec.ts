@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test"
 import { randomUUID } from "node:crypto"
 
-test("owner onboarding creates account and manages team without access to Food", async ({ page, browser }) => {
+test("owner and waiter onboarding preserve team access while Food writes are blocked", async ({ page, browser }) => {
   await page.goto("/")
   await page.getByLabel("E-mail").fill("playwright-admin@example.test")
   await page.getByLabel("Senha").fill("playwright-admin-password-123!")
@@ -49,6 +49,10 @@ test("owner onboarding creates account and manages team without access to Food",
     await owner.getByRole("textbox",{name:"Nova senha"}).fill("local-owner-strong-password-123!")
     await owner.getByRole("textbox",{name:"Confirmar senha"}).fill("local-owner-strong-password-123!")
     await owner.getByRole("button",{name:"Criar conta e aceitar convite"}).click()
+    await expect(owner.getByRole("alert")).toContainText("operações de escrita bloqueadas")
+    await owner.getByRole("navigation",{name:"Seções do Food"}).getByRole("button",{name:"Mesas",exact:true}).click()
+    await expect(owner.getByRole("button",{name:"Adicionar",exact:true})).toBeDisabled()
+    await owner.getByRole("button",{name:"Minha conta",exact:true}).click()
     await expect(owner.getByRole("heading",{name:"Suas empresas"})).toBeVisible()
     await expect(owner.getByText("Seu cargo:")).toBeVisible()
     await expect(owner.getByRole("heading",{name:"Equipe e permissões"})).toBeVisible()
@@ -68,6 +72,8 @@ test("owner onboarding creates account and manages team without access to Food",
       await waiter.getByRole("textbox",{name:"Nova senha"}).fill("staff-waiter-strong-password-123!")
       await waiter.getByRole("textbox",{name:"Confirmar senha"}).fill("staff-waiter-strong-password-123!")
       await waiter.getByRole("button",{name:"Criar conta e aceitar convite"}).click()
+      await expect(waiter.getByRole("alert")).toContainText("A licença Food está inativa.")
+      await waiter.getByRole("button",{name:"Minha conta",exact:true}).click()
       await expect(waiter.getByRole("heading",{name:"Suas empresas"})).toBeVisible()
       await expect(waiter.getByText("Garçom",{exact:true})).toBeVisible()
       await expect(waiter.getByText("Seu cargo não permite administrar pessoas.",{exact:false})).toBeVisible()

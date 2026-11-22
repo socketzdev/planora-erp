@@ -102,7 +102,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:st
             </div>
             <Card className="gap-4 border-[#e7ebe8] shadow-none"><CardHeader><CardTitle className="text-sm">Operação de hoje</CardTitle></CardHeader><CardContent>
               <div className="flex items-center justify-between gap-4"><p className="text-sm text-muted-foreground">Pedidos registrados nas últimas 24 horas</p><span className="text-lg font-semibold">{data.summary.ordersToday}</span></div>
-              <p className="mt-4 text-xs text-muted-foreground">Sem métricas financeiras estimadas. Pagamentos e notas fiscais dependerão de integrações próprias.</p>
+              <p className="mt-4 text-xs text-muted-foreground">Consulte no Caixa os recebimentos registrados pela equipe.</p>
             </CardContent></Card>
           </>}
           {tab==="tables"&&<>
