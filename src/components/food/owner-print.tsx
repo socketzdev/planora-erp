@@ -31,7 +31,11 @@ export function FoodOwnerPrint({companyId,data,disabled,onChanged}:Props){
   }
   function finish(action:"confirm"|"fail"){
     if(!jobId)return
-    void run(()=>foodClient.printAction(companyId,jobId,action),()=>{
+    void run(async()=>{
+      const result=await foodClient.printAction(companyId,jobId,action) as {printJob:{status:string}}
+      if(result.printJob.status!==(action==="confirm"?"confirmed":"failed"))
+        throw new Error("O estado da impressão está incerto. Confira a fila e o papel antes de repetir.")
+    },()=>{
       setReceipt(null);setJobId("");setPrintingAttempted(false)
     })
   }
