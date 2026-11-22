@@ -2,7 +2,7 @@
 
 - Migração v20: ingredientes, fichas técnicas por produto, saldos, snapshots de consumo em cada pedido e movimentações imutáveis.
 - Um pedido é aceito somente se todos os ingredientes configurados estiverem disponíveis; baixa agregada e criação de impressão na mesma transação. Pedidos sem ficha seguem possíveis e são identificados como não monitorados.
-- Cancelamento da gerência devolve exatamente os ingredientes do snapshot original, independentemente de alterações posteriores da ficha técnica.
+- Cancelamento antes do início do preparo devolve exatamente os ingredientes do snapshot original; se já estava Preparando, não há devolução automática de ingredientes potencialmente usados, com auditoria e revisão física.
 - Garçom mobile identifica ingredientes esgotados, com validação efetiva no servidor quando um comando offline for sincronizado.
 - Proprietário e gerente ganham painéis clean de Estoque e Relatórios (7/30 dias), sem métricas financeiras inventadas.
 - Testes de integração e HTTP foram escritos, mas NÃO executados por indisponibilidade da CI. Sem merge e sem homologação.
