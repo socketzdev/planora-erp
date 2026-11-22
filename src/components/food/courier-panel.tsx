@@ -57,23 +57,23 @@ export function FoodCourierPanel({companyId,companyName}:{companyId:string;compa
     finally{setBusy(false)}
   }
   return <main data-planora-food-mobile="courier" className="mx-auto w-full max-w-lg space-y-5 px-4 pb-32 pt-6 sm:px-6">
-    <div className="flex items-start justify-between gap-4">
-      <div><p className="text-[12px] font-semibold text-[#29915b]">MINHAS ENTREGAS</p>
-        <h1 className="mt-1 text-[27px] font-semibold tracking-tight">Rota do dia</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{companyName}</p></div>
-      <Button variant="outline" size="icon" disabled={loading} onClick={()=>void refresh()} aria-label="Atualizar entregas"><RefreshCw className="size-4"/></Button>
+    <div data-food-page-header className="flex items-start justify-between gap-4">
+      <div><p data-food-eyebrow className="text-[12px] font-semibold text-[#29915b]">MINHAS ENTREGAS</p>
+        <h1 data-food-title className="mt-1 text-[27px] font-semibold tracking-tight">Rota do dia</h1>
+        <p data-food-subtitle className="mt-1 text-sm text-muted-foreground">{companyName}</p></div>
+      <Button data-food-refresh variant="outline" size="icon" disabled={loading} onClick={()=>void refresh()} aria-label="Atualizar entregas"><RefreshCw className="size-4"/></Button>
     </div>
     {!canWrite&&!loading&&<p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">As entregas estão temporariamente bloqueadas pela licença. Nada foi marcado como concluído.</p>}
     {error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-    <div className="grid grid-cols-2 gap-2 rounded-2xl bg-[#e9ecea] p-1">
-      <button type="button" className={"min-h-11 rounded-xl text-sm font-medium "+(tab==="active"?"bg-white shadow-sm":"text-muted-foreground")} disabled={loading||busy} onClick={()=>{setTab("active");setPage(1)}}>Em andamento</button>
-      <button type="button" className={"min-h-11 rounded-xl text-sm font-medium "+(tab==="history"?"bg-white shadow-sm":"text-muted-foreground")} disabled={loading||busy} onClick={()=>{setTab("history");setPage(1)}}>Histórico</button>
+    <div data-food-segments role="group" aria-label="Lista de entregas" className="grid grid-cols-2 gap-2 rounded-2xl bg-[#e9ecea] p-1">
+      <button type="button" className={"min-h-11 rounded-xl text-sm font-medium "+(tab==="active"?"bg-white shadow-sm":"text-muted-foreground")} aria-pressed={tab==="active"} disabled={loading||busy} onClick={()=>{setTab("active");setPage(1)}}>Em andamento</button>
+      <button type="button" className={"min-h-11 rounded-xl text-sm font-medium "+(tab==="history"?"bg-white shadow-sm":"text-muted-foreground")} aria-pressed={tab==="history"} disabled={loading||busy} onClick={()=>{setTab("history");setPage(1)}}>Histórico</button>
     </div>
     {loading?<p role="status" className="text-sm text-muted-foreground">Consultando entregas...</p>:
       deliveries.length===0?<Card className="border-[#e6eae7] shadow-none"><CardContent className="flex flex-col items-center gap-2 py-7 text-center"><Truck className="size-7 text-[#72ac8a]"/><p className="font-medium">Nenhuma entrega nesta lista</p><p className="text-xs text-muted-foreground">Novas entregas aparecerão quando a gerência atribuí-las.</p></CardContent></Card>:
       <div className="space-y-3">{deliveries.map(item=><Card key={item.id} className="gap-3 rounded-[22px] border-[#e6eae7] py-4 shadow-none">
         <CardContent className="space-y-3 px-5">
-          <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="font-semibold">{item.customerName}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(item.createdAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})} · {brl(item.totalCents)}</p></div>
+          <div data-food-wrap className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="font-semibold">{item.customerName}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(item.createdAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})} · {brl(item.totalCents)}</p></div>
             <Badge variant={item.status==="dispatched"?"success":"secondary"}>{item.deliveryReturnedAt?"Retornou":item.deliveryFailure?"Retorno pendente":item.status==="dispatched"?"Saiu para entrega":item.status==="delivered"?"Entregue":item.status==="cancelled"?"Cancelada":item.status==="ready"?"Pronto":item.status==="preparing"?"Preparando":"Pendente"}</Badge></div>
           <div className="flex items-start gap-2 rounded-xl bg-[#f7f8f7] p-3 text-sm"><MapPin className="mt-0.5 size-4 shrink-0 text-[#7d9185]"/><span className="break-words">{item.deliveryAddress}</span></div>
           {item.deliveryZone&&<p className="text-xs text-muted-foreground">{item.deliveryZone}

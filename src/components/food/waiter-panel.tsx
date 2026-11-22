@@ -239,24 +239,24 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
     })
   }
   return <main data-planora-food-mobile="waiter" className="mx-auto w-full max-w-lg space-y-5 px-4 pb-36 pt-6 sm:px-6">
-    <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-widest text-[#298957]">Atendimento</p>
-      <h1 className="mt-1 text-[27px] font-semibold tracking-tight">{tab==="tables"?"Mesas":tab==="order"?"Comanda":"Sincronização"}</h1>
-      <p className="mt-1 text-sm text-muted-foreground">{companyName}</p></div>
-      <Button variant="outline" size="icon" onClick={()=>void refresh()} aria-label="Atualizar mesas"><RefreshCw className="size-4"/></Button>
+    <div data-food-page-header className="flex items-start justify-between gap-3"><div><p data-food-eyebrow className="text-xs font-semibold uppercase tracking-widest text-[#298957]">Atendimento</p>
+      <h1 data-food-title className="mt-1 text-[27px] font-semibold tracking-tight">{tab==="tables"?"Mesas":tab==="order"?"Comanda":"Sincronização"}</h1>
+      <p data-food-subtitle className="mt-1 text-sm text-muted-foreground">{companyName}</p></div>
+      <Button data-food-refresh variant="outline" size="icon" onClick={()=>void refresh()} aria-label="Atualizar mesas"><RefreshCw className="size-4"/></Button>
     </div>
-    <div role="status" className={"flex items-center justify-between gap-3 rounded-2xl border p-3 text-xs "+(offline?"border-amber-200 bg-amber-50 text-amber-900":"border-emerald-100 bg-[#f3faf4] text-[#24764b]")}>
+    <div data-food-connection={offline ? "offline" : "online"} role="status" className={"flex items-center justify-between gap-3 rounded-2xl border p-3 text-xs "+(offline?"border-amber-200 bg-amber-50 text-amber-900":"border-emerald-100 bg-[#f3faf4] text-[#24764b]")}>
       <span className="inline-flex items-center gap-2">{offline?<CloudOff className="size-4"/>:<Wifi className="size-4"/>}{offline?"Modo offline · dados locais":"Conectado ao restaurante"}</span>
       <span className="font-semibold">{queue.length} pendente(s)</span>
     </div>
-    {offlineOnly&&<p className="rounded-xl border border-amber-200 bg-white p-3 text-xs text-amber-900">O acesso offline permite apenas rascunhos neste aparelho. Para sincronizar, entre novamente na sua conta quando a internet voltar. <button className="font-semibold underline" type="button" onClick={onReconnect}>Voltar ao login</button></p>}
+    {offlineOnly&&<p className="rounded-xl border border-amber-200 bg-white p-3 text-xs text-amber-900">O acesso offline permite apenas rascunhos neste aparelho. Para sincronizar, entre novamente na sua conta quando a internet voltar. <button data-food-text-action className="font-semibold underline" type="button" onClick={onReconnect}>Voltar ao login</button></p>}
     {notice&&<p role="status" className="rounded-xl border bg-white p-3 text-xs text-[#5b675f]">{notice}</p>}
     {error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {!data?<Card className="border-[#e7ebe8] shadow-none"><CardContent className="py-6 text-sm text-muted-foreground">Sem dados locais disponíveis. Abra o Food ao menos uma vez conectado para baixar o cardápio e as mesas.</CardContent></Card>:
     <>
       {!data.canWrite&&!offline&&<p role="alert" className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">A licença Food está inativa. Novos pedidos não serão aceitos pelo servidor.</p>}
-      {tab==="tables"&&<div className="grid grid-cols-2 gap-3">
+      {tab==="tables"&&<div data-food-table-grid className="grid grid-cols-2 gap-3">
         {tables.length===0&&<p className="col-span-2 rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">A gerência ainda não cadastrou mesas.</p>}
-        {tables.map(table=><button key={table.id} type="button" disabled={!table.checkId&&!canDraft} onClick={()=>{
+        {tables.map(table=><button key={table.id} data-food-table={table.checkId ? "occupied" : "free"} type="button" disabled={!table.checkId&&!canDraft} onClick={()=>{
           setShowHistory(false)
           setSelectedTableId(table.id)
           if(table.checkId)setTab("order")
@@ -280,7 +280,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
             checkId={selected.checkId} tables={tables} canMove={Boolean(data.canWrite)&&!busy}
             onChanged={async tableId=>{await refresh();if(tableId)setSelectedTableId(tableId)}}/>}
           {activeProducts.length===0?<p className="rounded-xl border p-4 text-sm text-muted-foreground">O cardápio não tem itens ativos.</p>:
-            <div className="space-y-2">{activeProducts.map(item=><div key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-[#e6ebe7] bg-white p-3">
+            <div data-food-group className="space-y-2">{activeProducts.map(item=><div data-food-row key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-[#e6ebe7] bg-white p-3">
               <div className="min-w-0"><p className="text-[13px] font-medium">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{brl(item.priceCents)}</p>{(item.stockAvailable===false||item.stockAvailable===0)&&<p className="mt-1 text-[11px] font-medium text-rose-700">Indisponível no estoque</p>}</div>
               <div className="flex shrink-0 items-center gap-2">
                 <Button variant="outline" size="icon" className="size-10 rounded-xl" disabled={!cart[item.id]} aria-label={"Diminuir "+item.name} onClick={()=>setQty(item.id,-1)}><Minus className="size-4"/></Button>
@@ -328,11 +328,11 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
       </div>}
     </>}
     <nav data-food-tabbar aria-label="Navegação do garçom" className="fixed inset-x-0 bottom-0 z-30 border-t border-[#e1e4e2] bg-white/95 px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-2 backdrop-blur-2xl">
-      <div className="mx-auto grid max-w-lg grid-cols-3 gap-2">
+      <div data-food-tabbar-items className="mx-auto grid max-w-lg grid-cols-3 gap-2">
         {([{id:"tables",label:"Mesas",icon:Table2},{id:"order",label:"Comanda",icon:ClipboardList},{id:"sync",label:"Pendentes",icon:CloudUpload}] as const).map(item=><button type="button" key={item.id} onClick={()=>setTab(item.id)}
           aria-current={tab===item.id?"page":undefined}
           className={"flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl text-[11px] font-medium "+(tab===item.id?"bg-[#e9f6ed] text-[#23734b]":"text-[#7a847d]")}>
-          <item.icon className="size-5"/>{item.label}{item.id==="sync"&&queue.length>0?<span className="sr-only">{queue.length} pendentes</span>:null}
+          <item.icon className="size-5" aria-hidden="true"/>{item.label}{item.id==="sync"&&queue.length>0?<><span className="sr-only">{queue.length} pendentes</span><span className="md:hidden" data-food-tab-count aria-hidden="true">{queue.length>99?"99+":queue.length}</span></>:null}
         </button>)}
       </div>
     </nav>
@@ -368,7 +368,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
           <p className="mt-3 border-t pt-2 text-right font-semibold">Total {brl(orderReview?.total??0)}</p>
         </div>
         {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
-        <label className="flex items-start gap-3 text-xs leading-relaxed"><input type="checkbox" checked={reviewed} onChange={event=>setReviewed(event.target.checked)} className="mt-0.5 size-4 accent-[#2a9461]"/>
+        <label data-food-check-control className="flex items-start gap-3 text-xs leading-relaxed"><input type="checkbox" checked={reviewed} onChange={event=>setReviewed(event.target.checked)} className="mt-0.5 size-4 accent-[#2a9461]"/>
           Conferi a mesa, o nome e os itens. Entendo que uma falha de conexão deixa o envio pendente.</label>
         <div className="flex gap-2"><Button variant="outline" className="flex-1" disabled={busy} onClick={()=>setOrderReview(null)}>Corrigir</Button>
           <Button className="flex-1" disabled={!reviewed||!canDraft||busy} onClick={()=>void sendOrder()}>{offline?"Salvar pendente":"Confirmar envio"}</Button></div>

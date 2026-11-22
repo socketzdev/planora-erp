@@ -29,7 +29,7 @@ export function FoodOwnerReports({companyId}:{companyId:string}){
       <div><h2 className="text-base font-semibold">Relatórios operacionais</h2>
         <p className="mt-1 text-xs text-muted-foreground">Acompanhamento do restaurante com dados registrados, sem projeções artificiais.</p></div>
       <div className="flex items-center gap-2">
-        <div role="group" aria-label="Período de relatório" className="flex rounded-xl bg-[#f0f3f0] p-1">
+        <div data-food-segments role="group" aria-label="Período de relatório" className="flex rounded-xl bg-[#f0f3f0] p-1">
           {([7,30] as const).map(d=><button type="button" key={d} onClick={()=>setDays(d)}
             aria-pressed={days===d} className={"min-h-9 rounded-lg px-3 text-xs font-medium "+(days===d?"bg-white text-[#256c46] shadow-sm":"text-muted-foreground")}>
             {d} dias</button>)}
@@ -40,7 +40,7 @@ export function FoodOwnerReports({companyId}:{companyId:string}){
     {error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {loading&&!report?<p role="status" className="py-7 text-sm text-muted-foreground">Calculando indicadores...</p>:report&&<>
       <p className="text-[11px] text-muted-foreground">Janela móvel: {new Date(report.windowStart).toLocaleString("pt-BR")} até {new Date(report.windowEnd).toLocaleString("pt-BR")}</p>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{metrics.map(item=><Card key={item.label} className="gap-2 border-[#e6ebe8] py-5 shadow-none">
+      <div data-food-metrics className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{metrics.map(item=><Card key={item.label} className="gap-2 border-[#e6ebe8] py-5 shadow-none">
         <CardContent><div className="flex items-center justify-between gap-2"><p className="text-xs text-muted-foreground">{item.label}</p><item.icon className="size-4 text-[#71867a]"/></div>
           <p className="mt-3 text-xl font-semibold tracking-tight">{item.value}</p>
           <p className="mt-2 text-[11px] text-muted-foreground">{item.hint}</p>
@@ -48,9 +48,9 @@ export function FoodOwnerReports({companyId}:{companyId:string}){
       </Card>)}</div>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_330px]">
         <Card className="gap-4 border-[#e6ebe8] shadow-none"><CardHeader><CardTitle className="text-sm">Produtos mais pedidos</CardTitle></CardHeader>
-          <CardContent className="space-y-2">
+          <CardContent data-food-group className="space-y-2">
             {!report.popularItems.length?<p className="py-5 text-sm text-muted-foreground">Ainda não existem pedidos neste período.</p>:
-              report.popularItems.map((item,index)=><div key={item.productId} className="flex items-center justify-between gap-3 border-b border-[#eff1ef] py-3 text-sm last:border-0">
+              report.popularItems.map((item,index)=><div data-food-row key={item.productId} className="flex items-center justify-between gap-3 border-b border-[#eff1ef] py-3 text-sm last:border-0">
                 <div className="flex min-w-0 items-center gap-3"><span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#f1f6f2] text-xs text-[#4d7f5c]">{index+1}</span>
                   <div className="min-w-0"><p className="truncate font-medium">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{item.quantity} unidades · total dos pedidos: {brl(item.orderValueCents)}</p></div></div>
                 <Badge variant="secondary">{item.quantity} un.</Badge>

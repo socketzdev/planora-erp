@@ -26,13 +26,13 @@ export function DeliveryZones({companyId,zones,disabled,onChanged}:{
     }catch(reason){setError(reason instanceof Error?reason.message:"Não foi possível salvar o bairro.")}
     finally{lock.current=false;setBusy(false)}
   }
-  return <section aria-label="Bairros de entrega" className="space-y-2 rounded-xl border bg-card p-4">
+  return <section data-food-group aria-label="Bairros de entrega" className="space-y-2 rounded-xl border bg-card p-4">
     <div className="flex items-center justify-between gap-2">
       <h3 className="text-sm font-semibold">Bairros de entrega</h3>
       <Button variant="outline" size="sm" disabled={disabled} onClick={()=>{setError("");setDraft({name:"",fee:"0",eta:"30",active:true})}}>Novo bairro</Button>
     </div>
     {zones.length===0&&<p className="text-sm text-muted-foreground">Nenhum bairro configurado.</p>}
-    {zones.map(zone=><div key={zone.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-xs">
+    {zones.map(zone=><div data-food-row key={zone.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-xs">
       <span>{zone.name} · {brl(zone.feeCents)} · {zone.etaMinutes} min{!zone.active&&" · Inativo"}</span>
       <Button size="sm" variant="ghost" disabled={disabled} onClick={()=>{setError("");setDraft({
         id:zone.id,name:zone.name,fee:(zone.feeCents/100).toFixed(2).replace(".",","),eta:String(zone.etaMinutes),active:Boolean(zone.active),
@@ -49,7 +49,7 @@ export function DeliveryZones({companyId,zones,disabled,onChanged}:{
             onChange={event=>setDraft({...draft,fee:event.target.value})}/></label>
           <label className="block text-xs">Prazo em minutos<Input required type="number" min={1} max={300} value={draft.eta}
             onChange={event=>setDraft({...draft,eta:event.target.value})}/></label>
-          <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={draft.active}
+          <label data-food-check-control className="flex items-center gap-2 text-xs"><input type="checkbox" checked={draft.active}
             onChange={event=>setDraft({...draft,active:event.target.checked})}/> Disponível para novos pedidos</label>
           {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
           <Button disabled={busy||disabled} type="submit">Salvar bairro</Button>

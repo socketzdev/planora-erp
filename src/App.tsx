@@ -105,10 +105,12 @@ export default function App() {
   }
 
   if (offlineScope && !user) {
-    return <Suspense fallback={<p role="status" className="p-6 text-sm">Carregando fila local...</p>}>
-      <OfflineWaiterPanel companyId={offlineScope.companyId} companyName={offlineScope.companyName}
-        userId={offlineScope.userId} offlineOnly onReconnect={()=>{setOfflineScope(null);setCheckRevision(v=>v+1)}}/>
-    </Suspense>
+    return <div data-planora-food="offline">
+      <Suspense fallback={<p role="status" className="p-6 text-sm">Carregando fila local...</p>}>
+        <OfflineWaiterPanel companyId={offlineScope.companyId} companyName={offlineScope.companyName}
+          userId={offlineScope.userId} offlineOnly onReconnect={()=>{setOfflineScope(null);setCheckRevision(v=>v+1)}}/>
+      </Suspense>
+    </div>
   }
 
   if (startupError) {

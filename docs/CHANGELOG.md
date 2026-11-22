@@ -1,3 +1,9 @@
+## 22/11/2026 · Visual mobile do Planora Food
+
+- Gerência e garçom usam navegação inferior flutuante. A folha Mais agrupa as seções secundárias da gerência e a aba Pendentes mostra a fila do garçom.
+- Caixa, entregador e relatórios usam controles segmentados. Listas, formulários e confirmações compartilham tipografia de sistema, áreas seguras e alvos de toque maiores.
+- As mudanças visuais do Food são ativadas até 767 px. O garçom mantém o mesmo visual ao reabrir o app offline.
+
 ## 22/11/2026 · Operação do Planora Food no PR #176
 
 - Mesas e comandas ganham histórico paginado, observações por item e transferência entre mesas abertas ou para uma mesa livre.

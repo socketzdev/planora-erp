@@ -1,3 +1,7 @@
+## Visual mobile do Planora Food no PR #176
+
+As telas de gerência, caixa, garçom e entregador usam o tema Food de `src/styles/food-mobile.css` até 767 px. O shell online e a retomada offline do garçom usam o mesmo escopo. A navegação principal da gerência fica embaixo, com as outras seis seções no painel Mais. O diálogo usa Radix e respeita foco, áreas seguras e rolagem. O breakpoint desktop mantém a navegação lateral. Veja [IOS_MOBILE_VISUAL_2026-11-21.md](IOS_MOBILE_VISUAL_2026-11-21.md).
+
 ## Melhorias operacionais do Planora Food no PR #176
 
 A migração v22 preserva as filas antigas na via Geral, com os mesmos estados, reservas e tentativas. Pedidos novos capturam observações e setores. O servidor separa os fluxos de comandas, estoque e delivery em `server/food-check-service.mjs`, `server/food-stock-service.mjs` e `server/food-delivery-service.mjs`. As rotas estão descritas em [API.md](API.md).

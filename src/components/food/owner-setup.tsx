@@ -45,7 +45,7 @@ export function FoodOwnerCatalog({companyId,data,disabled,onChanged}:Props){
             <Button type="submit" size="icon" disabled={disabled||busy||!categoryName.trim()} aria-label="Adicionar categoria"><Plus className="size-4"/></Button>
           </form>
           {data.categories.length===0?<p className="text-xs text-muted-foreground">Crie uma categoria para organizar o cardápio.</p>:
-            <div className="space-y-2">{data.categories.map(item=><div key={item.id} className="flex justify-between gap-2 rounded-xl bg-[#f7f9f7] px-3 py-2.5 text-sm">
+            <div data-food-group className="space-y-2">{data.categories.map(item=><div data-food-row key={item.id} className="flex justify-between gap-2 rounded-xl bg-[#f7f9f7] px-3 py-2.5 text-sm">
               <span>{item.name}</span><span className="text-xs text-muted-foreground">{data.products.filter(product=>product.categoryId===item.id).length} itens</span>
             </div>)}</div>}
         </CardContent>
@@ -69,9 +69,9 @@ export function FoodOwnerCatalog({companyId,data,disabled,onChanged}:Props){
       </CardContent></Card>
     </div>
     <Card className="gap-3 border-[#e7ebe8] shadow-none"><CardHeader><CardTitle className="flex items-center gap-2 text-sm"><UtensilsCrossed className="size-4 text-[#408a60]"/> Itens cadastrados</CardTitle></CardHeader>
-      <CardContent className="space-y-2">
+      <CardContent data-food-group className="space-y-2">
         {data.products.length===0?<p className="py-8 text-center text-sm text-muted-foreground">O cardápio está vazio.</p>:
-          data.products.map(item=><div key={item.id} className="flex items-center justify-between gap-4 border-b border-[#f0f1f0] py-3 last:border-0">
+          data.products.map(item=><div data-food-row key={item.id} className="flex items-center justify-between gap-4 border-b border-[#f0f1f0] py-3 last:border-0">
             <div className="min-w-0"><p className="truncate text-sm font-medium">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{data.categories.find(cat=>cat.id===item.categoryId)?.name??"Sem categoria"}</p></div>
             <span className="shrink-0 text-sm font-semibold">{brl(item.priceCents)}</span>
           </div>)}

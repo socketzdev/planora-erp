@@ -154,12 +154,12 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
       ()=>foodClient.voidPayment(companyId,id,reason,key))
   }
 
-  return <section aria-label="Caixa do restaurante" data-planora-food-cashier className="mx-auto w-full max-w-5xl space-y-5 px-4 pb-24 pt-6 sm:px-6">
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><p className="text-xs font-semibold uppercase tracking-wider text-[#278452]">CAIXA DO RESTAURANTE</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight">{companyName}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Lançamentos manuais e conferência de turno</p></div>
-      <Button variant="outline" size="sm" onClick={()=>void refresh()} disabled={loading}><RefreshCw className="size-4"/> Atualizar</Button>
+  return <section aria-label="Caixa do restaurante" data-planora-food-cashier={role === "cashier" ? "standalone" : "embedded"} className="mx-auto w-full max-w-5xl space-y-5 px-4 pb-24 pt-6 sm:px-6">
+    <div data-food-page-header className="flex flex-wrap items-start justify-between gap-3">
+      <div><p data-food-eyebrow className="text-xs font-semibold uppercase tracking-wider text-[#278452]">CAIXA DO RESTAURANTE</p>
+        <h1 data-food-title className="mt-1 text-2xl font-semibold tracking-tight"><span className="hidden md:inline">{companyName}</span><span className="md:hidden">Caixa</span></h1><p data-food-subtitle className="text-sm text-muted-foreground md:hidden">{companyName}</p>
+        <p data-food-cashier-caption className="mt-1 text-sm text-muted-foreground">Lançamentos manuais e conferência de turno</p></div>
+      <Button data-food-refresh variant="outline" size="sm" aria-label="Atualizar caixa" onClick={()=>void refresh()} disabled={loading}><RefreshCw className="size-4"/><span className="hidden md:inline">Atualizar</span></Button>
     </div>
     {error&&<p role="alert" className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800"><AlertCircle className="size-4"/>{error}</p>}
     {notice&&<p role="status" className="rounded-xl border border-emerald-100 bg-[#f4faf6] p-3 text-xs text-[#276c47]">{notice}</p>}
@@ -181,9 +181,9 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
           <div><p className="text-sm font-semibold">Turno aberto</p><p className="text-xs text-muted-foreground">Desde {new Date(open.openedAt).toLocaleString("pt-BR")}</p></div></div>
         <Badge variant="success"><CheckCircle2 className="size-3"/> Recebimento habilitado</Badge>
       </CardContent></Card>}
-      <div className="flex flex-wrap gap-2 border-b border-[#e7ebe8] pb-3">
+      <div data-food-segments role="group" aria-label="Seções do caixa" className="flex flex-wrap gap-2 border-b border-[#e7ebe8] pb-3">
         {([{id:"payments",label:"Recebimentos",icon:CreditCard},{id:"cash",label:"Dinheiro",icon:Banknote},{id:"history",label:"Histórico",icon:History}] as const).map(item=>
-          <button key={item.id} onClick={()=>setTab(item.id)} className={"flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-medium "+(tab===item.id?"bg-[#edf7f0] text-[#237447]":"text-muted-foreground hover:bg-[#f6f8f6]")}>
+          <button key={item.id} type="button" aria-pressed={tab===item.id} onClick={()=>setTab(item.id)} className={"flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-medium "+(tab===item.id?"bg-[#edf7f0] text-[#237447]":"text-muted-foreground hover:bg-[#f6f8f6]")}>
             <item.icon className="size-4"/>{item.label}
           </button>)}
       </div>

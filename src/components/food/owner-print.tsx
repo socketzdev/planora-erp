@@ -86,7 +86,7 @@ export function FoodOwnerPrint({companyId,data,disabled,onChanged}:Props){
   const jobs=queue?.jobs??[]
   return <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">
     <Card className="gap-3 border-[#e7ebe8] shadow-none"><CardHeader><CardTitle className="flex items-center gap-2 text-sm"><Printer className="size-4 text-[#278a55]"/> Fila de comandas</CardTitle></CardHeader>
-      <CardContent className="space-y-2">
+      <CardContent data-food-group className="space-y-2">
         <div className="flex flex-wrap gap-2">
           <Select value={station} onValueChange={value=>{setLoadingQueue(true);setPage(1);setStation(value)}}>
             <SelectTrigger aria-label="Setor da fila"><SelectValue/></SelectTrigger>
@@ -96,10 +96,10 @@ export function FoodOwnerPrint({companyId,data,disabled,onChanged}:Props){
             onClick={()=>{setLoadingQueue(true);setPage(1);setReviewOnly(value=>!value)}}>Aguardando conferência</Button>
         </div>
         {loadingQueue?<p role="status" className="text-sm text-muted-foreground">Consultando fila…</p>:jobs.length===0?<p className="py-6 text-center text-sm text-muted-foreground">Nenhuma comanda nesta fila.</p>:
-          jobs.map(job=><div key={job.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#ecf0ed] p-3">
+          jobs.map(job=><div data-food-row key={job.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#ecf0ed] p-3">
             <div><p className="text-sm font-medium">{job.customerName}</p>
               <p className="mt-1 text-xs text-muted-foreground">{stationLabel[job.station]} · {new Date(job.createdAt).toLocaleString("pt-BR")} · {job.attempts} tentativa(s)</p></div>
-            <div className="flex items-center gap-2">
+            <div data-food-wrap className="flex items-center gap-2">
               <Badge variant={job.status==="confirmed"?"success":job.status==="uncertain"||job.status==="failed"?"destructive":"secondary"}>
                 {job.lastError==="ORDER_CANCELLED"?"Pedido cancelado":job.status==="queued"?"Pendente":job.status==="claimed"?"Em impressão":job.status==="confirmed"?"Confirmada":job.status==="uncertain"?"Conferir papel":"Falhou"}
               </Badge>

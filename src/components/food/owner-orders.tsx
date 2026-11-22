@@ -70,14 +70,14 @@ export function FoodOwnerOrders({companyId,data,disabled,loading,onPageChange,on
   const nextLabel:Record<string,string>={preparing:"Iniciar preparo",ready:"Marcar pronto",dispatched:"Despachar"}
   return <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
     <Card className="gap-3 border-[#e7ebe8] shadow-none"><CardHeader><CardTitle className="text-sm">Pedidos recebidos</CardTitle></CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent data-food-group className="space-y-3">
         {data.orders.length===0?<p className="py-7 text-center text-sm text-muted-foreground">Ainda não há pedidos confirmados.</p>:
           data.orders.map(item=>{
             const next=nextStatus(item)
             const canDispatch=next!=="dispatched"||Boolean(item.courierId)
             const needsReplacement=item.status==="dispatched"&&!item.courierId&&!item.deliveryFailure
             const canAssign=item.channel==="delivery"&&(!["dispatched","delivered","cancelled"].includes(item.status)||needsReplacement)
-            return <div key={item.id} className="rounded-2xl border border-[#eaeeeb] p-4">
+            return <div data-food-row key={item.id} className="rounded-2xl border border-[#eaeeeb] p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div><p className="text-sm font-semibold">{item.channel==="table"?"Mesa "+(item.tableNumber??"?"):"Entrega"} · {item.customerName}</p>
                   <p className="mt-1 text-xs text-muted-foreground">{brl(item.totalCents)} · {new Date(item.createdAt).toLocaleString("pt-BR")}</p></div>
@@ -94,7 +94,7 @@ export function FoodOwnerOrders({companyId,data,disabled,loading,onPageChange,on
                     ()=>foodClient.returnDelivery(companyId,item.id))}>Confirmar retorno</Button>}
               </div>}
               {canAssign&&data.couriers.length>0&&
-                <div className="mt-3 flex max-w-md items-center gap-2"><Truck className="size-4 text-muted-foreground"/>
+                <div data-food-wrap className="mt-3 flex max-w-md items-center gap-2"><Truck className="size-4 text-muted-foreground"/>
                   <Select value={assigned[item.id]??item.courierId??""} onValueChange={value=>setAssigned(old=>({...old,[item.id]:value}))}>
                     <SelectTrigger aria-label={"Entregador do pedido "+item.id} className="flex-1"><SelectValue placeholder="Escolher entregador"/></SelectTrigger>
                     <SelectContent>{data.couriers.map(c=><SelectItem key={c.userId} value={c.userId}>{c.email}</SelectItem>)}</SelectContent>
@@ -133,7 +133,7 @@ export function FoodOwnerOrders({companyId,data,disabled,loading,onPageChange,on
             <Select value={chosen} onValueChange={setProduct}><SelectTrigger className="mt-1"><SelectValue placeholder="Escolher"/></SelectTrigger><SelectContent>{available.map(x=><SelectItem key={x.id} value={x.id}>{x.name} · {brl(x.priceCents)}</SelectItem>)}</SelectContent></Select></label>
           <div className="flex gap-2"><Input type="number" min={1} max={99} aria-label="Quantidade" value={quantity} onChange={e=>setQuantity(Math.min(99,Math.max(1,Number(e.target.value)||1)))} className="w-20"/>
             <Button type="button" variant="outline" disabled={!chosen||disabled||busy} onClick={addLine} className="flex-1"><Plus className="size-4"/> Adicionar item</Button></div>
-          <div className="space-y-1">{cart.map(line=><div key={line.productId} className="flex justify-between text-xs"><span>{line.quantity}× {available.find(x=>x.id===line.productId)?.name}</span><button type="button" className="text-muted-foreground underline" onClick={()=>setCart(old=>old.filter(x=>x.productId!==line.productId))}>Retirar</button></div>)}</div>
+          <div className="space-y-1">{cart.map(line=><div key={line.productId} className="flex justify-between text-xs"><span>{line.quantity}× {available.find(x=>x.id===line.productId)?.name}</span><button data-food-text-action type="button" className="text-muted-foreground underline" onClick={()=>setCart(old=>old.filter(x=>x.productId!==line.productId))}>Retirar</button></div>)}</div>
           {zone&&<p className="text-xs text-muted-foreground">Taxa {brl(zone.feeCents)} · Previsão de {zone.etaMinutes} minutos</p>}
           <div className="flex justify-between border-t pt-3 text-sm font-semibold"><span>Total</span><span>{brl(total)}</span></div>
           <Button type="submit" disabled={disabled||busy||needsZone||!cart.length||cart.some(line=>!available.some(p=>p.id===line.productId))||!customer.trim()||!address.trim()} className="w-full">Revisar pedido</Button>

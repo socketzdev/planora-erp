@@ -1,5 +1,13 @@
 # Planora · Aparência iPhone exclusivamente no mobile (21/11/2026)
 
+## Planora Food · PR #176
+
+A UI até 767 px segue o padrão de apps iOS com títulos grandes, superfícies agrupadas, controles arredondados e opacidade nas áreas de conteúdo. Cabeçalho e abas inferiores reservam a translucidez à navegação. A gerência abre Início, Pedidos, Mesas e Caixa na barra inferior. Cardápio, Estoque, Relatórios, Impressão, Histórico e Equipe ficam na folha Mais. No garçom, Mesas, Comanda e Pendentes aparecem tanto no painel online quanto na retomada offline. O caixa e o entregador usam controles segmentados nas listas.
+
+Campos usam texto de 16 px para evitar ampliação automática ao editar. Botões e estados selecionados conservam rótulos, foco do teclado e área de toque. As folhas Radix usam altura disponível, rolagem própria e áreas seguras. A barra inferior se recolhe durante a edição. A interface desktop mantém os componentes e a navegação existentes.
+
+Referências de implementação da Apple em [barras de aba](https://developer.apple.com/design/human-interface-guidelines/tab-bars), [folhas](https://developer.apple.com/design/human-interface-guidelines/sheets), [áreas seguras](https://developer.apple.com/design/human-interface-guidelines/layout) e [controles de toque](https://developer.apple.com/design/tips/).
+
 ## Refinamento de navegação e superfícies mobile
 
 Até 767 px, a barra inferior flutuante usa uma cápsula para destacar a aba ativa. O menu **Mais** mantém suas ações e grupos em uma folha que abre de baixo. Cabeçalho, aba inferior e folhas respeitam as áreas seguras. A barra inferior fica oculta durante digitação e reaparece ao sair do campo.
