@@ -63,7 +63,7 @@ export function FoodOwnerNavigation({tab,onChange,companyName,email,onAccount,on
     setMoreOpen(false)
     onChange(section.id)
     if(typeof window!=="undefined" && window.matchMedia("(max-width: 767px)").matches)
-      window.scrollTo({top:0,behavior:"instant"})
+      window.scrollTo({top:0,behavior:"auto"})
   }
 
   return <>
@@ -107,7 +107,7 @@ export function FoodOwnerNavigation({tab,onChange,companyName,email,onAccount,on
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <SidebarMenuButton size="lg" tooltip="Minha conta" className="h-12 rounded-lg px-2">
-                  <Avatar className="size-8"><AvatarFallback>{initials}</AvatarFallback></Avatar>
+                  <Avatar className="size-8"><AvatarFallback className="bg-muted text-[11px] font-semibold text-foreground">{initials}</AvatarFallback></Avatar>
                   <span className="min-w-0 flex-1 truncate text-left text-[12px] font-medium">{email}</span>
                   <ChevronsUpDown aria-hidden="true" className="ml-auto size-4 text-muted-foreground"/>
                 </SidebarMenuButton>
