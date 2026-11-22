@@ -122,7 +122,7 @@ export function advanceFoodOrder(db,actor,companyId,orderId,body) {
   if (!UUID.test(orderId) || !bodyValid(body,['status']) ||
       !['preparing','ready','dispatched','cancelled'].includes(body.status))
     return failure('INVALID_ORDER_STATUS')
-  return foodWrite(db,actor,companyId,MANAGERS,'order.status',body,({companyId,actorId,now}) => {
+  return foodWrite(db,actor,companyId,MANAGERS,'order.status:'+orderId,body,({companyId,actorId,now}) => {
     const row=db.prepare('SELECT * FROM food_orders WHERE company_id=? AND id=?').get(companyId,orderId)
     if (!row) return failure('ORDER_NOT_FOUND',404)
     const next={confirmed:'preparing',preparing:'ready',ready:row.channel==='delivery'?'dispatched':null}
@@ -143,7 +143,7 @@ export function advanceFoodOrder(db,actor,companyId,orderId,body) {
 export function assignFoodCourier(db,actor,companyId,orderId,body) {
   if (!UUID.test(orderId) || !bodyValid(body,['courierId']) || !UUID.test(body.courierId))
     return failure('INVALID_COURIER')
-  return foodWrite(db,actor,companyId,MANAGERS,'delivery.assign',body,({companyId,actorId,now}) => {
+  return foodWrite(db,actor,companyId,MANAGERS,'delivery.assign:'+orderId,body,({companyId,actorId,now}) => {
     const order=db.prepare('SELECT channel,status FROM food_orders WHERE company_id=? AND id=?').get(companyId,orderId)
     if (!order || order.channel!=='delivery') return failure('DELIVERY_NOT_FOUND',404)
     if (!['confirmed','preparing','ready'].includes(order.status))
@@ -161,7 +161,7 @@ export function assignFoodCourier(db,actor,companyId,orderId,body) {
 export function completeFoodDelivery(db,actor,companyId,orderId,body) {
   if (!UUID.test(orderId) || !bodyValid(body,['confirmed']) || body.confirmed!==true)
     return failure('INVALID_DELIVERY_CONFIRMATION')
-  return foodWrite(db,actor,companyId,['courier'],'delivery.complete',body,({companyId,actorId,now}) => {
+  return foodWrite(db,actor,companyId,['courier'],'delivery.complete:'+orderId,body,({companyId,actorId,now}) => {
     const order=db.prepare('SELECT assigned_courier,status,channel FROM food_orders WHERE company_id=? AND id=?')
       .get(companyId,orderId)
     if (!order || order.channel!=='delivery' || order.assigned_courier!==actorId)
@@ -176,7 +176,7 @@ export function completeFoodDelivery(db,actor,companyId,orderId,body) {
 export function closeFoodCheck(db,actor,companyId,checkId,body) {
   if (!UUID.test(checkId) || !bodyValid(body,['confirmed']) || body.confirmed!==true)
     return failure('INVALID_CHECK_CONFIRMATION')
-  return foodWrite(db,actor,companyId,MANAGERS,'check.close',body,({companyId,actorId,now}) => {
+  return foodWrite(db,actor,companyId,MANAGERS,'check.close:'+checkId,body,({companyId,actorId,now}) => {
     const check=db.prepare("SELECT id FROM food_checks WHERE company_id=? AND id=? AND status='open'").get(companyId,checkId)
     if (!check) return failure('CHECK_NOT_OPEN',409)
     if (db.prepare("SELECT 1 FROM food_orders WHERE company_id=? AND check_id=? AND status NOT IN ('ready','cancelled') LIMIT 1")
