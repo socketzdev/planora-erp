@@ -88,8 +88,10 @@ export function adminOverview(db, now = Date.now()) {
     'SELECT id, name, phone, platform, status, setup_status, created_at FROM companies ORDER BY created_at DESC, id DESC LIMIT 5'
   ).all()
   const activity = db.prepare(
-    "SELECT a.id, a.event, a.details_json, a.created_at, c.name AS company_name FROM admin_audit a " +
-    "JOIN companies c ON c.id = a.entity_id AND a.entity_type = 'company' " +
+    "SELECT a.id, a.event, a.details_json, a.created_at, " +
+    "COALESCE(c.name, 'Empresa excluída') AS company_name FROM admin_audit a " +
+    "LEFT JOIN companies c ON c.id = a.entity_id AND a.entity_type = 'company' " +
+    "WHERE a.entity_type = 'company' " +
     "ORDER BY a.created_at DESC, a.id DESC LIMIT 8"
   ).all().map(row => ({
     id: row.id, event: row.event, companyName: row.company_name,
