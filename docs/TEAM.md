@@ -1,3 +1,7 @@
+## Novo cargo operacional: courier (Food, 21/11/2026)
+
+A migração SQLite v18 preserva os vínculos e convites anteriores e adiciona `courier` às permissões tenant e aos convites. O proprietário e a gerência podem convidar/gerenciar entregadores como os demais funcionários. Um entregador autenticado acessa somente `GET /api/tenants/:id/food/deliveries` com registros atribuídos a seu ID e só pode confirmar entrega já despachada; não acessa cardápio administrativo, comandas por mesa, outras entregas, impressoras ou Superadmin. Contas legadas `viewer` continuam sem acesso Food. Consulte `FOOD_ARCHITECTURE_2026-11-21.md`.
+
 ## Controle de assentos conforme o plano (21/11/2026)
 
 Quando a empresa tem assinatura registrada, os convites por tenant observam o `max_users` da **versão contratada** do plano (Core, Pro ou Prime). A API impede a emissão de novos convites se os assentos já estiverem ocupados e, obrigatoriamente, reconta `company_memberships` **dentro da transação de aceite**. O aceite excedente retorna `409 LICENSE_USER_LIMIT`, sem criar uma conta órfã ou consumir o token; o convite pode ser aceito após liberar um assento. Membros existentes não são excluídos automaticamente quando o plano é reduzido. Empresas legadas sem assinatura continuam com o fluxo anterior até um contrato ser atribuído. Convites pendentes não reservam assentos; o aceite é a checagem autoritativa. O limite de usuários não representa a implementação futura de terminais e filiais.

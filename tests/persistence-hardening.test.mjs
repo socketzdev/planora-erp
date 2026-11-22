@@ -92,7 +92,7 @@ test('real file WAL + four independent writers + audited provisioned companies s
     assert.deepEqual(workspaceStatus(restored, first.company.id).counts, { categories: 0, tables: 0 })
     assert.equal(listCompanyActivity(restored, first.company.id, new URLSearchParams('page=1&limit=5')).total, 2)
     assert.deepEqual(restored.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map(r => r.version),
-      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17])
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22])
   } finally { restored.close() }
   await assert.rejects(restoreEncryptedBackup(encrypted, target, key), /exist|EEXIST/i)
 

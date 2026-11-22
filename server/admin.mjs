@@ -402,6 +402,10 @@ export function deleteCompany(db, user, id, body, config = null) {
         db.prepare("SELECT 1 FROM billing_subscriptions WHERE company_id=? AND source='gateway' LIMIT 1").get(id)) {
       return { error: 'COMPANY_HAS_BILLING_RECORDS' }
     }
+    // A Food shift owns its manual payments and cash movements. Keep the entire ledger.
+    if (db.prepare('SELECT 1 FROM food_cash_shifts WHERE company_id=? LIMIT 1').get(id)) {
+      return { error: 'COMPANY_HAS_FOOD_CASH_RECORDS' }
+    }
     // tenant_audit uses ON DELETE RESTRICT; remove only this company's entries,
     // then allow SQLite cascades to clean memberships, branding and workspaces.
     db.prepare('DELETE FROM tenant_audit WHERE company_id=?').run(id)

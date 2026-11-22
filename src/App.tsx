@@ -4,11 +4,13 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { LoginForm } from "@/components/login-form"
 import { AuthApiError, authClient, type AuthUser } from "@/lib/auth-client"
+import { clearFoodWaiterScope, recoverFoodWaiterScope, type OfflineScope } from "@/lib/food/offline"
 
 const SecurityPage = lazy(() => import("@/components/superadmin/security-page").then(m => ({ default: m.SecurityPage })))
 const AcceptInvite = lazy(() => import("@/components/tenant/accept-invite").then(module => ({ default: module.AcceptInvite })))
 const AcceptPlatformInvitation = lazy(() => import("@/components/superadmin/accept-platform-invitation").then(module => ({ default: module.AcceptPlatformInvitation })))
 const TenantWorkspace = lazy(() => import("@/components/tenant/tenant-workspace").then(module => ({ default: module.TenantWorkspace })))
+const OfflineWaiterPanel = lazy(() => import("@/components/food/waiter-panel").then(module => ({ default: module.FoodWaiterPanel })))
 
 const SuperadminDashboard = lazy(() =>
   import("@/components/superadmin/dashboard").then(module => ({ default: module.SuperadminDashboard }))
@@ -16,6 +18,7 @@ const SuperadminDashboard = lazy(() =>
 
 export default function App() {
   const [user, setUser] = useState<AuthUser | null>(null)
+  const [offlineScope, setOfflineScope] = useState<OfflineScope | null>(null)
   const [invitationToken, setInvitationToken] = useState(() => /^#invite=([A-Za-z0-9_-]{43})$/.exec(window.location.hash)?.[1] ?? null)
   const [platformInvitationToken, setPlatformInvitationToken] = useState(() => /^#platform-invite=([A-Za-z0-9_-]{43})$/.exec(window.location.hash)?.[1] ?? null)
   const [checking, setChecking] = useState(true)
@@ -30,14 +33,21 @@ export default function App() {
     authClient.current()
       .then(result => {
         if (!live) return
+        if (recoverFoodWaiterScope()?.userId !== result.user.id) clearFoodWaiterScope()
         setUser(result.user)
+        setOfflineScope(null)
         setStartupError("")
       })
       .catch(reason => {
         if (!live) return
         if (reason instanceof AuthApiError && reason.code === "UNAUTHENTICATED") {
+          clearFoodWaiterScope()
           setUser(null)
           setStartupError("")
+        } else if (reason instanceof AuthApiError && reason.code === "NETWORK" && !navigator.onLine) {
+          const scope = recoverFoodWaiterScope()
+          if (scope) {setOfflineScope(scope);setStartupError("")}
+          else setStartupError(reason.message)
         } else {
           setStartupError(reason instanceof Error ? reason.message : "Não foi possível verificar sua sessão.")
         }
@@ -52,6 +62,7 @@ export default function App() {
     try {
       await authClient.logout()
       setUser(null)
+      clearFoodWaiterScope()
     } catch (reason) {
       setLogoutError(reason instanceof Error ? reason.message : "Não foi possível sair.")
     } finally {
@@ -59,7 +70,13 @@ export default function App() {
     }
   }, [])
 
+  const authenticated = useCallback((account: AuthUser) => {
+    if (recoverFoodWaiterScope()?.userId !== account.id) clearFoodWaiterScope()
+    setUser(account)
+  }, [])
+
   const sessionExpired = useCallback(() => {
+    clearFoodWaiterScope()
     setUser(null)
     setLogoutError("")
   }, [])
@@ -87,6 +104,15 @@ export default function App() {
     return <div className="flex min-h-svh items-center justify-center text-sm text-muted-foreground" role="status">Verificando sessão...</div>
   }
 
+  if (offlineScope && !user) {
+    return <div data-planora-food="offline">
+      <Suspense fallback={<p role="status" className="p-6 text-sm">Carregando fila local...</p>}>
+        <OfflineWaiterPanel companyId={offlineScope.companyId} companyName={offlineScope.companyName}
+          userId={offlineScope.userId} offlineOnly onReconnect={()=>{setOfflineScope(null);setCheckRevision(v=>v+1)}}/>
+      </Suspense>
+    </div>
+  }
+
   if (startupError) {
     return (
       <main data-planora-ios-auth="error" className="flex min-h-svh items-center justify-center p-6">
@@ -101,6 +127,10 @@ export default function App() {
             <Button onClick={() => setCheckRevision(value => value + 1)} className="w-full">
               <RefreshCw className="size-4" /> Tentar novamente
             </Button>
+            {recoverFoodWaiterScope() && <Button variant="outline" className="w-full"
+              onClick={()=>{const scope=recoverFoodWaiterScope();if(scope){setOfflineScope(scope);setStartupError("")}}}>
+              Abrir rascunhos offline do garçom
+            </Button>}
           </CardContent>
         </Card>
       </main>
@@ -109,21 +139,21 @@ export default function App() {
 
   if (platformInvitationToken) {
     return <Suspense fallback={<p role="status" className="p-8 text-sm text-muted-foreground">Carregando convite administrativo...</p>}>
-      <AcceptPlatformInvitation token={platformInvitationToken} user={user} onAuthenticated={setUser}
+      <AcceptPlatformInvitation token={platformInvitationToken} user={user} onAuthenticated={authenticated}
         onComplete={finishInvite} onLogout={logout} />
     </Suspense>
   }
 
   if (invitationToken) {
     return <Suspense fallback={<p role="status" className="p-8 text-sm text-muted-foreground">Carregando convite...</p>}>
-      <AcceptInvite token={invitationToken} user={user} onAuthenticated={setUser} onComplete={finishInvite} onLogout={logout} />
+      <AcceptInvite token={invitationToken} user={user} onAuthenticated={authenticated} onComplete={finishInvite} onLogout={logout} />
     </Suspense>
   }
 
   if (!user) {
     return (
       <main data-planora-ios-auth="true" className="flex min-h-svh w-full items-center justify-center p-6 md:p-10 max-md:bg-[#f5f5f7] max-md:px-4">
-        <div className="w-full max-w-sm"><LoginForm onAuthenticated={setUser} /></div>
+        <div className="w-full max-w-sm"><LoginForm onAuthenticated={authenticated} /></div>
       </main>
     )
   }

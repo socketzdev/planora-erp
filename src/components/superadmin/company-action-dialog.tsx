@@ -85,7 +85,7 @@ export function CompanyActionDialog({ company, action, onClose, onCompleted, onA
         <DialogDescription className="[overflow-wrap:anywhere]">
           {!deleting && <><strong className="text-foreground">{company.name}</strong><br /></>}
           {deleting
-            ? "A exclusão é permanente. Empresas com faturas ou contratos de pagamento precisam ser preservadas."
+            ? "A exclusão é permanente. Empresas com faturas, contratos de pagamento ou histórico de caixa precisam ser preservadas."
             : suspending
               ? "Os recursos da licença são bloqueados imediatamente. O cadastro, o plano e os dados da empresa são mantidos."
               : active

@@ -12,6 +12,7 @@ export const ROLE_LABELS: Record<TeamRole, string> = {
   manager: "Gerente",
   waiter: "Garçom",
   cashier: "Caixa",
+  courier: "Entregador",
   viewer: "Legado (leitura)",
 }
 
@@ -29,9 +30,9 @@ type Pending = { kind: "remove"; userId: string; email: string }
   | { kind: "revoke"; id: string; email: string }
 
 function allowed(role: Props["actorRole"]): TeamRole[] {
-  if (role === "superadmin") return ["owner","manager","waiter","cashier","viewer"]
-  if (role === "owner") return ["manager","waiter","cashier","viewer"]
-  if (role === "manager") return ["waiter","cashier","viewer"]
+  if (role === "superadmin") return ["owner","manager","waiter","cashier","courier","viewer"]
+  if (role === "owner") return ["manager","waiter","cashier","courier","viewer"]
+  if (role === "manager") return ["waiter","cashier","courier","viewer"]
   return []
 }
 

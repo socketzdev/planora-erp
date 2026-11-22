@@ -1,5 +1,9 @@
 import { PLAN_CATALOG } from './plan-catalog.mjs'
 import { inTransaction } from './db-transaction.mjs'
+import { initializeFoodServiceSchema } from './food-service-schema.mjs'
+import { initializeFoodPrintStart, initializeFoodSchema } from './food-schema.mjs'
+import { initializeFoodCashierSchema } from './food-cashier-schema.mjs'
+import { initializeFoodInventorySchema } from './food-inventory-schema.mjs'
 
 export function initializeSchema(db) {
   db.exec(`
@@ -484,5 +488,10 @@ export function initializeSchema(db) {
       db.prepare('INSERT INTO schema_migrations(version,description,applied_at) VALUES(17,?,?)')
         .run('Persistent company profile branding with validated image data',stamp)
     }
+    initializeFoodSchema(db,stamp)
+    initializeFoodCashierSchema(db,stamp)
+    initializeFoodInventorySchema(db,stamp)
+    initializeFoodPrintStart(db,stamp)
+    initializeFoodServiceSchema(db,stamp)
   })
 }

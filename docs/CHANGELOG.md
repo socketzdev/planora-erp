@@ -1,3 +1,54 @@
+## 22/11/2026 · Visual mobile do Planora Food
+
+- Gerência e garçom usam navegação inferior flutuante. A folha Mais agrupa as seções secundárias da gerência e a aba Pendentes mostra a fila do garçom.
+- Caixa, entregador e relatórios usam controles segmentados. Listas, formulários e confirmações compartilham tipografia de sistema, áreas seguras e alvos de toque maiores.
+- As mudanças visuais do Food são ativadas até 767 px. O garçom mantém o mesmo visual ao reabrir o app offline.
+
+## 22/11/2026 · Operação do Planora Food no PR #176
+
+- Mesas e comandas ganham histórico paginado, observações por item e transferência entre mesas abertas ou para uma mesa livre.
+- Caixa divide a conta igualmente entre pessoas ou distribui unidades por item. O servidor preserva os centavos e valida os recebimentos por parte.
+- Cozinha e bar recebem vias próprias com observações. A fila permite filtrar por setor e localizar impressões que exigem conferência.
+- Garçons podem corrigir um pedido rejeitado durante a sincronização e reenviar só aquele pedido, preservando as demais pendências.
+- Estoque registra produção em lote, rendimento, contagem física e consumo líquido dos últimos sete dias.
+- Delivery registra taxa e previsão por bairro. O entregador informa a falha, e a gerência confirma a devolução física.
+
+## 22/11/2026 · Correções da revisão do Planora Food
+
+- Carrinhos separados por comanda e confirmação vinculada à comanda revisada. A fila offline preserva conflitos locais, sincroniza comandas independentes e permite descarte explícito.
+- Impressão exige autorização única por tentativa. A migração v21 encaminha reservas antigas para conferência manual. Caixas, recebimentos e movimentações existentes bloqueiam a exclusão definitiva da empresa.
+- Pedidos em andamento aparecem antes do histórico, com paginação. A gerência pode substituir um entregador que perdeu acesso após o despacho.
+
+## 21/11/2026 · Planora Food terceira implementação em PR #176
+
+- Migração v20: ingredientes, fichas técnicas por produto, saldos, snapshots de consumo em cada pedido e movimentações imutáveis.
+- Um pedido é aceito somente se todos os ingredientes configurados estiverem disponíveis; baixa agregada e criação de impressão na mesma transação. Pedidos sem ficha seguem possíveis e são identificados como não monitorados.
+- Cancelamento antes do início do preparo devolve exatamente os ingredientes do snapshot original; se já estava Preparando, não há devolução automática de ingredientes potencialmente usados, com auditoria e revisão física.
+- Garçom mobile identifica ingredientes esgotados, com validação efetiva no servidor quando um comando offline for sincronizado.
+- Proprietário e gerente ganham painéis clean de Estoque e Relatórios (7/30 dias), sem métricas financeiras inventadas.
+- Testes de integração e HTTP foram escritos, mas NÃO executados por indisponibilidade da CI. Sem merge e sem homologação.
+- Guia: FOOD_PHASE3_2026-11-21.md.
+
+## 21/11/2026 · Planora Food, segunda implementação em PR #176
+
+- Schema v19, turnos de caixa, registros manuais de dinheiro/Pix/cartão, pagamentos parciais, movimentos de dinheiro e conciliação física.
+- Caixa acessível por cargo próprio; proprietário/gerente também administram. Registros auditáveis, correção administrativa sem estorno real.
+- Fechamento de mesa bloqueado se houver saldo a receber; pagamentos existentes bloqueiam aumento/cancelamento inesperado do valor da comanda.
+- Impressão incerta pode ser reconhecida fisicamente sem reimpressão; tentativas e revisões continuam auditadas.
+- Novo GET /fiscal/status bloqueia explicitamente emissão fiscal não configurada. Nenhuma NFC-e gerada.
+- Testes escritos, ainda não executados por restrições de ambiente. PR draft, sem merge na main.
+- Guia completo: FOOD_PHASE2_2026-11-21.md.
+
+## 21/11/2026 · Fundação Food em PR, não mesclada na main
+
+- Banco SQLite v18: papel entregador, produtos, mesas, comandas, pedidos, itens com preço capturado no servidor, entregas, auditoria e fila de impressão.
+- RBAC tenant com três painéis independentes: proprietário/gerência, garçom mobile e entregador mobile; isolamento por empresa e por atribuição de entrega.
+- Garçom: mesas verdes livres/vermelhas ocupadas, nome do cliente, cronômetro, revisão e confirmação explícita de itens; fila IndexedDB offline sem reenvio duplicado.
+- Comandas internas: impressão por driver do sistema, perfis 58/80 mm, logs, falhas, status incerto e reimpressão com revisão; não há KDS.
+- NFC-e e emissão fiscal **não implementadas**. Não declarar essa impressão como documento fiscal.
+- Testes de regressão foram escritos. Build, E2E, impressora física e CircleCI **não foram validados nesta branch**.
+- Contrato e limites: `docs/FOOD_ARCHITECTURE_2026-11-21.md`.
+
 ## 21/11/2026 · Remediações da auditoria da main
 
 - Dashboard passa a apresentar eventos de exclusão de empresas no histórico, sem ressuscitar dados pessoais excluídos; a consulta mantém somente eventos de entidade empresa.

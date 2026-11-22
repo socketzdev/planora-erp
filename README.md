@@ -1,3 +1,9 @@
+> **Planora Food, etapa 3 (PR #176):** estoque de ingredientes, fichas técnicas, baixa transacional, devolução controlada antes do preparo e relatórios de 7/30 dias foram adicionados à branch de revisão. Sem testes completos, sem produção e sem merge. Consulte [docs/FOOD_PHASE3_2026-11-21.md](docs/FOOD_PHASE3_2026-11-21.md).
+
+> **Planora Food fase 2 (PR #176):** caixa manual com pagamentos parciais, turnos e conferência. Não há integração bancária, fiscal ou homologação da impressora. Leia [docs/FOOD_PHASE2_2026-11-21.md](docs/FOOD_PHASE2_2026-11-21.md). PR rascunho sem merge.
+
+> **Planora Food está em desenvolvimento na PR `feat/food-operations-foundation-20261121`**. A fundação de mesas, comandas, garçom offline, entregador e impressão não fiscal deve ser avaliada antes de qualquer publicação. Não confundir com emissão de NFC-e, PDV pago ou homologação física de impressoras. Ver [docs/FOOD_ARCHITECTURE_2026-11-21.md](docs/FOOD_ARCHITECTURE_2026-11-21.md).
+
 ## Login WhatsApp por código (PR #127, v7)
 
 O Planora agora possui código para **vincular o número com senha + MFA e confirmar OTP real enviado pela API oficial Meta**, e permite entrar pelo número verificado. **A integração fica desativada sem credenciais Meta e template AUTHENTICATION aprovado**; envio real, custos, CI remoto e produção ainda não foram homologados. O login por e-mail/senha continua como alternativa. Veja [guia](docs/WHATSAPP_AUTH.md).

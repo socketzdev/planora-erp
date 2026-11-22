@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { tenantClient, type AuthUser, type TenantCompany, type WorkspaceStatus } from "@/lib/auth-client"
 import { ROLE_LABELS, TeamManagement } from "./team-management"
 import { SecurityPage } from "@/components/superadmin/security-page"
+import { FoodWorkspace } from "@/components/food/food-workspace"
 
 type Props = { user: AuthUser; onLogout: () => Promise<void>; busy: boolean; onSessionExpired: () => void }
 
@@ -17,6 +18,7 @@ export function TenantWorkspace({user,onLogout,busy,onSessionExpired}:Props) {
   const [error,setError] = useState("")
   const [refresh,setRefresh] = useState(0)
   const [showSecurity,setShowSecurity] = useState(false)
+  const [foodOpen,setFoodOpen] = useState(true)
   const [workspace,setWorkspace] = useState<WorkspaceStatus | null>(null)
   const [workspaceError,setWorkspaceError] = useState("")
 
@@ -56,6 +58,12 @@ export function TenantWorkspace({user,onLogout,busy,onSessionExpired}:Props) {
   },[selected,loading,refresh,onSessionExpired])
 
   const company = companies.find(item => item.id === selected) ?? null
+  if (foodOpen && company && workspace?.companyId === company.id && workspace.status === "ready" &&
+      ["owner","manager","waiter","cashier","courier"].includes(company.role)) {
+    return <FoodWorkspace key={company.id} company={company} companies={companies} user={user}
+      onSelect={value=>{setSelected(value);setFoodOpen(true)}}
+      onAccount={()=>setFoodOpen(false)} onLogout={onLogout}/>
+  }
   return (
     <div data-planora-ios-tenant="true" className="min-h-svh bg-white text-foreground max-md:bg-[#f5f5f7]">
       <header className="border-b border-border/80 bg-white">
@@ -125,13 +133,15 @@ export function TenantWorkspace({user,onLogout,busy,onSessionExpired}:Props) {
                   {!workspace && !workspaceError && <p role="status" className="mt-2 text-[11px] text-muted-foreground">Verificando estrutura do ambiente...</p>}
                   {workspace && <p className="mt-2 text-[11px] text-muted-foreground">
                     {workspace.status === "ready"
-                      ? "Estrutura isolada preparada. O cardápio e as mesas começam vazios; comandas, PDV e impressão serão disponibilizados durante a implementação do atendimento."
+                      ? "Ambiente preparado. O painel Food mostra os recursos disponíveis para seu cargo e sua licença."
                       : "O ambiente desta empresa ainda não foi preparado. Solicite ao Superadmin que conclua o provisionamento."}
                   </p>}
                 </div>
               </>}
             </CardContent>
           </Card>
+          {company && workspace?.status==="ready" && ["owner","manager","waiter","cashier","courier"].includes(company.role) &&
+            <Button onClick={()=>setFoodOpen(true)} className="w-full sm:w-fit">Abrir Planora Food <ArrowRight className="size-4"/></Button>}
           {company && ['owner','manager'].includes(company.role) ? (
             <Card className="rounded-2xl border-border/80 shadow-none">
               <CardContent className="p-5 sm:p-6">
@@ -143,7 +153,7 @@ export function TenantWorkspace({user,onLogout,busy,onSessionExpired}:Props) {
             <Card className="rounded-2xl border-border/80 shadow-none">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base"><UsersRound className="size-4 text-[#16804f]" /> Equipe</CardTitle>
-                <CardDescription>Seu cargo não permite administrar pessoas. O acesso a mesas, comandas e caixa será disponibilizado quando o Food estiver pronto.</CardDescription>
+                <CardDescription>Seu cargo não permite administrar pessoas.</CardDescription>
               </CardHeader>
             </Card>
           )}

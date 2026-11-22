@@ -1,3 +1,15 @@
+## Escopo autorizado: Food etapa 3 (21/11/2026)
+
+Implementar estoque de ingredientes, fichas técnicas, consumo/estorno no pedido e relatórios operacionais 7/30 dias foi autorizado nesta conversa, sempre na **mesma PR #176**, sem merge. Schema v20, alertas do garçom, telas de proprietário em componentes separados; manter shadcn limpo e mobile iOS. Sem KDS, nota fiscal, confirmação bancária ou estimativa inventada de receita. Leia docs/FOOD_PHASE3_2026-11-21.md. Exigir CI, testes de concorrência e staging antes de alegar produção.
+
+## Continuação autorizada: Food etapa 2 (21/11/2026)
+
+A segunda implementação do Planora Food continua na **mesma PR #176**, sem merge. A v19 adiciona caixa manual, conferência de turnos e pagamento parcial; a impressão incerta exige revisão/ACK humano; NFC-e e gateway **não** estão implementados. Documentação técnica: docs/FOOD_PHASE2_2026-11-21.md. Manter Superadmin e primeira etapa sem alterações visuais desnecessárias. Exigir testes e staging antes de alegar produção.
+
+## Novo escopo autorizado: fundação do Planora Food (21/11/2026)
+
+O proprietário autorizou expressamente iniciar o Food neste chat, incluindo mesas, pedidos, garçom mobile offline, entregador mobile e impressoras de comandas, sem KDS. Isso **substitui o congelamento datado de 17/11/2026 apenas para esta entrega**. Branch de revisão: `feat/food-operations-foundation-20261121`, nunca merge automático. A documentação atualizada é `docs/FOOD_ARCHITECTURE_2026-11-21.md`. Não declarar Food completo, fiscal configurado, impressão física homologada, testes verdes ou liberação comercial antes de verificar.
+
 ## Novo login WhatsApp na branch da PR #127 (v7)
 
 Login pelo número somente após vínculo verificado por OTP oficial Meta, senha e MFA exigidos ao vincular, OTP de cinco minutos e limites de solicitação/tentativas. MFA continua ativo após entrada por WhatsApp; e-mail/senha permanece como recuperação. Sem credenciais Meta, feature desabilitada. Nunca usar wa.me como autenticação nem alegar gratuidade infinita. Leia [docs/WHATSAPP_AUTH.md](docs/WHATSAPP_AUTH.md). CI único CircleCI, exigir HEAD verde antes de merge; sem Planora Food.

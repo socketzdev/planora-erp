@@ -1,3 +1,33 @@
+## Visual mobile do Planora Food no PR #176
+
+As telas de gerência, caixa, garçom e entregador usam o tema Food de `src/styles/food-mobile.css` até 767 px. O shell online e a retomada offline do garçom usam o mesmo escopo. A navegação principal da gerência fica embaixo, com as outras seis seções no painel Mais. O diálogo usa Radix e respeita foco, áreas seguras e rolagem. O breakpoint desktop mantém a navegação lateral. Veja [IOS_MOBILE_VISUAL_2026-11-21.md](IOS_MOBILE_VISUAL_2026-11-21.md).
+
+## Melhorias operacionais do Planora Food no PR #176
+
+A migração v22 preserva as filas antigas na via Geral, com os mesmos estados, reservas e tentativas. Pedidos novos capturam observações e setores. O servidor separa os fluxos de comandas, estoque e delivery em `server/food-check-service.mjs`, `server/food-stock-service.mjs` e `server/food-delivery-service.mjs`. As rotas estão descritas em [API.md](API.md).
+
+A edição offline cria uma nova chave idempotente dentro da transação IndexedDB e preserva a posição na fila. Uma resposta de rede ambígua mantém o comando original para reenvio seguro. Transferências, pagamentos divididos, produção e contagem física conservam as transações do SQLite. Uma entrega devolvida mantém os recebimentos anteriores e exige conferência para eventual correção no caixa ou no estoque.
+
+Impressão usa a via por setor e a seleção de impressora do sistema. Equipamento físico e Safari em iPhone ainda exigem homologação. O PR segue em rascunho.
+
+## Revisão do PR #176 (22/11/2026)
+
+O PR segue em rascunho. A migração v21 adiciona `food_print_jobs.started_at` e marca reservas anteriores como incertas. O backend permite um único início autorizado por tentativa de impressão. A empresa com turno de Food recebe `COMPANY_HAS_FOOD_CASH_RECORDS` ao tentar excluir seu cadastro.
+
+A fila IndexedDB mantém as chaves originais, envia a abertura antes dos pedidos da mesma comanda e pausa só os dependentes quando o servidor confirma um conflito. O operador pode revisar, tentar novamente ou descartar a abertura com os pedidos dependentes. Falhas de conexão e respostas não confirmadas preservam os rascunhos para nova tentativa. A cópia local exclui os nomes dos clientes já registrados no servidor. Pedidos e entregas têm paginação. A gerência pode substituir um entregador que perdeu acesso em uma entrega despachada.
+
+## Planora Food, fase 3 na mesma PR #176 (21/11/2026)
+
+O proprietário autorizou a terceira implementação e mantivemos a PR draft, sem merge. Schema v20 em server/food-inventory-schema.mjs, ativado em server/db-schema.mjs. Serviço server/food-inventory.mjs implementa produto × ingrediente, saldo inteiro, entradas/perdas com motivo, movimentações e snapshot de consumo, com controle transacional de baixa/restauração; server/food-reports.mjs oferece relatórios de 7/30 dias com pedidos e pagamentos manuais em conceitos distintos. server/food-operations.mjs valida e consome ingredientes na aceitação, devolvendo quantidade original somente se ainda Confirmado; em Preparando mantém baixa e gera evento de conferência física. server/food-read.mjs envia dicas stockTracked/stockAvailable; o offline volta a validar no servidor. Novas telas lazily loaded: src/components/food/owner-inventory.tsx e owner-reports.tsx; novas rotas em server/routes/food.mjs e cliente src/lib/api/food.ts. Testes tests/food-inventory.test.mjs e tests/food-inventory-http.test.mjs foram escritos, sem execução. Leia FOOD_PHASE3_2026-11-21.md. Não declarar CI verde ou comercialmente homologado. Não implementar KDS.
+
+## Continuação Planora Food, etapa 2 no mesmo PR #176
+
+A implementação 2 acrescentou schema v19 (server/food-cashier-schema.mjs), serviço server/food-cashier.mjs, rotas /register e /fiscal/status em server/routes/food.mjs, UI src/components/food/cashier-panel.tsx e cashier-panels.tsx, client src/lib/api/food.ts. Cargo cashier passa a entrar no Food; proprietário/gerente tem tab Caixa. A comanda requer pagamento manual exato antes de ser encerrada; pagamento bloqueia cancelamento ou novos pedidos na conta. Logs e chave idempotente evitam duplicar cobranças por tentativas repetidas. Impressão incerta agora admite review e acknowledge físico sem reimprimir; retry continua sob gerência. Tests/food-cashier.test.mjs e tests/food-cashier-http.test.mjs aguardam execução, bem como todo o build. Não há integração bancária, PIX real, gateway nem NFC-e. Leia FOOD_PHASE2_2026-11-21.md. NÃO mesclar PR automaticamente.
+
+## Fundação operacional Planora Food (PR 21/11/2026)
+
+O pedido explícito do proprietário autoriza iniciar mesas, comandas, cardápio, entregas e impressão sem KDS. Branch `feat/food-operations-foundation-20261121`, baseada na `main` `ecff42c34793`. Schema v18 aditivo em `server/food-schema.mjs` (papel courier e domínio Food), rotas em `server/routes/food.mjs`, serviços em `server/food-operations.mjs`, `server/food-read.mjs`, `server/food-print.mjs` e autorização `server/food-core.mjs`. Frontend isolado em `src/components/food/`, API tipada `src/lib/api/food.ts`, fila offline em `src/lib/food/offline.ts` e shell sem API em `public/food-sw.js`. Nenhum KDS foi criado. O modelo de impressora não foi informado; a fila usa diálogo de impressão do SO, 58/80 mm e confirmação humana, não certeza do hardware. NFC-e e pagamentos reais não são emitidos. Testes novos em `tests/food-operations.test.mjs` e `tests/food-http.test.mjs` precisam de execução. Leia `docs/FOOD_ARCHITECTURE_2026-11-21.md`. **Não declarar CI verde**: créditos CircleCI insuficientes.
+
 ## Remediações da auditoria da main (21/11/2026)
 
 Branch: `fix/audit-remediations-20261121` (base `a2a06da20f22`). Foram reparados: histórico de eventos após exclusão de empresa no dashboard, CSP para a imagem externa Unsplash do wizard, quotas de usuários por contrato na criação e aceite de convites, fila de recuperação filtrada por vencimento próximo e erro de timeout com texto genérico. Os testes adicionais estão em `tests/company-management.test.mjs`, `tests/team.test.mjs`, `tests/billing-recovery.test.mjs` e `tests/production/deployment-files.test.mjs`. Sem checkout/Node CI neste ambiente e sem permissão para ler status do CircleCI via GitHub: **não declarar regressões verdes ou merge em main até validação remota do SHA**. A arquitetura de Food operacional, gateway e deploy real não foi construída nesta remediação.

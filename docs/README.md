@@ -1,3 +1,17 @@
+## Planora Food, fase 3
+
+- [Estoque integrado às comandas, fichas técnicas, alertas e relatórios operacionais](FOOD_PHASE3_2026-11-21.md). PR #176 em rascunho, ainda não homologada nem mesclada.
+
+## Nova etapa do Food
+
+- [Caixa, turnos, pagamentos parciais, conferência e impressão incerta, fase 2](FOOD_PHASE2_2026-11-21.md). Em revisão na PR #176; não homologado nem mesclado.
+
+## Planora Food · fundação em PR (21/11/2026)
+
+- [Arquitetura operacional Food, papéis, offline, impressão e limites fiscais](FOOD_ARCHITECTURE_2026-11-21.md)
+- Rotas e payloads: [API](API.md). Equipes e cargo entregador: [TEAM](TEAM.md).
+- Primeiro release **não é homologado**: sem CI, sem validação em dispositivo real, sem autorização de NFC-e e sem garantia de impressora conectada.
+
 ## Notificações reais do Superadmin v16 (20/11/2026, PR em revisão)
 
 A antiga campainha desativada do cabeçalho foi substituída por uma caixa de entrada **persistida no SQLite por Superadmin**, com alertas de auditoria de empresas, equipe, segurança e licenças, contador, leitura/arquivo, preferências e painel shadcn responsivo. Consulte [NOTIFICATIONS.md](NOTIFICATIONS.md) para limites, API, segurança e testes. A branch ainda não foi homologada em CircleCI e não utiliza serviço externo de push.
