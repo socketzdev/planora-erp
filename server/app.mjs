@@ -8,6 +8,7 @@ import { handleNotificationRoutes } from './routes/notifications.mjs'
 import { handleTenantInvitationRoutes } from './routes/tenant-invitations.mjs'
 import { handlePlatformTeamRoutes } from './routes/platform-team.mjs'
 import { handleTenantRoutes } from './routes/tenants.mjs'
+import { handleFoodRoutes } from './routes/food.mjs'
 import { handleBillingRoutes } from './routes/billing.mjs'
 import { handleCompanyRoutes } from './routes/companies.mjs'
 import { handleAuthRoutes } from './routes/auth.mjs'
@@ -57,6 +58,7 @@ export function createApiServer({ config, db }) {
       if (lowerPath.startsWith('/api/team/invitations/') && await handleTenantInvitationRoutes(context)) return
       if ((lowerPath.startsWith('/api/platform/invitations/') || lowerPath.startsWith('/api/admin/team')) &&
           await handlePlatformTeamRoutes(context)) return
+      if (lowerPath.startsWith('/api/tenants/') && await handleFoodRoutes(context)) return
       if ((lowerPath.startsWith('/api/tenants') || lowerPath.startsWith('/api/admin/companies/')) &&
           await handleTenantRoutes(context)) return
       if (path.startsWith('/api/admin/billing') && await handleBillingRoutes(context)) return
