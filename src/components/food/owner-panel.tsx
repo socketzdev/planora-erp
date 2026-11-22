@@ -101,10 +101,10 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
     {title:"Impressões pendentes",value:data.summary.pendingPrints??0,icon:Printer},
   ]:[]
 
-  return <SidebarProvider defaultOpen className="min-h-svh bg-background" style={{"--sidebar-width":"15.25rem","--sidebar-width-icon":"3.5rem"} as CSSProperties}>
+  return <SidebarProvider defaultOpen className="min-h-svh bg-sidebar" style={{"--sidebar-width":"16rem","--sidebar-width-icon":"3.25rem"} as CSSProperties}>
     <FoodOwnerNavigation tab={tab} onChange={next=>{setTab(next);if(next==="overview")setOrdersPage(1)}}
       companyName={companyName} email={userEmail} onAccount={onAccount} onLogout={onLogout}/>
-    <SidebarInset className="min-w-0 bg-background">
+    <SidebarInset className="min-w-0 bg-background md:border md:border-border/70">
       <header data-food-topbar className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border/70 bg-background/95 px-4 backdrop-blur-sm sm:px-6 lg:px-7">
         <div className="flex min-w-0 items-center gap-2">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground md:hidden">
