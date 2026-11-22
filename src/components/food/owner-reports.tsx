@@ -40,29 +40,29 @@ export function FoodOwnerReports({companyId}:{companyId:string}){
     {error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {loading&&!report?<p role="status" className="py-7 text-sm text-muted-foreground">Calculando indicadores...</p>:report&&<>
       <p className="text-[11px] text-muted-foreground">Janela móvel: {new Date(report.windowStart).toLocaleString("pt-BR")} até {new Date(report.windowEnd).toLocaleString("pt-BR")}</p>
-      <div data-food-metrics className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{metrics.map(item=><Card key={item.label} className="gap-2 rounded-[20px] border-[#e6ece8] bg-white py-5 shadow-none">
+      <div data-food-metrics className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{metrics.map(item=><Card key={item.label} className="gap-2 rounded-xl border-border/70 bg-white py-5 shadow-none">
         <CardContent><div className="flex items-center justify-between gap-2"><p className="text-xs text-muted-foreground">{item.label}</p><item.icon className="size-4 text-[#71867a]"/></div>
           <p className="mt-3 text-[28px] font-semibold leading-none tracking-[-.045em] text-[#25382a]">{item.value}</p>
           <p className="mt-2 text-[11px] text-muted-foreground">{item.hint}</p>
         </CardContent>
       </Card>)}</div>
       <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_330px]">
-        <Card className="gap-4 rounded-[20px] border-[#e6ece8] bg-white shadow-none"><CardHeader><CardTitle className="text-sm">Produtos mais pedidos</CardTitle></CardHeader>
+        <Card className="gap-4 rounded-xl border-border/70 bg-white shadow-none"><CardHeader><CardTitle className="text-sm">Produtos mais pedidos</CardTitle></CardHeader>
           <CardContent data-food-group className="space-y-2">
             {!report.popularItems.length?<p className="py-5 text-sm text-muted-foreground">Ainda não existem pedidos neste período.</p>:
               report.popularItems.map((item,index)=><div data-food-row key={item.productId} className="flex items-center justify-between gap-3 border-b border-[#eff1ef] py-3 text-sm last:border-0">
-                <div className="flex min-w-0 items-center gap-3"><span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#f2f7f3] text-xs font-semibold text-[#4d7f5c]">{index+1}</span>
+                <div className="flex min-w-0 items-center gap-3"><span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted/60 text-xs font-semibold text-muted-foreground">{index+1}</span>
                   <div className="min-w-0"><p className="truncate font-medium">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{item.quantity} unidades · total dos pedidos: {brl(item.orderValueCents)}</p></div></div>
                 <Badge variant="secondary">{item.quantity} un.</Badge>
               </div>)}
           </CardContent>
         </Card>
         <div className="space-y-4">
-          <Card className="gap-4 rounded-[20px] border-[#e6ece8] bg-white shadow-none"><CardHeader><CardTitle className="text-sm">Recebimentos informados</CardTitle></CardHeader><CardContent className="space-y-3">
+          <Card className="gap-4 rounded-xl border-border/70 bg-white shadow-none"><CardHeader><CardTitle className="text-sm">Recebimentos informados</CardTitle></CardHeader><CardContent className="space-y-3">
             {[["Dinheiro",report.payments.byMethod.cash],["Pix externo",report.payments.byMethod.pix],["Cartão externo",report.payments.byMethod.card]].map(([label,value])=><div key={String(label)} className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground">{label}</span><strong>{brl(Number(value))}</strong></div>)}
             <p className="border-t pt-3 text-xs leading-relaxed text-muted-foreground">{report.payments.disclaimer}</p>
           </CardContent></Card>
-          <Card className="gap-4 rounded-[20px] border-[#e6ece8] bg-white shadow-none"><CardHeader><CardTitle className="text-sm">Estoque monitorado</CardTitle></CardHeader><CardContent className="space-y-3">
+          <Card className="gap-4 rounded-xl border-border/70 bg-white shadow-none"><CardHeader><CardTitle className="text-sm">Estoque monitorado</CardTitle></CardHeader><CardContent className="space-y-3">
             <div className="flex items-center justify-between text-sm"><span>Produtos com ficha</span><strong>{report.stock.trackedProducts}</strong></div>
             <div className="flex items-center justify-between text-sm"><span>Ingredientes cadastrados</span><strong>{report.stock.items}</strong></div>
             <div className="flex items-center justify-between text-sm"><span className="inline-flex items-center gap-1.5">{report.stock.lowCount>0&&<AlertTriangle className="size-4 text-amber-600"/>} Abaixo do limite</span>
