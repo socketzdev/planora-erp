@@ -146,6 +146,26 @@ test('expired print claim becomes uncertain and needs manager-authorized retry',
   }finally{f.db.close()}
 })
 
+test('review of an expired print claim is explicit and never generates a second order',()=>{
+  const f=fixture()
+  try{
+    const {product,table}=catalog(f)
+    const check=open(f,table.id).check
+    const created=order(f,check.id,product.id).order
+    const jobId=created.printJobId
+    const first=printJobAction(f.db,f.users.owner,f.companyId,jobId,{action:'claim',idempotencyKey:key()})
+    assert.equal(first.printJob.status,'claimed')
+    assert.equal(printJobAction(f.db,f.users.owner,f.companyId,jobId,{action:'review',idempotencyKey:key()}).error,'PRINT_REVIEW_NOT_NEEDED')
+    f.db.prepare('UPDATE food_print_jobs SET lease_until=1 WHERE company_id=? AND id=?').run(f.companyId,jobId)
+    const reviewed=printJobAction(f.db,f.users.owner,f.companyId,jobId,{action:'review',idempotencyKey:key()})
+    assert.equal(reviewed.printJob.status,'uncertain')
+    assert.equal(printJobAction(f.db,f.users.other,f.companyId,jobId,{action:'retry',confirmed:true,idempotencyKey:key()}).error,'FOOD_FORBIDDEN')
+    assert.equal(printJobAction(f.db,f.users.owner,f.companyId,jobId,{action:'retry',confirmed:true,idempotencyKey:key()}).printJob.status,'queued')
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM food_orders WHERE company_id=?').get(f.companyId).n,1)
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM food_print_jobs WHERE company_id=?').get(f.companyId).n,1)
+  }finally{f.db.close()}
+})
+
 test('a cancelled order cannot be printed or retried',()=>{
   const f=fixture()
   try{
