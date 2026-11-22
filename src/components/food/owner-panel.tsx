@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react"
-import { AlertCircle, ClipboardList, Clock3, History, LayoutGrid, Printer, RefreshCw, Settings2, UsersRound, UtensilsCrossed, Wallet } from "lucide-react"
+import { AlertCircle, ClipboardList, Clock3, History, LayoutGrid, Printer, RefreshCw, Settings2, UsersRound, UtensilsCrossed, Wallet, PackageCheck, ChartNoAxesColumn } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -10,14 +10,18 @@ import { FoodOwnerCatalog, FoodTableSetup } from "./owner-setup"
 import { FoodOwnerOrders } from "./owner-orders"
 import { FoodOwnerPrint } from "./owner-print"
 const FoodCashierPanel=lazy(()=>import("./cashier-panel").then(m=>({default:m.FoodCashierPanel})))
+const FoodOwnerInventory=lazy(()=>import("./owner-inventory").then(m=>({default:m.FoodOwnerInventory})))
+const FoodOwnerReports=lazy(()=>import("./owner-reports").then(m=>({default:m.FoodOwnerReports})))
 
-type Tab="overview"|"tables"|"catalog"|"orders"|"cashier"|"print"|"logs"|"team"
+type Tab="overview"|"tables"|"catalog"|"inventory"|"orders"|"cashier"|"reports"|"print"|"logs"|"team"
 const nav:{id:Tab;label:string;icon:typeof LayoutGrid}[]=[
   {id:"overview",label:"Visão geral",icon:LayoutGrid},
   {id:"tables",label:"Mesas",icon:Clock3},
   {id:"catalog",label:"Cardápio",icon:UtensilsCrossed},
+  {id:"inventory",label:"Estoque",icon:PackageCheck},
   {id:"orders",label:"Pedidos",icon:ClipboardList},
   {id:"cashier",label:"Caixa",icon:Wallet},
+  {id:"reports",label:"Relatórios",icon:ChartNoAxesColumn},
   {id:"print",label:"Impressão",icon:Printer},
   {id:"logs",label:"Histórico",icon:History},
   {id:"team",label:"Equipe",icon:UsersRound},
@@ -115,9 +119,11 @@ export function FoodOwnerPanel({companyId,companyName,role,userId}:{companyId:st
             {data.tables.length===0&&<p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">Nenhuma mesa cadastrada.</p>}
           </>}
           {tab==="catalog"&&<FoodOwnerCatalog companyId={companyId} data={data} disabled={disabled} onChanged={refresh}/>}
+          {tab==="inventory"&&<Suspense fallback={<p role="status" className="p-4 text-sm text-muted-foreground">Carregando estoque...</p>}><FoodOwnerInventory companyId={companyId} products={data.products} disabled={disabled} onChanged={refresh}/></Suspense>}
           {tab==="orders"&&<FoodOwnerOrders companyId={companyId} data={data} disabled={disabled} onChanged={refresh}/>}
           {tab==="print"&&<FoodOwnerPrint companyId={companyId} data={data} disabled={disabled} onChanged={refresh}/>}
           {tab==="cashier"&&<Suspense fallback={<p role="status" className="p-4 text-sm text-muted-foreground">Carregando caixa...</p>}><FoodCashierPanel companyId={companyId} companyName={companyName} role={role}/></Suspense>}
+          {tab==="reports"&&<Suspense fallback={<p role="status" className="p-4 text-sm text-muted-foreground">Carregando relatórios...</p>}><FoodOwnerReports companyId={companyId}/></Suspense>}
           {tab==="team"&&<Card className="border-[#e7ebe8] shadow-none"><CardContent><TeamManagement companyId={companyId} scope="tenant" actorRole={role} currentUserId={userId} onChanged={()=>void refresh()}/></CardContent></Card>}
           {tab==="logs"&&<Card className="gap-3 border-[#e7ebe8] shadow-none"><CardHeader><CardTitle className="flex items-center gap-2 text-sm"><Settings2 className="size-4"/> Histórico auditável</CardTitle></CardHeader>
             <CardContent className="space-y-2">{logs.length===0?<p className="text-sm text-muted-foreground">Nenhum evento registrado.</p>:
