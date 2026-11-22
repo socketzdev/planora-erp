@@ -1,3 +1,7 @@
+## 22/11/2026 · Adicionar pedido por mesa
+
+Ao abrir uma mesa, o proprietário/gerente pode lançar pedidos no sheet inferior de 90dvh. O editor oferece busca, categorias, produtos, quantidades, notas individuais e um resumo discreto mostrado apenas após selecionar itens; a revisão mostra mesa, cliente e total. Os botões de rodapé desaparecem durante a revisão para evitar controles duplicados. Rascunhos ficam em memória por mesa até o reload e o envio incerto pode ser retomado com a mesma chave idempotente. Alvos de toque são 44px e os inputs mantêm 16px para evitar zoom automático no iPhone. Testes em navegador móvel real ainda requerem execução.
+
 ## 22/11/2026 · Confirmação de Fechar Mesa no mobile
 
 A ação **Fechar Mesa** aparece no menu de três pontos da mesa e no menu da comanda. O proprietário/gerente recebe uma confirmação em `SheetContent side="bottom"`, com área segura inferior, rolagem e botões de toque com altura mínima de 48px. Cancelar não encerra a comanda; o servidor só permite fechar após a quitação registrada. O compositor de novos pedidos permanece em sua própria folha com busca, quantidades, observações e confirmação antes de enviar.
