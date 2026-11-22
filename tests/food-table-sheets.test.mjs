@@ -123,5 +123,5 @@ test("quick add and finalize are separate and require review before server submi
   assert.match(composer,/data-food-order-categories/)
   assert.match(composer,/data-food-order-review-total/)
   assert.match(composer,/aria-label="Buscar item do cardápio"/)
-  assert.match(composer,/size-11 rounded-lg/)
+  assert.match(composer,/size-11 rounded-xl/)
 })
