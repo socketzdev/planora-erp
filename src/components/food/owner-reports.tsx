@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
+import { FoodEmptyArtwork } from "./food-artwork"
 import { AlertTriangle, BarChart3, Banknote, ClipboardList, Printer, RefreshCw } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -49,7 +50,7 @@ export function FoodOwnerReports({companyId}:{companyId:string}){
       <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_330px]">
         <Card className="gap-4 rounded-xl border-border/70 bg-white shadow-none"><CardHeader><CardTitle className="text-sm">Produtos mais pedidos</CardTitle></CardHeader>
           <CardContent data-food-group className="space-y-2">
-            {!report.popularItems.length?<p className="py-5 text-sm text-muted-foreground">Ainda não existem pedidos neste período.</p>:
+            {!report.popularItems.length?<FoodEmptyArtwork kind="reports" heading="Sem vendas neste período" description="Os produtos mais vendidos aparecerão aqui."/>:
               report.popularItems.map((item,index)=><div data-food-row key={item.productId} className="flex items-center justify-between gap-3 border-b border-border py-3 text-sm last:border-0">
                 <div className="flex min-w-0 items-center gap-3"><span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted/60 text-xs font-semibold text-muted-foreground">{index+1}</span>
                   <div className="min-w-0"><p className="truncate font-medium">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{item.quantity} unidades · total dos pedidos: {brl(item.orderValueCents)}</p></div></div>
