@@ -3,9 +3,9 @@ import { foodAccess, failure, MANAGERS } from './food-core.mjs'
 // Rolling windows, not accounting days. Orders are not evidence of profit.
 // Paid means manually recorded by operators, never bank/acquirer verification.
 export function readFoodReport(db,user,companyId,periodDays=7,now=Date.now()) {
-  if (![7,30].includes(periodDays)) return failure('INVALID_REPORT_PERIOD')
   const scope=foodAccess(db,user,companyId,MANAGERS)
   if(scope.error)return scope
+  if (![7,30].includes(periodDays)) return failure('INVALID_REPORT_PERIOD')
   const since=now-periodDays*86400000
 
   const orders=db.prepare(
