@@ -72,6 +72,23 @@ export function foodSnapshot(db,user,companyId,requestedPage=1) {
     licenseStatus:subscription.status,summary,categories,products,tables,checks,orders,ordersPage,hasMoreOrders:orderRows.length>ORDER_PAGE_SIZE,printJobs,couriers,printer,deliveryZones:canManage?foodDeliveryZones(db,companyId):[]}}
 }
 
+// Restricted order entry read model for couriers. Never expose other customers,
+// staff, cash register, stock costs or management orders.
+export function foodCourierOrderCatalog(db,user,companyId) {
+  const scope=foodAccess(db,user,companyId,['courier'])
+  if(scope.error)return scope
+  const products=db.prepare(
+    "SELECT p.id,p.name,p.price_cents AS priceCents,p.category_id AS categoryId,p.active,"+
+    " (NOT EXISTS(SELECT 1 FROM food_product_ingredients r JOIN food_stock_items s"+
+    " ON s.company_id=r.company_id AND s.id=r.stock_item_id"+
+    " WHERE r.company_id=p.company_id AND r.product_id=p.id"+
+    " AND (s.active=0 OR s.quantity<r.quantity_per_unit))) AS stockAvailable"+
+    " FROM food_products p WHERE p.company_id=? AND p.active=1 ORDER BY p.name,p.id LIMIT 300"
+  ).all(companyId)
+  return {catalog:{products,deliveryZones:foodDeliveryZones(db,companyId).filter(zone=>Boolean(zone.active)),
+    canWrite:accessForCompany(db,companyId).canWrite}}
+}
+
 export function assignedFoodDeliveries(db,user,companyId,tab='all',requestedPage=1) {
   const scope=foodAccess(db,user,companyId,['courier'])
   if (scope.error) return scope

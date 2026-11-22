@@ -22,7 +22,7 @@ export function FoodOwnerReports({companyId}:{companyId:string}){
     {label:"Pedidos registrados",value:String(report.orders.accepted),hint:report.orders.cancelled+" cancelado(s)",icon:ClipboardList},
     {label:"Valor dos pedidos",value:brl(report.orders.totalCents),hint:"Não representa lucro ou caixa",icon:BarChart3},
     {label:"Pagamentos informados",value:brl(report.payments.totalCents),hint:"Sem confirmação bancária",icon:Banknote},
-    {label:"Comandas para revisar",value:String(report.operations.pendingPrintJobs),hint:"Fila de impressão atual",icon:Printer},
+    {label:"Despesas lançadas",value:brl(report.expenses.totalCents),hint:"Registros manuais de gastos",icon:Printer},
   ]:[]
   return <section className="space-y-5">
     <div className="flex flex-wrap items-start justify-between gap-3">
@@ -68,7 +68,7 @@ export function FoodOwnerReports({companyId}:{companyId:string}){
             <div className="flex items-center justify-between text-sm"><span className="inline-flex items-center gap-1.5">{report.stock.lowCount>0&&<AlertTriangle className="size-4 text-amber-600"/>} Abaixo do limite</span>
               <Badge variant={report.stock.lowCount>0?"destructive":"success"}>{report.stock.lowCount}</Badge></div>
           </CardContent></Card>
-          <p className="px-1 text-xs text-muted-foreground">Não há cálculo de lucro, impostos, CMV ou custos nesta etapa. A emissão fiscal exige integração homologada.</p>
+          <p className="px-1 text-xs text-muted-foreground">Despesas são lançamentos manuais. Ainda não existe apuração completa de CMV, impostos ou lucro; a emissão fiscal requer integração homologada.</p>
         </div>
       </div>
     </>}

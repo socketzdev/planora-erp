@@ -1,4 +1,5 @@
 import { foodAccess, failure, MANAGERS } from './food-core.mjs'
+import { readFoodExpenses } from './food-expenses.mjs'
 
 // Rolling windows, not accounting days. Orders are not evidence of profit.
 // Paid means manually recorded by operators, never bank/acquirer verification.
@@ -35,6 +36,7 @@ export function readFoodReport(db,user,companyId,periodDays=7,now=Date.now()) {
   const low=db.prepare("SELECT COUNT(*) AS total FROM food_stock_items WHERE company_id=? AND active=1 AND quantity<=minimum_quantity").get(companyId)
   const tracked=db.prepare("SELECT COUNT(DISTINCT product_id) AS total FROM food_product_ingredients WHERE company_id=?").get(companyId)
   const stockItems=db.prepare("SELECT COUNT(*) AS total FROM food_stock_items WHERE company_id=? AND active=1").get(companyId)
+  const expenses=readFoodExpenses(db,user,companyId,periodDays,now).expenses
   const pendingPrint=db.prepare("SELECT COUNT(*) AS total FROM food_print_jobs WHERE company_id=? AND status IN ('queued','claimed','failed','uncertain') AND COALESCE(last_error,'')!='ORDER_CANCELLED'").get(companyId)
   return {report:{
     companyId,periodDays,windowStart:since,windowEnd:now,
@@ -42,7 +44,7 @@ export function readFoodReport(db,user,companyId,periodDays=7,now=Date.now()) {
       tableOrders:orders.tableOrders,deliveryOrders:orders.deliveryOrders},
     payments:{totalCents,byMethod,verification:'manual_operator_attestation',
       disclaimer:'Valores informados pelos operadores no período; não são receitas bancárias verificadas e podem corresponder a pedidos antigos.'},
-    popularItems,
+    popularItems,expenses,
     stock:{lowCount:low.total,trackedProducts:tracked.total,items:stockItems.total},
     operations:{pendingPrintJobs:pendingPrint.total},
   }}

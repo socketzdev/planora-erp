@@ -17,6 +17,7 @@ export type FoodOrder = {
 export type FoodDelivery = Pick<FoodOrder,"id"|"customerName"|"deliveryAddress"|"status"|"totalCents"|"createdAt"|"updatedAt"|
   "deliveryZone"|"deliveryFeeCents"|"deliveryEtaAt"|"deliveryFailure"|"deliveryReturnedAt">
 export type FoodDeliveryZone = {id:string;name:string;feeCents:number;etaMinutes:number;active:number|boolean}
+export type FoodCourierOrderCatalog = {products:Pick<FoodProduct,"id"|"name"|"categoryId"|"priceCents"|"active"|"stockAvailable">[];deliveryZones:FoodDeliveryZone[];canWrite:boolean}
 export type FoodCheckLine = {position:number;name:string;quantity:number;note:string|null;unitPriceCents:number}
 export type FoodCheckHistory = {check:FoodCheck&{tableNumber:number};orders:(Pick<FoodOrder,"id"|"status"|"totalCents"|"createdAt">&{items:FoodCheckLine[]})[];page:number;hasMore:boolean;totalCents:number}
 export type FoodShareItem = {orderId:string;position:number;quantity:number}
@@ -77,11 +78,14 @@ export type FoodInventory = {
   companyId:string;items:FoodStockItem[];recipes:FoodRecipe[]
   movements:FoodStockMovement[];lowCount:number;trackedProducts:number
 }
+export type FoodExpense = {id:string;description:string;category:"supplies"|"rent"|"staff"|"utilities"|"other";amountCents:number;occurredAt:number}
+export type FoodExpenses = {totalCents:number;byCategory:Record<FoodExpense["category"],number>;items:FoodExpense[];recording:"manual_operator_attestation"}
 export type FoodReport = {
   companyId:string;periodDays:7|30;windowStart:number;windowEnd:number
   orders:{accepted:number;cancelled:number;totalCents:number;tableOrders:number;deliveryOrders:number}
   payments:{totalCents:number;byMethod:{cash:number;pix:number;card:number};verification:string;disclaimer:string}
   popularItems:{productId:string;name:string;quantity:number;orderValueCents:number}[]
+  expenses:FoodExpenses
   stock:{lowCount:number;trackedProducts:number;items:number}
   operations:{pendingPrintJobs:number}
 }
@@ -98,6 +102,9 @@ export const foodClient={
   register:(companyId:string)=>requestWithMethod<{register:FoodCashRegister}>(base(companyId)+"/register"),
   inventory:(companyId:string)=>requestWithMethod<{inventory:FoodInventory}>(base(companyId)+"/inventory"),
   report:(companyId:string,days:7|30)=>requestWithMethod<{report:FoodReport}>(base(companyId)+"/reports/"+days),
+  expenses:(companyId:string,days:7|30)=>requestWithMethod<{expenses:FoodExpenses}>(base(companyId)+"/expenses?days="+days),
+  recordExpense:(companyId:string,description:string,category:FoodExpense["category"],amountCents:number,idempotencyKey=op())=>
+    requestWithMethod<{expense:FoodExpense}>(base(companyId)+"/expenses","POST",{description,category,amountCents,idempotencyKey}),
   createStockItem:(companyId:string,payload:{name:string;unit:"g"|"ml"|"un";minimumQuantity:number;idempotencyKey:string})=>
     requestWithMethod<{item:FoodStockItem}>(base(companyId)+"/inventory/items","POST",payload),
   adjustStock:(companyId:string,itemId:string,payload:{delta:number;reason:"purchase"|"correction"|"waste";note:string;idempotencyKey:string})=>
@@ -118,6 +125,7 @@ export const foodClient={
   cashMovement:(companyId:string,direction:"in"|"out",amountCents:number,reason:string,idempotencyKey=op())=>
     requestWithMethod(base(companyId)+"/register/movements","POST",{direction,amountCents,reason,idempotencyKey}),
 
+  courierOrderCatalog:(companyId:string)=>requestWithMethod<{catalog:FoodCourierOrderCatalog}>(base(companyId)+"/order-catalog"),
   deliveries:(companyId:string,tab:"active"|"history",page:number)=>requestWithMethod<{deliveries:FoodDelivery[];canWrite:boolean;hasMore:boolean}>(base(companyId)+"/deliveries?tab="+tab+"&page="+page),
   logs:(companyId:string)=>requestWithMethod<{events:FoodEvent[]}>(base(companyId)+"/logs"),
   category:(companyId:string,name:string)=>requestWithMethod(base(companyId)+"/categories","POST",{name,idempotencyKey:op()}),

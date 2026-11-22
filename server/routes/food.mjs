@@ -7,12 +7,13 @@ import {
   advanceFoodOrder, assignFoodCourier, closeFoodCheck, completeFoodDelivery,
   createFoodCategory, createFoodProduct, createFoodTable, openFoodCheck, submitFoodOrder,
 } from '../food-operations.mjs'
-import { assignedFoodDeliveries, foodSnapshot, readFoodPrintPayload, readFoodPrintQueue, recentFoodEvents } from '../food-read.mjs'
+import { assignedFoodDeliveries, foodCourierOrderCatalog, foodSnapshot, readFoodPrintPayload, readFoodPrintQueue, recentFoodEvents } from '../food-read.mjs'
 import { configureFoodPrinter, printJobAction, setFoodPrintStation } from '../food-print.mjs'
 import { openFoodShift, readFoodRegister, recordFoodPayment, voidFoodPayment, closeFoodShift, recordFoodCashMovement } from '../food-cashier.mjs'
 import { foodAccess } from '../food-core.mjs'
 import { createStockItem, adjustStock, setProductIngredient, readFoodInventory } from '../food-inventory.mjs'
 import { readFoodReport } from '../food-reports.mjs'
+import { readFoodExpenses, recordFoodExpense } from '../food-expenses.mjs'
 
 // Authentication and tenant membership are checked by every reader and every
 // mutation; never trust the company, price, user or role supplied by the client.
@@ -27,10 +28,12 @@ export async function handleFoodRoutes({req,res,config,db,path,requestUrl}) {
     const query=requestUrl.searchParams
     let result
     if (suffix.length===1 && suffix[0]==='snapshot') result=foodSnapshot(db,user,companyId,query.get('ordersPage')??1)
+    else if (suffix.length===1 && suffix[0]==='order-catalog') result=foodCourierOrderCatalog(db,user,companyId)
     else if (suffix.length===1 && suffix[0]==='deliveries') result=assignedFoodDeliveries(db,user,companyId,query.get('tab')??'all',query.get('page')??1)
     else if (suffix.length===1 && suffix[0]==='logs') result=recentFoodEvents(db,user,companyId)
     else if (suffix.length===1 && suffix[0]==='register') result=readFoodRegister(db,user,companyId)
     else if (suffix.length===1 && suffix[0]==='inventory') result=readFoodInventory(db,user,companyId)
+    else if (suffix.length===1 && suffix[0]==='expenses') result=readFoodExpenses(db,user,companyId,Number(query.get('days')??30))
     else if (suffix.length===2 && suffix[0]==='reports')
       result=readFoodReport(db,user,companyId,Number(suffix[1]))
     else if (suffix.length===2 && suffix[0]==='fiscal' && suffix[1]==='status') {
@@ -60,7 +63,9 @@ export async function handleFoodRoutes({req,res,config,db,path,requestUrl}) {
   const body=await readJson(req)
   let result=null
 
-  if(method==='POST' && suffix.length===2 && suffix[0]==='inventory' && suffix[1]==='batches'){
+  if(method==='POST' && suffix.length===1 && suffix[0]==='expenses'){
+    result=recordFoodExpense(db,user,companyId,body)
+  } else if(method==='POST' && suffix.length===2 && suffix[0]==='inventory' && suffix[1]==='batches'){
     result=recordFoodProduction(db,user,companyId,body)
   } else if(method==='POST' && suffix.length===4 && suffix[0]==='inventory' && suffix[1]==='items' && suffix[3]==='count'){
     result=recordFoodStockCount(db,user,companyId,suffix[2],body)

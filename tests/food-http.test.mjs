@@ -52,6 +52,28 @@ test('Food HTTP routes require origin, per-company roles, active license and sta
   assert.equal(conflict.status,409)
   const product=await request(root+'/products','owner','POST',{categoryId:created.data.category.id,name:'Prato',priceCents:1000,idempotencyKey:randomUUID()})
   assert.equal(product.status,201)
+  const catalogResponse=await request(root+'/order-catalog','courier')
+  assert.equal(catalogResponse.status,200)
+  assert.equal(catalogResponse.data.catalog.products[0].id,product.data.product.id)
+  assert.equal((await request(root+'/order-catalog','waiter')).status,403)
+  assert.equal((await request(root+'/order-catalog','outsider')).status,404)
+  assert.equal((await request(root+'/expenses','courier')).status,403)
+  assert.equal((await request(root+'/expenses','waiter')).status,403)
+  const expensePayload={description:'Compra de ingredientes',category:'supplies',amountCents:2450,idempotencyKey:randomUUID()}
+  assert.equal((await request(root+'/expenses','courier','POST',expensePayload)).status,403)
+  const expenseResponse=await request(root+'/expenses','owner','POST',expensePayload)
+  assert.equal(expenseResponse.status,201)
+  assert.equal((await request(root+'/expenses','owner','POST',expensePayload)).data.expense.id,expenseResponse.data.expense.id)
+  assert.equal((await request(root+'/expenses','owner')).data.expenses.totalCents,2450)
+  assert.equal((await request(root+'/reports/7','owner')).data.report.expenses.totalCents,2450)
+  assert.equal((await request(root+'/reports/7','courier')).status,403)
+  const courierOrderPayload={channel:'delivery',customerName:'Cliente Delivery',
+    deliveryAddress:'Rua do Restaurante, 120',items:[{productId:product.data.product.id,quantity:1}],
+    confirmed:true,idempotencyKey:randomUUID()}
+  const courierOrder=await request(root+'/orders','courier','POST',courierOrderPayload)
+  assert.equal(courierOrder.status,201)
+  assert.equal(courierOrder.data.order.totalCents,1000)
+  assert.equal((await request(root+'/orders','waiter','POST',{...courierOrderPayload,idempotencyKey:randomUUID()})).status,403)
   const table=await request(root+'/tables','owner','POST',{number:12,idempotencyKey:randomUUID()})
   assert.equal(table.status,201)
   const checkPayload={checkId:randomUUID(),tableId:table.data.table.id,guestName:'João Maria',idempotencyKey:randomUUID()}

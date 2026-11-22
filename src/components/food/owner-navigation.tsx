@@ -67,31 +67,31 @@ export function FoodOwnerNavigation({tab,onChange,companyName,email,onAccount,on
   }
 
   return <>
-    <Sidebar data-food-sidebar collapsible="icon" variant="sidebar" className="border-r border-sidebar-border bg-sidebar">
-      <SidebarHeader className="gap-3 border-b border-sidebar-border px-3 py-4">
+    <Sidebar data-food-sidebar collapsible="icon" variant="sidebar" className="border-r border-sidebar-border/70 bg-sidebar">
+      <SidebarHeader className="gap-3 border-b border-sidebar-border/60 px-3 py-4">
         <div className="flex min-w-0 items-center gap-3 px-1 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-foreground text-background">
             <ChefHat aria-hidden="true" className="size-[18px]"/>
           </div>
           <div className="min-w-0 flex-1 overflow-hidden group-data-[collapsible=icon]:hidden">
-            <p className="text-[13px] font-semibold leading-5 tracking-tight">Planora Food</p>
-            <p className="truncate text-[11px] text-muted-foreground">{companyName}</p>
+            <p className="truncate text-[13px] font-semibold leading-5 tracking-tight">{companyName}</p>
+            <p className="truncate text-[11px] text-muted-foreground">Planora Food</p>
           </div>
         </div>
       </SidebarHeader>
 
-      <SidebarContent className="gap-2 px-2 pt-3">
+      <SidebarContent className="gap-2 px-2 pt-4">
         <nav aria-label="Seções do Food">
           {groups.map((group,index)=><div key={group.label}>
-            {index>0&&<SidebarSeparator className="mx-2 my-2 w-auto"/>}
+            {index>0&&<SidebarSeparator className="mx-2 my-3 w-auto opacity-65"/>}
             <SidebarGroup className="p-1">
-              <SidebarGroupLabel className="px-2 text-[11px] font-medium text-muted-foreground">{group.label}</SidebarGroupLabel>
+              <SidebarGroupLabel className="px-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/80">{group.label}</SidebarGroupLabel>
               <SidebarMenu className="gap-0.5">
                 {group.items.map(section=><SidebarMenuItem key={section.id}>
                   <SidebarMenuButton type="button" size="lg" tooltip={section.label}
                     isActive={tab===section.id} aria-current={tab===section.id?"page":undefined}
                     onClick={()=>choose(section)}
-                    className="h-10 rounded-md px-3 text-[13px] data-[active=true]:bg-sidebar-accent data-[active=true]:font-semibold data-[active=true]:text-sidebar-accent-foreground">
+                    className="h-10 rounded-xl px-3 text-[13px] text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent/55 data-[active=true]:bg-sidebar-accent/80 data-[active=true]:font-semibold data-[active=true]:text-sidebar-accent-foreground">
                     <section.icon aria-hidden="true" className="size-[17px]"/>
                     <span>{section.label}</span>
                   </SidebarMenuButton>
@@ -101,12 +101,12 @@ export function FoodOwnerNavigation({tab,onChange,companyName,email,onAccount,on
           </div>)}
         </nav>
       </SidebarContent>
-      <SidebarFooter className="border-t border-sidebar-border p-2">
+      <SidebarFooter className="border-t border-sidebar-border/60 p-2">
         <SidebarMenu>
           <SidebarMenuItem>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <SidebarMenuButton size="lg" tooltip="Minha conta" className="h-12 rounded-lg px-2">
+                <SidebarMenuButton size="lg" tooltip="Minha conta" className="h-12 rounded-xl px-2 hover:bg-sidebar-accent/55">
                   <Avatar className="size-8"><AvatarFallback className="bg-muted text-[11px] font-semibold text-foreground">{initials}</AvatarFallback></Avatar>
                   <span className="min-w-0 flex-1 truncate text-left text-[12px] font-medium">{email}</span>
                   <ChevronsUpDown aria-hidden="true" className="ml-auto size-4 text-muted-foreground"/>
@@ -128,12 +128,12 @@ export function FoodOwnerNavigation({tab,onChange,companyName,email,onAccount,on
     </Sidebar>
 
     <nav data-food-tabbar aria-label="Seções do Food"
-      className="fixed inset-x-3 bottom-[max(10px,env(safe-area-inset-bottom))] z-40 mx-auto max-w-lg rounded-2xl border border-border bg-background/95 p-1.5 shadow-[0_10px_35px_rgb(16_24_20_/_0.12)] backdrop-blur-xl md:hidden">
+      className="fixed inset-x-3 bottom-[max(10px,env(safe-area-inset-bottom))] z-40 mx-auto max-w-lg rounded-[22px] border border-border/65 bg-background/90 p-1.5 shadow-[0_12px_36px_rgb(16_24_20_/_0.10)] backdrop-blur-2xl md:hidden">
       <div data-food-tabbar-items className="grid grid-cols-5 gap-1">
         {primary.map(section=><Button key={section.id} type="button" size="lg" variant="ghost"
           aria-current={tab===section.id?"page":undefined} onClick={()=>choose(section)}
           className={"flex h-[54px] min-w-0 flex-col gap-1 rounded-xl px-0.5 text-[10px] font-medium leading-none "+
-            (tab===section.id?"bg-accent text-accent-foreground hover:bg-accent":"text-muted-foreground")}>
+            (tab===section.id?"bg-accent/80 text-accent-foreground hover:bg-accent":"text-muted-foreground")}>
           <section.icon aria-hidden="true" className="size-[19px]"/>
           <span>{section.id==="overview"?"Início":section.label}</span>
         </Button>)}
