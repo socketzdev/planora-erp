@@ -238,34 +238,34 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
       return {...old,[checkId]:next}
     })
   }
-  return <main data-planora-food-mobile="waiter" className="mx-auto w-full max-w-lg space-y-5 px-4 pb-36 pt-6 sm:px-6">
-    <div data-food-page-header className="flex items-start justify-between gap-3"><div><p data-food-eyebrow className="text-xs font-semibold uppercase tracking-widest text-[#298957]">Atendimento</p>
-      <h1 data-food-title className="mt-1 text-[27px] font-semibold tracking-tight">{tab==="tables"?"Mesas":tab==="order"?"Comanda":"Sincronização"}</h1>
+  return <main data-planora-food-mobile="waiter" className="mx-auto w-full max-w-2xl space-y-5 px-4 pb-36 pt-7 sm:px-7 lg:pt-9">
+    <div data-food-page-header className="flex items-start justify-between gap-3"><div><p data-food-eyebrow className="text-[11px] font-semibold uppercase tracking-[.13em] text-[#64816b]">Atendimento</p>
+      <h1 data-food-title className="mt-1 text-[27px] font-semibold tracking-[-.045em] text-[#1d2921]">{tab==="tables"?"Mesas":tab==="order"?"Comanda":"Sincronização"}</h1>
       <p data-food-subtitle className="mt-1 text-sm text-muted-foreground">{companyName}</p></div>
-      <Button data-food-refresh variant="outline" size="icon" onClick={()=>void refresh()} aria-label="Atualizar mesas"><RefreshCw className="size-4"/></Button>
+      <Button data-food-refresh variant="outline" size="icon" className="size-9 rounded-xl border-[#e4eae6] bg-white shadow-none" onClick={()=>void refresh()} aria-label="Atualizar mesas"><RefreshCw className="size-4"/></Button>
     </div>
-    <div data-food-connection={offline ? "offline" : "online"} role="status" className={"flex items-center justify-between gap-3 rounded-2xl border p-3 text-xs "+(offline?"border-amber-200 bg-amber-50 text-amber-900":"border-emerald-100 bg-[#f3faf4] text-[#24764b]")}>
+    <div data-food-connection={offline ? "offline" : "online"} role="status" className={"flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-[12px] "+(offline?"border-amber-200 bg-amber-50 text-amber-900":"border-[#e2ebe5] bg-white text-[#53755d]")}>
       <span className="inline-flex items-center gap-2">{offline?<CloudOff className="size-4"/>:<Wifi className="size-4"/>}{offline?"Modo offline · dados locais":"Conectado ao restaurante"}</span>
       <span className="font-semibold">{queue.length} pendente(s)</span>
     </div>
-    {offlineOnly&&<p className="rounded-xl border border-amber-200 bg-white p-3 text-xs text-amber-900">O acesso offline permite apenas rascunhos neste aparelho. Para sincronizar, entre novamente na sua conta quando a internet voltar. <button data-food-text-action className="font-semibold underline" type="button" onClick={onReconnect}>Voltar ao login</button></p>}
+    {offlineOnly&&<p className="rounded-xl border border-amber-200 bg-white p-3 text-xs text-amber-900">O acesso offline permite apenas rascunhos neste aparelho. Para sincronizar, entre novamente na sua conta quando a internet voltar. <Button data-food-text-action variant="link" size="xs" className="h-auto px-1 text-xs font-semibold" type="button" onClick={onReconnect}>Voltar ao login</Button></p>}
     {notice&&<p role="status" className="rounded-xl border bg-white p-3 text-xs text-[#5b675f]">{notice}</p>}
     {error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-    {!data?<Card className="border-[#e7ebe8] shadow-none"><CardContent className="py-6 text-sm text-muted-foreground">Sem dados locais disponíveis. Abra o Food ao menos uma vez conectado para baixar o cardápio e as mesas.</CardContent></Card>:
+    {!data?<Card className="rounded-[20px] border-[#e6ece8] bg-white shadow-none"><CardContent className="py-6 text-sm text-muted-foreground">Sem dados locais disponíveis. Abra o Food ao menos uma vez conectado para baixar o cardápio e as mesas.</CardContent></Card>:
     <>
       {!data.canWrite&&!offline&&<p role="alert" className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">A licença Food está inativa. Novos pedidos não serão aceitos pelo servidor.</p>}
       {tab==="tables"&&<div data-food-table-grid className="grid grid-cols-2 gap-3">
         {tables.length===0&&<p className="col-span-2 rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">A gerência ainda não cadastrou mesas.</p>}
-        {tables.map(table=><button key={table.id} data-food-table={table.checkId ? "occupied" : "free"} type="button" disabled={!table.checkId&&!canDraft} onClick={()=>{
+        {tables.map(table=><Button key={table.id} data-food-table={table.checkId ? "occupied" : "free"} variant="ghost" type="button" disabled={!table.checkId&&!canDraft} onClick={()=>{
           setShowHistory(false)
           setSelectedTableId(table.id)
           if(table.checkId)setTab("order")
           else {setOpening(table);setGuestName("")}
-        }} className={"min-h-36 rounded-[22px] border p-4 text-left transition-transform active:scale-[.98] "+(table.checkId?"border-[#f3caca] bg-[#fff4f3]":"border-[#bee7cb] bg-[#f0fbf3]")}>
+        }} className={"flex h-auto min-h-36 min-w-0 flex-col items-stretch gap-0 whitespace-normal rounded-[20px] border p-4 text-left shadow-none transition-colors active:scale-[.99] "+(table.checkId?"border-[#eeddd1] bg-[#fffaf5] hover:bg-[#fff7ef]":"border-[#dfeae1] bg-white hover:bg-[#f4faf5]")}>
           <div className="flex justify-between"><p className="text-lg font-semibold">Mesa {table.number}</p><span aria-hidden="true" className={"mt-2 size-2.5 rounded-full "+(table.checkId?"bg-[#dd5353]":"bg-[#31a66c]")}/></div>
           <p className="mt-3 min-h-8 break-words text-[13px] font-medium">{table.guestName??(table.checkId?"Ocupada":"Livre")}</p>
           <p className="mt-2 text-[12px] text-muted-foreground">{table.openedAt?minutes(table.openedAt,now):canDraft?"Toque para abrir":"Abertura indisponível"}</p>
-        </button>)}
+        </Button>)}
       </div>}
       {tab==="order"&&<div className="space-y-4">
         <div className="flex items-center justify-between rounded-2xl border bg-white p-4"><div>
@@ -327,13 +327,13 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
         </div>)}
       </div>}
     </>}
-    <nav data-food-tabbar aria-label="Navegação do garçom" className="fixed inset-x-0 bottom-0 z-30 border-t border-[#e1e4e2] bg-white/95 px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-2 backdrop-blur-2xl">
-      <div data-food-tabbar-items className="mx-auto grid max-w-lg grid-cols-3 gap-2">
-        {([{id:"tables",label:"Mesas",icon:Table2},{id:"order",label:"Comanda",icon:ClipboardList},{id:"sync",label:"Pendentes",icon:CloudUpload}] as const).map(item=><button type="button" key={item.id} onClick={()=>setTab(item.id)}
+    <nav data-food-tabbar aria-label="Navegação do garçom" className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-40 mx-auto max-w-lg rounded-[22px] border border-[#e8ece9] bg-white/95 p-1.5 shadow-[0_10px_35px_rgba(20,35,25,.14)] backdrop-blur-2xl">
+      <div data-food-tabbar-items className="mx-auto grid max-w-lg grid-cols-3 gap-1">
+        {([{id:"tables",label:"Mesas",icon:Table2},{id:"order",label:"Comanda",icon:ClipboardList},{id:"sync",label:"Pendentes",icon:CloudUpload}] as const).map(item=><Button type="button" variant="ghost" size="lg" key={item.id} onClick={()=>setTab(item.id)}
           aria-current={tab===item.id?"page":undefined}
-          className={"flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl text-[11px] font-medium "+(tab===item.id?"bg-[#e9f6ed] text-[#23734b]":"text-[#7a847d]")}>
+          className={"flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[16px] px-1 text-[11px] font-medium shadow-none "+(tab===item.id?"bg-[#edf7ef] text-[#26784a] hover:bg-[#eaf5ed]":"text-[#89958d] hover:bg-[#f5f7f5]")}>
           <item.icon className="size-5" aria-hidden="true"/>{item.label}{item.id==="sync"&&queue.length>0?<><span className="sr-only">{queue.length} pendentes</span><span className="md:hidden" data-food-tab-count aria-hidden="true">{queue.length>99?"99+":queue.length}</span></>:null}
-        </button>)}
+        </Button>)}
       </div>
     </nav>
     <Dialog open={Boolean(opening)} onOpenChange={open=>{if(!open&&!busy)setOpening(null)}}>
