@@ -24,7 +24,7 @@ export function FoodWorkspace({company,companies,user,onSelect,onAccount,onLogou
       <Suspense fallback={<div role="status" className="mx-auto max-w-6xl space-y-5 p-6">
         <Skeleton className="h-8 w-52"/><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[0,1,2,3].map(i=><Skeleton key={i} className="h-28 rounded-xl"/>)}</div>
       </div>}>
-        <FoodOwnerPanel companyId={company.id} companyName={company.name} role={company.role}
+        <FoodOwnerPanel key={company.id} companyId={company.id} companyName={company.name} role={company.role}
           userId={user.id} userEmail={user.email} companies={companies}
           onSelect={onSelect} onAccount={onAccount} onLogout={onLogout}/>
       </Suspense>
@@ -64,11 +64,11 @@ export function FoodWorkspace({company,companies,user,onSelect,onAccount,onLogou
       <Skeleton className="h-9 w-56"/><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{[0,1,2,3].map(i=><Skeleton key={i} className="h-32 rounded-2xl"/>)}</div>
     </div>}>
       {company.role==="waiter"
-        ? <FoodWaiterPanel companyId={company.id} companyName={company.name} userId={user.id}/>
+        ? <FoodWaiterPanel key={company.id} companyId={company.id} companyName={company.name} userId={user.id}/>
         : company.role==="courier"
-          ? <FoodCourierPanel companyId={company.id} companyName={company.name}/>
+          ? <FoodCourierPanel key={company.id} companyId={company.id} companyName={company.name}/>
           : company.role==="cashier"
-            ? <FoodCashierPanel companyId={company.id} companyName={company.name} role="cashier"/>
+            ? <FoodCashierPanel key={company.id} companyId={company.id} companyName={company.name} role="cashier"/>
             : <main className="mx-auto max-w-4xl p-8 text-sm text-muted-foreground">Seu cargo não possui painel Food nesta versão.</main>}
     </Suspense>
   </div>
