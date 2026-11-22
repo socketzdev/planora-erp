@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from "react"
-import { PackageOpen, Plus } from "lucide-react"
+import { FoodEmptyArtwork } from "./food-artwork"
+import { Plus } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -138,11 +139,7 @@ export function FoodOwnerCatalog({companyId,data,disabled,onChanged}:Props){
           </SelectContent>
         </Select>
       </CardContent>
-      {visible.length===0?<CardContent className="flex flex-col items-center gap-2 px-5 py-14 text-center">
-        <PackageOpen className="size-7 text-muted-foreground/60" aria-hidden="true"/>
-        <p className="text-sm font-medium">Nenhum produto encontrado</p>
-        <p className="text-xs text-muted-foreground">{data.products.length===0?"Cadastre o primeiro produto.":"Escolha outra categoria."}</p>
-      </CardContent>:<>
+      {visible.length===0?<CardContent className="px-3 py-4"><FoodEmptyArtwork kind="catalog" heading="Nenhum produto encontrado" description={data.products.length===0?"Cadastre o primeiro produto.":"Escolha outra categoria."}/></CardContent>:<>
         <div className="divide-y divide-border/70 border-t sm:hidden">
           {visible.map(product=><div key={product.id} data-food-row className="flex items-center justify-between gap-3 px-4 py-3.5">
             <div className="min-w-0"><p className="truncate text-[13px] font-medium">{product.name}</p>
