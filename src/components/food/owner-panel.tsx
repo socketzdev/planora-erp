@@ -164,10 +164,11 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
   }
   async function closeCheck(){
     if(!closing||busy)return
+    const closedId=closing
     setBusy(true);setClosingError("")
     try{
-      await foodClient.closeCheck(companyId,closing)
-      setOrderDrafts(old=>{const next={...old};delete next[closing];return next})
+      await foodClient.closeCheck(companyId,closedId)
+      setOrderDrafts(old=>{const next={...old};delete next[closedId];return next})
       setClosing(null)
       await refresh()
     }
