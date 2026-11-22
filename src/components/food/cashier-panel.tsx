@@ -147,7 +147,7 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
       ()=>foodClient.voidPayment(companyId,id,reason,key))
   }
 
-  return <main data-planora-food-cashier className="mx-auto w-full max-w-5xl space-y-5 px-4 pb-24 pt-6 sm:px-6">
+  return <section aria-label="Caixa do restaurante" data-planora-food-cashier className="mx-auto w-full max-w-5xl space-y-5 px-4 pb-24 pt-6 sm:px-6">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div><p className="text-xs font-semibold uppercase tracking-wider text-[#278452]">CAIXA DO RESTAURANTE</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight">{companyName}</h1>
@@ -246,5 +246,5 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
         </form>
       </DialogContent>
     </Dialog>
-  </main>
+  </section>
 }
