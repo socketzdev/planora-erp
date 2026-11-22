@@ -63,7 +63,7 @@ export function FoodOwnerCatalog({companyId,data,disabled,onChanged}:Props){
       <div className="flex flex-wrap items-center gap-2">
         <Sheet open={categoryOpen} onOpenChange={value=>{setCategoryOpen(value);setError("")}}>
           <SheetTrigger asChild>
-            <Button size="sm" variant="outline" className="h-9 rounded-lg" disabled={disabled}>Categorias</Button>
+            <Button size="sm" variant="outline" className="h-9 rounded-lg">Categorias</Button>
           </SheetTrigger>
           <SheetContent side="right" className="w-full max-w-full gap-4 overflow-y-auto p-6 sm:max-w-md">
             <SheetHeader className="px-0 pt-4">
