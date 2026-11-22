@@ -251,7 +251,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
     {offlineOnly&&<p className="rounded-xl border border-amber-200 bg-white p-3 text-xs text-amber-900">O acesso offline permite apenas rascunhos neste aparelho. Para sincronizar, entre novamente na sua conta quando a internet voltar. <Button data-food-text-action variant="link" size="xs" className="h-auto px-1 text-xs font-semibold" type="button" onClick={onReconnect}>Voltar ao login</Button></p>}
     {notice&&<p role="status" className="rounded-xl border bg-white p-3 text-xs text-[#5b675f]">{notice}</p>}
     {error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-    {!data?<Card className="rounded-[20px] border-[#e6ece8] bg-white shadow-none"><CardContent className="py-6 text-sm text-muted-foreground">Sem dados locais disponíveis. Abra o Food ao menos uma vez conectado para baixar o cardápio e as mesas.</CardContent></Card>:
+    {!data?<Card className="rounded-xl border-border/70 bg-white shadow-none"><CardContent className="py-6 text-sm text-muted-foreground">Sem dados locais disponíveis. Abra o Food ao menos uma vez conectado para baixar o cardápio e as mesas.</CardContent></Card>:
     <>
       {!data.canWrite&&!offline&&<p role="alert" className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">A licença Food está inativa. Novos pedidos não serão aceitos pelo servidor.</p>}
       {tab==="tables"&&<div data-food-table-grid className="grid grid-cols-2 gap-3">
@@ -261,7 +261,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
           setSelectedTableId(table.id)
           if(table.checkId)setTab("order")
           else {setOpening(table);setGuestName("")}
-        }} className={"flex h-auto min-h-36 min-w-0 flex-col items-stretch gap-0 whitespace-normal rounded-[20px] border p-4 text-left shadow-none transition-colors active:scale-[.99] "+(table.checkId?"border-[#eeddd1] bg-[#fffaf5] hover:bg-[#fff7ef]":"border-[#dfeae1] bg-white hover:bg-[#f4faf5]")}>
+        }} className={"flex h-auto min-h-36 min-w-0 flex-col items-stretch gap-0 whitespace-normal rounded-xl border p-4 text-left shadow-none transition-colors active:scale-[.99] "+(table.checkId?"border-amber-200/70 bg-white hover:bg-amber-50/40":"border-border/70 bg-white hover:bg-muted/50")}>
           <div className="flex justify-between"><p className="text-lg font-semibold">Mesa {table.number}</p><span aria-hidden="true" className={"mt-2 size-2.5 rounded-full "+(table.checkId?"bg-[#dd5353]":"bg-[#31a66c]")}/></div>
           <p className="mt-3 min-h-8 break-words text-[13px] font-medium">{table.guestName??(table.checkId?"Ocupada":"Livre")}</p>
           <p className="mt-2 text-[12px] text-muted-foreground">{table.openedAt?minutes(table.openedAt,now):canDraft?"Toque para abrir":"Abertura indisponível"}</p>
