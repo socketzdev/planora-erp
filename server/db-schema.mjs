@@ -2,6 +2,7 @@ import { PLAN_CATALOG } from './plan-catalog.mjs'
 import { inTransaction } from './db-transaction.mjs'
 import { initializeFoodSchema } from './food-schema.mjs'
 import { initializeFoodCashierSchema } from './food-cashier-schema.mjs'
+import { initializeFoodInventorySchema } from './food-inventory-schema.mjs'
 
 export function initializeSchema(db) {
   db.exec(`
@@ -488,5 +489,6 @@ export function initializeSchema(db) {
     }
     initializeFoodSchema(db,stamp)
     initializeFoodCashierSchema(db,stamp)
+    initializeFoodInventorySchema(db,stamp)
   })
 }
