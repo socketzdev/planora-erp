@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { platformWriteAllowed } from '../store.mjs'
 import { moveFoodCheck, moveFoodOrder, readFoodCheckHistory, readFoodSplitOptions, setFoodCheckShares } from '../food-check-service.mjs'
 import { confirmFoodDeliveryReturn, reportFoodDeliveryFailure, saveFoodDeliveryZone } from '../food-delivery-service.mjs'
 import { recordFoodProduction, recordFoodStockCount } from '../food-stock-service.mjs'
@@ -15,8 +16,9 @@ import { foodAccess, scopedAdminFoodActor } from '../food-core.mjs'
 import { createStockItem, adjustStock, setProductIngredient, readFoodInventory } from '../food-inventory.mjs'
 import { readFoodReport } from '../food-reports.mjs'
 
-// Authentication and tenant membership are checked by every reader and every
-// mutation; never trust the company, price, user or role supplied by the client.
+// Staff membership is checked by every Food reader and mutation. The only
+// alternative is an explicitly scoped Superadmin session validated below.
+// Never trust the company, price, identity or role supplied by the client.
 export async function handleFoodRoutes({req,res,config,db,path,requestUrl}) {
   const match=/^\/api\/tenants\/([a-f0-9-]{36})\/food(?:\/(.*))?$/i.exec(path)
   if (!match) return false
@@ -31,6 +33,8 @@ export async function handleFoodRoutes({req,res,config,db,path,requestUrl}) {
     if(typeof adminScope!=='string' || adminScope.toLowerCase()!==companyId.toLowerCase())
       throw new ApiError(403,'ADMIN_FOOD_SCOPE_MISMATCH','O painel administrativo não corresponde à empresa selecionada.')
     adminActor=requireSuperadmin(db,req,config,method==='GET'?'read':'write')
+    if(method!=='GET' && !platformWriteAllowed(db,adminActor.id,config.mode==='production',adminActor.sessionToken))
+      throw new ApiError(403,'ADMIN_READ_ONLY','Seu cargo não permite alterar a operação desta empresa.')
   }
   const user=adminActor ? scopedAdminFoodActor(adminActor,companyId) : requireUser(db,req,config)
   function auditAdminAction(action){
