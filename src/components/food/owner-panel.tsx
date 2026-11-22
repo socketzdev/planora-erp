@@ -148,72 +148,95 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
         </Card>:<>
           {tab==="overview"&&<>
             <div data-food-metrics className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              {metrics.map(metric=><Card key={metric.title} className="gap-0 rounded-xl border-border/70 bg-card py-0 shadow-none">
-                <CardContent className="flex items-start justify-between gap-3 p-5">
-                  <div className="min-w-0">
-                    <p className="text-[12px] text-muted-foreground">{metric.title}</p>
-                    <p className="mt-3 text-[30px] font-semibold leading-none tracking-tight tabular-nums">{metric.value}</p>
-                  </div>
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted/65 text-muted-foreground">
-                    <metric.icon aria-hidden="true" className="size-[17px]"/>
-                  </span>
+              {metrics.map(metric=><Card key={metric.title} className="gap-1 rounded-xl border-border bg-card py-0 shadow-sm">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 px-5 pb-0 pt-5">
+                  <CardTitle className="text-[12px] font-medium text-muted-foreground">{metric.title}</CardTitle>
+                  <metric.icon aria-hidden="true" className="size-4 text-muted-foreground/70"/>
+                </CardHeader>
+                <CardContent className="px-5 pb-5 pt-2">
+                  <p className="text-[30px] font-semibold leading-none tracking-tight tabular-nums text-foreground">{metric.value}</p>
                 </CardContent>
               </Card>)}
             </div>
-            <div className="grid min-w-0 items-start gap-4 2xl:grid-cols-[minmax(0,1.45fr)_minmax(300px,.75fr)]">
-              <Card className="gap-0 overflow-hidden rounded-xl border-border/70 py-0 shadow-none">
-                <CardHeader className="flex flex-row items-center justify-between gap-3 border-b px-5 py-4">
+
+            <div className="grid min-w-0 items-start gap-4 2xl:grid-cols-[minmax(0,1.55fr)_minmax(300px,.85fr)]">
+              <Card className="min-w-0 gap-0 overflow-hidden rounded-xl border-border bg-background py-0 shadow-sm">
+                <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-border px-5 py-4">
                   <CardTitle className="text-[14px] font-semibold">Pedidos recentes</CardTitle>
-                  <Button variant="ghost" size="sm" onClick={()=>setTab("orders")} className="h-8 rounded-lg px-2 text-xs">
-                    Ver todos <ArrowRight className="size-3.5"/>
+                  <Button variant="outline" size="sm" onClick={()=>setTab("orders")} className="h-8 rounded-lg text-xs shadow-none">
+                    Ver todos <ArrowRight aria-hidden="true" className="size-3.5"/>
                   </Button>
                 </CardHeader>
-                <CardContent className="px-5 py-1">
-                  {data.orders.length===0?<div className="flex min-h-40 flex-col items-center justify-center gap-2 text-center">
-                    <ClipboardList aria-hidden="true" className="size-6 text-muted-foreground/60"/>
-                    <p className="text-sm font-medium">Nenhum pedido ainda</p>
-                    <p className="text-xs text-muted-foreground">Os próximos pedidos aparecem aqui.</p>
+                <CardContent className="px-0 py-0">
+                  {data.orders.length===0?<div className="flex min-h-52 flex-col items-center justify-center gap-2 p-6 text-center">
+                    <ClipboardList aria-hidden="true" className="size-7 text-muted-foreground/60"/>
+                    <p className="text-sm font-medium">Nenhum pedido registrado</p>
+                    <p className="max-w-xs text-xs text-muted-foreground">Os pedidos confirmados aparecerão aqui.</p>
                   </div>:
-                  <div className="divide-y divide-border/70">
-                    {data.orders.slice(0,5).map(order=><div key={order.id} className="flex min-w-0 items-center justify-between gap-3 py-3.5">
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted/55 text-muted-foreground">
-                        <ClipboardList className="size-4" aria-hidden="true"/>
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[13px] font-medium">{order.channel==="table"?"Mesa "+(order.tableNumber??""):(order.customerName||"Entrega")}</p>
-                        <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{new Date(order.createdAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})} · {brl(order.totalCents)}</p>
-                      </div>
-                      <Badge variant={order.status==="cancelled"?"destructive":order.status==="delivered"?"success":"secondary"} className="max-w-24 shrink-0">{orderLabel[order.status]}</Badge>
-                    </div>)}
-                  </div>}
+                  <Table>
+                    <TableHeader><TableRow className="bg-muted/35 hover:bg-muted/35">
+                      <TableHead className="pl-5">Pedido</TableHead>
+                      <TableHead className="hidden sm:table-cell">Horário</TableHead>
+                      <TableHead className="text-right">Valor</TableHead>
+                      <TableHead className="pr-5 text-right">Status</TableHead>
+                    </TableRow></TableHeader>
+                    <TableBody>{data.orders.slice(0,5).map(order=><TableRow key={order.id} className="hover:bg-muted/40">
+                      <TableCell className="max-w-36 pl-5">
+                        <p className="truncate text-[13px] font-medium">{order.channel==="table"?"Mesa "+(order.tableNumber??"?"):(order.customerName||"Entrega")}</p>
+                        <p className="mt-0.5 text-[11px] text-muted-foreground">{order.channel==="table"?"Comanda":"Delivery"}</p>
+                      </TableCell>
+                      <TableCell className="hidden text-xs text-muted-foreground sm:table-cell">
+                        {new Date(order.createdAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-right text-[12px] font-medium tabular-nums">{brl(order.totalCents)}</TableCell>
+                      <TableCell className="pr-5 text-right">
+                        <Badge variant={order.status==="cancelled"?"destructive":order.status==="delivered"?"success":"secondary"} className="text-[10px]">
+                          {orderLabel[order.status]}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>)}</TableBody>
+                  </Table>}
                 </CardContent>
               </Card>
+
               <div className="min-w-0 space-y-4">
-                <Card className="gap-0 rounded-xl border-border/70 py-0 shadow-none">
-                  <CardHeader className="flex flex-row items-center justify-between gap-2 border-b px-5 py-4">
-                    <CardTitle className="text-[14px] font-semibold">Mesas em uso</CardTitle>
-                    <Badge variant="secondary">{data.summary.occupiedTables}/{data.summary.totalTables}</Badge>
+                <Card className="gap-0 rounded-xl border-border bg-card py-0 shadow-sm">
+                  <CardHeader className="flex flex-row items-center justify-between gap-2 px-5 pb-2 pt-5">
+                    <CardTitle className="text-[14px] font-semibold">Ocupação das mesas</CardTitle>
+                    <Badge variant="outline" className="tabular-nums">{data.summary.occupiedTables}/{data.summary.totalTables}</Badge>
                   </CardHeader>
-                  <CardContent className="px-5 py-3">
-                    {data.tables.filter(table=>table.checkId).length===0?
-                      <p className="py-4 text-center text-xs text-muted-foreground">Todas as mesas estão livres.</p>:
-                      <div className="divide-y divide-border/60">
-                        {data.tables.filter(table=>table.checkId).slice(0,4).map(table=>
-                          <div key={table.id} className="flex items-center justify-between gap-3 py-2.5 text-[13px]">
-                            <div className="min-w-0"><p className="font-medium">Mesa {table.number}</p><p className="truncate text-xs text-muted-foreground">{table.guestName??"Em atendimento"}</p></div>
-                            <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground"><Clock3 className="size-3.5" aria-hidden="true"/>{table.openedAt?elapsed(table.openedAt,clock):"Aberta"}</span>
+                  <CardContent className="space-y-3 px-5 pb-5">
+                    <Progress value={data.summary.totalTables>0?Math.round(100*data.summary.occupiedTables/data.summary.totalTables):0} aria-label="Porcentagem de mesas ocupadas"/>
+                    {data.tables.filter(table=>Boolean(table.checkId)).length===0?
+                      <p className="py-5 text-center text-xs text-muted-foreground">Todas as mesas estão livres.</p>:
+                      <div className="divide-y divide-border/70">
+                        {data.tables.filter(table=>Boolean(table.checkId)).slice(0,4).map(table=>
+                          <div key={table.id} className="flex items-center justify-between gap-3 py-2.5">
+                            <div className="min-w-0">
+                              <p className="text-[13px] font-medium">Mesa {table.number}</p>
+                              <p className="max-w-40 truncate text-[11px] text-muted-foreground">{table.guestName??"Em atendimento"}</p>
+                            </div>
+                            <span className="flex shrink-0 items-center gap-1 text-[11px] tabular-nums text-muted-foreground">
+                              <Clock3 aria-hidden="true" className="size-3.5"/>
+                              {table.openedAt?elapsed(table.openedAt,clock):"Aberta"}
+                            </span>
                           </div>)}
                       </div>}
-                    <Button size="sm" variant="outline" onClick={()=>setTab("tables")} className="mt-2 h-8 w-full rounded-lg">Ver mesas</Button>
+                    <Button size="sm" variant="outline" onClick={()=>setTab("tables")} className="h-9 w-full rounded-lg text-xs shadow-none">
+                      Gerenciar mesas
+                    </Button>
                   </CardContent>
                 </Card>
-                <div data-food-quick-actions className="grid grid-cols-3 gap-2">
-                  {([{id:"orders",label:"Pedidos",icon:ClipboardList},{id:"tables",label:"Mesas",icon:Armchair},{id:"cashier",label:"Caixa",icon:Clock3}] as const).map(item=>
-                    <Button key={item.id} variant="outline" size="lg" onClick={()=>setTab(item.id)}
-                      className="h-12 min-w-0 gap-2 rounded-lg border-border/70 px-1.5 text-[12px] shadow-none">
-                      <item.icon aria-hidden="true" className="size-4 text-muted-foreground"/>{item.label}
-                    </Button>)}
-                </div>
+                <Card data-food-quick-actions className="gap-2 rounded-xl border-border bg-card p-4 shadow-sm">
+                  <CardTitle className="mb-1 text-[13px] font-semibold">Acesso rápido</CardTitle>
+                  <div className="grid grid-cols-3 gap-2">
+                    {([{id:"orders",label:"Pedidos",icon:ClipboardList},{id:"tables",label:"Mesas",icon:Armchair},{id:"cashier",label:"Caixa",icon:Clock3}] as const).map(item=>
+                      <Button key={item.id} size="sm" variant="outline" onClick={()=>setTab(item.id)}
+                        className="h-11 min-w-0 flex-col gap-1 rounded-lg px-1 text-[11px] shadow-none">
+                        <item.icon aria-hidden="true" className="size-4 text-muted-foreground"/>{item.label}
+                      </Button>)}
+                  </div>
+                </Card>
               </div>
             </div>
           </>}
