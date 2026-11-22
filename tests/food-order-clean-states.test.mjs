@@ -28,7 +28,9 @@ test("owner quick composer renders minimal no-products state and search-only no-
   assert.match(composer,/Nenhum produto encontrado\./)
   assert.doesNotMatch(composer,/Cadastre produtos no Cardápio para lançar pedidos\./)
   assert.match(composer,/data-food-order-subtotal/)
-  assert.match(composer,/lines\.length>0&&<p data-food-order-subtotal/)
+  assert.match(composer,/lines\.length>0&&<div data-food-order-cart/)
+  assert.match(composer,/Resumo do pedido/)
+  assert.doesNotMatch(composer,/rounded-2xl border bg-white p-4/)
 })
 
 test("waiter history is only available from overflow and does not overlap product editing",()=>{
