@@ -4,8 +4,8 @@ import { normalizeEmail, pruneExpiredInvitations, platformWriteAllowed, sessionI
 import { tenantContext, validCompanyId } from './tenancy.mjs'
 import { normalizeWhatsappPhone, whatsappEnabled } from './whatsapp.mjs'
 
-export const TEAM_ROLES = Object.freeze(['owner','manager','waiter','cashier','viewer'])
-const INVITE_ROLES = new Set(['owner','manager','waiter','cashier'])
+export const TEAM_ROLES = Object.freeze(['owner','manager','waiter','cashier','courier','viewer'])
+const INVITE_ROLES = new Set(['owner','manager','waiter','cashier','courier'])
 const INVITE_TTL_MS = 48 * 60 * 60 * 1000
 const OTP_TTL_MS = 5 * 60 * 1000
 const OTP_WINDOW_MS = 60 * 60 * 1000
@@ -31,8 +31,8 @@ export function teamActor(db, user, companyId, admin = false) {
 }
 function manageable(actorRole, targetRole) {
   if (actorRole === 'superadmin') return TEAM_ROLES.includes(targetRole)
-  if (actorRole === 'owner') return ['manager','waiter','cashier','viewer'].includes(targetRole)
-  if (actorRole === 'manager') return ['waiter','cashier','viewer'].includes(targetRole)
+  if (actorRole === 'owner') return ['manager','waiter','cashier','courier','viewer'].includes(targetRole)
+  if (actorRole === 'manager') return ['waiter','cashier','courier','viewer'].includes(targetRole)
   return false
 }
 function canAssign(actorRole, role) {
