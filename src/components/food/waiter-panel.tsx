@@ -255,7 +255,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
     {!data?<Card className="rounded-xl border-border/70 bg-white shadow-none"><CardContent className="py-6 text-sm text-muted-foreground">Sem dados locais disponíveis. Abra o Food ao menos uma vez conectado para baixar o cardápio e as mesas.</CardContent></Card>:
     <>
       {!data.canWrite&&!offline&&<p role="alert" className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">A licença Food está inativa. Novos pedidos não serão aceitos pelo servidor.</p>}
-      {tab==="tables"&&<div data-food-table-grid data-food-square-tables className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+      {tab==="tables"&&<div data-food-table-grid data-food-square-tables className="grid min-w-0 grid-cols-2 gap-2.5 min-[375px]:grid-cols-3 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6 xl:grid-cols-8">
         {tables.length===0&&<div className="col-span-2 rounded-xl border border-dashed bg-card"><FoodEmptyArtwork kind="tables" heading="Nenhuma mesa cadastrada" description="A gerência ainda não cadastrou mesas."/></div>}
         {tables.map(table=><Button key={table.id} data-food-table={table.checkId?"occupied":"free"} variant="ghost" type="button"
           aria-label={"Mesa "+table.number+(table.checkId?" ocupada":" livre")}
@@ -265,21 +265,21 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
             if(table.checkId)setTab("order")
             else {setOpening(table);setGuestName("")}
           }}
-          className={"relative flex aspect-square h-auto min-h-0 w-full min-w-0 flex-col items-start justify-center gap-1 overflow-hidden whitespace-normal rounded-[20px] border p-3 text-left shadow-none transition-colors active:scale-[.98] sm:p-4 "+
-            (table.checkId?"border-red-200 bg-red-50/80 hover:border-red-300 hover:bg-red-50":"border-emerald-200 bg-emerald-50/70 hover:border-emerald-300 hover:bg-emerald-50")}>
-          <span aria-hidden="true" className={"absolute left-3 top-3 size-2.5 rounded-full "+(table.checkId?"bg-red-500":"bg-emerald-500")}/>
-          <span className="w-full truncate text-[20px] font-semibold leading-tight tracking-[-.045em] text-foreground sm:text-[23px]">Mesa {table.number}</span>
-          <span className={"w-full truncate text-[12px] font-medium "+(table.checkId?"text-red-700":"text-emerald-700")}
+          className={"relative flex aspect-square h-auto min-h-0 w-full min-w-0 flex-col items-center justify-center gap-0.5 overflow-hidden whitespace-normal rounded-[18px] border-[1.5px] p-2 text-center shadow-none transition-colors active:scale-[.98] sm:p-2.5 "+
+            (table.checkId?"border-red-400 bg-red-200/75 hover:border-red-500 hover:bg-red-200/85":"border-emerald-400 bg-emerald-200/75 hover:border-emerald-500 hover:bg-emerald-200/85")}>
+          <span aria-hidden="true" className={"absolute left-2 top-2 size-2 rounded-full "+(table.checkId?"bg-red-600":"bg-emerald-600")}/>
+          <span className="w-full truncate text-center text-[15px] font-semibold leading-tight tracking-[-.04em] text-foreground sm:text-[18px]">Mesa {table.number}</span>
+          <span className={"w-full truncate text-center text-[11px] font-semibold "+(table.checkId?"text-red-800":"text-emerald-800")}
             title={table.guestName??(table.checkId?"Comanda aberta":"Livre")}>
             {table.checkId?(table.guestName??"Comanda aberta"):"Livre"}
           </span>
           {table.checkId?
             <span data-food-table-timer aria-label={"Tempo da comanda: "+formatFoodTableTime(table.openedAt,clock)}
-              className="mt-1 inline-flex w-full items-center gap-1.5 text-[12px] font-medium tabular-nums text-red-700/85">
-              <Clock3 aria-hidden="true" className="size-3.5 shrink-0"/>
+              className="mt-0.5 inline-flex w-full items-center justify-center gap-1 text-center text-[11px] font-semibold tabular-nums text-red-900">
+              <Clock3 aria-hidden="true" className="size-3 shrink-0"/>
               <span>{formatFoodTableTime(table.openedAt,clock)}</span>
             </span>:
-            <span className="text-[11px] text-emerald-800/70">Toque para abrir</span>}
+            <span className="text-[10px] text-emerald-900/80">Toque para abrir</span>}
         </Button>)}
       </div>}
       {tab==="order"&&<div className="space-y-4">

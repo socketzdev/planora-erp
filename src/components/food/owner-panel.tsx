@@ -272,15 +272,15 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
           </>}
           {tab==="tables"&&<>
             <FoodTableSetup companyId={companyId} disabled={disabled} onChanged={refresh}/>
-            <div data-food-table-grid data-food-square-tables className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+            <div data-food-table-grid data-food-square-tables className="grid min-w-0 grid-cols-2 gap-2.5 min-[375px]:grid-cols-3 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6 xl:grid-cols-8">
               {data.tables.map(table=><div key={table.id} data-food-table={table.checkId?"occupied":"free"}
-                className={"relative flex aspect-square min-w-0 flex-col overflow-hidden rounded-[20px] border p-3 transition-colors sm:p-4 "+
-                  (table.checkId?"border-red-200 bg-red-50/80 hover:border-red-300":"border-emerald-200 bg-emerald-50/70 hover:border-emerald-300")}>
-                <span aria-hidden="true" className={"absolute left-3 top-3 size-2.5 rounded-full "+(table.checkId?"bg-red-500":"bg-emerald-500")}/>
+                className={"relative flex aspect-square min-w-0 flex-col overflow-hidden rounded-[18px] border-[1.5px] p-2 text-center transition-colors sm:p-2.5 "+
+                  (table.checkId?"border-red-400 bg-red-200/75 hover:border-red-500":"border-emerald-400 bg-emerald-200/75 hover:border-emerald-500")}>
+                <span aria-hidden="true" className={"absolute left-2 top-2 size-2 rounded-full "+(table.checkId?"bg-red-600":"bg-emerald-600")}/>
                 {table.checkId&&<DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button type="button" variant="ghost" size="icon-xs" aria-label={"Menu da mesa "+table.number}
-                      className="absolute right-1.5 top-1.5 z-10 size-9 rounded-xl text-foreground/65 hover:bg-background/80">
+                      className="absolute right-0.5 top-0.5 z-10 size-8 rounded-lg text-red-800/75 hover:bg-red-50/80">
                       <Ellipsis aria-hidden="true" className="size-5"/>
                     </Button>
                   </DropdownMenuTrigger>
@@ -294,21 +294,21 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                 {table.checkId?
                   <Button type="button" variant="ghost" onClick={()=>setViewing(table.checkId)}
                     aria-label={"Abrir comanda da mesa "+table.number}
-                    className="flex h-full min-h-0 w-full min-w-0 flex-col items-start justify-center gap-1 rounded-xl px-0 pb-1 pt-7 text-left hover:bg-transparent">
-                    <span className="w-full truncate text-[20px] font-semibold leading-tight tracking-[-.045em] text-foreground sm:text-[23px]">Mesa {table.number}</span>
-                    <span className="w-full truncate text-[12px] font-medium text-red-700" title={table.guestName??"Comanda aberta"}>
+                    className="flex h-full min-h-0 w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1 text-center hover:bg-transparent">
+                    <span className="w-full truncate text-center text-[15px] font-semibold leading-tight tracking-[-.04em] text-foreground sm:text-[18px]">Mesa {table.number}</span>
+                    <span className="w-full truncate text-center text-[11px] font-semibold text-red-800" title={table.guestName??"Comanda aberta"}>
                       {table.guestName??"Comanda aberta"}
                     </span>
                     <span data-food-table-timer aria-label={"Tempo da comanda: "+formatFoodTableTime(table.openedAt,clock)}
-                      className="mt-1 inline-flex w-full items-center gap-1.5 text-[12px] font-medium tabular-nums text-red-700/85">
-                      <Clock3 aria-hidden="true" className="size-3.5 shrink-0"/>
+                      className="mt-0.5 inline-flex w-full items-center justify-center gap-1 text-center text-[11px] font-semibold tabular-nums text-red-900">
+                      <Clock3 aria-hidden="true" className="size-3 shrink-0"/>
                       <span>{formatFoodTableTime(table.openedAt,clock)}</span>
                     </span>
                   </Button>:
-                  <div className="flex h-full min-w-0 flex-col items-start justify-center gap-1">
-                    <span className="w-full truncate text-[20px] font-semibold leading-tight tracking-[-.045em] text-foreground sm:text-[23px]">Mesa {table.number}</span>
-                    <span className="text-[12px] font-medium text-emerald-700">Livre</span>
-                    <span className="text-[11px] text-emerald-800/70">Disponível</span>
+                  <div className="flex h-full min-w-0 flex-col items-center justify-center gap-0.5 text-center">
+                    <span className="w-full truncate text-center text-[15px] font-semibold leading-tight tracking-[-.04em] text-foreground sm:text-[18px]">Mesa {table.number}</span>
+                    <span className="text-[11px] font-semibold text-emerald-800">Livre</span>
+                    <span className="text-[10px] text-emerald-900/80">Disponível</span>
                   </div>}
               </div>)}
             </div>
