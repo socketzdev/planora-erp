@@ -91,12 +91,12 @@ export function FoodOwnerInventory({companyId,products,disabled,onChanged}:Props
       <AlertTriangle className="size-4"/>{inventory.lowCount} ingrediente(s) no nível mínimo ou abaixo dele.</p>}
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="space-y-4">
-        <Card className="gap-3 border-[#e7ebe8] shadow-none">
+        <Card className="gap-4 rounded-[20px] border-[#e6ece8] bg-white shadow-none">
           <CardHeader><CardTitle className="flex items-center gap-2 text-sm"><PackageCheck className="size-4 text-[#278a55]"/> Ingredientes cadastrados</CardTitle></CardHeader>
           <CardContent data-food-group className="space-y-2">
             {loading&&!inventory?<p role="status" className="py-5 text-sm text-muted-foreground">Carregando estoque...</p>:
               !inventory?.items.length?<p className="py-5 text-sm text-muted-foreground">Nenhum ingrediente cadastrado. Comece pelo formulário ao lado.</p>:
-              inventory.items.map(item=><div data-food-row key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#edf0ed] p-3">
+              inventory.items.map(item=><div data-food-row key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e8ede9] bg-[#fbfcfb] p-3.5">
                 <div className="min-w-0"><p className="text-sm font-semibold">{item.name}</p>
                   <p className="mt-1 text-xs text-muted-foreground">Limite de alerta: {item.minimumQuantity} {unitName[item.unit]}</p></div>
                 <div className="flex items-center gap-2">
@@ -109,7 +109,7 @@ export function FoodOwnerInventory({companyId,products,disabled,onChanged}:Props
               </div>)}
           </CardContent>
         </Card>
-        <Card className="gap-3 border-[#e7ebe8] shadow-none"><CardHeader><CardTitle className="flex items-center gap-2 text-sm"><ClipboardList className="size-4 text-[#278a55]"/> Últimas movimentações</CardTitle></CardHeader>
+        <Card className="gap-4 rounded-[20px] border-[#e6ece8] bg-white shadow-none"><CardHeader><CardTitle className="flex items-center gap-2 text-sm"><ClipboardList className="size-4 text-[#278a55]"/> Últimas movimentações</CardTitle></CardHeader>
           <CardContent data-food-group className="space-y-2">
             {!inventory?.movements.length?<p className="py-4 text-sm text-muted-foreground">Ainda não há entradas ou saídas.</p>:
               inventory.movements.slice(0,35).map(entry=><div data-food-row key={entry.id} className="flex justify-between gap-4 border-b border-[#eff1ef] py-2.5 text-xs last:border-0">
@@ -123,7 +123,7 @@ export function FoodOwnerInventory({companyId,products,disabled,onChanged}:Props
           </CardContent></Card>
       </div>
       <div className="space-y-4">
-        <Card className="gap-3 border-[#e7ebe8] shadow-none"><CardHeader><CardTitle className="text-sm">Novo ingrediente</CardTitle></CardHeader>
+        <Card className="gap-4 rounded-[20px] border-[#e6ece8] bg-white shadow-none"><CardHeader><CardTitle className="text-sm">Novo ingrediente</CardTitle></CardHeader>
           <CardContent><form onSubmit={addItem} className="space-y-3">
             <label className="block space-y-1.5 text-xs font-medium">Nome
               <Input value={name} maxLength={80} onChange={e=>setName(e.target.value)} placeholder="Ex.: Farinha" required/></label>
@@ -136,7 +136,7 @@ export function FoodOwnerInventory({companyId,products,disabled,onChanged}:Props
               <Input inputMode="numeric" type="number" min={0} max={1000000000} value={minimum} onChange={e=>setMinimum(e.target.value)} required/></label>
             <Button type="submit" className="w-full" disabled={disabled||busy||!name.trim()}><Plus className="size-4"/> Cadastrar ingrediente</Button>
           </form></CardContent></Card>
-        <Card className="gap-3 border-[#e7ebe8] shadow-none"><CardHeader><CardTitle className="text-sm">Ficha técnica do produto</CardTitle></CardHeader>
+        <Card className="gap-4 rounded-[20px] border-[#e6ece8] bg-white shadow-none"><CardHeader><CardTitle className="text-sm">Ficha técnica do produto</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             <p className="text-xs text-muted-foreground">Defina quanto ingrediente cada unidade vendida consome. Produtos sem ficha técnica não têm baixa automática.</p>
             {products.length===0?<p className="text-xs text-muted-foreground">Cadastre produtos no Cardápio antes de criar fichas.</p>:<form onSubmit={addRecipe} className="space-y-3">
@@ -144,12 +144,12 @@ export function FoodOwnerInventory({companyId,products,disabled,onChanged}:Props
                 <Select value={selectedProduct?.id??""} onValueChange={setProduct}>
                   <SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{products.map(x=><SelectItem key={x.id} value={x.id}>{x.name}</SelectItem>)}</SelectContent>
                 </Select></label>
-              {linked.length>0&&<div className="space-y-1 rounded-xl bg-[#f7f9f7] p-3">{linked.map(x=>{
+              {linked.length>0&&<div className="space-y-1 rounded-xl border border-[#edf1ed] bg-[#fafcfb] p-3.5">{linked.map(x=>{
                 const item=inventory?.items.find(i=>i.id===x.stockItemId)
                 return <div key={x.stockItemId} className="flex items-center justify-between gap-2 py-1 text-xs">
                   <span>{item?.name??"Ingrediente"} · {x.quantityPerUnit} {item?.unit??""}/produto</span>
-                  <button data-food-text-action type="button" className="font-medium text-rose-700 underline"
-                    disabled={disabled||busy} onClick={()=>setUnlink({productId:selectedProduct!.id,stockItemId:x.stockItemId,stockName:item?.name??"ingrediente"})}>Retirar</button>
+                  <Button data-food-text-action type="button" size="xs" variant="ghost" className="h-7 rounded-lg px-2 text-[11px] font-medium text-rose-700"
+                    disabled={disabled||busy} onClick={()=>setUnlink({productId:selectedProduct!.id,stockItemId:x.stockItemId,stockName:item?.name??"ingrediente"})}>Retirar</Button>
                 </div>
               })}</div>}
               <label className="block space-y-1.5 text-xs font-medium">Ingrediente
