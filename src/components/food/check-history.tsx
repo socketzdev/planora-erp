@@ -43,7 +43,7 @@ export function FoodCheckHistoryPanel({companyId,checkId,tables,canMove,onChange
     }catch(reason){setError(reason instanceof Error?reason.message:"Transferência indisponível.")}
     finally{lock.current=false;setBusy(false)}
   }
-  return <section data-food-group aria-label="Histórico da comanda" className="space-y-3 rounded-xl border bg-card p-4">
+  return <section data-food-group aria-label="Histórico da comanda" className="space-y-3 rounded-[18px] border border-[#e7ece8] bg-white p-4 sm:p-5">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h3 className="text-sm font-semibold">Itens confirmados</h3>
       {history&&<span className="text-sm font-medium">{brl(history.totalCents)}</span>}
@@ -51,7 +51,7 @@ export function FoodCheckHistoryPanel({companyId,checkId,tables,canMove,onChange
     {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
     {!history&&!error&&<p role="status" className="text-sm text-muted-foreground">Consultando comanda…</p>}
     {history&&history.orders.length===0&&<p className="text-sm text-muted-foreground">Ainda não há pedidos nesta comanda.</p>}
-    {history?.orders.map(order=><article data-food-row key={order.id} className="space-y-2 border-b pb-3">
+    {history?.orders.map(order=><article data-food-row key={order.id} className="space-y-2 border-b border-[#edf1ed] pb-3">
       <div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
         <span>{statusLabel[order.status]}</span><time>{new Date(order.createdAt).toLocaleString("pt-BR")}</time>
       </div>

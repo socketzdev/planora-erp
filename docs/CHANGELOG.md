@@ -1,3 +1,11 @@
+## 22/11/2026 · Planora Food repaginado em shadcn/ui
+
+- Workspace e todos os papéis de restaurante receberam uma interface white/light consistente, sidebar em desktop e navegação mobile limpa.
+- Dashboard do proprietário com KPIs reais, ações rápidas, mesas modernizadas e Skeleton; demais áreas Food usam cards, ações e diálogos shadcn padronizados.
+- Garçom e entregador recebem cards de operação e ações touch-friendly; caixa recebe cartões financeiros e segmentos novos.
+- Remove grande parte dos overrides visuais antigos, preserva impressão, filas offline, confirmação e isolamento. Backend intocado.
+- Testes de contrato visual e Playwright adicionados; suíte completa, lint e build pendentes.
+
 ## 22/11/2026 · Superadmin: "Abrir painel" com operação Food real (em PR)
 
 - Remove o bloco simulado que dizia que PDV/comandas não estavam disponíveis e exibe dados Food de verdade nas abas Resumo, Mesas, Pedidos, Cardápio, Estoque, Impressão e Caixa.
