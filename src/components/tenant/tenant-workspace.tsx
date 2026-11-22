@@ -103,14 +103,14 @@ export function TenantWorkspace({user,onLogout,busy,onSessionExpired,adminCompan
   return (
     <div data-planora-ios-tenant="true" className="min-h-svh bg-white text-foreground max-md:bg-[#f5f5f7]">
       <header className="border-b border-border/80 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-4">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-5 py-4">
           <div className="flex items-center gap-2.5">
             <div className="flex size-9 items-center justify-center rounded-xl bg-[#eaf8ee] text-[#15804a]"><Building2 className="size-4" /></div>
             <div><p className="text-[15px] font-semibold tracking-tight">Planora</p>
               <p className="text-[11px] text-muted-foreground">Minha empresa</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {adminCompanyId&&onReturnToSuperadmin&&<Button size="sm" variant="outline" onClick={onReturnToSuperadmin}><ArrowRight className="size-3.5 rotate-180"/> Voltar ao Superadmin</Button>}
             <Button size="sm" variant={showSecurity ? "secondary" : "outline"} onClick={() => setShowSecurity(value => !value)}>
               <KeyRound className="size-3.5" /> Minha segurança
