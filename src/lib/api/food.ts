@@ -17,6 +17,7 @@ export type FoodOrder = {
 export type FoodDelivery = Pick<FoodOrder,"id"|"customerName"|"deliveryAddress"|"status"|"totalCents"|"createdAt"|"updatedAt"|
   "deliveryZone"|"deliveryFeeCents"|"deliveryEtaAt"|"deliveryFailure"|"deliveryReturnedAt">
 export type FoodDeliveryZone = {id:string;name:string;feeCents:number;etaMinutes:number;active:number|boolean}
+export type FoodCourierOrderCatalog = {products:Pick<FoodProduct,"id"|"name"|"categoryId"|"priceCents"|"active"|"stockAvailable">[];deliveryZones:FoodDeliveryZone[];canWrite:boolean}
 export type FoodCheckLine = {position:number;name:string;quantity:number;note:string|null;unitPriceCents:number}
 export type FoodCheckHistory = {check:FoodCheck&{tableNumber:number};orders:(Pick<FoodOrder,"id"|"status"|"totalCents"|"createdAt">&{items:FoodCheckLine[]})[];page:number;hasMore:boolean;totalCents:number}
 export type FoodShareItem = {orderId:string;position:number;quantity:number}
@@ -118,6 +119,7 @@ export const foodClient={
   cashMovement:(companyId:string,direction:"in"|"out",amountCents:number,reason:string,idempotencyKey=op())=>
     requestWithMethod(base(companyId)+"/register/movements","POST",{direction,amountCents,reason,idempotencyKey}),
 
+  courierOrderCatalog:(companyId:string)=>requestWithMethod<{catalog:FoodCourierOrderCatalog}>(base(companyId)+"/order-catalog"),
   deliveries:(companyId:string,tab:"active"|"history",page:number)=>requestWithMethod<{deliveries:FoodDelivery[];canWrite:boolean;hasMore:boolean}>(base(companyId)+"/deliveries?tab="+tab+"&page="+page),
   logs:(companyId:string)=>requestWithMethod<{events:FoodEvent[]}>(base(companyId)+"/logs"),
   category:(companyId:string,name:string)=>requestWithMethod(base(companyId)+"/categories","POST",{name,idempotencyKey:op()}),
