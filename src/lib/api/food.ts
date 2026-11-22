@@ -2,7 +2,7 @@ import { requestWithMethod } from "./request"
 
 export type FoodRole = "owner" | "manager" | "waiter" | "cashier" | "courier"
 export type FoodCategory = { id: string; name: string }
-export type FoodProduct = { id: string; name: string; categoryId: string; priceCents: number; active: number | boolean }
+export type FoodProduct = { id: string; name: string; categoryId: string; priceCents: number; active: number | boolean; stockTracked?: number | boolean; stockAvailable?: number | boolean }
 export type FoodTable = { id: string; number: number; label: string; checkId: string | null; guestName: string | null; openedAt: number | null }
 export type FoodCheck = { id: string; tableId: string; guestName: string; openedAt: number; status?: string }
 export type FoodOrder = {
@@ -50,6 +50,28 @@ export type FoodCashRegister = {
   lastShifts: FoodCashShift[]; paymentDisclaimer: string
 }
 
+export type FoodStockItem = {
+  id:string;name:string;unit:"g"|"ml"|"un";quantity:number;minimumQuantity:number;active:number|boolean;updatedAt:number
+}
+export type FoodRecipe = {productId:string;stockItemId:string;quantityPerUnit:number}
+export type FoodStockMovement = {
+  id:string;stockItemId:string;stockName:string;delta:number
+  reason:"purchase"|"correction"|"waste"|"sale"|"cancel_return"
+  orderId:string|null;note:string|null;createdAt:number;actorEmail:string
+}
+export type FoodInventory = {
+  companyId:string;items:FoodStockItem[];recipes:FoodRecipe[]
+  movements:FoodStockMovement[];lowCount:number;trackedProducts:number
+}
+export type FoodReport = {
+  companyId:string;periodDays:7|30;windowStart:number;windowEnd:number
+  orders:{accepted:number;cancelled:number;totalCents:number;tableOrders:number;deliveryOrders:number}
+  payments:{totalCents:number;byMethod:{cash:number;pix:number;card:number};verification:string;disclaimer:string}
+  popularItems:{productId:string;name:string;quantity:number;orderValueCents:number}[]
+  stock:{lowCount:number;trackedProducts:number;items:number}
+  operations:{pendingPrintJobs:number}
+}
+
 export type FoodOfflineCommand =
   | {kind:"check"; payload:{idempotencyKey:string;checkId:string;tableId:string;guestName:string}}
   | {kind:"order"; payload:{idempotencyKey:string;checkId:string;channel:"table";items:{productId:string;quantity:number}[];confirmed:true}}
@@ -60,6 +82,14 @@ const op=()=>crypto.randomUUID()
 export const foodClient={
   snapshot:(companyId:string)=>requestWithMethod<{snapshot:FoodSnapshot}>(base(companyId)+"/snapshot"),
   register:(companyId:string)=>requestWithMethod<{register:FoodCashRegister}>(base(companyId)+"/register"),
+  inventory:(companyId:string)=>requestWithMethod<{inventory:FoodInventory}>(base(companyId)+"/inventory"),
+  report:(companyId:string,days:7|30)=>requestWithMethod<{report:FoodReport}>(base(companyId)+"/reports/"+days),
+  createStockItem:(companyId:string,payload:{name:string;unit:"g"|"ml"|"un";minimumQuantity:number;idempotencyKey:string})=>
+    requestWithMethod<{item:FoodStockItem}>(base(companyId)+"/inventory/items","POST",payload),
+  adjustStock:(companyId:string,itemId:string,payload:{delta:number;reason:"purchase"|"correction"|"waste";note:string;idempotencyKey:string})=>
+    requestWithMethod<{item:FoodStockItem}>(base(companyId)+"/inventory/items/"+encodeURIComponent(itemId)+"/adjust","POST",payload),
+  setRecipe:(companyId:string,productId:string,payload:{stockItemId:string;quantityPerUnit:number;idempotencyKey:string})=>
+    requestWithMethod<{recipe:FoodRecipe}>(base(companyId)+"/inventory/products/"+encodeURIComponent(productId)+"/ingredient","PATCH",payload),
   fiscalStatus:(companyId:string)=>requestWithMethod<{fiscal:{status:string;canIssue:false;realInvoiceIssued:false;credentialsConfigured:false;message:string}}>(base(companyId)+"/fiscal/status"),
   openShift:(companyId:string,openingCashCents:number,idempotencyKey=op())=>
     requestWithMethod<{shift:FoodCashShift}>(base(companyId)+"/register/shifts","POST",{openingCashCents,idempotencyKey}),
