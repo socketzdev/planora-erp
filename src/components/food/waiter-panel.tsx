@@ -128,13 +128,17 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
   async function send(command:FoodOfflineCommand){
     const waitingForSameCheck=queue.some(item=>item.payload.checkId===command.payload.checkId)
     if(!offline&&!offlineOnly&&!waitingForSameCheck){
-      try {
-        await sendFoodCommand(companyId,command)
+      // A successful server ACK must never be downgraded to "offline pending"
+      // because a subsequent snapshot refresh lost connectivity.
+      let acknowledged=false
+      try{await sendFoodCommand(companyId,command);acknowledged=true}
+      catch(reason){if(!networkError(reason))throw reason}
+      if(acknowledged){
         setNotice(command.kind==="check" ? "Comanda aberta no servidor." :
           "Pedido confirmado pelo servidor e colocado na fila da impressora.")
         await refresh()
         return
-      }catch(reason){if(!networkError(reason))throw reason}
+      }
     }
     await enqueueFoodCommand(userId,companyId,command)
     setNotice("Salvo neste aparelho, ainda NÃO enviado à cozinha. Sincronize quando a conexão voltar.")
