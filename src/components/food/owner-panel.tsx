@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { brl, foodClient, type FoodEvent, type FoodSnapshot, type FoodOrder, type FoodTable, type FoodCashAccount } from "@/lib/api/food"
+import { brl, foodClient, type FoodEvent, type FoodSnapshot, type FoodOrder, type FoodTable, type FoodCashAccount, type FoodClosePreview } from "@/lib/api/food"
 import { TeamManagement } from "@/components/tenant/team-management"
 import type { TenantCompany } from "@/lib/api/tenants"
 import { FoodOwnerCatalog, FoodTableSetup } from "./owner-setup"
@@ -74,6 +74,11 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
   const openLock=useRef(false)
   const [closing,setClosing]=useState<string|null>(null)
   const [closingError,setClosingError]=useState("")
+  const [closePreview,setClosePreview]=useState<FoodClosePreview|null>(null)
+  const [closePreviewError,setClosePreviewError]=useState("")
+  const [closePreviewLoading,setClosePreviewLoading]=useState(false)
+  const [closePreviewRevision,setClosePreviewRevision]=useState(0)
+  const closeAttempt=useRef<{checkId:string;key:string}|null>(null)
   const [clock,setClock]=useState(()=>Date.now())
   // Ignore responses from superseded refreshes, including after a company/page switch.
   const refreshRequestId=useRef(0)
@@ -99,6 +104,20 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
     return()=>{requestRef.current++}
   },[refresh])
   useEffect(()=>{setOrderDrafts({});setOrderReviewing(false)},[companyId])
+  useEffect(()=>{
+    if(!closing)return
+    let active=true
+    // Never use an older preview (or another table) to authorize closing.
+    foodClient.closePreview(companyId,closing).then(({preview})=>{
+      if(active){setClosePreview(preview);setClosePreviewError("")}
+    }).catch(reason=>{
+      if(active){
+        setClosePreview(null)
+        setClosePreviewError(reason instanceof Error?reason.message:"Não foi possível conferir o saldo.")
+      }
+    }).finally(()=>{if(active)setClosePreviewLoading(false)})
+    return()=>{active=false}
+  },[companyId,closing,closePreviewRevision])
   useEffect(()=>{
     if(showOrderComposer){
       orderSheetBody.current?.scrollTo({top:0})
@@ -200,21 +219,26 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
     }finally{transferLock.current=false;setBusy(false)}
   }
   async function closeCheck(){
-    if(!closing||busy)return
+    if(!closing||busy||closePreviewLoading||closePreview?.checkId!==closing||!closePreview.canClose)return
     const closedId=closing
+    const key=closeAttempt.current?.checkId===closedId?closeAttempt.current.key:crypto.randomUUID()
+    closeAttempt.current={checkId:closedId,key}
     setBusy(true);setClosingError("")
     try{
-      await foodClient.closeCheck(companyId,closedId)
+      await foodClient.closeCheck(companyId,closedId,key)
+      closeAttempt.current=null
       setOrderDrafts(old=>{const next={...old};delete next[closedId];return next})
       setClosing(null)
       await refresh()
-    }
-    catch(reason){setClosingError(reason instanceof Error?reason.message:"Não foi possível encerrar a comanda.")}
-    finally{setBusy(false)}
+    }catch(reason){
+      setClosingError(reason instanceof Error?reason.message:"Não foi possível encerrar a comanda.")
+      setClosePreview(null);setClosePreviewLoading(true);setClosePreviewRevision(rev=>rev+1)
+    }finally{setBusy(false)}
   }
 
   const activeTable=data?.tables.find(table=>table.checkId===viewing)
   const closingTable=data?.tables.find(table=>table.checkId===closing)
+  const closeStatus=closePreview?.checkId===closing?closePreview:null
   const freeTables=data?.tables.filter(table=>!table.checkId)??[]
 
   const metrics=data?[
@@ -636,7 +660,9 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
     {splitAccount&&<FoodSplitDialog key={splitAccount.targetId} companyId={companyId} account={splitAccount}
       onClose={()=>{const id=splitAccount.targetId;setSplitAccount(null);setSheetView("orders");setViewing(id)}}
       onChanged={async()=>{setOrderRevision(old=>old+1);await refresh()}}/>}
-    <Sheet open={Boolean(closing)} onOpenChange={value=>{if(!value&&!busy){setClosing(null);setClosingError("")}}}>
+    <Sheet open={Boolean(closing)} onOpenChange={value=>{
+      if(!value&&!busy){setClosing(null);setClosingError("");setClosePreview(null);closeAttempt.current=null}
+    }}>
       <SheetContent side="bottom" showCloseButton={false} data-food-table-close-sheet
         className="max-h-[calc(100dvh-12px)] w-full gap-0 overflow-y-auto overscroll-contain rounded-t-[28px] border-x-0 border-b-0 border-t border-border bg-background p-0 shadow-2xl sm:mx-auto sm:max-w-lg">
         <div aria-hidden="true" className="mx-auto mt-3 h-1.5 w-10 shrink-0 rounded-full bg-muted-foreground/25"/>
@@ -648,12 +674,35 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
           </SheetDescription>
         </SheetHeader>
         <div className="space-y-4 px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-3 sm:px-6">
-          <p className="text-[12px] text-muted-foreground">O fechamento não emite nota fiscal.</p>
+          {closeStatus?<div data-food-close-preview className="space-y-3 rounded-2xl border border-border/70 bg-muted/25 p-4">
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div><p className="text-[11px] text-muted-foreground">Pedidos</p><p className="mt-1 text-[14px] font-semibold tabular-nums">{brl(closeStatus.totalCents)}</p></div>
+              <div><p className="text-[11px] text-muted-foreground">Recebido</p><p className="mt-1 text-[14px] font-semibold tabular-nums">{brl(closeStatus.paidCents)}</p></div>
+              <div><p className="text-[11px] text-muted-foreground">Saldo</p><p className="mt-1 text-[14px] font-semibold tabular-nums">{brl(closeStatus.remainingCents)}</p></div>
+            </div>
+            <p role="status" className="text-[12px] text-muted-foreground">
+              {closeStatus.status!=="open"?"Esta comanda já foi encerrada no servidor.":
+               closeStatus.pendingOrders>0?closeStatus.pendingOrders+" pedido(s) ainda não estão prontos.":
+               closeStatus.remainingCents!==0?"Confira e registre o saldo no Caixa antes de fechar.":
+               "Pronta para fechamento. Nenhum pedido pendente e saldo quitado."}
+            </p>
+          </div>:<p role="status" className="text-[12px] text-muted-foreground">
+            {closePreviewError||"Conferindo pedidos e pagamentos registrados…"}
+          </p>}
+          <p className="text-[12px] text-muted-foreground">Não emite nota fiscal nem confirma pagamentos automaticamente.</p>
           {closingError&&<p role="alert" className="rounded-xl bg-destructive/5 p-3 text-[13px] text-destructive">{closingError}</p>}
+          {closePreviewError&&<Button type="button" variant="outline" className="min-h-11 w-full"
+            onClick={()=>{setClosePreviewError("");setClosePreviewLoading(true);setClosePreviewRevision(rev=>rev+1)}}>
+            Consultar novamente
+          </Button>}
+          {closeStatus?.status==="open"&&!closeStatus.canClose&&<Button type="button" variant="outline" className="min-h-11 w-full"
+            onClick={()=>{
+              setClosing(null);setTab(closeStatus.pendingOrders>0?"orders":"cashier")
+            }}>{closeStatus.pendingOrders>0?"Ver pedidos em andamento":"Abrir Caixa"}</Button>}
           <div className="grid grid-cols-2 gap-3">
             <Button type="button" variant="outline" className="min-h-12 rounded-xl" disabled={busy}
-              onClick={()=>{setClosing(null);setClosingError("")}}>Cancelar</Button>
-            <Button type="button" className="min-h-12 rounded-xl" disabled={busy||!closing}
+              onClick={()=>{setClosing(null);setClosingError("");setClosePreview(null);closeAttempt.current=null}}>Cancelar</Button>
+            <Button type="button" className="min-h-12 rounded-xl" disabled={busy||!closeStatus?.canClose||closePreviewLoading}
               onClick={()=>void closeCheck()}>{busy?"Fechando...":"Fechar Mesa"}</Button>
           </div>
         </div>
