@@ -50,7 +50,10 @@ export const FoodTableOrderComposer=forwardRef<FoodTableOrderActions,Props>(func
 
   const active=products.filter(product=>Boolean(product.active))
   const available=(product:FoodProduct)=>product.stockAvailable!==false&&product.stockAvailable!==0
-  const lines=active.filter(product=>(draft.quantities[product.id]??0)>0).map(product=>({
+  const lines=active.filter(product=>(draft.quantities[product.id]??0)>0)
+    .sort((a,b)=>a.size&&b.size&&a.categoryId===b.categoryId&&a.baseName===b.baseName
+      ?FOOD_PIZZA_SIZES.indexOf(a.size)-FOOD_PIZZA_SIZES.indexOf(b.size):0)
+    .map(product=>({
     product,quantity:draft.quantities[product.id],note:draft.notes[product.id]?.trim()??"",
   }))
   const missing=Object.keys(draft.quantities).some(id=>
