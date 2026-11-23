@@ -92,7 +92,11 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
       setData(response.snapshot);setError("")
     }catch(reason){
       if(requestId!==refreshRequestId.current)return
-      setData(null);setError(reason instanceof Error?reason.message:"Não foi possível consultar o restaurante.")
+      const code=(reason as {code?:string})?.code
+      // Keep the last snapshot visible on transient network failures; never
+      // retain it after access is revoked or the tenant becomes unavailable.
+      if(!["NETWORK","TIMEOUT","INVALID_RESPONSE"].includes(code??""))setData(null)
+      setError(reason instanceof Error?reason.message:"Não foi possível consultar o restaurante.")
     }finally{
       if(requestId===refreshRequestId.current)setLoading(false)
     }
@@ -218,6 +222,10 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
       setTransferConfirm(false)
     }finally{transferLock.current=false;setBusy(false)}
   }
+  function prepareClose(checkId:string){
+    setClosePreview(null);setClosePreviewError("");setClosePreviewLoading(true)
+    setClosingError("");closeAttempt.current=null;setClosing(checkId)
+  }
   async function closeCheck(){
     if(!closing||busy||closePreviewLoading||closePreview?.checkId!==closing||!closePreview.canClose)return
     const closedId=closing
@@ -233,6 +241,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
     }catch(reason){
       setClosingError(reason instanceof Error?reason.message:"Não foi possível encerrar a comanda.")
       setClosePreview(null);setClosePreviewLoading(true);setClosePreviewRevision(rev=>rev+1)
+      void refresh()
     }finally{setBusy(false)}
   }
 
@@ -430,7 +439,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" sideOffset={6} className="min-w-44">
                     <DropdownMenuItem onSelect={()=>{setSheetTableNumber(table.number);setSheetView("orders");setShowOrderComposer(false);setSheetError("");setViewing(table.checkId)}}>Ver comanda</DropdownMenuItem>
-                    <DropdownMenuItem disabled={disabled} onSelect={()=>{setClosingError("");setClosing(table.checkId)}} className="text-destructive">
+                    <DropdownMenuItem disabled={disabled} onSelect={()=>prepareClose(table.checkId)} className="text-destructive">
                       Fechar Mesa
                     </DropdownMenuItem>
                   </DropdownMenuContent>
@@ -572,7 +581,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                     <X aria-hidden="true" className="size-4"/> Fechar painel
                   </DropdownMenuItem>
                   <DropdownMenuItem disabled={disabled} className="text-destructive"
-                    onSelect={()=>{setClosingError("");setClosing(viewing);setViewing(null);setShowOrderComposer(false)}}>
+                    onSelect={()=>{prepareClose(viewing);setViewing(null);setShowOrderComposer(false)}}>
                     Fechar Mesa
                   </DropdownMenuItem>
                 </DropdownMenuContent>
