@@ -329,3 +329,25 @@ export const FoodTableOrderComposer=forwardRef<FoodTableOrderActions,Props>(func
                   disabled={disabled||busy} value={draft.notes[product.id]??""}
                   onChange={event=>updateNote(product.id,event.target.value)}/>}
             </div>))}
+        </div>
+        {lines.length>0&&<div data-food-order-cart className="space-y-2 rounded-2xl border border-border/70 bg-muted/25 p-3">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[13px] font-semibold">Resumo do pedido</p>
+            <Button type="button" variant="ghost" size="sm" className="h-8 rounded-lg px-2 text-[12px] text-muted-foreground"
+              disabled={disabled||busy} onClick={clearItems}>
+              <Trash2 aria-hidden="true" className="size-3.5"/> Limpar
+            </Button>
+          </div>
+          {lines.map(({product,quantity})=><div key={product.id}
+            className="flex min-w-0 justify-between gap-3 text-[12px]">
+            <span className="min-w-0 truncate text-muted-foreground">{quantity}× {product.name}</span>
+            <span className="shrink-0 tabular-nums">{brl(quantity*product.priceCents)}</span>
+          </div>)}
+          <div className="flex items-center justify-between border-t border-border/70 pt-2 text-[13px] font-semibold">
+            <span>{count} {count===1?"item":"itens"}</span>
+            <span data-food-order-subtotal className="tabular-nums">{brl(total)}</span>
+          </div>
+        </div>}
+      </>}
+  </section>
+})
