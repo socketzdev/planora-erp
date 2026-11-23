@@ -50,7 +50,7 @@ export function FoodOwnerCatalog({companyId,data,disabled,onChanged}:Props){
     if(disabled)return
     const toCents=(value:string)=>{
       const text=value.trim()
-      if(!/^\\d{1,6}([,.]\\d{1,2})?$/.test(text))return NaN
+      if(!/^\d{1,6}([,.]\d{1,2})?$/.test(text))return NaN
       return Math.round(Number(text.replace(",","."))*100)
     }
     const cents=toCents(price)
