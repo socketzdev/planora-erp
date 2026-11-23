@@ -20,6 +20,7 @@ export function FoodOwnerOrders({companyId,data,disabled,loading,onPageChange,on
   const [tableProduct,setTableProduct]=useState("")
   const [tableQuantity,setTableQuantity]=useState(1)
   const [tableCart,setTableCart]=useState<{productId:string;quantity:number}[]>([])
+  const [tableNotes,setTableNotes]=useState<Record<string,string>>({})
   const [zonesOpen,setZonesOpen]=useState(false)
   const lock=useRef(false)
   const [error,setError]=useState("")
@@ -34,7 +35,8 @@ export function FoodOwnerOrders({companyId,data,disabled,loading,onPageChange,on
   const available=data.products.filter(item=>Boolean(item.active) && item.stockAvailable!==false && item.stockAvailable!==0)
   const chosen=available.some(item=>item.id===product)?product:available[0]?.id??""
   const zones=data.deliveryZones.filter(zone=>Boolean(zone.active))
-  const selectedCheck=data.checks.find(check=>check.id===checkId)??data.checks[0]
+  // Never silently choose another table when a selection disappears or changes.
+  const selectedCheck=data.checks.find(check=>check.id===checkId)??null
   const tableChosen=available.some(item=>item.id===tableProduct)?tableProduct:available[0]?.id??""
   const tableTotal=tableCart.reduce((total,line)=>total+(available.find(item=>item.id===line.productId)?.priceCents??0)*line.quantity,0)
   const zone=zones.find(item=>item.id===zoneId)
@@ -64,6 +66,11 @@ export function FoodOwnerOrders({companyId,data,disabled,loading,onPageChange,on
   }
   function addTableLine(){
     if(!tableChosen)return
+    if(tableCart.length>=30&&!tableCart.some(line=>line.productId===tableChosen)){
+      setError("Cada pedido aceita até 30 produtos diferentes.")
+      return
+    }
+    setError("")
     setTableCart(lines=>{
       const existing=lines.find(item=>item.productId===tableChosen)
       if(existing)return lines.map(item=>item.productId===tableChosen?{...item,quantity:Math.min(99,item.quantity+tableQuantity)}:item)
@@ -72,11 +79,16 @@ export function FoodOwnerOrders({companyId,data,disabled,loading,onPageChange,on
   }
   function submitTableOrder(event:FormEvent){
     event.preventDefault()
-    if(!selectedCheck||!tableCart.length||tableCart.some(line=>!available.some(item=>item.id===line.productId)))return
+    if(!selectedCheck||!tableCart.length||tableCart.length>30||
+      tableCart.some(line=>!available.some(item=>item.id===line.productId)))return
     const idempotencyKey=crypto.randomUUID()
-    ask("Confirmar pedido da mesa",selectedCheck.guestName+" · "+brl(tableTotal)+". O pedido será enviado aos setores de impressão.",async()=>{
-      await foodClient.order(companyId,{channel:"table",checkId:selectedCheck.id,items:tableCart,confirmed:true,idempotencyKey})
-      setTableCart([]);setTableOrderOpen(false)
+    const items=tableCart.map(line=>({
+      ...line,...(tableNotes[line.productId]?.trim()?{note:tableNotes[line.productId].trim()}:{}),
+    }))
+    const summary=selectedCheck.guestName+" · "+brl(tableTotal)
+    ask("Confirmar pedido da mesa",summary+". Confira a mesa, os tamanhos e observações. O pedido será enviado à fila de impressão.",async()=>{
+      await foodClient.order(companyId,{channel:"table",checkId:selectedCheck.id,items,confirmed:true,idempotencyKey})
+      setTableCart([]);setTableNotes({});setCheckId("");setTableOrderOpen(false)
     })
   }
   function submitDelivery(event:FormEvent){
@@ -126,14 +138,32 @@ export function FoodOwnerOrders({companyId,data,disabled,loading,onPageChange,on
                 </Select>
               </label>
               <div className="flex gap-2"><Input aria-label="Quantidade da mesa" type="number" min={1} max={99} value={tableQuantity}
-                  onChange={event=>setTableQuantity(Math.max(1,Math.min(99,Number(event.target.value)||1)))} className="w-24"/>
+                  onChange={event=>setTableQuantity(Math.max(1,Math.min(99,Math.trunc(Number(event.target.value)||1))))} className="w-24"/>
                 <Button type="button" variant="outline" className="h-11 flex-1" disabled={!tableChosen||disabled||busy} onClick={addTableLine}><Plus className="size-4"/> Adicionar</Button></div>
-              <div className="divide-y divide-border/70">{tableCart.map(line=><div key={line.productId} className="flex items-center justify-between gap-2 py-2 text-sm">
-                <span className="min-w-0 flex-1 truncate">{line.quantity}× {available.find(item=>item.id===line.productId)?.name}</span>
-                <Button type="button" variant="ghost" size="sm" onClick={()=>setTableCart(old=>old.filter(item=>item.productId!==line.productId))}>Retirar</Button>
-              </div>)}</div>
+              <div data-food-table-order-lines className="divide-y divide-border/70">{tableCart.map(line=>{
+                const label=available.find(item=>item.id===line.productId)?.name??"Produto indisponível"
+                return <div key={line.productId} className="space-y-2 py-3 text-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 flex-1 break-words">{line.quantity}× {label}</span>
+                    <Button type="button" variant="ghost" size="sm"
+                      aria-label={"Retirar "+label}
+                      onClick={()=>{
+                        setTableCart(old=>old.filter(item=>item.productId!==line.productId))
+                        setTableNotes(old=>{const next={...old};delete next[line.productId];return next})
+                      }}>Retirar</Button>
+                  </div>
+                  <Input aria-label={"Observação de "+label} maxLength={160}
+                    className="min-h-11 rounded-xl text-base" placeholder="Observação opcional, ex.: sem cebola"
+                    value={tableNotes[line.productId]??""} disabled={disabled||busy}
+                    onChange={event=>setTableNotes(old=>({...old,[line.productId]:event.target.value}))}/>
+                </div>
+              })}</div>
               <div className="flex items-center justify-between border-t pt-3 text-sm font-semibold"><span>Total</span><span>{brl(tableTotal)}</span></div>
-              <Button type="submit" className="h-11 w-full" disabled={!selectedCheck||!tableCart.length||disabled||busy||tableCart.some(line=>!available.some(item=>item.id===line.productId))}>Revisar pedido da mesa</Button>
+              <Button type="submit" className="h-11 w-full"
+                disabled={!selectedCheck||!tableCart.length||tableCart.length>30||disabled||busy||
+                  tableCart.some(line=>!available.some(item=>item.id===line.productId))}>
+                Revisar pedido da mesa
+              </Button>
               {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
             </form>
           </SheetContent>

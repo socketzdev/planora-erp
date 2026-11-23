@@ -1,3 +1,9 @@
+## 23/11/2026 · Fechamento de mesa: prévia autorizada
+
+`GET /api/tenants/:companyId/food/checks/:checkId/close-preview` exige sessão real e papel owner/manager na **mesma empresa**. É consulta somente leitura e devolve `{preview:{checkId,status,tableNumber,guestName,orderCount,pendingOrders,totalCents,paidCents,remainingCents,canClose}}`. Pedidos cancelados não entram no total; saldos vêm de pagamentos de caixa registrados, excluindo pagamentos anulados; pedido em estado diferente de `ready`/`cancelled` bloqueia fechamento. `canClose` só é verdadeiro com status aberto, nenhum pedido pendente e saldo exatamente zero.
+
+A prévia é apenas informativa: a rota existente `PATCH /checks/:checkId/close` continua validando autorização, plano, estado e saldo sob transação (TOCTOU). O cliente pode reutilizar a **mesma** `idempotencyKey` após ACK incerto. O GET não registra pagamento, não emite fiscal e não altera o estado da mesa.
+
 ## Planora Food v24 · Produtos com tamanhos opcionais
 
 `POST /api/tenants/:companyId/food/products` mantém o payload legado com `{name,categoryId,priceCents,idempotencyKey}` e passa a aceitar **em alternativa** `{name,categoryId,sizes:[{size,priceCents}],idempotencyKey}`. Os tamanhos permitidos são somente `P`, `M`, `G`, `GG` e `EGG`, com de um até cinco tamanhos distintos e preços inteiros de 1 a 1.000.000 centavos. Não envie `priceCents` junto de `sizes`. Repetir a mesma chave com payload idêntico devolve a resposta original; nomes/tamanhos duplicados na mesma empresa/categoria retornam `PRODUCT_SIZE_EXISTS` (409). Sem permissão de owner/manager ou licença ativa, a API recusa novos produtos. Uma operação válida cria todas as variantes **na mesma transação** e retorna `products[]` e `product` (primeira variante), sem registros parciais.

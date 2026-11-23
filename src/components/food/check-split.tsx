@@ -76,11 +76,17 @@ export function FoodSplitDialog({companyId,account,onClose,onChanged}:{
           <legend className="px-1 text-sm font-medium">{line.quantity} × {line.name}</legend>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {labels.map((label,index)=><label key={index} className="min-w-0 break-words text-xs">{label}
-              <Input type="number" inputMode="numeric" min={0} max={line.quantity}
+              <Input type="number" inputMode="numeric" min={0}
+                max={Math.max(0,line.quantity-labels.reduce((sum,_,i)=>i===index?sum:sum+(assigned[lineKey(line)]?.[i]??0),0))}
                 aria-label={line.name+" para "+label} value={assigned[lineKey(line)]?.[index]??0}
                 onChange={event=>{
-                  const quantity=Math.min(line.quantity,Math.max(0,Math.trunc(Number(event.target.value)||0)))
-                  setAssigned(old=>({...old,[lineKey(line)]:labels.map((_,i)=>i===index?quantity:old[lineKey(line)]?.[i]??0)}))
+                  const requested=Math.max(0,Math.trunc(Number(event.target.value)||0))
+                  setAssigned(old=>{
+                    const previous=old[lineKey(line)]??[]
+                    const usedByOthers=labels.reduce((sum,_,i)=>i===index?sum:sum+(previous[i]??0),0)
+                    const quantity=Math.min(Math.max(0,line.quantity-usedByOthers),requested)
+                    return {...old,[lineKey(line)]:labels.map((_,i)=>i===index?quantity:previous[i]??0)}
+                  })
                 }}/>
             </label>)}
           </div>

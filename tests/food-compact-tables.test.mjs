@@ -44,7 +44,7 @@ test("menu direito na mesa oferece detalhes e encerramento com permissão mantid
   assert.match(owner,/<DropdownMenuTrigger asChild>/)
   assert.match(owner,/aria-label=\{"Menu da mesa "\+table\.number\}/)
   assert.match(owner,/onSelect=\{\(\)=>\{setSheetTableNumber\(table\.number\);setSheetView\("orders"\);setShowOrderComposer\(false\);setSheetError\(""\);setViewing\(table\.checkId\)\}\}/)
-  assert.match(owner,/disabled=\{disabled\} onSelect=\{\(\)=>\{setClosingError\(""\);setClosing\(table\.checkId\)\}\}/)
+  assert.match(owner,/disabled=\{disabled\} onSelect=\{\(\)=>prepareClose\(table\.checkId\)\}/)
   assert.match(owner,/data-food-table-action=\{table\.checkId\?"view":"open"\}/)
   assert.match(owner,/else \{setOpening\(table\);setGuestName\(""\);setOpeningError\(""\)\}/)
   assert.match(owner,/foodClient\.check\(companyId,\{/)

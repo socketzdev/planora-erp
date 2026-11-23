@@ -36,6 +36,8 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
   const [selectedTableId,setSelectedTableId]=useState("")
   const [guestName,setGuestName]=useState("")
   const [orderSearch,setOrderSearch]=useState("")
+  const [orderEntryActive,setOrderEntryActive]=useState(false)
+  const [orderWarning,setOrderWarning]=useState("")
   const orderSearchRef=useRef<HTMLInputElement>(null)
   const [opening,setOpening]=useState<FoodTable|null>(null)
   const [notes,setNotes]=useState<Record<string,Record<string,string>>>({})
@@ -76,7 +78,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
       } catch(reason) {
         if(!networkError(reason))throw reason
         const cached=await offlineFoodSnapshot(userId,companyId)
-        setData(cached?.snapshot??null);setOffline(true)
+        setData(previous=>cached?.snapshot??previous);setOffline(true)
         setNotice(cached?"Modo offline: dados salvos no aparelho. Confirme os conflitos ao sincronizar.":"Sem cópia local do cardápio. Conecte uma vez à internet.")
       }
     } catch(reason) {
@@ -121,6 +123,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
     ...product,quantity:cart[product.id],note:checkNotes[product.id]?.trim()
   }))
   const total=lines.reduce((sum,item)=>sum+item.priceCents*item.quantity,0)
+  const staleProducts=Object.keys(cart).filter(id=>cart[id]>0&&!activeProducts.some(product=>product.id===id))
   const canDraft=offline||Boolean(data?.canWrite)
 
   // Success means server ACK, or durable local queue commit with explicit
@@ -128,35 +131,55 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
   async function send(command:FoodOfflineCommand){
     const waitingForSameCheck=queue.some(item=>item.payload.checkId===command.payload.checkId)
     if(!offline&&!offlineOnly&&!waitingForSameCheck){
-      try {
-        await sendFoodCommand(companyId,command)
+      // A successful server ACK must never be downgraded to "offline pending"
+      // because a subsequent snapshot refresh lost connectivity.
+      let acknowledged=false
+      try{await sendFoodCommand(companyId,command);acknowledged=true}
+      catch(reason){if(!networkError(reason))throw reason}
+      if(acknowledged){
+        await refresh()
+        // A refresh can fail independently of the committed command. Keep the
+        // real ACK visible, even if an offline/cache notice appeared meanwhile.
         setNotice(command.kind==="check" ? "Comanda aberta no servidor." :
           "Pedido confirmado pelo servidor e colocado na fila da impressora.")
-        await refresh()
-        return
-      }catch(reason){if(!networkError(reason))throw reason}
+        return true
+      }
     }
     await enqueueFoodCommand(userId,companyId,command)
     setNotice("Salvo neste aparelho, ainda NÃO enviado à cozinha. Sincronize quando a conexão voltar.")
     const pending=await pendingFoodCommands(userId,companyId)
     setQueue(pending)
     if(!waitingForSameCheck)setOffline(true)
+    return false
   }
   async function openCheck(){
     if(!opening||!canDraft||busy||operationLock.current||guestName.trim().length<2)return
     operationLock.current=true
     setBusy(true);setError("")
     try{
-      await send({kind:"check",payload:{
-        idempotencyKey:crypto.randomUUID(),checkId:crypto.randomUUID(),
-        tableId:opening.id,guestName:guestName.trim()
-      }})
-      setSelectedTableId(opening.id);setOpening(null);setGuestName("");setTab("order")
+      const payload={idempotencyKey:crypto.randomUUID(),checkId:crypto.randomUUID(),
+        tableId:opening.id,guestName:guestName.trim()}
+      const acknowledged=await send({kind:"check",payload})
+      if(acknowledged){
+        // Open the correct order sheet even if the post-commit GET failed.
+        const openedAt=Date.now()
+        setData(previous=>previous?{...previous,
+          tables:previous.tables.map(table=>table.id===payload.tableId?{
+            ...table,checkId:payload.checkId,guestName:payload.guestName,openedAt,
+          }:table),
+        }:previous)
+      }
+      setSelectedTableId(opening.id);setOpening(null);setGuestName("")
+      setOrderEntryActive(true);setTab("order")
     }catch(reason){setError(reason instanceof Error?reason.message:"Não foi possível salvar a comanda.")}
     finally{setBusy(false);operationLock.current=false}
   }
   function reviewOrder(){
     if(!selected?.checkId||!lines.length||busy||!canDraft)return
+    if(staleProducts.length||lines.length>30){
+      setOrderWarning(staleProducts.length?"Remova os produtos que não estão mais disponíveis.":"O pedido aceita até 30 produtos diferentes.")
+      return
+    }
     setReviewed(false)
     setOrderReview({
       command:{kind:"order",payload:{idempotencyKey:crypto.randomUUID(),checkId:selected.checkId,
@@ -235,7 +258,12 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
   }
   function setQty(productId:string,diff:number){
     const checkId=selected?.checkId
-    if(!checkId)return
+    if(!checkId||busy)return
+    if(diff>0&&!cart[productId]&&lines.length>=30){
+      setOrderWarning("O pedido aceita até 30 produtos diferentes.")
+      return
+    }
+    setOrderWarning("")
     setCarts(old=>{
       const current=old[checkId]??{}
       const quantity=Math.max(0,Math.min(99,(current[productId]??0)+diff))
@@ -265,7 +293,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
         {tables.map(table=><Button key={table.id} data-food-table={table.checkId?"occupied":"free"} data-food-table-action={table.checkId?"order":"open"} variant="ghost" type="button"
           aria-label={"Mesa "+table.number+(table.checkId?" ocupada":" livre")}
           disabled={!table.checkId&&!canDraft} onClick={()=>{
-            setShowHistory(false)
+            setShowHistory(false);setOrderEntryActive(false);setOrderWarning("")
             setSelectedTableId(table.id)
             if(table.checkId)setTab("order")
             else {setOpening(table);setGuestName("")}
@@ -294,7 +322,9 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
           <SheetHeader className="shrink-0 border-b border-border/70 px-4 pb-3 pt-3">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <SheetTitle className="truncate text-[21px] font-semibold tracking-tight">Mesa {selected?.number??"—"}</SheetTitle>
+                <SheetTitle className="truncate text-[21px] font-semibold tracking-tight">
+                  {orderEntryActive&&!showHistory?"Adicionar pedido":"Mesa "+(selected?.number??"—")}
+                </SheetTitle>
                 <SheetDescription className="truncate text-[12px]">{selected?.guestName??"Comanda de atendimento"}</SheetDescription>
               </div>
               <div className="flex shrink-0 items-center gap-1">
@@ -325,6 +355,22 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
           </SheetHeader>
           <div data-food-waiter-order-body className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
             <div className="space-y-3">
+              {orderEntryActive&&!showHistory&&<p data-food-waiter-entry-active role="status"
+                className="text-[12px] text-muted-foreground">Mesa {selected?.number??"—"} · Escolha os produtos, tamanhos e observações.</p>}
+              {orderWarning&&<p role="alert" data-food-waiter-order-warning
+                className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[12px] text-amber-900">{orderWarning}</p>}
+              {staleProducts.length>0&&<div role="status" data-food-waiter-stale-products
+                className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3">
+                <span className="text-[12px] text-amber-900">Alguns produtos saíram do cardápio.</span>
+                <Button type="button" variant="outline" size="sm" disabled={busy}
+                  onClick={()=>{
+                    const stale=new Set(staleProducts),checkId=selected?.checkId
+                    if(!checkId)return
+                    setCarts(old=>({...old,[checkId]:Object.fromEntries(Object.entries(old[checkId]??{}).filter(([id])=>!stale.has(id)))}))
+                    setNotes(old=>({...old,[checkId]:Object.fromEntries(Object.entries(old[checkId]??{}).filter(([id])=>!stale.has(id)))}))
+                    setOrderWarning("")
+                  }}>Remover itens antigos</Button>
+              </div>}
               {selected?.checkId&&(
                 showHistory&&!offline&&!offlineOnly?
                   <FoodCheckHistoryPanel key={selected.checkId} companyId={companyId}
@@ -365,9 +411,12 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
             className="shrink-0 flex-row gap-2 border-t border-border bg-background/95 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
             {showHistory&&!offline&&!offlineOnly?<Button type="button" variant="outline" className="min-h-12 w-full rounded-xl" onClick={()=>setShowHistory(false)}>Voltar aos pedidos</Button>:<>
             <Button type="button" className="min-h-12 min-w-0 flex-[1.15] rounded-xl text-[13px] font-semibold shadow-sm"
-              onClick={()=>{setShowHistory(false);orderSearchRef.current?.focus()}}>Adicionar pedido</Button>
+              onClick={()=>{
+                setShowHistory(false);setOrderEntryActive(true);setOrderWarning("")
+                requestAnimationFrame(()=>orderSearchRef.current?.focus())
+              }}>Adicionar pedido</Button>
             <Button type="button" variant="outline" className="min-h-12 min-w-0 flex-1 rounded-xl text-[12px] font-medium text-muted-foreground hover:text-foreground"
-              disabled={!selected?.checkId||!lines.length||lines.some(item=>item.stockAvailable===false||item.stockAvailable===0)||busy||!canDraft}
+              disabled={!selected?.checkId||!lines.length||lines.length>30||staleProducts.length>0||lines.some(item=>item.stockAvailable===false||item.stockAvailable===0)||busy||!canDraft}
               onClick={reviewOrder}>Finalizar pedido</Button>
             </>}
           </SheetFooter>

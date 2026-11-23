@@ -1,4 +1,4 @@
-import { moveFoodCheck, moveFoodOrder, readFoodCheckHistory, readFoodSplitOptions, setFoodCheckShares } from '../food-check-service.mjs'
+import { moveFoodCheck, moveFoodOrder, readFoodCheckHistory, readFoodClosePreview, readFoodSplitOptions, setFoodCheckShares } from '../food-check-service.mjs'
 import { confirmFoodDeliveryReturn, reportFoodDeliveryFailure, saveFoodDeliveryZone } from '../food-delivery-service.mjs'
 import { recordFoodProduction, recordFoodStockCount } from '../food-stock-service.mjs'
 import { ApiError, readJson, requireSameOrigin, respond } from '../http.mjs'
@@ -44,6 +44,8 @@ export async function handleFoodRoutes({req,res,config,db,path,requestUrl}) {
         message:'Emissão fiscal desabilitada. Configure um provedor homologado antes de emitir NFC-e.'
       }}
     }
+    else if (suffix.length===3 && suffix[0]==='checks' && suffix[2]==='close-preview')
+      result=readFoodClosePreview(db,user,companyId,suffix[1])
     else if (suffix.length===3 && suffix[0]==='checks' && suffix[2]==='shares')
       result=readFoodSplitOptions(db,user,companyId,suffix[1])
     else if (suffix.length===2 && suffix[0]==='checks')
@@ -122,6 +124,8 @@ export async function handleFoodRoutes({req,res,config,db,path,requestUrl}) {
     const messages={
       CHECK_HAS_SHARES:'Remova a divisão da conta antes de alterar os pedidos.',
       CHECK_PRINTING:'A impressão já foi iniciada. Confira o resultado antes de transferir.',
+      CHECK_HAS_PENDING_ORDERS:'A mesa ainda tem pedidos em preparo. Marque-os como prontos em Pedidos antes de fechar.',
+      PRODUCT_SIZE_EXISTS:'Este produto e tamanho já foram cadastrados. Confira o cardápio.',
       INVALID_CHECK_SPLIT:'Distribua todas as unidades exatamente uma vez e confira os participantes.',
       PAYMENT_SHARE_REQUIRED:'Selecione uma parte válida da conta dividida.',
       PAYMENT_EXCEEDS_SHARE:'Este valor excede o saldo da parte selecionada.',

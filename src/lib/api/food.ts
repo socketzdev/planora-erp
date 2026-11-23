@@ -10,6 +10,7 @@ export type FoodSizePrice = {size:FoodPizzaSize;priceCents:number}
 export type FoodProduct = { id: string; name: string; baseName?: string; size?: FoodPizzaSize|null; categoryId: string; priceCents: number; active: number | boolean; stockTracked?: number | boolean; stockAvailable?: number | boolean; station: FoodPrintStation }
 export type FoodTable = { id: string; number: number; label: string; checkId: string | null; guestName: string | null; openedAt: number | null }
 export type FoodCheck = { id: string; tableId: string; guestName: string; openedAt: number; status?: string }
+export type FoodClosePreview={checkId:string;status:"open"|"closed";tableNumber:number;guestName:string;orderCount:number;pendingOrders:number;totalCents:number;paidCents:number;remainingCents:number;canClose:boolean}
 export type FoodOrder = {
   id: string; checkId: string | null; channel: "table" | "delivery"; customerName: string
   deliveryAddress: string | null; status: "confirmed" | "preparing" | "ready" | "dispatched" | "delivered" | "cancelled"
@@ -149,8 +150,10 @@ export const foodClient={
     requestWithMethod(base(companyId)+"/orders/"+encodeURIComponent(orderId)+"/courier","PATCH",{courierId,idempotencyKey:op()}),
   completeDelivery:(companyId:string,orderId:string,idempotencyKey:string=op())=>
     requestWithMethod(base(companyId)+"/deliveries/"+encodeURIComponent(orderId)+"/complete","PATCH",{confirmed:true,idempotencyKey}),
-  closeCheck:(companyId:string,checkId:string)=>
-    requestWithMethod(base(companyId)+"/checks/"+encodeURIComponent(checkId)+"/close","PATCH",{confirmed:true,idempotencyKey:op()}),
+  closePreview:(companyId:string,checkId:string)=>
+    requestWithMethod<{preview:FoodClosePreview}>(base(companyId)+"/checks/"+encodeURIComponent(checkId)+"/close-preview"),
+  closeCheck:(companyId:string,checkId:string,idempotencyKey:string=op())=>
+    requestWithMethod(base(companyId)+"/checks/"+encodeURIComponent(checkId)+"/close","PATCH",{confirmed:true,idempotencyKey}),
   printQueue:(companyId:string,station:string,review:boolean,page:number)=>
     requestWithMethod<{jobs:FoodPrintJob[];page:number;hasMore:boolean}>(base(companyId)+"/print-jobs?"+new URLSearchParams({station,review:String(Number(review)),page:String(page)})),
   printPayload:(companyId:string,jobId:string)=>requestWithMethod<{job:{id:string;status:string;attempts:number;canStart:boolean;canResolve:boolean};receipt:FoodReceipt}>(base(companyId)+"/print-jobs/"+encodeURIComponent(jobId)),
