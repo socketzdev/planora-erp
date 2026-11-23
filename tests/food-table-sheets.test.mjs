@@ -163,7 +163,7 @@ test("offline waiter never queues server-acknowledged commands when the snapshot
   assert.match(waiter,/let acknowledged=false/)
   assert.match(waiter,/await sendFoodCommand\(companyId,command\);acknowledged=true/)
   assert.match(waiter,/if\(acknowledged\)\{/)
-  assert.match(waiter,/await refresh\(\)\s*return/)
+  assert.match(waiter,/if\(acknowledged\)\{[\s\S]*?await refresh\(\)[\s\S]*?return true/)
   assert.match(waiter,/data-food-waiter-stale-products/)
   assert.match(waiter,/O pedido aceita até 30 produtos diferentes/)
   assert.match(orders,/const selectedCheck=data\.checks\.find\(check=>check\.id===checkId\)\?\?null/)
