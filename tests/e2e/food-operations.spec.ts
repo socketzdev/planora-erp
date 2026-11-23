@@ -70,7 +70,7 @@ test("pizzas P/M/G/GG/EGG têm preços próprios, notas e pedido imprimível no 
     await expect(page.getByText("Pizza Portuguesa · EGG")).toBeVisible()
     await bar.getByRole("button",{name:"Mesas",exact:true}).click()
     const {check}=await food.open(food.tables[0].id,"Cliente pizzas")
-    await page.getByRole("button",{name:"Atualizar dados"}).first().click()
+    await page.getByRole("button",{name:"Atualizar",exact:true}).click()
     await page.getByRole("button",{name:"Abrir comanda da mesa 1"}).click()
     const details=page.locator("[data-food-table-order-sheet]")
     await details.getByRole("button",{name:"Adicionar pedido"}).click()
