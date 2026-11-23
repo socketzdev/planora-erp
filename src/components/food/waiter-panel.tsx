@@ -77,7 +77,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
       } catch(reason) {
         if(!networkError(reason))throw reason
         const cached=await offlineFoodSnapshot(userId,companyId)
-        setData(cached?.snapshot??null);setOffline(true)
+        setData(previous=>cached?.snapshot??previous);setOffline(true)
         setNotice(cached?"Modo offline: dados salvos no aparelho. Confirme os conflitos ao sincronizar.":"Sem cópia local do cardápio. Conecte uma vez à internet.")
       }
     } catch(reason) {
@@ -136,10 +136,12 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
       try{await sendFoodCommand(companyId,command);acknowledged=true}
       catch(reason){if(!networkError(reason))throw reason}
       if(acknowledged){
+        await refresh()
+        // A refresh can fail independently of the committed command. Keep the
+        // real ACK visible, even if an offline/cache notice appeared meanwhile.
         setNotice(command.kind==="check" ? "Comanda aberta no servidor." :
           "Pedido confirmado pelo servidor e colocado na fila da impressora.")
-        await refresh()
-        return
+        return true
       }
     }
     await enqueueFoodCommand(userId,companyId,command)
@@ -147,16 +149,25 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
     const pending=await pendingFoodCommands(userId,companyId)
     setQueue(pending)
     if(!waitingForSameCheck)setOffline(true)
+    return false
   }
   async function openCheck(){
     if(!opening||!canDraft||busy||operationLock.current||guestName.trim().length<2)return
     operationLock.current=true
     setBusy(true);setError("")
     try{
-      await send({kind:"check",payload:{
-        idempotencyKey:crypto.randomUUID(),checkId:crypto.randomUUID(),
-        tableId:opening.id,guestName:guestName.trim()
-      }})
+      const payload={idempotencyKey:crypto.randomUUID(),checkId:crypto.randomUUID(),
+        tableId:opening.id,guestName:guestName.trim()}
+      const acknowledged=await send({kind:"check",payload})
+      if(acknowledged){
+        // Open the correct order sheet even if the post-commit GET failed.
+        const openedAt=Date.now()
+        setData(previous=>previous?{...previous,
+          tables:previous.tables.map(table=>table.id===payload.tableId?{
+            ...table,checkId:payload.checkId,guestName:payload.guestName,openedAt,
+          }:table),
+        }:previous)
+      }
       setSelectedTableId(opening.id);setOpening(null);setGuestName("");setTab("order")
     }catch(reason){setError(reason instanceof Error?reason.message:"Não foi possível salvar a comanda.")}
     finally{setBusy(false);operationLock.current=false}
