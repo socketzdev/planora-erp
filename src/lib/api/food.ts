@@ -152,7 +152,7 @@ export const foodClient={
     requestWithMethod(base(companyId)+"/deliveries/"+encodeURIComponent(orderId)+"/complete","PATCH",{confirmed:true,idempotencyKey}),
   closePreview:(companyId:string,checkId:string)=>
     requestWithMethod<{preview:FoodClosePreview}>(base(companyId)+"/checks/"+encodeURIComponent(checkId)+"/close-preview"),
-  closeCheck:(companyId:string,checkId:string,idempotencyKey=op())=>
+  closeCheck:(companyId:string,checkId:string,idempotencyKey:string=op())=>
     requestWithMethod(base(companyId)+"/checks/"+encodeURIComponent(checkId)+"/close","PATCH",{confirmed:true,idempotencyKey}),
   printQueue:(companyId:string,station:string,review:boolean,page:number)=>
     requestWithMethod<{jobs:FoodPrintJob[];page:number;hasMore:boolean}>(base(companyId)+"/print-jobs?"+new URLSearchParams({station,review:String(Number(review)),page:String(page)})),
