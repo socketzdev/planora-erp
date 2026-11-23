@@ -36,6 +36,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
   const [selectedTableId,setSelectedTableId]=useState("")
   const [guestName,setGuestName]=useState("")
   const [orderSearch,setOrderSearch]=useState("")
+  const [orderWarning,setOrderWarning]=useState("")
   const orderSearchRef=useRef<HTMLInputElement>(null)
   const [opening,setOpening]=useState<FoodTable|null>(null)
   const [notes,setNotes]=useState<Record<string,Record<string,string>>>({})
@@ -121,6 +122,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
     ...product,quantity:cart[product.id],note:checkNotes[product.id]?.trim()
   }))
   const total=lines.reduce((sum,item)=>sum+item.priceCents*item.quantity,0)
+  const staleProducts=Object.keys(cart).filter(id=>cart[id]>0&&!activeProducts.some(product=>product.id===id))
   const canDraft=offline||Boolean(data?.canWrite)
 
   // Success means server ACK, or durable local queue commit with explicit
@@ -161,6 +163,10 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
   }
   function reviewOrder(){
     if(!selected?.checkId||!lines.length||busy||!canDraft)return
+    if(staleProducts.length||lines.length>30){
+      setOrderWarning(staleProducts.length?"Remova os produtos que não estão mais disponíveis.":"O pedido aceita até 30 produtos diferentes.")
+      return
+    }
     setReviewed(false)
     setOrderReview({
       command:{kind:"order",payload:{idempotencyKey:crypto.randomUUID(),checkId:selected.checkId,
@@ -239,7 +245,12 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
   }
   function setQty(productId:string,diff:number){
     const checkId=selected?.checkId
-    if(!checkId)return
+    if(!checkId||busy)return
+    if(diff>0&&!cart[productId]&&lines.length>=30){
+      setOrderWarning("O pedido aceita até 30 produtos diferentes.")
+      return
+    }
+    setOrderWarning("")
     setCarts(old=>{
       const current=old[checkId]??{}
       const quantity=Math.max(0,Math.min(99,(current[productId]??0)+diff))
@@ -329,6 +340,20 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
           </SheetHeader>
           <div data-food-waiter-order-body className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
             <div className="space-y-3">
+              {orderWarning&&<p role="alert" data-food-waiter-order-warning
+                className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[12px] text-amber-900">{orderWarning}</p>}
+              {staleProducts.length>0&&<div role="status" data-food-waiter-stale-products
+                className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3">
+                <span className="text-[12px] text-amber-900">Alguns produtos saíram do cardápio.</span>
+                <Button type="button" variant="outline" size="sm" disabled={busy}
+                  onClick={()=>{
+                    const stale=new Set(staleProducts),checkId=selected?.checkId
+                    if(!checkId)return
+                    setCarts(old=>({...old,[checkId]:Object.fromEntries(Object.entries(old[checkId]??{}).filter(([id])=>!stale.has(id)))}))
+                    setNotes(old=>({...old,[checkId]:Object.fromEntries(Object.entries(old[checkId]??{}).filter(([id])=>!stale.has(id)))}))
+                    setOrderWarning("")
+                  }}>Remover itens antigos</Button>
+              </div>}
               {selected?.checkId&&(
                 showHistory&&!offline&&!offlineOnly?
                   <FoodCheckHistoryPanel key={selected.checkId} companyId={companyId}
@@ -371,7 +396,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
             <Button type="button" className="min-h-12 min-w-0 flex-[1.15] rounded-xl text-[13px] font-semibold shadow-sm"
               onClick={()=>{setShowHistory(false);orderSearchRef.current?.focus()}}>Adicionar pedido</Button>
             <Button type="button" variant="outline" className="min-h-12 min-w-0 flex-1 rounded-xl text-[12px] font-medium text-muted-foreground hover:text-foreground"
-              disabled={!selected?.checkId||!lines.length||lines.some(item=>item.stockAvailable===false||item.stockAvailable===0)||busy||!canDraft}
+              disabled={!selected?.checkId||!lines.length||lines.length>30||staleProducts.length>0||lines.some(item=>item.stockAvailable===false||item.stockAvailable===0)||busy||!canDraft}
               onClick={reviewOrder}>Finalizar pedido</Button>
             </>}
           </SheetFooter>
