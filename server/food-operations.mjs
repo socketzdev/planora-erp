@@ -19,18 +19,48 @@ export function createFoodCategory(db, actor, companyId, body) {
   })
 }
 
+const FOOD_PIZZA_SIZES=['P','M','G','GG','EGG']
+const FOOD_PIZZA_SIZE_SET=new Set(FOOD_PIZZA_SIZES)
+
 export function createFoodProduct(db, actor, companyId, body) {
-  if (!bodyValid(body,['name','categoryId','priceCents']) ||
-      !cleanText(body.name,80,2) || !UUID.test(body.categoryId) || !positiveInt(body.priceCents))
+  const sized=Array.isArray(body?.sizes)
+  if (!isBody(body,['idempotencyKey','name','categoryId','priceCents','sizes'],
+      ['idempotencyKey','name','categoryId']) ||
+      !cleanText(body.name,80,2) || !UUID.test(body.categoryId) ||
+      (sized
+        ? (body.priceCents!==undefined || body.sizes.length<1 || body.sizes.length>5 ||
+          body.sizes.some(entry=>!isBody(entry,['size','priceCents'],['size','priceCents']) ||
+            !FOOD_PIZZA_SIZE_SET.has(entry.size) || !positiveInt(entry.priceCents)) ||
+          new Set(body.sizes.map(entry=>entry.size)).size!==body.sizes.length)
+        : (body.sizes!==undefined || !positiveInt(body.priceCents))))
     return failure('INVALID_PRODUCT')
+
   return foodWrite(db,actor,companyId,MANAGERS,'product.create',body,({companyId,actorId,now}) => {
     if (!db.prepare('SELECT 1 FROM food_categories WHERE company_id=? AND id=?').get(companyId,body.categoryId))
       return failure('CATEGORY_NOT_FOUND',404)
-    const id=randomUUID(),name=cleanText(body.name,80,2)
-    db.prepare('INSERT INTO food_products(company_id,id,category_id,name,price_cents,created_at) VALUES(?,?,?,?,?,?)')
-      .run(companyId,id,body.categoryId,name,body.priceCents,now)
-    foodEvent(db,companyId,actorId,'product.created',id,{name,priceCents:body.priceCents},now)
-    return {product:{id,name,categoryId:body.categoryId,priceCents:body.priceCents,active:true}}
+    const name=cleanText(body.name,80,2)
+    const entries=sized
+      ? [...body.sizes].sort((a,b)=>FOOD_PIZZA_SIZES.indexOf(a.size)-FOOD_PIZZA_SIZES.indexOf(b.size))
+      : [{size:null,priceCents:body.priceCents}]
+    const insert=db.prepare(
+      'INSERT INTO food_products(company_id,id,category_id,name,price_cents,size,created_at) VALUES(?,?,?,?,?,?,?)')
+    const exists=db.prepare(
+      'SELECT 1 FROM food_products WHERE company_id=? AND category_id=? AND name=? COLLATE NOCASE AND size=?')
+    // Check every requested size before the first insert. A late conflict must
+    // never leave a half-created pizza in an otherwise successful transaction.
+    if(entries.some(entry=>entry.size!==null&&exists.get(companyId,body.categoryId,name,entry.size)))
+      return failure('PRODUCT_SIZE_EXISTS',409)
+    const products=[]
+    for(const entry of entries){
+      const id=randomUUID()
+      insert.run(companyId,id,body.categoryId,name,entry.priceCents,entry.size,now)
+      products.push({id,name:entry.size?name+' · '+entry.size:name,
+        baseName:name,size:entry.size,categoryId:body.categoryId,
+        priceCents:entry.priceCents,active:true})
+    }
+    foodEvent(db,companyId,actorId,'product.created',products[0].id,
+      {name,sizes:entries.map(entry=>entry.size),count:products.length},now)
+    return sized ? {products,product:products[0]} : {product:products[0]}
   })
 }
 
@@ -105,12 +135,14 @@ export function submitFoodOrder(db,actor,companyId,body) {
     const lines=[]
     let total=quote.feeCents
     for (const item of body.items) {
-      const product=db.prepare('SELECT id,name,price_cents,active,print_station FROM food_products WHERE company_id=? AND id=?')
+      const product=db.prepare('SELECT id,name,price_cents,active,print_station,size FROM food_products WHERE company_id=? AND id=?')
         .get(companyId,item.productId)
       if (!product || product.active !== 1) return failure('PRODUCT_UNAVAILABLE',409)
       total += product.price_cents * item.quantity
       if (!Number.isSafeInteger(total) || total > 100000000) return failure('ORDER_TOTAL_TOO_LARGE')
-      lines.push({productId:product.id,name:product.name,quantity:item.quantity,unitPriceCents:product.price_cents,station:product.print_station,note:item.note===undefined?null:cleanText(item.note,160)})
+      lines.push({productId:product.id,name:product.size?product.name+' · '+product.size:product.name,
+        quantity:item.quantity,unitPriceCents:product.price_cents,station:product.print_station,
+        note:item.note===undefined?null:cleanText(item.note,160)})
     }
 
     // Plan and validate every ingredient before creating a bill or print job.

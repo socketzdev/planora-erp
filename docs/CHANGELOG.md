@@ -1,3 +1,13 @@
+## 22/11/2026 · Planora Food: pizzas com tamanhos P, M, G, GG e EGG
+
+- Cadastro **opcional** de produto por tamanho no modal shadcn `Novo produto`: o proprietário seleciona quais tamanhos vende e informa um preço em reais para cada tamanho (P, M, G, GG, EGG). Produtos normais continuam com preço único e sem escolha de tamanho.
+- A API aceita `POST /api/tenants/:companyId/food/products` com `{name,categoryId,sizes:[{size,priceCents}],idempotencyKey}` ou o payload legado `{name,categoryId,priceCents,idempotencyKey}`. Tamanhos são uma lista fechada, preços inteiros em centavos, no máximo cinco variantes distintas por comando. Operação auditada, autorizada pelo papel Food, transacional, idempotente e isolada por empresa.
+- Migração SQLite **v24** adiciona `food_products.size` nullable com `CHECK` de tamanhos permitidos e índice único por empresa/categoria/nome/tamanho. Nenhuma linha, ID, receita de ingrediente ou pedido antigo é alterado. Cada tamanho é um produto com seu próprio ID, preço e eventual ficha técnica de estoque; configurar receita individual quando necessário.
+- O endpoint de cardápio devolve nome completo (`Pizza Calabresa · G`), `baseName` e `size`; proprietário/garçom/entregador enxergam os preços e rótulos corretos sem operar uma segunda tabela de comandas.
+- No editor de mesa do proprietário, variantes do mesmo sabor aparecem **em uma única ficha** com botões de tamanhos na ordem P, M, G, GG e EGG, exibindo cada preço; cada seleção tem sua quantidade e observação independentes (até 160 caracteres). O carrinho, a conferência e a impressão preservam tamanho, preço e observação no snapshot imutável do pedido.
+- Validação de catálogo, preços, duplicatas, limites, permissão, isolamento, idempotência, não-criação parcial em conflito, histórico e impressão coberta por teste de serviço e roteiro Playwright de 390px. **Não declarar execução E2E, CircleCI, impressão física ou liberação comercial sem verificar.**
+- Limitação deliberada: tamanho **não** significa suporte a sabores fracionados, bordas com acréscimo automático, opcionais com preço ou fichas técnicas escaladas automaticamente. Observações são texto livre, e cada variante pode ter receita de estoque própria.
+
 ## 22/11/2026 · Food: clique em Adicionar pedido com navegação visível
 
 - **Correção da experiência:** na comanda ocupada, o botão `Adicionar pedido` agora abre uma **tela distinta dentro do bottom sheet**, identificada pelo título `Adicionar pedido`, campo de busca e produtos; o rodapé muda para `Revisar pedido`. Não apenas alterna/coloca foco em conteúdo que já estava presente.

@@ -20,7 +20,9 @@ export function foodSnapshot(db,user,companyId,requestedPage=1) {
   // Each device gets an availability hint. The authoritative stock check
   // still runs inside the order transaction, especially after offline replay.
   const products=db.prepare(
-    "SELECT p.id,p.category_id AS categoryId,p.name,p.price_cents AS priceCents,p.active,p.print_station AS station,"+
+    "SELECT p.id,p.category_id AS categoryId,"+
+    " CASE WHEN p.size IS NULL THEN p.name ELSE p.name || ' · ' || p.size END AS name,"+
+    " p.name AS baseName,p.size,p.price_cents AS priceCents,p.active,p.print_station AS station,"+
     " EXISTS(SELECT 1 FROM food_product_ingredients r WHERE r.company_id=p.company_id AND r.product_id=p.id) AS stockTracked,"+
     " (p.active=1 AND NOT EXISTS(SELECT 1 FROM food_product_ingredients r"+
     " JOIN food_stock_items s ON s.company_id=r.company_id AND s.id=r.stock_item_id"+
@@ -78,7 +80,8 @@ export function foodCourierOrderCatalog(db,user,companyId) {
   const scope=foodAccess(db,user,companyId,['courier'])
   if(scope.error)return scope
   const products=db.prepare(
-    "SELECT p.id,p.name,p.price_cents AS priceCents,p.category_id AS categoryId,p.active,"+
+    "SELECT p.id,CASE WHEN p.size IS NULL THEN p.name ELSE p.name || ' · ' || p.size END AS name,"+
+    " p.name AS baseName,p.size,p.price_cents AS priceCents,p.category_id AS categoryId,p.active,"+
     " (NOT EXISTS(SELECT 1 FROM food_product_ingredients r JOIN food_stock_items s"+
     " ON s.company_id=r.company_id AND s.id=r.stock_item_id"+
     " WHERE r.company_id=p.company_id AND r.product_id=p.id"+

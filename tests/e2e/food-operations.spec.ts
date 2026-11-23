@@ -47,6 +47,57 @@ async function fixture(admin: APIRequestContext, waiter: APIRequestContext, owne
   return { owner, base, tables, open, order, product, category, invite, post }
 }
 
+test("pizzas P/M/G/GG/EGG têm preços próprios, notas e pedido imprimível no celular",async({request,page})=>{
+  const waiter=await contexts.newContext({baseURL:origin})
+  const food=await fixture(request,waiter,page.request)
+  try{
+    await page.setViewportSize({width:390,height:844})
+    await page.goto("/")
+    const bar=page.getByRole("navigation",{name:"Seções do Food"})
+    await bar.getByRole("button",{name:"Mais"}).click()
+    await page.getByRole("dialog",{name:"Mais",exact:true}).getByRole("button",{name:"Cardápio"}).click()
+    await page.getByRole("button",{name:"Novo produto"}).click()
+    const sheet=page.getByRole("dialog",{name:"Novo produto",exact:true})
+    await sheet.getByRole("textbox",{name:"Nome"}).fill("Pizza Portuguesa")
+    await sheet.getByRole("button",{name:"Ativar"}).click()
+    await expect(sheet.locator("[data-food-product-sizes]")).toBeVisible()
+    const prices=[["P","24,90"],["M","34,90"],["G","44,90"],["GG","54,90"],["EGG","64,90"]] as const
+    for(const [size,price] of prices){
+      await sheet.getByRole("textbox",{name:"Preço tamanho "+size,exact:true}).fill(price)
+    }
+    await sheet.getByRole("button",{name:"Salvar produto"}).click()
+    await expect(sheet).toBeHidden()
+    await expect(page.getByText("Pizza Portuguesa · EGG")).toBeVisible()
+    await bar.getByRole("button",{name:"Mesas",exact:true}).click()
+    const {check}=await food.open(food.tables[0].id,"Cliente pizzas")
+    await page.getByRole("button",{name:"Atualizar",exact:true}).click()
+    await page.getByRole("button",{name:"Abrir comanda da mesa 1"}).click()
+    const details=page.locator("[data-food-table-order-sheet]")
+    await details.getByRole("button",{name:"Adicionar pedido"}).click()
+    const group=details.locator("[data-food-pizza-size-group]").filter({hasText:"Pizza Portuguesa"})
+    await expect(group).toHaveCount(1)
+    await expect(group.locator("[data-food-pizza-size]")).toHaveCount(5)
+    await group.getByRole("button",{name:"Adicionar Pizza Portuguesa tamanho G",exact:true}).click()
+    await group.getByRole("textbox",{name:"Observação de Pizza Portuguesa tamanho G"}).fill("Sem cebola")
+    await group.getByRole("button",{name:"Adicionar Pizza Portuguesa tamanho EGG"}).click()
+    await group.getByRole("textbox",{name:"Observação de Pizza Portuguesa tamanho EGG"}).fill("Borda recheada")
+    await expect(details.locator("[data-food-order-cart]")).toContainText("Pizza Portuguesa · G")
+    await expect(details.locator("[data-food-order-cart]")).toContainText("Pizza Portuguesa · EGG")
+    await details.getByRole("button",{name:"Revisar pedido"}).click()
+    await expect(details.locator("[data-food-table-order-review]")).toContainText("Sem cebola")
+    await expect(details.locator("[data-food-table-order-review]")).toContainText("Borda recheada")
+    await expect(details.locator("[data-food-order-review-total]")).toHaveText("R$ 109,80")
+    await details.getByRole("button",{name:"Confirmar pedido"}).click()
+    await expect(details.locator("[data-food-order-success]")).toBeVisible()
+    const response=await food.owner.get(food.base+"/checks/"+check.id)
+    expect(response.status()).toBe(200)
+    const history=await response.json()
+    expect(history.orders[0].items.map((item:{name:string})=>item.name)).toEqual([
+      "Pizza Portuguesa · G","Pizza Portuguesa · EGG",
+    ])
+  }finally{await food.owner.dispose();await waiter.dispose()}
+})
+
 test("o garçom mantém rascunhos separados por comanda", async ({ request, page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   const fixtureData = await fixture(request, page.request)

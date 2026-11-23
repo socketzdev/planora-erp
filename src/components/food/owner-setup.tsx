@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { brl, foodClient, type FoodSnapshot } from "@/lib/api/food"
+import { brl, foodClient, FOOD_PIZZA_SIZES, type FoodPizzaSize, type FoodSizePrice, type FoodSnapshot } from "@/lib/api/food"
 
 type Props={companyId:string;data:FoodSnapshot;disabled:boolean;onChanged:()=>Promise<void>}
 
@@ -19,6 +19,8 @@ export function FoodOwnerCatalog({companyId,data,disabled,onChanged}:Props){
   const [filter,setFilter]=useState("all")
   const [productName,setProductName]=useState("")
   const [price,setPrice]=useState("")
+  const [hasSizes,setHasSizes]=useState(false)
+  const [sizePrices,setSizePrices]=useState<Record<FoodPizzaSize,string>>({P:"",M:"",G:"",GG:"",EGG:""})
   const [categoryOpen,setCategoryOpen]=useState(false)
   const [productOpen,setProductOpen]=useState(false)
   const [busy,setBusy]=useState(false)
@@ -46,12 +48,30 @@ export function FoodOwnerCatalog({companyId,data,disabled,onChanged}:Props){
   const addProduct=(event:FormEvent)=>{
     event.preventDefault()
     if(disabled)return
-    const cents=Math.round(Number(price.replace(",","."))*100)
-    if(!target||!productName.trim()||!Number.isSafeInteger(cents)||cents<=0){
-      setError("Informe categoria, nome e preço válido.");return
+    const toCents=(value:string)=>{
+      const text=value.trim()
+      if(!/^\d{1,6}([,.]\d{1,2})?$/.test(text))return NaN
+      return Math.round(Number(text.replace(",","."))*100)
     }
-    void run(()=>foodClient.product(companyId,target,productName.trim(),cents),()=>{
-      setProductName("");setPrice("");setProductOpen(false)
+    const cents=toCents(price)
+    const sizes:FoodSizePrice[]=FOOD_PIZZA_SIZES.filter(size=>sizePrices[size].trim()).map(size=>({
+      size,priceCents:toCents(sizePrices[size]),
+    }))
+    const validPrice=(n:number)=>Number.isSafeInteger(n)&&n>0&&n<=1000000
+    if(!target||!productName.trim()||(hasSizes
+      ? sizes.length<1||sizes.some(item=>!validPrice(item.priceCents))
+      : !validPrice(cents))){
+      setError(hasSizes
+        ?"Informe preços válidos para pelo menos um tamanho (P, M, G, GG ou EGG)."
+        :"Informe categoria, nome e preço válido.")
+      return
+    }
+    void run(()=>hasSizes
+      ?foodClient.sizedProduct(companyId,target,productName.trim(),sizes)
+      :foodClient.product(companyId,target,productName.trim(),cents),()=>{
+      setProductName("");setPrice("");setHasSizes(false)
+      setSizePrices({P:"",M:"",G:"",GG:"",EGG:""})
+      setProductOpen(false)
     })
   }
 
@@ -115,10 +135,36 @@ export function FoodOwnerCatalog({companyId,data,disabled,onChanged}:Props){
                 <Input id="food-product-name" value={productName} maxLength={80} placeholder="Ex.: Suco natural"
                   onChange={e=>setProductName(e.target.value)} required/>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="food-product-price">Preço (R$)</Label>
-                <Input id="food-product-price" inputMode="decimal" value={price} placeholder="12,90"
-                  onChange={e=>setPrice(e.target.value)} required/>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/20 px-3 py-3">
+                  <div>
+                    <p className="text-[13px] font-semibold">Tamanhos do produto</p>
+                    <p className="text-[11px] text-muted-foreground">Use para pizzas e produtos com preços por tamanho.</p>
+                  </div>
+                  <Button type="button" variant={hasSizes?"secondary":"outline"} size="sm"
+                    data-food-product-sizes-toggle aria-pressed={hasSizes}
+                    disabled={busy||disabled} onClick={()=>setHasSizes(old=>!old)}
+                    className="min-h-10 shrink-0 rounded-xl">{hasSizes?"Ativado":"Ativar"}</Button>
+                </div>
+                {hasSizes?
+                  <fieldset data-food-product-sizes className="space-y-3">
+                    <legend className="text-[12px] font-medium">Preço por tamanho (R$)</legend>
+                    <p className="text-[11px] text-muted-foreground">Preencha somente os tamanhos vendidos. Cada um terá seu preço próprio.</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {FOOD_PIZZA_SIZES.map(size=><label key={size} className="space-y-1.5 rounded-xl border border-border/75 p-3">
+                        <span className="text-[12px] font-semibold">{size}</span>
+                        <Input aria-label={"Preço tamanho "+size} inputMode="decimal"
+                          autoComplete="off" value={sizePrices[size]} placeholder="Ex.: 35,00"
+                          className="min-h-11 rounded-xl text-base"
+                          onChange={event=>setSizePrices(old=>({...old,[size]:event.target.value}))}/>
+                      </label>)}
+                    </div>
+                  </fieldset>:
+                  <div className="space-y-2">
+                    <Label htmlFor="food-product-price">Preço (R$)</Label>
+                    <Input id="food-product-price" inputMode="decimal" value={price} placeholder="12,90"
+                      onChange={e=>setPrice(e.target.value)} required/>
+                  </div>}
               </div>
               {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
               <Button type="submit" className="h-10 w-full rounded-lg" disabled={disabled||busy||!target}>

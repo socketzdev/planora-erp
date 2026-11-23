@@ -4,7 +4,10 @@ export type FoodRole = "owner" | "manager" | "waiter" | "cashier" | "courier"
 export type FoodPrintStation = "kitchen" | "bar"
 export const stationLabel = { kitchen:"Cozinha", bar:"Bar", all:"Comanda inteira" } as const
 export type FoodCategory = { id: string; name: string }
-export type FoodProduct = { id: string; name: string; categoryId: string; priceCents: number; active: number | boolean; stockTracked?: number | boolean; stockAvailable?: number | boolean; station: FoodPrintStation }
+export const FOOD_PIZZA_SIZES = ["P","M","G","GG","EGG"] as const
+export type FoodPizzaSize = typeof FOOD_PIZZA_SIZES[number]
+export type FoodSizePrice = {size:FoodPizzaSize;priceCents:number}
+export type FoodProduct = { id: string; name: string; baseName?: string; size?: FoodPizzaSize|null; categoryId: string; priceCents: number; active: number | boolean; stockTracked?: number | boolean; stockAvailable?: number | boolean; station: FoodPrintStation }
 export type FoodTable = { id: string; number: number; label: string; checkId: string | null; guestName: string | null; openedAt: number | null }
 export type FoodCheck = { id: string; tableId: string; guestName: string; openedAt: number; status?: string }
 export type FoodOrder = {
@@ -130,6 +133,9 @@ export const foodClient={
   logs:(companyId:string)=>requestWithMethod<{events:FoodEvent[]}>(base(companyId)+"/logs"),
   category:(companyId:string,name:string)=>requestWithMethod(base(companyId)+"/categories","POST",{name,idempotencyKey:op()}),
   product:(companyId:string,categoryId:string,name:string,priceCents:number)=>requestWithMethod(base(companyId)+"/products","POST",{categoryId,name,priceCents,idempotencyKey:op()}),
+  sizedProduct:(companyId:string,categoryId:string,name:string,sizes:FoodSizePrice[])=>
+    requestWithMethod<{products:FoodProduct[]}>(base(companyId)+"/products","POST",
+      {categoryId,name,sizes,idempotencyKey:op()}),
   table:(companyId:string,number:number)=>requestWithMethod(base(companyId)+"/tables","POST",{number,idempotencyKey:op()}),
   check:(companyId:string,payload:Extract<FoodOfflineCommand,{kind:"check"}>["payload"])=>
     requestWithMethod<{check:FoodCheck}>(base(companyId)+"/checks","POST",payload),
