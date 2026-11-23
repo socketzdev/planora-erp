@@ -1,3 +1,9 @@
+## Planora Food v24 · Produtos com tamanhos opcionais
+
+`POST /api/tenants/:companyId/food/products` mantém o payload legado com `{name,categoryId,priceCents,idempotencyKey}` e passa a aceitar **em alternativa** `{name,categoryId,sizes:[{size,priceCents}],idempotencyKey}`. Os tamanhos permitidos são somente `P`, `M`, `G`, `GG` e `EGG`, com de um até cinco tamanhos distintos e preços inteiros de 1 a 1.000.000 centavos. Não envie `priceCents` junto de `sizes`. Repetir a mesma chave com payload idêntico devolve a resposta original; nomes/tamanhos duplicados na mesma empresa/categoria retornam `PRODUCT_SIZE_EXISTS` (409). Sem permissão de owner/manager ou licença ativa, a API recusa novos produtos. Uma operação válida cria todas as variantes **na mesma transação** e retorna `products[]` e `product` (primeira variante), sem registros parciais.
+
+`GET /snapshot` e `GET /order-catalog` devolvem cada variante com ID e `priceCents` próprios, `size` opcional (ou null), `baseName` original e `name` legível (`Pizza Calabresa · G`). `POST /orders` **continua aceitando o mesmo formato** `{items:[{productId,quantity,note?}],...}`: o tamanho é selecionado pelo ID da variante, o servidor confirma o preço real e guarda o nome com tamanho e observação (até 160 caracteres) em `food_order_items`. Histórico, recibo não fiscal e fila de impressão consultam esse snapshot, sem alterar valores de pedidos antigos. Cada variante pode ter ficha técnica própria; não há escalonamento automático da receita.
+
 ## Planora Food v22
 
 As rotas a seguir usam o prefixo `/api/tenants/:companyId/food`. Escritas exigem sessão, Origin, licença vigente e `idempotencyKey`. As permissões dependem do cargo na empresa.
