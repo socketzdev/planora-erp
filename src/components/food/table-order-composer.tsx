@@ -2,7 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "re
 import { CheckCircle2, Minus, Plus, Search, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { brl, foodClient, type FoodCategory, type FoodOrderItem, type FoodProduct } from "@/lib/api/food"
+import { brl, foodClient, FOOD_PIZZA_SIZES, type FoodCategory, type FoodOrderItem, type FoodProduct } from "@/lib/api/food"
 
 type PreviewLine = { id:string; name:string; quantity:number; priceCents:number; note:string }
 type PendingAttempt = { key:string; items:FoodOrderItem[]; preview:PreviewLine[] }
@@ -70,7 +70,9 @@ export const FoodTableOrderComposer=forwardRef<FoodTableOrderActions,Props>(func
     if(existing)existing.products.push(product)
     else all.push({key,label,sized,products:[product]})
     return all
-  },[])
+  },[]).map(group=>({...group,products:group.sized?
+    [...group.products].sort((a,b)=>FOOD_PIZZA_SIZES.indexOf(a.size!)-FOOD_PIZZA_SIZES.indexOf(b.size!)):
+    group.products}))
   const categoryOptions=categories.filter(item=>active.some(product=>product.categoryId===item.id))
   const uncertain=Boolean(draft.uncertain&&draft.pendingAttempt)
   const preview:PreviewLine[]=uncertain
