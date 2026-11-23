@@ -1,6 +1,6 @@
 import { PLAN_CATALOG } from './plan-catalog.mjs'
 import { inTransaction } from './db-transaction.mjs'
-import { initializeFoodServiceSchema } from './food-service-schema.mjs'
+import { initializeFoodProductSizesSchema, initializeFoodServiceSchema } from './food-service-schema.mjs'
 import { initializeFoodPrintStart, initializeFoodSchema } from './food-schema.mjs'
 import { initializeFoodCashierSchema } from './food-cashier-schema.mjs'
 import { initializeFoodExpenseSchema } from './food-expense-schema.mjs'
@@ -495,5 +495,6 @@ export function initializeSchema(db) {
     initializeFoodPrintStart(db,stamp)
     initializeFoodServiceSchema(db,stamp)
     initializeFoodExpenseSchema(db,stamp)
+    initializeFoodProductSizesSchema(db,stamp)
   })
 }
