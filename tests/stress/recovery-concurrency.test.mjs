@@ -109,7 +109,7 @@ test('WAL on-disk encrypted backup preserves tenant, team, audit and idempotency
   const restored = openDatabase(target)
   try {
     verifyIntegrity(restored)
-    assert.deepEqual(restored.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map(v => v.version), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23])
+    assert.deepEqual(restored.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map(v => v.version), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24])
     const branding = restored.prepare('SELECT description, logo_data FROM company_branding WHERE company_id=?').get(activeId)
     assert.equal(branding.description, description)
     assert.equal(branding.logo_data, logo)
