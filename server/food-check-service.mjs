@@ -132,7 +132,7 @@ export function moveFoodOrder(db,actor,companyId,id,body) {
     // A printed or uncertain ticket still identifies the original table.
     // Prevent silently reassigning that order to another customer's check.
     if(db.prepare(`SELECT 1 FROM food_print_jobs WHERE company_id=? AND order_id=?
-      AND (started_at IS NOT NULL OR status IN ('confirmed','uncertain'))`).get(companyId,id))
+      AND (attempts>0 OR started_at IS NOT NULL OR status IN ('confirmed','uncertain'))`).get(companyId,id))
       return failure('CHECK_PRINTING',409)
     db.prepare('UPDATE food_orders SET check_id=?,customer_name=?,updated_at=? WHERE company_id=? AND id=?')
       .run(to.id,to.guestName,now,companyId,id)
