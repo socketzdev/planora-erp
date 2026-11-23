@@ -66,6 +66,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
   const [sheetTableNumber,setSheetTableNumber]=useState<number|null>(null)
   const orderActions=useRef<FoodTableOrderActions>(null)
   const orderSheetBody=useRef<HTMLDivElement>(null)
+  const reviewOnOpen=useRef(false)
   const transferLock=useRef(false)
   const [opening,setOpening]=useState<FoodTable|null>(null)
   const [guestName,setGuestName]=useState("")
@@ -99,8 +100,16 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
   },[refresh])
   useEffect(()=>{setOrderDrafts({});setOrderReviewing(false)},[companyId])
   useEffect(()=>{
-    if(showOrderComposer)orderSheetBody.current?.scrollTo({top:0})
-    else setOrderReviewing(false)
+    if(showOrderComposer){
+      orderSheetBody.current?.scrollTo({top:0})
+      if(reviewOnOpen.current){
+        reviewOnOpen.current=false
+        orderActions.current?.review()
+      }
+    }else{
+      reviewOnOpen.current=false
+      setOrderReviewing(false)
+    }
   },[showOrderComposer])
   useEffect(()=>{
     const id=window.setInterval(()=>setClock(Date.now()),30000)
@@ -129,6 +138,14 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
     setOrderReviewing(false)
     setShowOrderComposer(true)
     orderSheetBody.current?.scrollTo({top:0})
+  }
+  function finalizeCurrentOrder(){
+    if(!viewing||busy||orderSending||!data?.canWrite){showAddOrder();return}
+    const draft=orderDrafts[viewing]
+    // "Finalizar" must lead to review of an existing draft, not silently
+    // duplicate "Adicionar". Without items, open the catalog first.
+    reviewOnOpen.current=Boolean(draft?.uncertain||Object.values(draft?.quantities??{}).some(q=>q>0))
+    showAddOrder()
   }
   async function openTableCheck(){
     const name=guestName.trim()
@@ -607,7 +624,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                 disabled={busy||orderSending} onClick={showAddOrder}>Adicionar pedido</Button>
               <Button type="button" variant="outline"
                 className="min-h-12 min-w-0 flex-1 rounded-xl px-2 text-[12px] font-medium text-muted-foreground hover:text-foreground"
-                disabled={busy||orderSending} onClick={showAddOrder}>Finalizar pedido</Button>
+                disabled={busy||orderSending} onClick={finalizeCurrentOrder}>Finalizar pedido</Button>
             </>):<Button type="button" variant="outline" className="min-h-12 w-full rounded-xl"
             onClick={()=>{setSheetView("orders");setTransferConfirm(false);setSheetError("")}}>
             <ArrowLeft aria-hidden="true" className="size-4"/> Voltar à comanda
