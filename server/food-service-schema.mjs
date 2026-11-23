@@ -53,3 +53,20 @@ export function initializeFoodServiceSchema(db, stamp) {
   db.prepare('INSERT INTO schema_migrations(version,description,applied_at) VALUES(22,?,?)')
     .run('Food service notes, print stations, check sharing and delivery areas',stamp)
 }
+
+
+// v24 adds optional, server-owned size variants without changing legacy product IDs
+// or any historical ticket/consumption snapshot. Each size is its own product,
+// price and inventory recipe. The label is snapshotted when the order is placed.
+export function initializeFoodProductSizesSchema(db, stamp) {
+  if (db.prepare('SELECT 1 FROM schema_migrations WHERE version=24').get()) return
+  db.exec(`
+    ALTER TABLE food_products ADD COLUMN size TEXT
+      CHECK(size IS NULL OR size IN ('P','M','G','GG','EGG'));
+    CREATE UNIQUE INDEX food_products_unique_size
+      ON food_products(company_id, category_id, name COLLATE NOCASE, size)
+      WHERE size IS NOT NULL;
+  `)
+  db.prepare('INSERT INTO schema_migrations(version,description,applied_at) VALUES(24,?,?)')
+    .run('Optional food product sizes P M G GG EGG with per-size prices and atomic catalog rows',stamp)
+}
