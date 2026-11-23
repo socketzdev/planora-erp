@@ -539,6 +539,7 @@ test('individual order transfers are blocked once a kitchen print can have start
     const jobId=created.printJobId
     const claim=printJobAction(f.db,f.users.owner,f.companyId,jobId,{action:'claim',idempotencyKey:key()})
     assert.equal(claim.printJob.status,'claimed')
+    assert.equal(moveFoodOrder(f.db,f.users.owner,f.companyId,created.id,{checkId:to.id,idempotencyKey:key()}).error,'CHECK_PRINTING')
     assert.equal(printJobAction(f.db,f.users.owner,f.companyId,jobId,{action:'start',idempotencyKey:key()}).printJob.started,true)
     assert.equal(moveFoodOrder(f.db,f.users.owner,f.companyId,created.id,{checkId:to.id,idempotencyKey:key()}).error,'CHECK_PRINTING')
     assert.equal(f.db.prepare('SELECT check_id FROM food_orders WHERE company_id=? AND id=?').get(f.companyId,created.id).check_id,from.id)
