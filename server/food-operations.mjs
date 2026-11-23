@@ -46,10 +46,12 @@ export function createFoodProduct(db, actor, companyId, body) {
       'INSERT INTO food_products(company_id,id,category_id,name,price_cents,size,created_at) VALUES(?,?,?,?,?,?,?)')
     const exists=db.prepare(
       'SELECT 1 FROM food_products WHERE company_id=? AND category_id=? AND name=? COLLATE NOCASE AND size=?')
+    // Check every requested size before the first insert. A late conflict must
+    // never leave a half-created pizza in an otherwise successful transaction.
+    if(entries.some(entry=>entry.size!==null&&exists.get(companyId,body.categoryId,name,entry.size)))
+      return failure('PRODUCT_SIZE_EXISTS',409)
     const products=[]
     for(const entry of entries){
-      if(entry.size!==null&&exists.get(companyId,body.categoryId,name,entry.size))
-        return failure('PRODUCT_SIZE_EXISTS',409)
       const id=randomUUID()
       insert.run(companyId,id,body.categoryId,name,entry.priceCents,entry.size,now)
       products.push({id,name:entry.size?name+' · '+entry.size:name,
