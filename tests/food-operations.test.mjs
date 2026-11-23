@@ -473,3 +473,57 @@ test('owner can open a free table from the mobile workflow and create a real pri
     assert.equal(closeFoodCheck(f.db,f.users.owner,f.companyId,opened.check.id,{idempotencyKey:key(),confirmed:true}).error,'CHECK_HAS_PENDING_ORDERS')
   }finally{f.db.close()}
 })
+
+test('v24 pizza sizes P M G GG EGG have atomic priced catalog, notes and immutable printed snapshots',()=>{
+  const f=fixture()
+  try{
+    assert.ok(f.db.prepare('SELECT 1 FROM schema_migrations WHERE version=24').get())
+    initializeSchema(f.db)
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM schema_migrations WHERE version=24').get().n,1)
+    const category=createFoodCategory(f.db,f.users.owner,f.companyId,
+      {name:'Pizzas',idempotencyKey:key()}).category
+    const sizes=['P','M','G','GG','EGG'].map((size,i)=>({size,priceCents:2000+i*1000}))
+    const command={name:'Pizza Calabresa',categoryId:category.id,sizes,idempotencyKey:key()}
+    const created=createFoodProduct(f.db,f.users.owner,f.companyId,command)
+    assert.equal(created.products.length,5)
+    assert.deepEqual(created.products.map(item=>item.size),['P','M','G','GG','EGG'])
+    assert.deepEqual(createFoodProduct(f.db,f.users.owner,f.companyId,command),created)
+    assert.equal(createFoodProduct(f.db,f.users.owner,f.companyId,
+      {...command,sizes:[{size:'X',priceCents:1200}],idempotencyKey:key()}).error,'INVALID_PRODUCT')
+    assert.equal(createFoodProduct(f.db,f.users.owner,f.companyId,
+      {...command,sizes:[sizes[0],sizes[0]],idempotencyKey:key()}).error,'INVALID_PRODUCT')
+    assert.equal(createFoodProduct(f.db,f.users.waiter,f.companyId,
+      {...command,idempotencyKey:key()}).error,'FOOD_FORBIDDEN')
+    const before=f.db.prepare('SELECT COUNT(*) AS n FROM food_products WHERE company_id=?').get(f.companyId).n
+    assert.equal(createFoodProduct(f.db,f.users.owner,f.companyId,{
+      name:'Pizza Calabresa',categoryId:category.id,
+      sizes:[{size:'G',priceCents:1234},{size:'P',priceCents:5678}],idempotencyKey:key(),
+    }).error,'PRODUCT_SIZE_EXISTS')
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM food_products WHERE company_id=?').get(f.companyId).n,before)
+
+    const snapshot=foodSnapshot(f.db,f.users.owner,f.companyId).snapshot
+    assert.equal(snapshot.products.length,5)
+    assert.equal(snapshot.products.find(item=>item.size==='EGG').name,'Pizza Calabresa · EGG')
+    const courier=foodCourierOrderCatalog(f.db,f.users.courier,f.companyId).catalog
+    assert.equal(courier.products.find(item=>item.size==='P').name,'Pizza Calabresa · P')
+    const table=createFoodTable(f.db,f.users.owner,f.companyId,{number:22,idempotencyKey:key()}).table
+    const check=open(f,table.id).check
+    const g=created.products.find(item=>item.size==='G')
+    const egg=created.products.find(item=>item.size==='EGG')
+    const orderCommand={channel:'table',checkId:check.id,confirmed:true,idempotencyKey:key(),items:[
+      {productId:g.id,quantity:2,note:'Sem cebola'},
+      {productId:egg.id,quantity:1,note:'Borda recheada'},
+    ]}
+    const submitted=submitFoodOrder(f.db,f.users.owner,f.companyId,orderCommand)
+    assert.equal(submitted.order.totalCents,2*4000+6000)
+    assert.deepEqual(submitFoodOrder(f.db,f.users.owner,f.companyId,orderCommand),submitted)
+    const history=readFoodCheckHistory(f.db,f.users.owner,f.companyId,check.id)
+    assert.deepEqual(history.orders[0].items.map(item=>item.name),
+      ['Pizza Calabresa · G','Pizza Calabresa · EGG'])
+    assert.deepEqual(history.orders[0].items.map(item=>item.note),['Sem cebola','Borda recheada'])
+    const receipt=printJobPayload(f.db,f.companyId,submitted.order.printJobId).receipt
+    assert.deepEqual(receipt.items.map(item=>item.name),['Pizza Calabresa · G','Pizza Calabresa · EGG'])
+    assert.equal(receipt.items[0].unit_price_cents,4000)
+    assert.equal(f.db.prepare('PRAGMA foreign_key_check').all().length,0)
+  }finally{f.db.close()}
+})
