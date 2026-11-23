@@ -527,3 +527,22 @@ test('v24 pizza sizes P M G GG EGG have atomic priced catalog, notes and immutab
     assert.equal(f.db.prepare('PRAGMA foreign_key_check').all().length,0)
   }finally{f.db.close()}
 })
+
+test('individual order transfers are blocked once a kitchen print can have started',()=>{
+  const f=fixture()
+  try {
+    const {product,table}=catalog(f)
+    const from=open(f,table.id).check
+    const targetTable=createFoodTable(f.db,f.users.owner,f.companyId,{number:66,idempotencyKey:key()}).table
+    const to=open(f,targetTable.id).check
+    const created=order(f,from.id,product.id).order
+    const jobId=created.printJobId
+    const claim=printJobAction(f.db,f.users.owner,f.companyId,jobId,{action:'claim',idempotencyKey:key()})
+    assert.equal(claim.printJob.status,'claimed')
+    assert.equal(printJobAction(f.db,f.users.owner,f.companyId,jobId,{action:'start',idempotencyKey:key()}).printJob.started,true)
+    assert.equal(moveFoodOrder(f.db,f.users.owner,f.companyId,created.id,{checkId:to.id,idempotencyKey:key()}).error,'CHECK_PRINTING')
+    assert.equal(f.db.prepare('SELECT check_id FROM food_orders WHERE company_id=? AND id=?').get(f.companyId,created.id).check_id,from.id)
+    printJobAction(f.db,f.users.owner,f.companyId,jobId,{action:'confirm',confirmed:true,idempotencyKey:key()})
+    assert.equal(moveFoodOrder(f.db,f.users.owner,f.companyId,created.id,{checkId:to.id,idempotencyKey:key()}).error,'CHECK_PRINTING')
+  }finally{f.db.close()}
+})
