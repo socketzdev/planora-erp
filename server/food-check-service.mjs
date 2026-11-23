@@ -129,7 +129,10 @@ export function moveFoodOrder(db,actor,companyId,id,body) {
     if(from.id===to.id)return {checkId:to.id}
     const blocked=checkChangeBlock(db,companyId,from.id)??checkChangeBlock(db,companyId,to.id)
     if(blocked)return failure(blocked,409)
-    if(db.prepare("SELECT 1 FROM food_print_jobs WHERE company_id=? AND order_id=? AND status='claimed' AND started_at IS NOT NULL").get(companyId,id))
+    // A printed or uncertain ticket still identifies the original table.
+    // Prevent silently reassigning that order to another customer's check.
+    if(db.prepare(`SELECT 1 FROM food_print_jobs WHERE company_id=? AND order_id=?
+      AND (started_at IS NOT NULL OR status IN ('confirmed','uncertain'))`).get(companyId,id))
       return failure('CHECK_PRINTING',409)
     db.prepare('UPDATE food_orders SET check_id=?,customer_name=?,updated_at=? WHERE company_id=? AND id=?')
       .run(to.id,to.guestName,now,companyId,id)
