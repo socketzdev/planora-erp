@@ -36,6 +36,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
   const [selectedTableId,setSelectedTableId]=useState("")
   const [guestName,setGuestName]=useState("")
   const [orderSearch,setOrderSearch]=useState("")
+  const [orderEntryActive,setOrderEntryActive]=useState(false)
   const [orderWarning,setOrderWarning]=useState("")
   const orderSearchRef=useRef<HTMLInputElement>(null)
   const [opening,setOpening]=useState<FoodTable|null>(null)
@@ -168,7 +169,8 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
           }:table),
         }:previous)
       }
-      setSelectedTableId(opening.id);setOpening(null);setGuestName("");setTab("order")
+      setSelectedTableId(opening.id);setOpening(null);setGuestName("")
+      setOrderEntryActive(true);setTab("order")
     }catch(reason){setError(reason instanceof Error?reason.message:"Não foi possível salvar a comanda.")}
     finally{setBusy(false);operationLock.current=false}
   }
@@ -291,7 +293,7 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
         {tables.map(table=><Button key={table.id} data-food-table={table.checkId?"occupied":"free"} data-food-table-action={table.checkId?"order":"open"} variant="ghost" type="button"
           aria-label={"Mesa "+table.number+(table.checkId?" ocupada":" livre")}
           disabled={!table.checkId&&!canDraft} onClick={()=>{
-            setShowHistory(false)
+            setShowHistory(false);setOrderEntryActive(false);setOrderWarning("")
             setSelectedTableId(table.id)
             if(table.checkId)setTab("order")
             else {setOpening(table);setGuestName("")}
@@ -320,7 +322,9 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
           <SheetHeader className="shrink-0 border-b border-border/70 px-4 pb-3 pt-3">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <SheetTitle className="truncate text-[21px] font-semibold tracking-tight">Mesa {selected?.number??"—"}</SheetTitle>
+                <SheetTitle className="truncate text-[21px] font-semibold tracking-tight">
+                  {orderEntryActive&&!showHistory?"Adicionar pedido":"Mesa "+(selected?.number??"—")}
+                </SheetTitle>
                 <SheetDescription className="truncate text-[12px]">{selected?.guestName??"Comanda de atendimento"}</SheetDescription>
               </div>
               <div className="flex shrink-0 items-center gap-1">
@@ -351,6 +355,8 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
           </SheetHeader>
           <div data-food-waiter-order-body className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
             <div className="space-y-3">
+              {orderEntryActive&&!showHistory&&<p data-food-waiter-entry-active role="status"
+                className="text-[12px] text-muted-foreground">Mesa {selected?.number??"—"} · Escolha os produtos, tamanhos e observações.</p>}
               {orderWarning&&<p role="alert" data-food-waiter-order-warning
                 className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[12px] text-amber-900">{orderWarning}</p>}
               {staleProducts.length>0&&<div role="status" data-food-waiter-stale-products
@@ -405,7 +411,10 @@ export function FoodWaiterPanel({companyId,companyName,userId,offlineOnly=false,
             className="shrink-0 flex-row gap-2 border-t border-border bg-background/95 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
             {showHistory&&!offline&&!offlineOnly?<Button type="button" variant="outline" className="min-h-12 w-full rounded-xl" onClick={()=>setShowHistory(false)}>Voltar aos pedidos</Button>:<>
             <Button type="button" className="min-h-12 min-w-0 flex-[1.15] rounded-xl text-[13px] font-semibold shadow-sm"
-              onClick={()=>{setShowHistory(false);orderSearchRef.current?.focus()}}>Adicionar pedido</Button>
+              onClick={()=>{
+                setShowHistory(false);setOrderEntryActive(true);setOrderWarning("")
+                requestAnimationFrame(()=>orderSearchRef.current?.focus())
+              }}>Adicionar pedido</Button>
             <Button type="button" variant="outline" className="min-h-12 min-w-0 flex-1 rounded-xl text-[12px] font-medium text-muted-foreground hover:text-foreground"
               disabled={!selected?.checkId||!lines.length||lines.length>30||staleProducts.length>0||lines.some(item=>item.stockAvailable===false||item.stockAvailable===0)||busy||!canDraft}
               onClick={reviewOrder}>Finalizar pedido</Button>
