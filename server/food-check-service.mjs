@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { cleanText, failure, foodAccess, foodEvent, foodWrite, isBody, positiveInt, SERVICE, UUID } from './food-core.mjs'
+import { cleanText, failure, foodAccess, foodEvent, foodWrite, isBody, positiveInt, MANAGERS, SERVICE, UUID } from './food-core.mjs'
 
 const CHECK_READERS=[...SERVICE,'cashier']
 const CASHIERS=['owner','manager','cashier']
@@ -69,6 +69,32 @@ export function readFoodCheckHistory(db,user,companyId,id,rawPage=1) {
   const totalCents=db.prepare("SELECT COALESCE(SUM(total_cents),0) AS value FROM food_orders WHERE company_id=? AND check_id=? AND status!='cancelled'").get(companyId,id).value
   return {check,orders:rows.slice(0,limit).map(order=>({...order,items:items.all(companyId,order.id)})),
     page,hasMore:rows.length>limit,totalCents}
+}
+
+// This is an authoritative, read-only close preview for owner and manager.
+// Never derive payment completion from paginated orders in the browser.
+export function readFoodClosePreview(db,user,companyId,checkId) {
+  const access=foodAccess(db,user,companyId,MANAGERS)
+  if(access.error)return access
+  if(!UUID.test(checkId))return failure('CHECK_NOT_FOUND',404)
+  const check=readCheck(db,companyId,checkId)
+  if(!check)return failure('CHECK_NOT_FOUND',404)
+  const orders=db.prepare(`
+    SELECT COUNT(*) AS orderCount,
+      COALESCE(SUM(CASE WHEN status!='cancelled' THEN total_cents ELSE 0 END),0) AS totalCents,
+      COALESCE(SUM(CASE WHEN status NOT IN ('ready','cancelled') THEN 1 ELSE 0 END),0) AS pendingOrders
+    FROM food_orders WHERE company_id=? AND check_id=?
+  `).get(companyId,checkId)
+  const paidCents=db.prepare(`
+    SELECT COALESCE(SUM(amount_cents),0) AS paidCents
+    FROM food_payments WHERE company_id=? AND check_id=? AND voided_at IS NULL
+  `).get(companyId,checkId).paidCents
+  const remainingCents=orders.totalCents-paidCents
+  return {preview:{checkId,status:check.status,tableNumber:check.tableNumber,
+    guestName:check.guestName,orderCount:orders.orderCount,
+    pendingOrders:orders.pendingOrders,totalCents:orders.totalCents,
+    paidCents,remainingCents,
+    canClose:check.status==='open'&&orders.pendingOrders===0&&remainingCents===0}}
 }
 
 export function moveFoodCheck(db,actor,companyId,id,body) {
