@@ -222,7 +222,8 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
       setTransferConfirm(false)
     }finally{transferLock.current=false;setBusy(false)}
   }
-  function prepareClose(checkId:string){
+  function prepareClose(checkId:string|null){
+    if(!checkId)return
     setClosePreview(null);setClosePreviewError("");setClosePreviewLoading(true)
     setClosingError("");closeAttempt.current=null;setClosing(checkId)
   }
