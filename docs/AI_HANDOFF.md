@@ -1,3 +1,20 @@
+## 23/11/2026 · Auditoria funcional de Mesas / Planora Food (branch fix/food-tables-full-review-20261123)
+
+**Dependência:** esta revisão parte da branch de pizzas da PR #199 (migração SQLite v24), ainda não integrada à main. Manter as melhorias de tamanhos P/M/G/GG/EGG, preços e observações desta PR. Não fazer merge de uma revisão isolada na main antes de integrar sua dependência e validar CI oficial.
+
+Auditoria de ponta a ponta pelo código: cards de mesas (livres/ocupadas), abertura de comanda, editor do dono, editor do garçom com fila offline, pedidos na página Pedidos, observações, transferência, conferência, divisão de conta, Caixa, encerramento e impressão não fiscal. Guias de análise/QA consultados: Product Design (índice/audit/contexto), Vercel (verification, backend, deploy/CI, autenticação e proteção), Data (qualidade e validação), Browser. A validação por inspeção de código não substitui capturas reais de tela ou testes no dispositivo.
+
+**Correções implementadas nesta branch:**
+- **Dono, Finalizar pedido:** distingue a ação de Adicionar pedido; ao existir rascunho válido, abre diretamente a revisão contextual e permite confirmar/corrigir. Sem itens, abre o catálogo em vez de submeter pedido vazio. Preserva drafts por checkId e idempotência de POST.
+- **Dono, Fechar Mesa:** GET autenticado `/checks/:id/close-preview` traz dados reais por empresa/mesa: total não cancelado, recebido manualmente, saldo, pedidos ainda não prontos e `canClose`. Sheet shadcn mostra esses dados, orienta ir a Pedidos/Caixa e mantém o botão de fechamento bloqueado até o backend liberar; POST/PATCH de fechamento continua a revalidar tudo. GET não cria pagamentos nem modifica mesa. Chave idempotente estável em repetição incerta de encerramento.
+- **Atualização do painel do dono:** falhas transitórias de rede preservam a última visão consultada para evitar branco repentino; erros de acesso/licença não preservam dados sem autorização. Estado da conferência é limpo quando seleciona outra mesa.
+- **Garçom:** um POST confirmado não pode ser reclassificado como rascunho offline apenas porque GET snapshot falhou depois; abertura confirmada mantém checkId e sheet visíveis. Adicionar pedido agora altera a identificação da interface, em vez de somente focar a busca. Limite de 30 produtos distintos, alerta e remoção controlada de produtos fora do catálogo, mantidas filas offline e reenvio idempotente.
+- **Pedidos secundários na aba Pedidos:** exigir escolha explícita da mesa/comanda (antes selecionava automaticamente a primeira), aceitar observação individual, suportar pizzas e preços por tamanho via seus IDs próprios, e limitar a 30 itens diferentes antes do envio.
+- **Transferências e divisão:** impedir transferir um pedido individual para outra comanda quando seu ticket já pode ter sido impresso; transferência da comanda inteira permanece, com autenticação e controles existentes. Divisão por itens limita distribuição por pessoa ao restante real daquela linha, evitando formulário que cria alocações impossíveis.
+- **Testes:** ampliar contratos Node de HTTP, prontidão de fechamento, pagamento em centavos, isolamento, replay, proteção de impressão, revisão de rascunhos e botão; adicionar cenários mobile Playwright de close-preview e Finalizar pedido.
+
+**Limitações reais:** fechamento não emite NFC-e nem confirma recebimento bancário, a fila não garante impressão física, garçom offline depende de sync manual, pedidos com ACK incerto devem manter chave idempotente, e só papel owner/manager fecha mesa. Captura visual em iPhone, navegador Playwright e CircleCI oficial não declarados aprovados até execução confirmada.
+
 ## 22/11/2026 · Planora Food: pizzas com tamanhos P, M, G, GG e EGG
 
 - Cadastro **opcional** de produto por tamanho no modal shadcn `Novo produto`: o proprietário seleciona quais tamanhos vende e informa um preço em reais para cada tamanho (P, M, G, GG, EGG). Produtos normais continuam com preço único e sem escolha de tamanho.
