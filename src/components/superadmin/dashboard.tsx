@@ -40,6 +40,7 @@ type Props = {
 export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutError}:Props){
   const [overview,setOverview]=useState<AdminOverview|null>(null)
   const [loading,setLoading]=useState(true)
+  const [refreshing,setRefreshing]=useState(false)
   const [error,setError]=useState("")
   const [revision,setRevision]=useState(0)
   const [activeSection,setActiveSection]=useState<Section>(sectionFromLocation)
@@ -59,7 +60,7 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
         }
         setError(reason instanceof Error?reason.message:"Falha ao carregar o painel.")
       })
-      .finally(()=>{if(alive)setLoading(false)})
+      .finally(()=>{if(alive){setLoading(false);setRefreshing(false)}})
     return ()=>{alive=false}
   },[revision,onSessionExpired])
 
@@ -71,6 +72,7 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
 
   const refresh=useCallback(()=>{
     setLoading(true)
+    setRefreshing(true)
     setRevision(value=>value+1)
   },[])
 
@@ -99,7 +101,7 @@ export function SuperadminDashboard({user,onLogout,onSessionExpired,busy,logoutE
 
   return (
     <DashboardShell user={user} activeSection={activeSection} onNavigate={navigate} onOpenCompany={id => openCompany(id)}
-      onCreate={()=>{ if (user.platformRole !== "viewer") setDialogOpen(true) }} onRefresh={refresh} refreshing={loading}
+      onCreate={()=>{ if (user.platformRole !== "viewer") setDialogOpen(true) }} onRefresh={refresh} refreshing={refreshing}
       onLogout={onLogout} loggingOut={busy}>
       <div className="space-y-4" data-planora-design="efferd-dashboard-3-white">
         {activeSection === "overview" && <h1 className="sr-only">Visão geral do Superadmin Planora</h1>}
