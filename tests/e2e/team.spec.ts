@@ -51,8 +51,11 @@ test("owner and waiter onboarding preserve team access while Food writes are blo
     await owner.getByRole("button",{name:"Criar conta e aceitar convite"}).click()
     await expect(owner.getByRole("alert")).toContainText("operações de escrita bloqueadas")
     await owner.getByRole("navigation",{name:"Seções do Food"}).getByRole("button",{name:"Mesas",exact:true}).click()
-    await expect(owner.getByRole("button",{name:"Adicionar",exact:true})).toBeDisabled()
-    await owner.getByRole("button",{name:"Minha conta",exact:true}).click()
+    await expect(owner.getByRole("button",{name:"Nova mesa",exact:true})).toBeDisabled()
+    // The desktop "Minha conta" header button is md:hidden for the owner;
+    // open the account from the sidebar footer email chip instead.
+    await owner.getByRole("button",{name:ownerEmail}).click()
+    await owner.getByRole("menuitem",{name:"Minha conta"}).click()
     await expect(owner.getByRole("heading",{name:"Suas empresas"})).toBeVisible()
     await expect(owner.getByText("Seu cargo:")).toBeVisible()
     await expect(owner.getByRole("heading",{name:"Equipe e permissões"})).toBeVisible()

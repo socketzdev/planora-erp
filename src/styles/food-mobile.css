@@ -188,6 +188,12 @@ body:has([data-planora-food]) [data-planora-ios-dialog] :where(button, input, se
     right: 0;
     bottom: 0;
     transform: none;
+    /* Tailwind v4 translate utilities use the standalone `translate`
+       property, which `transform: none` does NOT cancel. Without this,
+       the -translate-x-1/2 from DialogContent shifts the full-width
+       bottom sheet half its width off-screen to the left, hiding the
+       review checkbox and the left half of every Food dialog on phones. */
+    translate: 0 0;
     width: 100%;
     max-width: 100%;
     max-height: min(88svh, calc(100dvh - env(safe-area-inset-top, 0px) - 12px));

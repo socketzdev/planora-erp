@@ -1,13 +1,63 @@
 import { randomBytes, createCipheriv, createDecipheriv } from 'node:crypto'
 import { backup, DatabaseSync } from 'node:sqlite'
 import { createReadStream } from 'node:fs'
-import { open, mkdir, mkdtemp, rm, stat } from 'node:fs/promises'
+import { open, mkdir, mkdtemp, readdir, rm, stat } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 
 const MAGIC = Buffer.from('PLANORA-SQLITE-AESGCM-V1\n', 'ascii')
 const IV_LENGTH = 12
 const TAG_LENGTH = 16
+
+// Retention policy: keep the 14 newest encrypted backups; never delete a
+// backup younger than 30 days, even past the count limit.
+export const BACKUP_RETENTION_KEEP = 14
+export const BACKUP_RETENTION_MIN_AGE_MS = 30 * 24 * 60 * 60 * 1000
+
+// Shared backup-key validation (MFA key must differ) used by the CLI and
+// the restore drill, so the rule cannot drift between entry points.
+export function readBackupKey(env = process.env) {
+  const value = env.BACKUP_ENCRYPTION_KEY
+  if (typeof value !== 'string' || !/^[a-f0-9]{64}$/i.test(value)) {
+    throw new Error('BACKUP_ENCRYPTION_KEY: configure uma chave independente de 64 dígitos hexadecimais.')
+  }
+  const mfa = env.MFA_ENCRYPTION_KEY
+  if (mfa && mfa.toLowerCase() === value.toLowerCase()) {
+    throw new Error('Use chaves diferentes para MFA e backups.')
+  }
+  return Buffer.from(value, 'hex')
+}
+
+// Delete encrypted backups past the retention count, but only once they
+// are older than the minimum age. A missing directory means "nothing to
+// prune", never an error. Only files matching the backup naming pattern
+// are ever considered, so unrelated files in the directory are untouched.
+export async function pruneBackups(directory, { keep = BACKUP_RETENTION_KEEP, minAgeMs = BACKUP_RETENTION_MIN_AGE_MS } = {}) {
+  let entries
+  try {
+    entries = await readdir(directory, { withFileTypes: true })
+  } catch (error) {
+    if (error?.code === 'ENOENT') return { directory, kept: 0, deleted: [], skipped: 0 }
+    throw error
+  }
+  const backups = []
+  for (const entry of entries) {
+    if (!entry.isFile() || !/^planora-.*\.encrypted$/.test(entry.name)) continue
+    const path = join(directory, entry.name)
+    backups.push({ name: entry.name, path, mtimeMs: (await stat(path)).mtimeMs })
+  }
+  backups.sort((a, b) => b.mtimeMs - a.mtimeMs)
+  const now = Date.now()
+  const deleted = []
+  let skipped = 0
+  for (const [index, candidate] of backups.entries()) {
+    if (index < keep) continue
+    if (now - candidate.mtimeMs < minAgeMs) { skipped += 1; continue }
+    await rm(candidate.path, { force: true })
+    deleted.push(candidate.name)
+  }
+  return { directory, kept: backups.length - deleted.length, deleted, skipped }
+}
 
 function validKey(key) {
   if (!Buffer.isBuffer(key) || key.length !== 32) {

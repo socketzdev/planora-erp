@@ -57,9 +57,20 @@ function deliveryBalance(db,companyId,orderId) {
     status:order.status,totalCents:order.totalCents,paidCents:paid,remainingCents:order.totalCents-paid}
 }
 
+function counterBalance(db,companyId,orderId) {
+  const order=db.prepare("SELECT id,customer_name AS customerName,status,total_cents AS totalCents FROM food_orders WHERE company_id=? AND id=? AND channel='counter'")
+    .get(companyId,orderId)
+  if(!order)return null
+  const paid=db.prepare('SELECT COALESCE(SUM(amount_cents),0) AS cents FROM food_payments WHERE company_id=? AND order_id=? AND voided_at IS NULL')
+    .get(companyId,orderId).cents
+  return {targetType:'counter',targetId:orderId,customerName:order.customerName,
+    status:order.status,totalCents:order.totalCents,paidCents:paid,remainingCents:order.totalCents-paid}
+}
+
 function balance(db,companyId,targetType,targetId) {
   return targetType==='check' ? checkBalance(db,companyId,targetId) :
-    targetType==='delivery' ? deliveryBalance(db,companyId,targetId) : null
+    targetType==='delivery' ? deliveryBalance(db,companyId,targetId) :
+    targetType==='counter' ? counterBalance(db,companyId,targetId) : null
 }
 
 export function openFoodShift(db,actor,companyId,body) {
@@ -78,7 +89,7 @@ export function openFoodShift(db,actor,companyId,body) {
 export function recordFoodPayment(db,actor,companyId,body) {
   if(!isBody(body,['idempotencyKey','targetType','targetId','method','amountCents','externalReference','confirmed','shareId'],
      ['idempotencyKey','targetType','targetId','method','amountCents','confirmed']) ||
-    !['check','delivery'].includes(body.targetType) || !UUID.test(body.targetId) ||
+    !['check','delivery','counter'].includes(body.targetType) || !UUID.test(body.targetId) ||
     !['cash','pix','card'].includes(body.method) || !positiveInt(body.amountCents,MAX_CENTS) ||
     body.confirmed!==true ||
     (body.shareId!==undefined&&(body.targetType!=='check'||!UUID.test(body.shareId))) ||
@@ -100,7 +111,7 @@ export function recordFoodPayment(db,actor,companyId,body) {
     const id=randomUUID()
     db.prepare("INSERT INTO food_payments(company_id,id,shift_id,target_type,check_id,order_id,method,amount_cents,external_reference,recorded_by,recorded_at,share_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)")
       .run(companyId,id,shift.id,body.targetType,body.targetType==='check'?body.targetId:null,
-        body.targetType==='delivery'?body.targetId:null,body.method,body.amountCents,ref,actorId,now,share?.id??null)
+        body.targetType==='check'?null:body.targetId,body.method,body.amountCents,ref,actorId,now,share?.id??null)
     foodEvent(db,companyId,actorId,'register.payment_recorded',id,{
       targetType:body.targetType,targetId:body.targetId,method:body.method,amountCents:body.amountCents,
       verification:'manual_operator_attestation',shiftId:shift.id,shareId:share?.id??null,
@@ -191,6 +202,8 @@ export function readFoodRegister(db,user,companyId) {
     .all(companyId).map(check=>({...check,...checkBalance(db,companyId,check.id)}))
   const deliveries=db.prepare("SELECT id FROM food_orders WHERE company_id=? AND channel='delivery' AND status!='cancelled' AND delivery_failed_at IS NULL ORDER BY created_at DESC LIMIT 100")
     .all(companyId).map(row=>deliveryBalance(db,companyId,row.id))
+  const counterOrders=db.prepare("SELECT id FROM food_orders WHERE company_id=? AND channel='counter' AND status!='cancelled' ORDER BY created_at DESC LIMIT 100")
+    .all(companyId).map(row=>counterBalance(db,companyId,row.id))
   const payments=db.prepare("SELECT p.id,p.shift_id AS shiftId,p.target_type AS targetType,p.check_id AS checkId,p.order_id AS orderId,p.share_id AS shareId,s.label AS shareLabel,p.method,p.amount_cents AS amountCents,p.verification,p.external_reference AS externalReference,p.recorded_at AS recordedAt,p.voided_at AS voidedAt,u.email AS operatorEmail FROM food_payments p LEFT JOIN food_check_shares s ON s.company_id=p.company_id AND s.id=p.share_id JOIN users u ON u.id=p.recorded_by WHERE p.company_id=? ORDER BY p.recorded_at DESC,p.id DESC LIMIT 100")
     .all(companyId)
   const movements=shift?db.prepare("SELECT id,direction,amount_cents AS amountCents,reason,created_at AS createdAt FROM food_cash_movements WHERE company_id=? AND shift_id=? ORDER BY created_at DESC,id DESC LIMIT 60")
@@ -198,7 +211,7 @@ export function readFoodRegister(db,user,companyId) {
   const lastShifts=db.prepare("SELECT * FROM food_cash_shifts WHERE company_id=? AND status='closed' ORDER BY closed_at DESC LIMIT 5")
     .all(companyId).map(row=>publicShift(db,companyId,row))
   return {register:{companyId,canWrite:accessForCompany(db,companyId).canWrite,shift:publicShift(db,companyId,shift),
-    checks,deliveries,payments,movements,lastShifts,
+    checks,deliveries,counterOrders,payments,movements,lastShifts,
     paymentDisclaimer:'Lançamentos manuais, não comprovam crédito bancário ou autorização fiscal.'}}
 }
 

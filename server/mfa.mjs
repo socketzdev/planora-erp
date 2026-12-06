@@ -67,7 +67,23 @@ export function decryptSecret(value, key) {
 export function recoveryCodeHash(code, key) {
   const normalized = typeof code === 'string' ? code.replace(/[\s-]/g, '').toUpperCase() : ''
   if (!/^[A-F0-9]{24}$/.test(normalized)) return null
-  return createHmac('sha256', key).update(`recovery:${normalized}`).digest('hex')
+  // Recovery codes are hashed under a purpose-derived subkey, never the raw
+  // MFA encryption key. Rotating the derivation invalidates codes hashed
+  // under the old raw-key HMAC: re-issue after deploying this change
+  // (POST /api/auth/mfa/recovery/rotate).
+  return createHmac('sha256', deriveSubkey(key, 'recovery-code')).update(`recovery:${normalized}`).digest('hex')
+}
+
+// Key-usage segregation (#66, phase 1): the MFA encryption key is an
+// AES-256-GCM key. It must never double as a raw HMAC key, or a leaked
+// HMAC output could aid attacks on the encryption key and vice versa.
+// Every HMAC use derives a purpose-labelled subkey via HMAC-SHA256.
+// WhatsApp and platform-invite HMACs still use the raw key; they are
+// migrated separately (see docs/IDENTITY_SEGREGATION_2026-12-05.md).
+export function deriveSubkey(key, purpose) {
+  if (!Buffer.isBuffer(key) || key.length !== 32) throw new Error('Invalid MFA key for subkey derivation')
+  if (typeof purpose !== 'string' || !/^[a-z0-9][a-z0-9-]{0,63}$/.test(purpose)) throw new Error('Invalid subkey purpose')
+  return createHmac('sha256', key).update(`subkey:v1:${purpose}`).digest()
 }
 
 export function createRecoveryCodes(count = 10) {

@@ -60,7 +60,7 @@ Acesse `http://localhost:5173`. `vite.config.ts` faz proxy de `/api` para `127.0
 | `npm run auth:reset -- email` | redefinir senha interativamente |
 | `npm run auth:grant-superadmin -- email` | conceder Superadmin offline |
 | `npm run auth:revoke-superadmin -- email` | revogar papel e sessões |
-| `npm run auth:disable-mfa -- email` | recuperação offline após checagem de identidade |
+| `npm run auth:disable-mfa -- email --requested-by superadmin@email` | passo 1 da recuperação de MFA em duas pessoas (#67); aprovar via API e executar com `disable-mfa --execute <request-id>` |
 | `npm run auth:setup` | gerar configuração inicial, apenas primeira vez |
 | `npm run backup:setup` | gerar chave independente em `.env` |
 | `npm run backup:create` | backup criptografado |

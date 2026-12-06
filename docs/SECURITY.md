@@ -108,7 +108,7 @@ Esses controles não são pentest independente, nem comprovam prontidão para cl
 - Cadastro de usuário por **terminal local interativo**, sem endpoint público. Perfil inicial `user`; papel Superadmin concedido via CLI offline e sessões revogadas.
 - Após senha correta e MFA ativo, login requer TOTP ou código de recuperação. A ativação confirma um código; mostra códigos de recuperação uma única vez e revoga sessões anteriores.
 - Alterar senha e desativar MFA exigem senha atual + segundo fator se ativo; logout-all também. Desativar/ativar MFA cria sessão substituta segura; alterar senha encerra sessão.
-- MFA perdido: `auth:disable-mfa` por operador autorizado no console, depois de validação de identidade fora do app; essa ação deve ser auditada, nunca exposta como endpoint remoto.
+- MFA perdido: recuperação em duas pessoas (#67, v25) — operador autorizado abre a solicitação no console (`auth:disable-mfa --requested-by <superadmin>`), outro Superadmin aprova via API após a espera mínima, e o operador executa (`disable-mfa --execute <request-id>`); cada passo é auditado, nunca exposto como reset de passo único.
 
 ## Validações de requisição
 

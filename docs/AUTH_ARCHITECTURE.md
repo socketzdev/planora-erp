@@ -19,7 +19,7 @@ A API Node.js/SQLite gerencia contas, senhas, sessões, MFA opcional, papel Supe
 - Ativação exige senha e confirmação TOTP; os códigos de recuperação de uso único são mostrados uma vez.
 - `/superadmin/security` permite ativar, ver QR local (sem serviços externos), regenerar códigos, desativar MFA e trocar senha.
 - Troca de senha e desativação/ativação MFA revogam sessões anteriores, com nova sessão quando aplicável.
-- Recuperação total sem fatores exige operador local pelo comando `auth:disable-mfa` e verificação de identidade apropriada.
+- Recuperação total sem fatores é em duas pessoas (#67, v25): o operador local abre a solicitação (`auth:disable-mfa --requested-by <superadmin>`), outro Superadmin aprova via API após a espera mínima, e o operador executa (`disable-mfa --execute <request-id>`). Verificação de identidade apropriada fora do app; cada passo é auditado.
 
 ## Limites de tentativa e proteção web
 

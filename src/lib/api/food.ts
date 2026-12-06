@@ -4,11 +4,15 @@ export type FoodRole = "owner" | "manager" | "waiter" | "cashier" | "courier"
 export type FoodPrintStation = "kitchen" | "bar"
 export const stationLabel = { kitchen:"Cozinha", bar:"Bar", all:"Comanda inteira" } as const
 export type FoodCategory = { id: string; name: string }
-export type FoodProduct = { id: string; name: string; categoryId: string; priceCents: number; active: number | boolean; stockTracked?: number | boolean; stockAvailable?: number | boolean; station: FoodPrintStation }
+export const FOOD_PIZZA_SIZES = ["P","M","G","GG","EGG"] as const
+export type FoodPizzaSize = typeof FOOD_PIZZA_SIZES[number]
+export type FoodSizePrice = {size:FoodPizzaSize;priceCents:number}
+export type FoodProduct = { id: string; name: string; baseName?: string; size?: FoodPizzaSize|null; categoryId: string; priceCents: number; active: number | boolean; stockTracked?: number | boolean; stockAvailable?: number | boolean; station: FoodPrintStation }
 export type FoodTable = { id: string; number: number; label: string; checkId: string | null; guestName: string | null; openedAt: number | null }
 export type FoodCheck = { id: string; tableId: string; guestName: string; openedAt: number; status?: string }
+export type FoodClosePreview={checkId:string;status:"open"|"closed";tableNumber:number;guestName:string;orderCount:number;pendingOrders:number;totalCents:number;paidCents:number;remainingCents:number;canClose:boolean}
 export type FoodOrder = {
-  id: string; checkId: string | null; channel: "table" | "delivery"; customerName: string
+  id: string; checkId: string | null; channel: "table" | "delivery" | "counter"; customerName: string
   deliveryAddress: string | null; status: "confirmed" | "preparing" | "ready" | "dispatched" | "delivered" | "cancelled"
   deliveryZone: string | null; deliveryFeeCents: number; deliveryEtaAt: number | null
   deliveryFailure: string | null; deliveryReturnedAt: number | null
@@ -36,7 +40,7 @@ export type FoodSnapshot = {
   deliveryZones: FoodDeliveryZone[]
 }
 export type FoodReceipt = {
-  orderId: string; companyName: string; customerName: string; channel: "table" | "delivery"
+  orderId: string; companyName: string; customerName: string; channel: "table" | "delivery" | "counter"
   tableNumber: number | null; deliveryAddress: string | null; createdAt: number
   totalCents: number; station: FoodPrintStation|"all"; deliveryFeeCents:number; paperWidthMm: 58 | 80; heading: string
   items: {name: string; quantity: number; unit_price_cents: number; note:string|null}[]
@@ -48,19 +52,19 @@ export type FoodCashShift = {
   closedAt: number | null; closedBy: string | null
 }
 export type FoodCashAccount = {
-  targetType: "check" | "delivery"; targetId: string; status: string
+  targetType: "check" | "delivery" | "counter"; targetId: string; status: string
   guestName?: string; customerName?: string; tableNumber?: number
   openedAt?: number; totalCents: number; paidCents: number; remainingCents: number; shares?:FoodShare[]
 }
 export type FoodCashPayment = {
-  id: string; shiftId: string; targetType: "check" | "delivery"
+  id: string; shiftId: string; targetType: "check" | "delivery" | "counter"
   checkId: string | null; orderId: string | null; method: "cash" | "pix" | "card"
   amountCents: number; verification: "manual_operator_attestation"
   externalReference: string | null; shareLabel:string|null; recordedAt: number; voidedAt: number | null; operatorEmail: string
 }
 export type FoodCashRegister = {
   companyId: string; canWrite: boolean; shift: FoodCashShift | null
-  checks: FoodCashAccount[]; deliveries: FoodCashAccount[]; payments: FoodCashPayment[]
+  checks: FoodCashAccount[]; deliveries: FoodCashAccount[]; counterOrders: FoodCashAccount[]; payments: FoodCashPayment[]
   movements: {id:string;direction:"in"|"out";amountCents:number;reason:string;createdAt:number}[]
   lastShifts: FoodCashShift[]; paymentDisclaimer: string
 }
@@ -90,6 +94,15 @@ export type FoodReport = {
   operations:{pendingPrintJobs:number}
 }
 
+export type FoodKdsTicket = {
+  id: string; channel: "table" | "delivery" | "counter"; customerName: string
+  status: "confirmed" | "preparing" | "ready"; totalCents: number
+  createdAt: number; updatedAt: number; tableNumber: number | null
+  printPending: boolean; elapsedSeconds: number; statusSeconds: number
+  items: {orderId: string; position: number; productId: string; name: string; quantity: number; unitPriceCents: number; station: FoodPrintStation; note: string | null}[]
+}
+export type FoodKds = { tickets: FoodKdsTicket[]; station: "all" | FoodPrintStation; now: number }
+
 export type FoodOfflineCommand =
   | {kind:"check"; payload:{idempotencyKey:string;checkId:string;tableId:string;guestName:string}}
   | {kind:"order"; payload:{idempotencyKey:string;checkId:string;channel:"table";items:FoodOrderItem[];confirmed:true}}
@@ -117,7 +130,7 @@ export const foodClient={
   closeShift:(companyId:string,shiftId:string,countedCashCents:number,idempotencyKey=op())=>
     requestWithMethod<{shift:FoodCashShift}>(base(companyId)+"/register/shifts/"+encodeURIComponent(shiftId)+"/close","PATCH",{countedCashCents,confirmed:true,idempotencyKey}),
   recordPayment:(companyId:string,payload:{
-    targetType:"check"|"delivery";targetId:string;method:"cash"|"pix"|"card";amountCents:number
+    targetType:"check"|"delivery"|"counter";targetId:string;method:"cash"|"pix"|"card";amountCents:number
     externalReference?:string;shareId?:string;idempotencyKey:string;confirmed:true
   })=>requestWithMethod<{payment:FoodCashPayment;balance:FoodCashAccount}>(base(companyId)+"/register/payments","POST",payload),
   voidPayment:(companyId:string,paymentId:string,reason:string,idempotencyKey=op())=>
@@ -130,6 +143,9 @@ export const foodClient={
   logs:(companyId:string)=>requestWithMethod<{events:FoodEvent[]}>(base(companyId)+"/logs"),
   category:(companyId:string,name:string)=>requestWithMethod(base(companyId)+"/categories","POST",{name,idempotencyKey:op()}),
   product:(companyId:string,categoryId:string,name:string,priceCents:number)=>requestWithMethod(base(companyId)+"/products","POST",{categoryId,name,priceCents,idempotencyKey:op()}),
+  sizedProduct:(companyId:string,categoryId:string,name:string,sizes:FoodSizePrice[])=>
+    requestWithMethod<{products:FoodProduct[]}>(base(companyId)+"/products","POST",
+      {categoryId,name,sizes,idempotencyKey:op()}),
   table:(companyId:string,number:number)=>requestWithMethod(base(companyId)+"/tables","POST",{number,idempotencyKey:op()}),
   check:(companyId:string,payload:Extract<FoodOfflineCommand,{kind:"check"}>["payload"])=>
     requestWithMethod<{check:FoodCheck}>(base(companyId)+"/checks","POST",payload),
@@ -137,14 +153,20 @@ export const foodClient={
     requestWithMethod<{order:Pick<FoodOrder,"id"|"channel"|"checkId"|"customerName"|"totalCents"|"status"|"createdAt"> & {printJobId:string}}>(base(companyId)+"/orders","POST",payload),
   deliveryOrder:(companyId:string,customerName:string,deliveryAddress:string,items:FoodOrderItem[],idempotencyKey=op(),quote?:{deliveryZoneId:string;expectedDeliveryFeeCents:number})=>
     requestWithMethod(base(companyId)+"/orders","POST",{channel:"delivery",customerName,deliveryAddress,items,confirmed:true,idempotencyKey,...quote}),
+  counterOrder:(companyId:string,items:FoodOrderItem[],idempotencyKey=op(),customerName?:string)=>
+    requestWithMethod(base(companyId)+"/orders","POST",{channel:"counter",items,confirmed:true,idempotencyKey,...(customerName?{customerName}:{})}),
+  kds:(companyId:string,station:"all"|FoodPrintStation="all")=>
+    requestWithMethod<{kds:FoodKds}>(base(companyId)+"/kds?station="+station),
   status:(companyId:string,orderId:string,status:FoodOrder["status"])=>
     requestWithMethod(base(companyId)+"/orders/"+encodeURIComponent(orderId)+"/status","PATCH",{status,idempotencyKey:op()}),
   assign:(companyId:string,orderId:string,courierId:string)=>
     requestWithMethod(base(companyId)+"/orders/"+encodeURIComponent(orderId)+"/courier","PATCH",{courierId,idempotencyKey:op()}),
   completeDelivery:(companyId:string,orderId:string,idempotencyKey:string=op())=>
     requestWithMethod(base(companyId)+"/deliveries/"+encodeURIComponent(orderId)+"/complete","PATCH",{confirmed:true,idempotencyKey}),
-  closeCheck:(companyId:string,checkId:string)=>
-    requestWithMethod(base(companyId)+"/checks/"+encodeURIComponent(checkId)+"/close","PATCH",{confirmed:true,idempotencyKey:op()}),
+  closePreview:(companyId:string,checkId:string)=>
+    requestWithMethod<{preview:FoodClosePreview}>(base(companyId)+"/checks/"+encodeURIComponent(checkId)+"/close-preview"),
+  closeCheck:(companyId:string,checkId:string,idempotencyKey:string=op())=>
+    requestWithMethod(base(companyId)+"/checks/"+encodeURIComponent(checkId)+"/close","PATCH",{confirmed:true,idempotencyKey}),
   printQueue:(companyId:string,station:string,review:boolean,page:number)=>
     requestWithMethod<{jobs:FoodPrintJob[];page:number;hasMore:boolean}>(base(companyId)+"/print-jobs?"+new URLSearchParams({station,review:String(Number(review)),page:String(page)})),
   printPayload:(companyId:string,jobId:string)=>requestWithMethod<{job:{id:string;status:string;attempts:number;canStart:boolean;canResolve:boolean};receipt:FoodReceipt}>(base(companyId)+"/print-jobs/"+encodeURIComponent(jobId)),

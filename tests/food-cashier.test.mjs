@@ -1,5 +1,5 @@
 import test from 'node:test'
-import { setFoodCheckShares } from '../server/food-check-service.mjs'
+import { readFoodClosePreview, setFoodCheckShares } from '../server/food-check-service.mjs'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { openDatabase } from '../server/db.mjs'
@@ -212,5 +212,46 @@ test('split by people or by item allocates exact cents and keeps each payment wi
     const settled=payment(2650,parts.shares[1].id).balance
     assert.equal(settled.remainingCents,0)
     assert.equal(settled.shares[1].remainingCents,0)
+  }finally{f.db.close()}
+})
+
+test('close preview is tenant/role scoped and matches authoritative readiness, balance and settled closure',()=>{
+  const f=setup()
+  try {
+    assert.equal(readFoodClosePreview(f.db,f.user.waiter,f.companyId,f.check.id).error,'FOOD_FORBIDDEN')
+    assert.equal(readFoodClosePreview(f.db,f.user.owner,f.otherId,f.check.id).error,'TENANT_NOT_FOUND')
+    assert.equal(readFoodClosePreview(f.db,f.user.owner,f.companyId,id()).error,'CHECK_NOT_FOUND')
+    const initial=readFoodClosePreview(f.db,f.user.owner,f.companyId,f.check.id).preview
+    assert.equal(initial.tableNumber,5)
+    assert.equal(initial.guestName,'Ana')
+    assert.equal(initial.totalCents,5300)
+    assert.equal(initial.pendingOrders,1)
+    assert.equal(initial.remainingCents,5300)
+    assert.equal(initial.canClose,false)
+
+    assert.ok(advanceFoodOrder(f.db,f.user.owner,f.companyId,f.order.id,cmd({status:'preparing'})).order)
+    assert.ok(advanceFoodOrder(f.db,f.user.owner,f.companyId,f.order.id,cmd({status:'ready'})).order)
+    const afterKitchen=readFoodClosePreview(f.db,f.user.owner,f.companyId,f.check.id).preview
+    assert.equal(afterKitchen.pendingOrders,0)
+    assert.equal(afterKitchen.canClose,false)
+    openFoodShift(f.db,f.user.owner,f.companyId,cmd({openingCashCents:0}))
+    recordFoodPayment(f.db,f.user.owner,f.companyId,cmd({
+      targetType:'check',targetId:f.check.id,method:'cash',amountCents:2500,confirmed:true,
+    }))
+    const partial=readFoodClosePreview(f.db,f.user.owner,f.companyId,f.check.id).preview
+    assert.equal(partial.paidCents,2500)
+    assert.equal(partial.remainingCents,2800)
+    assert.equal(partial.canClose,false)
+    recordFoodPayment(f.db,f.user.owner,f.companyId,cmd({
+      targetType:'check',targetId:f.check.id,method:'pix',amountCents:2800,confirmed:true,
+    }))
+    const settled=readFoodClosePreview(f.db,f.user.owner,f.companyId,f.check.id).preview
+    assert.equal(settled.canClose,true)
+    assert.equal(settled.remainingCents,0)
+    const close=cmd({confirmed:true})
+    assert.equal(closeFoodCheck(f.db,f.user.owner,f.companyId,f.check.id,close).check.status,'closed')
+    assert.equal(closeFoodCheck(f.db,f.user.owner,f.companyId,f.check.id,close).check.status,'closed')
+    assert.equal(readFoodClosePreview(f.db,f.user.owner,f.companyId,f.check.id).preview.canClose,false)
+    assert.deepEqual(f.db.prepare('PRAGMA foreign_key_check').all(),[])
   }finally{f.db.close()}
 })

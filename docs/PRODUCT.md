@@ -1,14 +1,15 @@
 # Produto Planora: visão, escopo e fronteiras
 
-> **Sincronizado com a `main` em 05/12/2026, HEAD `3ef74f1baa663bb0b165b104ec4c04596f930425` (22/11/2026).**
+> **Sincronizado com a `main` em 05/12/2026, HEAD `f87e16e8` (05/12/2026).**
 > Esta página distingue **visão de produto** de **funcionalidade realmente disponível**.
 > Correção principal desta revisão: as seções históricas abaixo diziam que o Food "não existe" e que a PR #176 continuava draft sem merge. **Isso mudou em 22/11/2026**: o Food da PR #176 foi mergeado na `main` (merges #185–#198) e hoje existe como fundação operacional v18–v23 — sem homologação de produção, sem fiscal e sem pagamento real. As seções marcadas **[histórico]** documentam o estado anterior e não devem ser lidas como estado atual.
 
 ## Estado atual (05/12/2026)
 
 - **Pronto e na `main`:** login e-mail/senha + MFA TOTP, Superadmin com empresas e KPIs reais, isolamento multiempresa v4/v5/v6, billing manual (sem gateway), notificações, equipe de plataforma e **Food fundação operacional v18–v23**.
+- **Na integração da homologação (v26, branch `fix/homologacao-integracao-20261206`, sem merge na `main`):** SSE tempo real, KDS e PDV de balcão.
 - **Código na `main`, mas desabilitado/sem homologação:** login por WhatsApp OTP (sem credenciais Meta, sem template aprovado, sem envio real testado).
-- **Não existe:** NFC-e/NF-e, gateway de pagamento, KDS, app mobile nativo, agente de IA, deploy público homologado.
+- **Não existe:** NFC-e/NF-e, gateway de pagamento, app mobile nativo, agente de IA, deploy público homologado.
 
 ## Identidade
 
@@ -31,9 +32,9 @@
 | Backups criptografados e restore em novo caminho | **Ferramenta implementada** | Agendamento/offsite/teste de infraestrutura não habilitados |
 | Isolamento lógico de acesso por empresa | **Implementada (v4)** | `company_memberships`, `server/tenancy.mjs`, FKs compostas nos dados Food; Superadmin sem bypass (só leitura auditada via `admin-food-panel`) |
 | Gestão de usuários/cargos por empresa | **Implementada (v5)** | `server/team.mjs`, `company_invitations`, links manuais, workspace, owner/manager/waiter/cashier/courier` |
-| Preparação técnica de workspace isolado (v6) | **Implementada na `main`** | `server/provisioning.mjs`, migração SQLite v6, categorias e mesas vazias no bootstrap; operação Food construída sobre ela nas v18–v23 |
+| Preparação técnica de workspace isolado (v6) | **Implementada na `main`** | `server/provisioning.mjs`, migração SQLite v6, categorias e mesas vazias no bootstrap; operação Food construída sobre ela nas v18–v26 |
 | Login por telefone/WhatsApp OTP | **Código na `main`, desabilitado** | `server/whatsapp.mjs`, `src/components/whatsapp-login.tsx`; sem credenciais Meta, sem template AUTHENTICATION aprovado, sem envio real homologado. E-mail/senha continua como login principal |
-| Operação restaurante: mesas, comandas, pedidos, caixa manual, estoque, delivery | **Implementada como fundação operacional (v18–v23), sem homologação** | `server/routes/food.mjs`, `server/food-*.mjs`, `src/components/food/` (22 arquivos); mesas, comandas, pedidos, transferência, divisão de conta, caixa manual com turnos, estoque com fichas técnicas, relatórios 7/30 dias, delivery, impressão não fiscal. Sem KDS, sem fiscal, sem gateway, sem impressora física homologada, sem piloto real |
+| Operação restaurante: mesas, comandas, pedidos, caixa manual, estoque, delivery, KDS, PDV de balcão, tempo real | **Implementada como fundação operacional (v18–v26 na integração, sem merge na `main`), sem homologação** | `server/routes/food.mjs`, `server/food-*.mjs`, `src/components/food/` (23 arquivos); mesas, comandas, pedidos, transferência, divisão de conta, caixa manual com turnos, estoque com fichas técnicas, relatórios 7/30 dias, delivery, impressão não fiscal, KDS, PDV de balcão, SSE tempo real (processo único). Sem fiscal, sem gateway, sem impressora física homologada, sem piloto real |
 | Impressão térmica | **Fila transacional implementada, hardware não homologado** | `server/food-print.mjs`: comanda HTML não fiscal 58/80mm, claim/start/confirm/fail/retry/review/acknowledge, sem reimpressão automática de job incerto. Confirmação humana não prova que o papel saiu; sem ESC/POS, spooler ou telemetria |
 | Acesso web responsivo de funcionários | **Implementado** | `src/components/tenant/tenant-workspace.tsx` e `src/components/food/` (garçom/entregador mobile até 767px, offline com IndexedDB) |
 | App mobile dedicado | **Não implementado** | Sem React Native/Expo publicado; o acesso mobile é web |
@@ -100,4 +101,4 @@ Pedido explícito do proprietário autoriza **mostrar produtos apenas no modal d
 
 ### Visão para a operação Food (NÃO ENTREGUE) **[histórico — superada]**
 
-Quando houver autorização específica para desenvolver, a experiência desejada inclui: gerenciamento de mesas, abrir mesa por toque, adicionar itens por categoria, transferir mesa, dividir conta, finalizar e receber pagamento, PDV de balcão, pedidos, cozinha, clientes e relatórios. Impressão de comandas em impressora térmica é requisito desejado; o sistema **não deve depender de KDS como único meio**, conforme direcionamento histórico. Para garçons, privilegiar fluxo rápido em smartphone, confiável em rede local; eventual app React Native/Expo deve ser projetado separadamente. — *Atualização 05/12/2026: a maior parte desta lista hoje existe na `main` como fundação operacional (mesas, comandas, divisão, caixa manual, pedidos, relatórios, impressão não fiscal); continuam faltando KDS, PDV de balcão como módulo separado, clientes/CRM e homologação.*
+Quando houver autorização específica para desenvolver, a experiência desejada inclui: gerenciamento de mesas, abrir mesa por toque, adicionar itens por categoria, transferir mesa, dividir conta, finalizar e receber pagamento, PDV de balcão, pedidos, cozinha, clientes e relatórios. Impressão de comandas em impressora térmica é requisito desejado; o sistema **não deve depender de KDS como único meio**, conforme direcionamento histórico. Para garçons, privilegiar fluxo rápido em smartphone, confiável em rede local; eventual app React Native/Expo deve ser projetado separadamente. — *Atualização 05/12/2026: a maior parte desta lista hoje existe na `main` como fundação operacional (mesas, comandas, divisão, caixa manual, pedidos, relatórios, impressão não fiscal); KDS e PDV de balcão passaram a existir como fundação v26 (branch de integração da homologação, sem merge na `main`); continuam faltando clientes/CRM e homologação.*

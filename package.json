@@ -10,6 +10,8 @@
     "auth:create": "node server/cli.mjs create-user",
     "auth:reset": "node server/cli.mjs reset-password",
     "auth:disable-mfa": "node server/cli.mjs disable-mfa",
+    "auth:audit-verify": "node server/cli.mjs audit-verify",
+    "auth:audit-export": "node server/cli.mjs audit-export",
     "auth:grant-superadmin": "node server/cli.mjs grant-superadmin",
     "auth:revoke-superadmin": "node server/cli.mjs revoke-superadmin",
     "test:auth": "node --test tests/*.test.mjs",
@@ -21,6 +23,8 @@
     "test:e2e": "playwright test",
     "backup:setup": "node server/backup-cli.mjs setup",
     "backup:create": "node server/backup-cli.mjs create",
+    "backup:prune": "node server/backup-cli.mjs prune",
+    "backup:drill": "node scripts/restore-drill.mjs",
     "backup:verify": "node server/backup-cli.mjs verify",
     "backup:restore": "node server/backup-cli.mjs restore",
     "benchmark:admin": "node scripts/benchmark-admin.mjs",
@@ -31,8 +35,9 @@
     "test:production": "node --test tests/production/*.test.mjs",
     "smoke:production": "node scripts/production-smoke.mjs",
     "lint": "eslint src",
+    "docs:check": "node scripts/check-file-map.mjs",
     "backup:offsite": "node scripts/backup-offsite.mjs",
-    "ci:verify-remote": "node scripts/check-circleci.mjs"
+    "ci:local": "bash scripts/ci-local.sh"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",

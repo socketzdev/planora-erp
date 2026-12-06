@@ -45,11 +45,11 @@ npm run auth:create -- usuario@dominio.com
 npm run auth:reset -- usuario@dominio.com
 npm run auth:grant-superadmin -- usuario@dominio.com
 npm run auth:revoke-superadmin -- usuario@dominio.com
-npm run auth:disable-mfa -- usuario@dominio.com
+npm run auth:disable-mfa -- usuario@dominio.com --requested-by superadmin@dominio.com # passo 1 da recuperação em duas pessoas (#67); depois aprovar via API e executar: node server/cli.mjs disable-mfa --execute <request-id>
 ~~~
 
 - Comandos requerem acesso local autorizado; novos usuários/senhas usam prompt de terminal **sem eco**, não argumentos.
-- Reset de senha encerra sessões; grant/revoke de role encerra sessões. Desativação de MFA por operador só após **validação de identidade** e registro do incidente.
+- Reset de senha encerra sessões; grant/revoke de role encerra sessões. Desativação de MFA por operador só após **validação de identidade**, solicitação em duas pessoas (#67) e registro do incidente.
 - Não existe endpoint público de cadastro, recuperação ou role. Não criar atalhos inseguros no frontend.
 
 ## Backup, verificação e restauração

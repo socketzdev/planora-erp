@@ -8,6 +8,7 @@ export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}
 export const MANAGERS = ['owner','manager']
 // Delivery staff may register delivery orders, but never gain manager powers.
 export const DELIVERY_CREATORS = ['owner','manager','courier']
+export const COUNTER_CREATORS = ['owner','manager','waiter','cashier']
 export const SERVICE = ['owner','manager','waiter']
 export const PRINT_OPERATORS = ['owner','manager','cashier']
 

@@ -2,7 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "re
 import { CheckCircle2, Minus, Plus, Search, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { brl, foodClient, type FoodCategory, type FoodOrderItem, type FoodProduct } from "@/lib/api/food"
+import { brl, foodClient, FOOD_PIZZA_SIZES, type FoodCategory, type FoodOrderItem, type FoodProduct } from "@/lib/api/food"
 
 type PreviewLine = { id:string; name:string; quantity:number; priceCents:number; note:string }
 type PendingAttempt = { key:string; items:FoodOrderItem[]; preview:PreviewLine[] }
@@ -50,7 +50,10 @@ export const FoodTableOrderComposer=forwardRef<FoodTableOrderActions,Props>(func
 
   const active=products.filter(product=>Boolean(product.active))
   const available=(product:FoodProduct)=>product.stockAvailable!==false&&product.stockAvailable!==0
-  const lines=active.filter(product=>(draft.quantities[product.id]??0)>0).map(product=>({
+  const lines=active.filter(product=>(draft.quantities[product.id]??0)>0)
+    .sort((a,b)=>a.size&&b.size&&a.categoryId===b.categoryId&&a.baseName===b.baseName
+      ?FOOD_PIZZA_SIZES.indexOf(a.size)-FOOD_PIZZA_SIZES.indexOf(b.size):0)
+    .map(product=>({
     product,quantity:draft.quantities[product.id],note:draft.notes[product.id]?.trim()??"",
   }))
   const missing=Object.keys(draft.quantities).some(id=>
@@ -60,6 +63,19 @@ export const FoodTableOrderComposer=forwardRef<FoodTableOrderActions,Props>(func
   const visible=active.filter(product=>
     (category==="all"||product.categoryId===category)&&
     product.name.toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR")))
+  // Separate variants remain distinct product IDs for server pricing, stock,
+  // notes, and printer snapshots. The sheet groups only their presentation.
+  const groups=visible.reduce<Array<{key:string;label:string;sized:boolean;products:FoodProduct[]}>>((all,product)=>{
+    const sized=Boolean(product.size)
+    const label=sized?(product.baseName??product.name):product.name
+    const key=sized?product.categoryId+":"+label:product.id
+    const existing=all.find(group=>group.key===key)
+    if(existing)existing.products.push(product)
+    else all.push({key,label,sized,products:[product]})
+    return all
+  },[]).map(group=>({...group,products:group.sized?
+    [...group.products].sort((a,b)=>FOOD_PIZZA_SIZES.indexOf(a.size!)-FOOD_PIZZA_SIZES.indexOf(b.size!)):
+    group.products}))
   const categoryOptions=categories.filter(item=>active.some(product=>product.categoryId===item.id))
   const uncertain=Boolean(draft.uncertain&&draft.pendingAttempt)
   const preview:PreviewLine[]=uncertain
@@ -238,32 +254,81 @@ export const FoodTableOrderComposer=forwardRef<FoodTableOrderActions,Props>(func
         </div>
         <div data-food-order-products className="space-y-2">
           {visible.length===0&&<p role="status" className="py-6 text-center text-[13px] text-muted-foreground">Nenhum produto encontrado.</p>}
-          {visible.map(product=><div key={product.id} data-food-order-product={product.id}
-            className={"rounded-2xl border p-3 transition-colors "+(draft.quantities[product.id]?"border-primary/30 bg-primary/[.035]":"border-border/75 bg-background")}>
-            <div className="flex min-w-0 items-center justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <p className="break-words text-[13px] font-medium">{product.name}</p>
-                <p className="mt-1 text-[12px] text-muted-foreground">{brl(product.priceCents)}
-                  {!available(product)&&<span className="ml-1 text-destructive">· Indisponível</span>}
-                </p>
+          {groups.map(group=>group.sized?
+            <div key={group.key} data-food-pizza-size-group
+              className="space-y-3 rounded-2xl border border-border/75 bg-background p-3">
+              <div className="min-w-0">
+                <p className="break-words text-[13px] font-semibold">{group.label}</p>
+                <p className="mt-0.5 text-[12px] text-muted-foreground">Escolha o tamanho</p>
               </div>
-              <div className="flex shrink-0 items-center gap-1.5">
-                <Button type="button" variant="outline" size="icon" className="size-11 rounded-xl"
-                  aria-label={"Diminuir "+product.name} disabled={disabled||busy||!draft.quantities[product.id]}
-                  onClick={()=>changeQuantity(product,-1)}><Minus aria-hidden="true" className="size-4"/></Button>
-                <span aria-label={"Quantidade de "+product.name} className="min-w-5 text-center text-[13px] font-semibold tabular-nums">{draft.quantities[product.id]??0}</span>
-                <Button type="button" variant="outline" size="icon" className="size-11 rounded-xl"
-                  aria-label={"Adicionar "+product.name}
+              <div role="group" aria-label={"Tamanhos de "+group.label}
+                className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+                {group.products.map(product=><Button key={product.id} type="button"
+                  variant={(draft.quantities[product.id]??0)>0?"secondary":"outline"}
+                  data-food-pizza-size={product.size??undefined}
+                  aria-label={"Adicionar "+group.label+" tamanho "+product.size}
                   disabled={disabled||busy||!available(product)||(draft.quantities[product.id]??0)>=99}
-                  onClick={()=>changeQuantity(product,1)}><Plus aria-hidden="true" className="size-4"/></Button>
+                  className="min-h-14 min-w-0 flex-col gap-0.5 rounded-xl px-1.5 py-2 text-[12px]"
+                  onClick={()=>changeQuantity(product,1)}>
+                    <span className="font-semibold">{product.size}</span>
+                    <span className="text-[10px] font-medium tabular-nums">{brl(product.priceCents)}</span>
+                    {(draft.quantities[product.id]??0)>0&&<span className="text-[10px]">×{draft.quantities[product.id]}</span>}
+                </Button>)}
               </div>
-            </div>
-            {(draft.quantities[product.id]??0)>0&&
-              <Input aria-label={"Observação de "+product.name} className="mt-3 min-h-11 rounded-xl text-base"
-                maxLength={160} placeholder="Observação opcional, ex.: sem cebola"
-                disabled={disabled||busy} value={draft.notes[product.id]??""}
-                onChange={event=>updateNote(product.id,event.target.value)}/>}
-          </div>)}
+              {group.products.filter(product=>(draft.quantities[product.id]??0)>0).map(product=>
+                <div key={product.id} data-food-order-product={product.id}
+                  className="space-y-2 rounded-xl border border-border/60 bg-muted/20 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[12px] font-medium">Tamanho {product.size}</span>
+                    <div className="flex items-center gap-1.5">
+                      <Button type="button" variant="outline" size="icon" className="size-11 rounded-xl"
+                        aria-label={"Diminuir "+group.label+" tamanho "+product.size}
+                        disabled={disabled||busy}
+                        onClick={()=>changeQuantity(product,-1)}>
+                        <Minus aria-hidden="true" className="size-4"/>
+                      </Button>
+                      <span className="min-w-5 text-center text-[13px] font-semibold tabular-nums">{draft.quantities[product.id]}</span>
+                      <Button type="button" variant="outline" size="icon" className="size-11 rounded-xl"
+                        aria-label={"Adicionar mais "+group.label+" tamanho "+product.size}
+                        disabled={disabled||busy||!available(product)||draft.quantities[product.id]>=99}
+                        onClick={()=>changeQuantity(product,1)}>
+                        <Plus aria-hidden="true" className="size-4"/>
+                      </Button>
+                    </div>
+                  </div>
+                  <Input aria-label={"Observação de "+group.label+" tamanho "+product.size}
+                    className="min-h-11 rounded-xl text-base" maxLength={160}
+                    placeholder="Observação opcional, ex.: sem cebola"
+                    disabled={disabled||busy} value={draft.notes[product.id]??""}
+                    onChange={event=>updateNote(product.id,event.target.value)}/>
+                </div>)}
+            </div>:
+            group.products.map(product=><div key={product.id} data-food-order-product={product.id}
+              className={"rounded-2xl border p-3 transition-colors "+(draft.quantities[product.id]?"border-primary/30 bg-primary/[.035]":"border-border/75 bg-background")}>
+              <div className="flex min-w-0 items-center justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="break-words text-[13px] font-medium">{product.name}</p>
+                  <p className="mt-1 text-[12px] text-muted-foreground">{brl(product.priceCents)}
+                    {!available(product)&&<span className="ml-1 text-destructive">· Indisponível</span>}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <Button type="button" variant="outline" size="icon" className="size-11 rounded-xl"
+                    aria-label={"Diminuir "+product.name} disabled={disabled||busy||!draft.quantities[product.id]}
+                    onClick={()=>changeQuantity(product,-1)}><Minus aria-hidden="true" className="size-4"/></Button>
+                  <span aria-label={"Quantidade de "+product.name} className="min-w-5 text-center text-[13px] font-semibold tabular-nums">{draft.quantities[product.id]??0}</span>
+                  <Button type="button" variant="outline" size="icon" className="size-11 rounded-xl"
+                    aria-label={"Adicionar "+product.name}
+                    disabled={disabled||busy||!available(product)||(draft.quantities[product.id]??0)>=99}
+                    onClick={()=>changeQuantity(product,1)}><Plus aria-hidden="true" className="size-4"/></Button>
+                </div>
+              </div>
+              {(draft.quantities[product.id]??0)>0&&
+                <Input aria-label={"Observação de "+product.name} className="mt-3 min-h-11 rounded-xl text-base"
+                  maxLength={160} placeholder="Observação opcional, ex.: sem cebola"
+                  disabled={disabled||busy} value={draft.notes[product.id]??""}
+                  onChange={event=>updateNote(product.id,event.target.value)}/>}
+            </div>))}
         </div>
         {lines.length>0&&<div data-food-order-cart className="space-y-2 rounded-2xl border border-border/70 bg-muted/25 p-3">
           <div className="flex items-center justify-between gap-2">

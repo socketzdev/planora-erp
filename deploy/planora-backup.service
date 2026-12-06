@@ -10,6 +10,9 @@ WorkingDirectory=/srv/planora
 EnvironmentFile=/etc/planora/planora.env
 Environment=NODE_ENV=production
 ExecStart=/usr/bin/node /srv/planora/server/backup-cli.mjs create
+# Retention runs after every successful daily backup: keep the 14 newest
+# encrypted backups, never delete one under 30 days.
+ExecStartPost=/usr/bin/node /srv/planora/server/backup-cli.mjs prune
 StateDirectory=planora
 StateDirectoryMode=0700
 ReadWritePaths=/var/lib/planora /tmp

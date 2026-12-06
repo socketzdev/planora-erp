@@ -85,7 +85,7 @@ test("Food roles, analytics and delivery entry remain real, isolated and shadcn-
   assert.match(courier,/data-food-courier-tabbar/)
   assert.match(creator,/foodClient\.courierOrderCatalog/)
   assert.match(creator,/foodClient\.deliveryOrder/)
-  assert.match(orderService,/body\.channel === 'table' \? SERVICE : DELIVERY_CREATORS/)
+  assert.match(orderService,/body\.channel === 'table' \? SERVICE : body\.channel === 'delivery' \? DELIVERY_CREATORS : COUNTER_CREATORS/)
   assert.match(reader,/foodCourierOrderCatalog/)
   assert.match(waiter,/md:static/)
 })

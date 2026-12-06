@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { isIP } from 'node:net'
 import { loadEnvFile } from 'node:process'
+import { DEFAULT_READINESS_MIN_FREE_BYTES } from './observability.mjs'
 
 export function loadLocalEnv() {
   if (existsSync('.env')) loadEnvFile('.env')
@@ -36,6 +37,22 @@ export function readConfig(env = process.env) {
   }
   const trustedProxyIp = env.AUTH_TRUSTED_PROXY_IP ?? ''
   if (trustedProxyIp && !isIP(trustedProxyIp)) throw new Error('AUTH_TRUSTED_PROXY_IP must be an IP address')
+  // Minimum wait between a two-person MFA recovery request and its
+  // approval (#67). Default 15 minutes; 0 disables the wait (tests only).
+  const mfaRecoveryMinWaitMs = env.MFA_RECOVERY_MIN_WAIT_MS === undefined || env.MFA_RECOVERY_MIN_WAIT_MS === ''
+    ? 15 * 60 * 1000 : Number(env.MFA_RECOVERY_MIN_WAIT_MS)
+  if (!Number.isSafeInteger(mfaRecoveryMinWaitMs) || mfaRecoveryMinWaitMs < 0 ||
+      mfaRecoveryMinWaitMs > 24 * 60 * 60 * 1000) {
+    throw new Error('MFA_RECOVERY_MIN_WAIT_MS must be an integer between 0 and 86400000')
+  }
+  // E2E suites drive hundreds of requests per minute through one shared
+  // server/user, which the production API rate limits correctly reject.
+  // The limiter may only be disabled in test mode; production and
+  // development always enforce it.
+  const apiRateLimitDisabled = env.API_RATE_LIMIT_DISABLED === '1'
+  if (apiRateLimitDisabled && mode !== 'test') {
+    throw new Error('API_RATE_LIMIT_DISABLED is only allowed when NODE_ENV=test')
+  }
   if (mode === 'production' && !trustedProxyIp) {
     throw new Error('Configure AUTH_TRUSTED_PROXY_IP for client-aware rate limits behind the HTTPS proxy')
   }
@@ -53,6 +70,19 @@ export function readConfig(env = process.env) {
       !/^v[0-9]{1,2}\.[0-9]$/.test(waVersion))) {
     throw new Error('Incomplete/invalid WhatsApp Cloud API configuration')
   }
+  // Encrypted backups live here; readiness reports the newest file's age.
+  const backupDirectory = resolve(env.BACKUP_DIRECTORY ?? './backups')
+  // Disk floor for /api/health/ready (default 500 MB). Override per host
+  // when the data volume is legitimately smaller; 0 disables the check.
+  let readinessMinFreeBytes = DEFAULT_READINESS_MIN_FREE_BYTES
+  const rawMinFree = env.READINESS_MIN_FREE_BYTES
+  if (rawMinFree !== undefined && rawMinFree !== '') {
+    const parsed = Number(rawMinFree)
+    if (!Number.isInteger(parsed) || parsed < 0) {
+      throw new Error('READINESS_MIN_FREE_BYTES must be a non-negative integer (bytes)')
+    }
+    readinessMinFreeBytes = parsed
+  }
   return {
     mode,
     origin,
@@ -61,6 +91,10 @@ export function readConfig(env = process.env) {
     databasePath: resolve(env.AUTH_DATABASE_PATH ?? './data/planora-auth.sqlite'),
     encryptionKey: Buffer.from(encryptionKey, 'hex'),
     trustedProxyIp,
+    mfaRecoveryMinWaitMs,
+    apiRateLimitDisabled,
+    backupDirectory,
+    readinessMinFreeBytes,
     whatsapp: { enabled: waEnabled, accessToken: waToken, phoneNumberId: waPhoneId,
       templateName: waTemplate, language: waLanguage, version: waVersion },
   }

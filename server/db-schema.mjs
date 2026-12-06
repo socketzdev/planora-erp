@@ -1,10 +1,12 @@
 import { PLAN_CATALOG } from './plan-catalog.mjs'
 import { inTransaction } from './db-transaction.mjs'
-import { initializeFoodServiceSchema } from './food-service-schema.mjs'
+import { initializeFoodCounterSchema } from './food-counter-schema.mjs'
+import { initializeFoodProductSizesSchema, initializeFoodServiceSchema } from './food-service-schema.mjs'
 import { initializeFoodPrintStart, initializeFoodSchema } from './food-schema.mjs'
 import { initializeFoodCashierSchema } from './food-cashier-schema.mjs'
 import { initializeFoodExpenseSchema } from './food-expense-schema.mjs'
 import { initializeFoodInventorySchema } from './food-inventory-schema.mjs'
+import { initializeSecuritySchema } from './security-schema.mjs'
 
 export function initializeSchema(db) {
   db.exec(`
@@ -88,6 +90,7 @@ export function initializeSchema(db) {
     );
     CREATE INDEX IF NOT EXISTS audit_by_user_time ON auth_audit(user_id, created_at);
   `)
+  const stamp = Date.now()
   const columns = db.prepare('PRAGMA table_info(users)').all()
   inTransaction(db, () => {
     if (!columns.some(column => column.name === 'role')) {
@@ -318,7 +321,6 @@ export function initializeSchema(db) {
     db.exec('CREATE UNIQUE INDEX IF NOT EXISTS companies_request_key ON companies(request_key)')
     db.exec("INSERT OR IGNORE INTO company_settings(company_id, locale, currency, timezone, created_at) SELECT id, 'pt-BR', 'BRL', 'America/Sao_Paulo', created_at FROM companies")
     const recorded = new Set(db.prepare('SELECT version FROM schema_migrations').all().map(row => row.version))
-    const stamp = Date.now()
     if (!recorded.has(1)) {
       db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (1, ?, ?)')
         .run('Baseline: authentication, sessions, MFA and companies', stamp)
@@ -495,5 +497,20 @@ export function initializeSchema(db) {
     initializeFoodPrintStart(db,stamp)
     initializeFoodServiceSchema(db,stamp)
     initializeFoodExpenseSchema(db,stamp)
+    initializeFoodProductSizesSchema(db,stamp)
+    // v25 (security, renumbered during homologation integration; originally
+    // v24 on its branch, colliding with pizza sizes v24): two-person MFA
+    // recovery, API rate-limit counters, auth-audit hash chain and
+    // tenant-audit retention on company delete.
+    initializeSecuritySchema(db)
+    if (!recorded.has(25)) {
+      db.prepare('INSERT INTO schema_migrations(version, description, applied_at) VALUES (25, ?, ?)')
+        .run('Two-person MFA recovery, API rate-limit counters, auth-audit hash chain and tenant-audit retention', stamp)
+    }
   })
+  // v26 (counter, renumbered during homologation integration; originally
+  // v24 on its branch) rebuilds two parent tables with foreign_keys OFF, which is a no-op
+  // inside a transaction, so it runs in its own transaction after the main
+  // schema transaction above.
+  initializeFoodCounterSchema(db,stamp)
 }

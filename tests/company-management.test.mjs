@@ -149,7 +149,12 @@ test('exclusão exige nome exato e empresa inativa, limpa somente o tenant e pre
   assert.equal(deleted.status, 200, JSON.stringify(deleted.payload))
   assert.equal(deleted.payload.deleted, true)
   assert.equal(db.prepare('SELECT 1 FROM companies WHERE id=?').get(id), undefined)
-  assert.equal(db.prepare('SELECT 1 FROM tenant_audit WHERE company_id=?').get(id), undefined)
+  // v25: deleting the company keeps its tenant audit; company_id is set
+  // to NULL and company_id_retained keeps the original UUID.
+  const retained = db.prepare('SELECT * FROM tenant_audit WHERE company_id_retained=?').get(id)
+  assert.ok(retained)
+  assert.equal(retained.company_id, null)
+  assert.equal(retained.event, 'test.event')
   assert.equal(db.prepare('SELECT 1 FROM food_workspaces WHERE company_id=?').get(id), undefined)
   assert.ok(db.prepare('SELECT 1 FROM companies WHERE id=?').get(other.payload.company.id))
   assert.equal(db.prepare("SELECT COUNT(*) AS total FROM admin_audit WHERE entity_id=? AND event='admin.company_deleted'")
