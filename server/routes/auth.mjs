@@ -11,6 +11,7 @@ import {
 import {
   actionBuckets,
   audit,
+  auditContext,
   consumeFactor,
   createSession,
   currentUser,
@@ -71,7 +72,7 @@ async function login(db, req, res, config, body) {
   if (result.busy) throw new ApiError(429, 'TRY_LATER', 'Muitas solicitações. Tente novamente.')
   if (!user || !result.value) {
     recordFailure(db, buckets)
-    audit(db, 'auth.login_failed', user?.id ?? null)
+    audit(db, 'auth.login_failed', user?.id ?? null, auditContext(req, config))
     failCredentials()
   }
   // Re-read the row after scrypt to refuse stale passwords or MFA changes.
@@ -84,7 +85,7 @@ async function login(db, req, res, config, body) {
   }
   if (fresh.mfa_secret_cipher && !consumeFactor(db, fresh, body.code, config)) {
     recordFailure(db, buckets)
-    audit(db, 'auth.mfa_failed', fresh.id)
+    audit(db, 'auth.mfa_failed', fresh.id, auditContext(req, config))
     failCredentials()
   }
   // Also guard the session creation with SQLite's write lock. Another process
@@ -95,7 +96,7 @@ async function login(db, req, res, config, body) {
       latest.mfa_secret_cipher !== user.mfa_secret_cipher) failCredentials()
     resetAccountLimit(db, email, config)
     const session = returnNewSession(db, latest)
-    audit(db, 'auth.login_success', latest.id)
+    audit(db, 'auth.login_success', latest.id, auditContext(req, config))
     return session
   })
   // Headers are written only after COMMIT succeeds. A failed transaction
@@ -123,7 +124,7 @@ async function changePassword(db, req, res, config, body) {
     revokeAllSessions(db, user.id)
     if (user.role === 'superadmin' && user.platform_role === 'owner')
       invalidateOwnerPlatformInvitations(db,user.id,user.id,'owner_password_changed')
-    audit(db, 'auth.password_changed', user.id)
+    audit(db, 'auth.password_changed', user.id, auditContext(req, config))
   })
   clearSessionCookie(res, config)
   respond(res, 204)
@@ -141,7 +142,7 @@ async function startMfa(db, req, res, config, body) {
     if (latest.mfa_secret_cipher) throw new ApiError(409, 'MFA_ALREADY_ENABLED', 'O autenticador já está ativado.')
     db.prepare('UPDATE users SET mfa_pending_cipher = ?, mfa_pending_until = ? WHERE id = ?')
       .run(encryptSecret(secret, config.encryptionKey), expiresAt, user.id)
-    audit(db, 'auth.mfa_enrollment_started', user.id)
+    audit(db, 'auth.mfa_enrollment_started', user.id, auditContext(req, config))
   })
   respond(res, 200, { secret, otpauthUrl: totpUrl(user.email, secret), expiresInSeconds: 600 })
 }
@@ -160,10 +161,10 @@ function confirmMfa(db, req, res, config, body) {
   const step = matchingTotpStep(secret, body.code)
   if (step === null) {
     recordFailure(db, buckets)
-    audit(db, 'auth.mfa_enrollment_failed', user.id)
+    audit(db, 'auth.mfa_enrollment_failed', user.id, auditContext(req, config))
     if (isLoginBlocked(db, buckets)) {
       db.prepare('UPDATE users SET mfa_pending_cipher = NULL, mfa_pending_until = NULL WHERE id = ?').run(user.id)
-      audit(db, 'auth.mfa_enrollment_blocked', user.id)
+      audit(db, 'auth.mfa_enrollment_blocked', user.id, auditContext(req, config))
     }
     failCredentials()
   }
@@ -185,7 +186,7 @@ function confirmMfa(db, req, res, config, body) {
     revokeAllSessions(db, user.id)
     if (user.role === 'superadmin' && user.platform_role === 'owner')
       invalidateOwnerPlatformInvitations(db,user.id,user.id,'owner_mfa_enabled')
-    audit(db, 'auth.mfa_enabled', user.id)
+    audit(db, 'auth.mfa_enabled', user.id, auditContext(req, config))
     return createSession(db, user.id)
   })
   setSessionCookie(res, session, config)
@@ -208,7 +209,7 @@ async function disableMfa(db, req, res, config, body) {
     revokeAllSessions(db, user.id)
     if (user.role === 'superadmin' && user.platform_role === 'owner')
       invalidateOwnerPlatformInvitations(db,user.id,user.id,'owner_mfa_disabled')
-    audit(db, 'auth.mfa_disabled', user.id)
+    audit(db, 'auth.mfa_disabled', user.id, auditContext(req, config))
     return createSession(db, user.id)
   })
   setSessionCookie(res, token, config)
@@ -229,7 +230,7 @@ async function rotateRecoveryCodes(db, req, res, config, body) {
     for (const code of codes) insert.run(user.id, recoveryCodeHash(code, config.encryptionKey))
     if (user.role === 'superadmin' && user.platform_role === 'owner')
       invalidateOwnerPlatformInvitations(db,user.id,user.id,'owner_recovery_rotated')
-    audit(db, 'auth.mfa_recovery_rotated', user.id)
+    audit(db, 'auth.mfa_recovery_rotated', user.id, auditContext(req, config))
   })
   respond(res, 200, { recoveryCodes: codes })
 }
@@ -244,7 +245,7 @@ async function logoutAll(db, req, res, config, body) {
     revokeAllSessions(db, user.id)
     if (user.role === 'superadmin' && user.platform_role === 'owner')
       invalidateOwnerPlatformInvitations(db,user.id,user.id,'owner_logout_all')
-    audit(db, 'auth.sessions_revoked', user.id)
+    audit(db, 'auth.sessions_revoked', user.id, auditContext(req, config))
   })
   clearSessionCookie(res, config)
   respond(res, 204)

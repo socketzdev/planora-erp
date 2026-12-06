@@ -24,6 +24,7 @@ const sections = [
   { id:"tables", label:"Mesas", icon:Clock3 },
   { id:"orders", label:"Pedidos", icon:ClipboardList },
   { id:"cashier", label:"Caixa", icon:Wallet },
+  { id:"kitchen", label:"Cozinha", icon:ChefHat },
   { id:"catalog", label:"Cardápio", icon:UtensilsCrossed },
   { id:"inventory", label:"Estoque", icon:PackageCheck },
   { id:"reports", label:"Relatórios", icon:BarChart3 },
@@ -39,7 +40,7 @@ type Section = typeof sections[number]
 // Keep every screen accessible; only the desktop presentation changes.
 const groups:{label:string; ids:FoodOwnerTab[]}[]=[
   {label:"Painel",ids:["overview","reports"]},
-  {label:"Operação",ids:["tables","orders","cashier","print"]},
+  {label:"Operação",ids:["tables","orders","kitchen","cashier","print"]},
   {label:"Gestão",ids:["catalog","inventory","team","logs"]},
 ]
 

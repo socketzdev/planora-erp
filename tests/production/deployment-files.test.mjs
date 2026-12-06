@@ -16,6 +16,11 @@ test("production templates keep API loopback and browser/API on the same TLS ori
   assert.match(caddy, /script-src 'self'/)
   assert.match(caddy, /@api path \/api\/\*/)
   assert.match(caddy, /root \* \/srv\/planora\/dist/)
+  // /api/metrics is loopback-only at the proxy: proxied from 127.0.0.1/::1,
+  // 403 for everyone else. The API port itself must never be exposed.
+  assert.match(caddy, /@metrics path \/api\/metrics/)
+  assert.match(caddy, /remote_host 127\.0\.0\.1 ::1/)
+  assert.match(caddy, /respond 403/)
   assert.doesNotMatch(caddy, /Access-Control-Allow-Origin\s+\*/)
 })
 
@@ -46,6 +51,8 @@ test("daily backup unit exists but intentionally does not claim offsite replicat
   assert.match(service, /Type=oneshot/)
   assert.match(service, /User=planora/)
   assert.match(service, /backup-cli\.mjs create/)
+  // Retention runs after every successful daily backup.
+  assert.match(service, /ExecStartPost=.*backup-cli\.mjs prune/)
   assert.match(timer, /OnCalendar=/)
   assert.match(timer, /Persistent=true/)
 })

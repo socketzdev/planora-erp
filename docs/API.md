@@ -1,3 +1,15 @@
+## 23/11/2026 · Fechamento de mesa: prévia autorizada
+
+`GET /api/tenants/:companyId/food/checks/:checkId/close-preview` exige sessão real e papel owner/manager na **mesma empresa**. É consulta somente leitura e devolve `{preview:{checkId,status,tableNumber,guestName,orderCount,pendingOrders,totalCents,paidCents,remainingCents,canClose}}`. Pedidos cancelados não entram no total; saldos vêm de pagamentos de caixa registrados, excluindo pagamentos anulados; pedido em estado diferente de `ready`/`cancelled` bloqueia fechamento. `canClose` só é verdadeiro com status aberto, nenhum pedido pendente e saldo exatamente zero.
+
+A prévia é apenas informativa: a rota existente `PATCH /checks/:checkId/close` continua validando autorização, plano, estado e saldo sob transação (TOCTOU). O cliente pode reutilizar a **mesma** `idempotencyKey` após ACK incerto. O GET não registra pagamento, não emite fiscal e não altera o estado da mesa.
+
+## Planora Food v24 · Produtos com tamanhos opcionais
+
+`POST /api/tenants/:companyId/food/products` mantém o payload legado com `{name,categoryId,priceCents,idempotencyKey}` e passa a aceitar **em alternativa** `{name,categoryId,sizes:[{size,priceCents}],idempotencyKey}`. Os tamanhos permitidos são somente `P`, `M`, `G`, `GG` e `EGG`, com de um até cinco tamanhos distintos e preços inteiros de 1 a 1.000.000 centavos. Não envie `priceCents` junto de `sizes`. Repetir a mesma chave com payload idêntico devolve a resposta original; nomes/tamanhos duplicados na mesma empresa/categoria retornam `PRODUCT_SIZE_EXISTS` (409). Sem permissão de owner/manager ou licença ativa, a API recusa novos produtos. Uma operação válida cria todas as variantes **na mesma transação** e retorna `products[]` e `product` (primeira variante), sem registros parciais.
+
+`GET /snapshot` e `GET /order-catalog` devolvem cada variante com ID e `priceCents` próprios, `size` opcional (ou null), `baseName` original e `name` legível (`Pizza Calabresa · G`). `POST /orders` **continua aceitando o mesmo formato** `{items:[{productId,quantity,note?}],...}`: o tamanho é selecionado pelo ID da variante, o servidor confirma o preço real e guarda o nome com tamanho e observação (até 160 caracteres) em `food_order_items`. Histórico, recibo não fiscal e fila de impressão consultam esse snapshot, sem alterar valores de pedidos antigos. Cada variante pode ter ficha técnica própria; não há escalonamento automático da receita.
+
 ## Planora Food v22
 
 As rotas a seguir usam o prefixo `/api/tenants/:companyId/food`. Escritas exigem sessão, Origin, licença vigente e `idempotencyKey`. As permissões dependem do cargo na empresa.
@@ -156,6 +168,31 @@ GET /api/auth/whatsapp/availability (público); GET /api/auth/whatsapp/status (a
 | POST | `/api/auth/mfa/confirm` | `{code}` | `{recoveryCodes:[...],message}`; cria sessão substituta |
 | POST | `/api/auth/mfa/disable` | `{password,code}` | `{mfaEnabled:false}`; cria sessão substituta |
 | POST | `/api/auth/mfa/recovery/rotate` | `{password,code}` | `{recoveryCodes:[...]}` |
+| GET | `/api/admin/mfa-recovery` | cookie Superadmin | `{requests:[...]}` |
+| POST | `/api/admin/mfa-recovery/:id/approve` | `{password,code}` | `{request}`; aprovador Superadmin diferente do solicitante e do titular, após espera mínima (`MFA_RECOVERY_MIN_WAIT_MS`, padrão 15 min) e dentro de 24 h |
+| POST | `/api/admin/mfa-recovery/:id/cancel` | `{}` | `{request}` |
+
+Recuperação de MFA em duas pessoas (#67, schema v25): o CLI de passo único
+foi removido. Passo 1, no shell: `disable-mfa <email> --requested-by
+<superadmin@email> [--reason ...]` só abre a solicitação. Passo 2, na API
+acima. Passo 3, no shell: `disable-mfa --execute <request-id>` desliga o
+MFA, apaga os recovery codes e revoga todas as sessões do titular. Não há
+UI de Superadmin para aprovação. **Os recovery codes antigos foram
+invalidados pela segregação de chave (v25)** — reemitir com
+`POST /api/auth/mfa/recovery/rotate` após o deploy.
+
+Rate limit de API (schema v25): janela fixa de 60 s por escopo, por usuário
+(ou por IP sem sessão), antes do roteamento em `/api/*` (exceto
+`/api/health`): Food 300, admin/tenant 180, billing 60, auth 120 req/min
+autenticado (limites menores anônimos). Excedido: 429 `TRY_LATER` com
+`Retry-After: 60`. Os buckets de login e de ações sensíveis continuam
+separados e mais restritos.
+
+`auth_audit` registra IP, user-agent e detalhes, com hash chain SHA-256
+(`prev_hash`/`entry_hash`). Verificar: `node server/cli.mjs audit-verify`;
+exportar JSONL: `node server/cli.mjs audit-export`. Excluir empresa não
+apaga mais o `tenant_audit` (v25: `company_id` anulável,
+`ON DELETE SET NULL`, `company_id_retained` com o UUID original).
 
 `user` público: `{id:string,email:string,role:"user"|"superadmin",mfaEnabled:boolean}`. Sem campos de nome ou telefone. Usuários são criados/promovidos **apenas por CLI local**.
 
@@ -288,7 +325,34 @@ Para detalhes de segurança, migração e regras dos futuros pedidos/mesas, veja
 - `TRY_LATER` (429) pode ocorrer por limites persistidos de IP/conta ou por saturação das verificações scrypt.
 - Origin divergente gera 403 `ORIGIN_REJECTED`; Content-Type incorreto gera 415 `UNSUPPORTED_MEDIA_TYPE`.
 - Segredo de QR/recuperação não deve entrar em logs, pesquisas, armazenamento persistente no navegador nem telemetria.
-- **Existem** endpoints isolados `/api/tenants` para configurações e `/api/.../team` para convites e membros (v5). **Não existem** endpoints de pedidos/PDV, cobrança, Gemini, WhatsApp Business API ou printing. Se forem adicionados, atualizar este contrato e testes HTTP na mesma PR.
+- **Existem** endpoints Food completos desde a v18: mesas, comandas, pedidos,
+  caixa/turnos, estoque, delivery, impressão e relatórios — ver as seções Food
+  acima. **Não existem** endpoints de emissão fiscal (só `GET .../food/fiscal/status`
+  com stub `not_connected`), gateway de pagamento, Gemini ou WhatsApp Business API.
+  O PDV de balcão não existe (só canais `table` e `delivery`); o catálogo de planos
+  anuncia "Caixa manual e turnos", não "PDV e caixa". Se forem adicionados, atualizar
+  este contrato e testes HTTP na mesma PR.
+
+## LGPD — privacidade do titular
+
+- `GET /api/auth/privacy/export` (autenticado): devolve os dados do próprio
+  titular — conta (sem segredos), sessões (só datas), vínculos, convites recebidos
+  e metadados de eventos de auth e Food. Nunca serializa hashes de senha/MFA/
+  sessão, segredos, tokens ou `details_json` de eventos Food.
+- `POST /api/auth/privacy/delete-account` com `{password, confirmEmail, code?}`:
+  exige senha atual + fator MFA quando ativo + confirmação do e-mail exato.
+  Exclusão por anonimização (`excluido-<aleatório>@anonimo.planora.local`,
+  `active=0`, `password_hash='deleted'`); recusas fail-closed 409
+  `SOLE_PLATFORM_OWNER` e `LAST_COMPANY_OWNER`. Auditoria `auth.account_deleted`
+  preservada. Testes em `tests/privacy.test.mjs`.
+- `POST /api/tenants/:companyId/food/privacy/anonymize-customer` com
+  `{customerName}` (owner/manager, nome exato): anonimiza `customer_name`/
+  `guest_name` para `Cliente removido (LGPD)` e zera `delivery_address`,
+  preservando valores, itens, datas, status, pagamentos e turnos de caixa.
+  Auditoria `food.customer_anonymized` com contagens apenas, nunca o nome.
+- Detalhes, inventário de dados, bases legais, retenção e o que ainda falta:
+  ver [LGPD.md](LGPD.md). Decisões fiscal/pagamento: ver
+  [DECISOES_FISCAL_PAGAMENTO.md](DECISOES_FISCAL_PAGAMENTO.md).
 
 ## Provisionamento v6 e leitura de workspace
 

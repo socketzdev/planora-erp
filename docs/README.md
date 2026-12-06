@@ -67,7 +67,18 @@ A fundação administrativa está implementada e testada em sandbox, mas a PR #1
 
 ## Arquitetura multiempresa v4
 
-- [TENANCY.md](TENANCY.md): auditoria antes da implementação, vínculos explícitos, autorização servidor, migração SQLite v4, APIs isoladas, testes de acesso horizontal e padrões obrigatórios para futuros módulos Food. **O gerenciamento de equipes está implementado na v5 e o bootstrap técnico vazio na v6; pedidos/PDV ainda não existem**. Consulte [TEAM.md](TEAM.md).
+- [TENANCY.md](TENANCY.md): auditoria antes da implementação, vínculos explícitos, autorização servidor, migração SQLite v4, APIs isoladas, testes de acesso horizontal e padrões obrigatórios para futuros módulos Food. **O gerenciamento de equipes está implementado na v5 e o bootstrap técnico vazio na v6; pedidos e caixa manual existem desde a v18–v23 na `main`; PDV de balcão, KDS e SSE existem na integração da homologação (v26, sem merge na `main`)**. Consulte [TEAM.md](TEAM.md).
+
+## LGPD, fiscal e pagamento
+
+- [LGPD.md](LGPD.md): inventário de dados, bases legais, minimização de PII, retenção/exclusão, exportação e exclusão por anonimização, consentimento, DPO (ainda não nomeado) e plano de resposta a incidentes.
+- [DECISOES_FISCAL_PAGAMENTO.md](DECISOES_FISCAL_PAGAMENTO.md): decisões pendentes de NFC-e (F1/F2), gateway (P1/P2) e PDV de balcão (D3); o que o Jonas precisa decidir e fornecer (certificado A1, CSC, IE, conta de gateway, quem recebe o dinheiro). Nenhum provedor escolhido, nenhuma conta criada.
+
+## Fluxo de empresa, branding e onboarding
+
+- [COMPANY_CREATION_WORKFLOW.md](COMPANY_CREATION_WORKFLOW.md): criação idempotente de empresa, plano/trial e estados de setup.
+- [COMPANY_PROFILE_BRANDING.md](COMPANY_PROFILE_BRANDING.md): logo, banner, descrição e site da empresa.
+- [OWNER_ONBOARDING.md](OWNER_ONBOARDING.md): cadastro e verificação do primeiro proprietário da empresa.
 
 ## Integrações disponíveis no Superadmin
 
@@ -92,9 +103,9 @@ Todas apontam para o **mesmo contrato central** `AGENTS.md`. Não criar regras p
 
 Se uma ferramenta não lê automaticamente o adaptador, abra manualmente `AGENTS.md` e `docs/AI_HANDOFF.md` no contexto antes de pedir alterações.
 
-## Integração contínua oficial: CircleCI Free
+## Integração contínua oficial: GitHub Actions
 
-- [CIRCLECI.md](CIRCLECI.md): **único CI automático do projeto**, plano gratuito, configuração, integração com GitHub privado, uso de créditos e comprovação do pipeline por SHA. Houve execução CircleCI verde apenas no commit histórico `9a49d701cd`; **isso não confirma a HEAD atual**. O workflow GitHub Actions foi removido **da branch da PR #127**, não da `main` ainda. A migração final exige o check CircleCI verde no commit exato.
+- Workflow `.github/workflows/ci.yml`, job `planora-quality`; substituto local `npm run ci:local`. **CircleCI foi descontinuado pelo proprietário em 05/12/2026 — não usar**; [CIRCLECI.md](CIRCLECI.md) permanece só como histórico (execução verde apenas no commit histórico `9a49d701cd`, que **não confirma a HEAD atual**).
 
 ## Homologação estendida e preparação de produção (17/11/2026)
 

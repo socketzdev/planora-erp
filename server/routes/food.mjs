@@ -1,4 +1,4 @@
-import { moveFoodCheck, moveFoodOrder, readFoodCheckHistory, readFoodSplitOptions, setFoodCheckShares } from '../food-check-service.mjs'
+import { moveFoodCheck, moveFoodOrder, readFoodCheckHistory, readFoodClosePreview, readFoodSplitOptions, setFoodCheckShares } from '../food-check-service.mjs'
 import { confirmFoodDeliveryReturn, reportFoodDeliveryFailure, saveFoodDeliveryZone } from '../food-delivery-service.mjs'
 import { recordFoodProduction, recordFoodStockCount } from '../food-stock-service.mjs'
 import { ApiError, readJson, requireSameOrigin, respond } from '../http.mjs'
@@ -7,7 +7,8 @@ import {
   advanceFoodOrder, assignFoodCourier, closeFoodCheck, completeFoodDelivery,
   createFoodCategory, createFoodProduct, createFoodTable, openFoodCheck, submitFoodOrder,
 } from '../food-operations.mjs'
-import { assignedFoodDeliveries, foodCourierOrderCatalog, foodSnapshot, readFoodPrintPayload, readFoodPrintQueue, recentFoodEvents } from '../food-read.mjs'
+import { assignedFoodDeliveries, foodCourierOrderCatalog, foodSnapshot, readFoodKds, readFoodPrintPayload, readFoodPrintQueue, recentFoodEvents } from '../food-read.mjs'
+import { handleFoodEventsStream, wakeFoodTenant } from '../food-realtime.mjs'
 import { configureFoodPrinter, printJobAction, setFoodPrintStation } from '../food-print.mjs'
 import { openFoodShift, readFoodRegister, recordFoodPayment, voidFoodPayment, closeFoodShift, recordFoodCashMovement } from '../food-cashier.mjs'
 import { foodAccess } from '../food-core.mjs'
@@ -27,7 +28,12 @@ export async function handleFoodRoutes({req,res,config,db,path,requestUrl}) {
   if (method==='GET') {
     const query=requestUrl.searchParams
     let result
-    if (suffix.length===1 && suffix[0]==='snapshot') result=foodSnapshot(db,user,companyId,query.get('ordersPage')??1)
+    if (suffix.length===1 && suffix[0]==='events') {
+      handleFoodEventsStream({req,res,db,config,companyId,requestUrl})
+      return true
+    }
+    else if (suffix.length===1 && suffix[0]==='kds') result=readFoodKds(db,user,companyId,query.get('station')??'all')
+    else if (suffix.length===1 && suffix[0]==='snapshot') result=foodSnapshot(db,user,companyId,query.get('ordersPage')??1)
     else if (suffix.length===1 && suffix[0]==='order-catalog') result=foodCourierOrderCatalog(db,user,companyId)
     else if (suffix.length===1 && suffix[0]==='deliveries') result=assignedFoodDeliveries(db,user,companyId,query.get('tab')??'all',query.get('page')??1)
     else if (suffix.length===1 && suffix[0]==='logs') result=recentFoodEvents(db,user,companyId)
@@ -44,6 +50,8 @@ export async function handleFoodRoutes({req,res,config,db,path,requestUrl}) {
         message:'Emissão fiscal desabilitada. Configure um provedor homologado antes de emitir NFC-e.'
       }}
     }
+    else if (suffix.length===3 && suffix[0]==='checks' && suffix[2]==='close-preview')
+      result=readFoodClosePreview(db,user,companyId,suffix[1])
     else if (suffix.length===3 && suffix[0]==='checks' && suffix[2]==='shares')
       result=readFoodSplitOptions(db,user,companyId,suffix[1])
     else if (suffix.length===2 && suffix[0]==='checks')
@@ -122,6 +130,8 @@ export async function handleFoodRoutes({req,res,config,db,path,requestUrl}) {
     const messages={
       CHECK_HAS_SHARES:'Remova a divisão da conta antes de alterar os pedidos.',
       CHECK_PRINTING:'A impressão já foi iniciada. Confira o resultado antes de transferir.',
+      CHECK_HAS_PENDING_ORDERS:'A mesa ainda tem pedidos em preparo. Marque-os como prontos em Pedidos antes de fechar.',
+      PRODUCT_SIZE_EXISTS:'Este produto e tamanho já foram cadastrados. Confira o cardápio.',
       INVALID_CHECK_SPLIT:'Distribua todas as unidades exatamente uma vez e confira os participantes.',
       PAYMENT_SHARE_REQUIRED:'Selecione uma parte válida da conta dividida.',
       PAYMENT_EXCEEDS_SHARE:'Este valor excede o saldo da parte selecionada.',
@@ -168,9 +178,14 @@ export async function handleFoodRoutes({req,res,config,db,path,requestUrl}) {
       INVALID_STOCK_ADJUSTMENT:'Confira a quantidade e informe um motivo válido.',
       STOCK_LIMIT_REACHED:'Quantidade acima do limite permitido.',
       PRODUCT_NOT_FOUND:'Produto não encontrado neste restaurante.',
+      TOO_MANY_STREAMS:'Muitos clientes em tempo real neste restaurante. Tente novamente em instantes.',
+      INVALID_FOOD_CURSOR:'Informe um cursor de evento válido.',
     }
     throw new ApiError(result.status??400,result.error,messages[result.error]??'Não foi possível concluir a operação Food.')
   }
+  // Wake live streams only after the mutation above committed. A replayed
+  // (idempotent) mutation wakes streams that then find nothing new.
+  wakeFoodTenant(db,companyId)
   respond(res,method==='POST'?201:200,result)
   return true
 }

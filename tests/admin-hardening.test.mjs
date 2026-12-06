@@ -54,7 +54,7 @@ test('status transition audit captures both old and new states', t => {
   assert.equal(activity.length, 3)
 })
 
-test('legacy database gains additive columns, settings, and migration versions through twenty-three', async t => {
+test('legacy database gains additive columns, settings, and migration versions through twenty-four', async t => {
   const folder = await mkdtemp(join(tmpdir(), 'planora-migration-'))
   t.after(() => rm(folder, { recursive: true, force: true }))
   const path = join(folder, 'legacy.sqlite')
@@ -70,7 +70,7 @@ test('legacy database gains additive columns, settings, and migration versions t
     assert.ok(companyCols.includes('request_key'))
     assert.ok(auditCols.includes('details_json'))
     const versions = db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map(row => row.version)
-    assert.deepEqual(versions, Array.from({ length: 23 }, (_, index) => index + 1))
+    assert.deepEqual(versions, Array.from({ length: 26 }, (_, index) => index + 1))
     assert.doesNotThrow(() => db.prepare('SELECT * FROM company_settings').all())
     assert.deepEqual(db.prepare('SELECT * FROM company_branding').all(), [])
   } finally { db.close() }
@@ -88,5 +88,10 @@ test('production requires explicit trusted proxy IP; untrusted clients cannot sp
   assert.equal(requestIp({ socket: { remoteAddress: '127.0.0.1' }, headers: { 'x-real-ip': user } }, configured), user)
   assert.equal(requestIp({ socket: { remoteAddress: '10.0.0.2' }, headers: { 'x-real-ip': user } }, configured), '10.0.0.2')
   assert.throws(() => readConfig({ ...env, AUTH_TRUSTED_PROXY_IP: 'banana' }), /IP address/)
+  // API rate limiting can only be disabled for the E2E test server.
+  assert.throws(() => readConfig({ ...env, AUTH_TRUSTED_PROXY_IP: '127.0.0.1', API_RATE_LIMIT_DISABLED: '1' }),
+    /only allowed when NODE_ENV=test/)
+  assert.equal(readConfig({ ...env, NODE_ENV: 'test', API_RATE_LIMIT_DISABLED: '1' }).apiRateLimitDisabled, true)
+  assert.equal(readConfig({ ...env, NODE_ENV: 'test' }).apiRateLimitDisabled, false)
 })
 

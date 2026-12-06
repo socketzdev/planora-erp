@@ -47,6 +47,57 @@ async function fixture(admin: APIRequestContext, waiter: APIRequestContext, owne
   return { owner, base, tables, open, order, product, category, invite, post }
 }
 
+test("pizzas P/M/G/GG/EGG têm preços próprios, notas e pedido imprimível no celular",async({request,page})=>{
+  const waiter=await contexts.newContext({baseURL:origin})
+  const food=await fixture(request,waiter,page.request)
+  try{
+    await page.setViewportSize({width:390,height:844})
+    await page.goto("/")
+    const bar=page.getByRole("navigation",{name:"Seções do Food"})
+    await bar.getByRole("button",{name:"Mais"}).click()
+    await page.getByRole("dialog",{name:"Mais",exact:true}).getByRole("button",{name:"Cardápio"}).click()
+    await page.getByRole("button",{name:"Novo produto"}).click()
+    const sheet=page.getByRole("dialog",{name:"Novo produto",exact:true})
+    await sheet.getByRole("textbox",{name:"Nome"}).fill("Pizza Portuguesa")
+    await sheet.getByRole("button",{name:"Ativar"}).click()
+    await expect(sheet.locator("[data-food-product-sizes]")).toBeVisible()
+    const prices=[["P","24,90"],["M","34,90"],["G","44,90"],["GG","54,90"],["EGG","64,90"]] as const
+    for(const [size,price] of prices){
+      await sheet.getByRole("textbox",{name:"Preço tamanho "+size,exact:true}).fill(price)
+    }
+    await sheet.getByRole("button",{name:"Salvar produto"}).click()
+    await expect(sheet).toBeHidden()
+    await expect(page.getByRole("paragraph").filter({hasText:"Pizza Portuguesa · EGG"})).toBeVisible()
+    await bar.getByRole("button",{name:"Mesas",exact:true}).click()
+    const {check}=await food.open(food.tables[0].id,"Cliente pizzas")
+    await page.getByRole("button",{name:"Atualizar",exact:true}).click()
+    await page.getByRole("button",{name:"Abrir comanda da mesa 1"}).click()
+    const details=page.locator("[data-food-table-order-sheet]")
+    await details.getByRole("button",{name:"Adicionar pedido"}).click()
+    const group=details.locator("[data-food-pizza-size-group]").filter({hasText:"Pizza Portuguesa"})
+    await expect(group).toHaveCount(1)
+    await expect(group.locator("[data-food-pizza-size]")).toHaveCount(5)
+    await group.getByRole("button",{name:"Adicionar Pizza Portuguesa tamanho G",exact:true}).click()
+    await group.getByRole("textbox",{name:"Observação de Pizza Portuguesa tamanho G"}).fill("Sem cebola")
+    await group.getByRole("button",{name:"Adicionar Pizza Portuguesa tamanho EGG"}).click()
+    await group.getByRole("textbox",{name:"Observação de Pizza Portuguesa tamanho EGG"}).fill("Borda recheada")
+    await expect(details.locator("[data-food-order-cart]")).toContainText("Pizza Portuguesa · G")
+    await expect(details.locator("[data-food-order-cart]")).toContainText("Pizza Portuguesa · EGG")
+    await details.getByRole("button",{name:"Revisar pedido"}).click()
+    await expect(details.locator("[data-food-table-order-review]")).toContainText("Sem cebola")
+    await expect(details.locator("[data-food-table-order-review]")).toContainText("Borda recheada")
+    await expect(details.locator("[data-food-order-review-total]")).toHaveText("R$ 109,80")
+    await details.getByRole("button",{name:"Confirmar pedido"}).click()
+    await expect(details.locator("[data-food-order-success]")).toBeVisible()
+    const response=await food.owner.get(food.base+"/checks/"+check.id)
+    expect(response.status()).toBe(200)
+    const history=await response.json()
+    expect(history.orders[0].items.map((item:{name:string})=>item.name)).toEqual([
+      "Pizza Portuguesa · G","Pizza Portuguesa · EGG",
+    ])
+  }finally{await food.owner.dispose();await waiter.dispose()}
+})
+
 test("o garçom mantém rascunhos separados por comanda", async ({ request, page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   const fixtureData = await fixture(request, page.request)
@@ -262,6 +313,12 @@ test.describe("visual mobile do Planora Food", () => {
       await testInfo.attach("Food proprietário - desktop 1024px",{
         body:await page.screenshot({fullPage:true}),contentType:"image/png"
       })
+      // The "Estoque" step above switched the tab to inventory, unmounting the
+      // overview metrics; go back to the overview before asserting the
+      // desktop overview grid below. The desktop sidebar labels the tab
+      // "Visão geral" ("Início" is the mobile tabbar label only).
+      await page.getByRole("navigation", { name:"Seções do Food" }).getByRole("button", { name:"Visão geral" }).click()
+      await expect(owner.locator('[data-food-metrics] [data-slot="card"]')).toHaveCount(4)
       // At this width the sidebar consumes part of the viewport: metrics must
       // still fit four columns and the operational panels should sit side by side.
       await page.setViewportSize({width:1260,height:900})
@@ -373,8 +430,12 @@ test.describe("visual mobile do Planora Food", () => {
           await bar.getByRole("button", { name: "Mais" }).click()
           const sheet = page.getByRole("dialog", { name: "Mais", exact: true })
           await expect(sheet).toBeVisible()
-          const bounds = await sheet.boundingBox()
-          expect(bounds!.y + bounds!.height).toBeCloseTo(720, 0)
+          // The sheet slides in from the bottom over 500ms; wait for the
+          // animation to settle before measuring its final position.
+          await expect.poll(async () => {
+            const bounds = await sheet.boundingBox()
+            return bounds!.y + bounds!.height
+          }, { timeout: 5000 }).toBeCloseTo(720, 0)
           await sheet.getByRole("button", { name: navLabel, exact: true }).click()
           await expect(sheet).toBeHidden()
           await expect(bar.getByRole("button", { name: "Mais" })).toHaveAttribute("data-food-tab-selected", "true")
@@ -539,7 +600,11 @@ test("dono vê relatório real e registra gasto com controle de tenant",async({r
     await sheet.getByRole("textbox",{name:"Valor (R$)"}).fill("95,50")
     await sheet.getByRole("button",{name:"Registrar despesa"}).click()
     await expect(sheet).toBeHidden()
-    await expect(insights.getByText("R$ 95,50")).toBeVisible()
+    // "R$ 95,50" appears three times in the region (Despesas metric,
+    // negative partial balance and the expense row), so assert the exact
+    // metric value and the expense description instead of the bare text.
+    await expect(insights.locator('[data-food-financial-metrics]').getByText("R$ 95,50", { exact: true })).toBeVisible()
+    await expect(insights.getByText("Aluguel do restaurante")).toBeVisible()
     const response=await food.owner.get(food.base+"/reports/7")
     expect(response.status()).toBe(200)
     expect((await response.json()).report.expenses.totalCents).toBe(9550)
@@ -553,10 +618,16 @@ test("gerente cria pedido de mesa no próprio painel Food",async({request,page})
   try{
     const {check}=await food.open(food.tables[0].id,"Cliente da mesa gerencial")
     await page.goto("/")
-    await page.getByRole("button",{name:"Pedidos",exact:true}).click()
+    // "Pedidos" also exists as an overview quick-action button; scope the
+    // navigation to the Food nav to reach the orders tab.
+    await page.getByRole("navigation", { name: "Seções do Food" }).getByRole("button",{name:"Pedidos",exact:true}).click()
     await page.getByRole("button",{name:"Pedido de mesa"}).click()
     const sheet=page.getByRole("dialog",{name:"Novo pedido de mesa"})
     await expect(sheet).toBeVisible()
+    // Secondary table orders require explicitly choosing the open check;
+    // the first check is no longer auto-selected.
+    await sheet.getByRole("combobox",{name:"Comanda aberta"}).click()
+    await page.getByRole("option",{name:/Cliente da mesa gerencial/}).click()
     await sheet.getByRole("button",{name:"Adicionar",exact:true}).click()
     await sheet.getByRole("button",{name:"Revisar pedido da mesa"}).click()
     const confirm=page.getByRole("dialog",{name:"Confirmar pedido da mesa"})
@@ -578,7 +649,10 @@ test("sidebar Food usa shadcn inset, busca e recolhimento sem quebrar o iPhone",
   try{
     await page.setViewportSize({width:1440,height:900})
     await page.goto("/")
-    const sidebar=page.locator('[data-food-sidebar][data-variant="inset"]')
+    // data-food-sidebar lands on the sidebar container while data-variant
+    // and data-state live on the [data-slot="sidebar"] wrapper; target the
+    // wrapper so the inset-variant and collapse assertions resolve.
+    const sidebar=page.locator('[data-slot="sidebar"][data-variant="inset"]')
     await expect(sidebar).toBeVisible()
     await expect(page.getByRole("navigation",{name:"Seções do Food"})).toBeVisible()
     await testInfo.attach("Food shadcn sidebar - expandido",{
@@ -649,7 +723,15 @@ test("mesas do dono são tiles quadrados em mobile e desktop, sem banners no top
     const closeSheet=page.locator("[data-food-table-close-sheet]")
     await expect(closeSheet).toBeVisible()
     await expect(closeSheet.getByRole("heading",{name:"Fechar Mesa 1?"})).toBeVisible()
+    await expect(closeSheet.locator("[data-food-close-preview]")).toBeVisible()
+    await expect(closeSheet.locator("[data-food-close-preview]")).toContainText("R$ 0,00")
     await expect(closeSheet.getByRole("button",{name:"Fechar Mesa"})).toBeEnabled()
+    // The close sheet slides in from the bottom over 500ms; wait for the
+    // animation to settle before measuring its final position.
+    await expect.poll(async () => {
+      const rect = await closeSheet.evaluate(element => element.getBoundingClientRect().toJSON())
+      return rect.bottom
+    }, { timeout: 5000 }).toBeLessThanOrEqual(848)
     const closeRect=await closeSheet.evaluate(element=>element.getBoundingClientRect().toJSON())
     expect(closeRect.top).toBeGreaterThan(0)
     expect(closeRect.bottom).toBeLessThanOrEqual(848)
@@ -717,15 +799,24 @@ test("mesas do dono são tiles quadrados em mobile e desktop, sem banners no top
     await details.getByRole("button",{name:"Fechar painel da comanda"}).click()
     await expect(details).toBeHidden()
     await tiles.first().getByRole("button",{name:"Abrir comanda da mesa 1"}).click()
-    await details.getByRole("button",{name:"Adicionar pedido"}).click()
-    await expect(details.locator("[data-food-order-cart]")).toContainText("Prato QA")
-    await expect(details.getByRole("textbox",{name:"Observação de Prato QA"})).toHaveValue("Sem cebola")
-    await details.getByRole("button",{name:"Revisar pedido"}).click()
+    await details.getByRole("button",{name:"Finalizar pedido"}).click()
+    await expect(details.locator("[data-food-table-order-review]")).toBeVisible()
+    await expect(details.locator("[data-food-table-order-review]")).toContainText("Prato QA")
     await expect(details.locator("[data-food-table-order-review]")).toContainText("Sem cebola")
     await expect(details.locator("[data-food-order-review-total]")).toHaveText("R$ 20,00")
     await details.getByRole("button",{name:"Confirmar pedido"}).click()
     await expect(details.locator("[data-food-order-success]")).toContainText("Pedido confirmado:")
     await expect(details.locator("[data-food-order-cart]")).toHaveCount(0)
+    await details.getByRole("button",{name:"Ações da comanda"}).click()
+    await page.getByRole("menuitem",{name:"Fechar Mesa"}).click()
+    await expect(closeSheet.locator("[data-food-close-preview]")).toContainText("pedido(s) ainda não estão prontos")
+    await expect(closeSheet.getByRole("button",{name:"Fechar Mesa"})).toBeDisabled()
+    await expect(closeSheet.getByRole("button",{name:"Ver pedidos em andamento"})).toBeVisible()
+    await closeSheet.getByRole("button",{name:"Cancelar"}).click()
+    await expect(closeSheet).toBeHidden()
+    // Opening the close sheet closes the comanda panel by design; reopen it.
+    await tiles.first().getByRole("button",{name:"Abrir comanda da mesa 1"}).click()
+    await expect(details).toBeVisible()
     await details.getByRole("button",{name:"Fechar painel da comanda"}).click()
     await expect(details).toBeHidden()
     await tiles.first().getByRole("button",{name:"Abrir comanda da mesa 1"}).click()

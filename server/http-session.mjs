@@ -2,6 +2,7 @@ import { verifyPassword, withPasswordSlot } from './password.mjs'
 import {
   actionBuckets,
   audit,
+  auditContext,
   consumeFactor,
   currentUser,
   isLoginBlocked,
@@ -64,7 +65,7 @@ export async function verifyCurrentPassword(db, req, body, user, config) {
   if (result.busy) throw new ApiError(429, 'TRY_LATER', 'Muitas solicitações. Tente novamente.')
   if (!result.value) {
     recordFailure(db, buckets)
-    audit(db, 'auth.sensitive_password_failed', user.id)
+    audit(db, 'auth.sensitive_password_failed', user.id, auditContext(req, config))
     failCredentials()
   }
   resetActionUserLimit(db, user, config, 'password')
@@ -78,7 +79,7 @@ export function requireSensitiveFactor(db, req, user, code, config) {
   }
   if (!consumeFactor(db, user, code, config)) {
     recordFailure(db, buckets)
-    audit(db, 'auth.sensitive_factor_failed', user.id)
+    audit(db, 'auth.sensitive_factor_failed', user.id, auditContext(req, config))
     failCredentials()
   }
   resetActionUserLimit(db, user, config, 'factor')

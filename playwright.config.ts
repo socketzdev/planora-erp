@@ -12,13 +12,19 @@ const apiEnv = {
   AUTH_HOST: "127.0.0.1",
   AUTH_DATABASE_PATH: dbPath,
   MFA_ENCRYPTION_KEY: randomBytes(32).toString("hex"),
+  // Shared E2E server/user exceeds production API rate limits by design;
+  // config.mjs only accepts this in NODE_ENV=test.
+  API_RATE_LIMIT_DISABLED: "1",
 }
 
 export default defineConfig({
   testDir: "./tests/e2e",
   testIgnore: "**/browser-compat.spec.ts",
-  timeout: 45_000,
-  expect: { timeout: 10_000 },
+  // Scrypt login (N=2^17) + Vite dev cold-transform of ~100 modules + the
+  // recharts chunk make the Playwright defaults (45s/10s) too tight on a
+  // cold start; the suite is slow but not hung.
+  timeout: 120_000,
+  expect: { timeout: 30_000 },
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 1 : 0,

@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { brl, foodClient, type FoodCashRegister } from "@/lib/api/food"
+import { useFoodEvents } from "@/lib/food/use-food-events"
 import { RegisterAccounts, RegisterHistory, RegisterMovements, RegisterSummary } from "./cashier-panels"
 
 type Props={companyId:string;companyName:string;role:"owner"|"manager"|"cashier"}
@@ -60,8 +61,17 @@ export function FoodCashierPanel({companyId,companyName,role}:Props){
     }finally{setLoading(false)}
   },[companyId])
   useEffect(()=>{void refresh()},[refresh])
+  const liveRefreshTimer=useRef<number|undefined>(undefined)
+  useFoodEvents(companyId,{
+    onEvent:()=>{
+      window.clearTimeout(liveRefreshTimer.current)
+      liveRefreshTimer.current=window.setTimeout(()=>{void refresh()},500)
+    },
+    onResync:()=>{void refresh()},
+  })
+  useEffect(()=>()=>window.clearTimeout(liveRefreshTimer.current),[])
 
-  const accounts=[...(data?.checks??[]),...(data?.deliveries??[])].filter(item=>item.remainingCents>0)
+  const accounts=[...(data?.checks??[]),...(data?.deliveries??[]),...(data?.counterOrders??[])].filter(item=>item.remainingCents>0)
   const current=accounts.find(item=>item.targetType+":"+item.targetId===selected)??null
   const shares=current?.shares?.filter(share=>share.remainingCents>0)??[]
   const share=shares.find(item=>item.id===shareId)

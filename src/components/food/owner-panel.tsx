@@ -14,12 +14,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { brl, foodClient, type FoodEvent, type FoodSnapshot, type FoodOrder, type FoodTable, type FoodCashAccount } from "@/lib/api/food"
+import { brl, foodClient, type FoodEvent, type FoodSnapshot, type FoodOrder, type FoodTable, type FoodCashAccount, type FoodClosePreview } from "@/lib/api/food"
 import { TeamManagement } from "@/components/tenant/team-management"
 import type { TenantCompany } from "@/lib/api/tenants"
 import { FoodOwnerCatalog, FoodTableSetup } from "./owner-setup"
 import { FoodOwnerOrders } from "./owner-orders"
 import { FoodOwnerPrint } from "./owner-print"
+import { FoodKdsPanel } from "./kds-panel"
+import { useFoodEvents } from "@/lib/food/use-food-events"
 import { FoodOwnerNavigation, foodOwnerTabLabel, type FoodOwnerTab } from "./owner-navigation"
 import { FoodEmptyArtwork } from "./food-artwork"
 import { formatFoodTableTime } from "./table-clock"
@@ -66,6 +68,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
   const [sheetTableNumber,setSheetTableNumber]=useState<number|null>(null)
   const orderActions=useRef<FoodTableOrderActions>(null)
   const orderSheetBody=useRef<HTMLDivElement>(null)
+  const reviewOnOpen=useRef(false)
   const transferLock=useRef(false)
   const [opening,setOpening]=useState<FoodTable|null>(null)
   const [guestName,setGuestName]=useState("")
@@ -73,9 +76,17 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
   const openLock=useRef(false)
   const [closing,setClosing]=useState<string|null>(null)
   const [closingError,setClosingError]=useState("")
+  const [closePreview,setClosePreview]=useState<FoodClosePreview|null>(null)
+  const [closePreviewError,setClosePreviewError]=useState("")
+  const [closePreviewLoading,setClosePreviewLoading]=useState(false)
+  const [closePreviewRevision,setClosePreviewRevision]=useState(0)
+  const closeAttempt=useRef<{checkId:string;key:string}|null>(null)
   const [clock,setClock]=useState(()=>Date.now())
   // Ignore responses from superseded refreshes, including after a company/page switch.
   const refreshRequestId=useRef(0)
+  // Live updates refresh the snapshot, debounced so a burst of order events
+  // does not retrigger a fetch per event.
+  const liveRefreshTimer=useRef<number|undefined>(undefined)
 
   const refresh=useCallback(async()=>{
     const requestId=++refreshRequestId.current
@@ -86,7 +97,11 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
       setData(response.snapshot);setError("")
     }catch(reason){
       if(requestId!==refreshRequestId.current)return
-      setData(null);setError(reason instanceof Error?reason.message:"Não foi possível consultar o restaurante.")
+      const code=(reason as {code?:string})?.code
+      // Keep the last snapshot visible on transient network failures; never
+      // retain it after access is revoked or the tenant becomes unavailable.
+      if(!["NETWORK","TIMEOUT","INVALID_RESPONSE"].includes(code??""))setData(null)
+      setError(reason instanceof Error?reason.message:"Não foi possível consultar o restaurante.")
     }finally{
       if(requestId===refreshRequestId.current)setLoading(false)
     }
@@ -97,10 +112,41 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
     void refresh()
     return()=>{requestRef.current++}
   },[refresh])
+  const scheduleLiveRefresh=useCallback(()=>{
+    window.clearTimeout(liveRefreshTimer.current)
+    liveRefreshTimer.current=window.setTimeout(()=>{void refresh()},500)
+  },[refresh])
+  const live=useFoodEvents(companyId,{
+    onEvent:()=>scheduleLiveRefresh(),
+    onResync:()=>{void refresh()},
+  })
+  useEffect(()=>()=>window.clearTimeout(liveRefreshTimer.current),[])
   useEffect(()=>{setOrderDrafts({});setOrderReviewing(false)},[companyId])
   useEffect(()=>{
-    if(showOrderComposer)orderSheetBody.current?.scrollTo({top:0})
-    else setOrderReviewing(false)
+    if(!closing)return
+    let active=true
+    // Never use an older preview (or another table) to authorize closing.
+    foodClient.closePreview(companyId,closing).then(({preview})=>{
+      if(active){setClosePreview(preview);setClosePreviewError("")}
+    }).catch(reason=>{
+      if(active){
+        setClosePreview(null)
+        setClosePreviewError(reason instanceof Error?reason.message:"Não foi possível conferir o saldo.")
+      }
+    }).finally(()=>{if(active)setClosePreviewLoading(false)})
+    return()=>{active=false}
+  },[companyId,closing,closePreviewRevision])
+  useEffect(()=>{
+    if(showOrderComposer){
+      orderSheetBody.current?.scrollTo({top:0})
+      if(reviewOnOpen.current){
+        reviewOnOpen.current=false
+        orderActions.current?.review()
+      }
+    }else{
+      reviewOnOpen.current=false
+      setOrderReviewing(false)
+    }
   },[showOrderComposer])
   useEffect(()=>{
     const id=window.setInterval(()=>setClock(Date.now()),30000)
@@ -129,6 +175,14 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
     setOrderReviewing(false)
     setShowOrderComposer(true)
     orderSheetBody.current?.scrollTo({top:0})
+  }
+  function finalizeCurrentOrder(){
+    if(!viewing||busy||orderSending||!data?.canWrite){showAddOrder();return}
+    const draft=orderDrafts[viewing]
+    // "Finalizar" must lead to review of an existing draft, not silently
+    // duplicate "Adicionar". Without items, open the catalog first.
+    reviewOnOpen.current=Boolean(draft?.uncertain||Object.values(draft?.quantities??{}).some(q=>q>0))
+    showAddOrder()
   }
   async function openTableCheck(){
     const name=guestName.trim()
@@ -182,22 +236,33 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
       setTransferConfirm(false)
     }finally{transferLock.current=false;setBusy(false)}
   }
+  function prepareClose(checkId:string|null){
+    if(!checkId)return
+    setClosePreview(null);setClosePreviewError("");setClosePreviewLoading(true)
+    setClosingError("");closeAttempt.current=null;setClosing(checkId)
+  }
   async function closeCheck(){
-    if(!closing||busy)return
+    if(!closing||busy||closePreviewLoading||closePreview?.checkId!==closing||!closePreview.canClose)return
     const closedId=closing
+    const key=closeAttempt.current?.checkId===closedId?closeAttempt.current.key:crypto.randomUUID()
+    closeAttempt.current={checkId:closedId,key}
     setBusy(true);setClosingError("")
     try{
-      await foodClient.closeCheck(companyId,closedId)
+      await foodClient.closeCheck(companyId,closedId,key)
+      closeAttempt.current=null
       setOrderDrafts(old=>{const next={...old};delete next[closedId];return next})
       setClosing(null)
       await refresh()
-    }
-    catch(reason){setClosingError(reason instanceof Error?reason.message:"Não foi possível encerrar a comanda.")}
-    finally{setBusy(false)}
+    }catch(reason){
+      setClosingError(reason instanceof Error?reason.message:"Não foi possível encerrar a comanda.")
+      setClosePreview(null);setClosePreviewLoading(true);setClosePreviewRevision(rev=>rev+1)
+      void refresh()
+    }finally{setBusy(false)}
   }
 
   const activeTable=data?.tables.find(table=>table.checkId===viewing)
   const closingTable=data?.tables.find(table=>table.checkId===closing)
+  const closeStatus=closePreview?.checkId===closing?closePreview:null
   const freeTables=data?.tables.filter(table=>!table.checkId)??[]
 
   const metrics=data?[
@@ -245,6 +310,12 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
         <RefreshCw aria-hidden="true" className={"size-3.5 "+(loading?"animate-spin":"")}/>
         <span>Atualizar</span>
       </Button>
+      <span role="status" aria-label={live.status==="live"?"Atualizações ao vivo ativas":"Reconectando atualizações ao vivo"}
+        className={"hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium sm:inline-flex "+
+          (live.status==="live"?"border-emerald-200 bg-emerald-50 text-emerald-800":"border-amber-200 bg-amber-50 text-amber-800")}>
+        <span className={"size-1.5 rounded-full "+(live.status==="live"?"bg-emerald-500":"animate-pulse bg-amber-500")}/>
+        {live.status==="live"?"Ao vivo":"Reconectando…"}
+      </span>
     </div>
     {error&&<div role="alert" className="mb-5 flex items-start gap-2.5 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-red-800">
       <AlertCircle className="mt-0.5 size-4 shrink-0"/><span className="flex-1">{error}</span>
@@ -297,7 +368,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                     <div className="divide-y divide-border/60 sm:hidden">
                       {data.orders.slice(0,5).map(order=><div key={order.id} className="flex items-center justify-between gap-3 px-4 py-3">
                         <div className="min-w-0">
-                          <p className="truncate text-[13px] font-medium">{order.channel==="table"?"Mesa "+(order.tableNumber??"?"):(order.customerName||"Entrega")}</p>
+                          <p className="truncate text-[13px] font-medium">{order.channel==="table"?"Mesa "+(order.tableNumber??"?"):order.channel==="counter"?"Balcão":(order.customerName||"Entrega")}</p>
                           <p className="mt-1 text-[11px] text-muted-foreground">{new Date(order.createdAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</p>
                         </div>
                         <div className="shrink-0 text-right">
@@ -315,8 +386,8 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                     </TableRow></TableHeader>
                     <TableBody>{data.orders.slice(0,5).map(order=><TableRow key={order.id} className="hover:bg-muted/40">
                       <TableCell className="max-w-36 pl-5">
-                        <p className="truncate text-[13px] font-medium">{order.channel==="table"?"Mesa "+(order.tableNumber??"?"):(order.customerName||"Entrega")}</p>
-                        <p className="mt-0.5 text-[11px] text-muted-foreground">{order.channel==="table"?"Comanda":"Delivery"}</p>
+                        <p className="truncate text-[13px] font-medium">{order.channel==="table"?"Mesa "+(order.tableNumber??"?"):order.channel==="counter"?"Balcão":(order.customerName||"Entrega")}</p>
+                        <p className="mt-0.5 text-[11px] text-muted-foreground">{order.channel==="table"?"Comanda":order.channel==="counter"?"Balcão":"Delivery"}</p>
                       </TableCell>
                       <TableCell className="hidden text-xs text-muted-foreground sm:table-cell">
                         {new Date(order.createdAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}
@@ -389,7 +460,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" sideOffset={6} className="min-w-44">
                     <DropdownMenuItem onSelect={()=>{setSheetTableNumber(table.number);setSheetView("orders");setShowOrderComposer(false);setSheetError("");setViewing(table.checkId)}}>Ver comanda</DropdownMenuItem>
-                    <DropdownMenuItem disabled={disabled} onSelect={()=>{setClosingError("");setClosing(table.checkId)}} className="text-destructive">
+                    <DropdownMenuItem disabled={disabled} onSelect={()=>prepareClose(table.checkId)} className="text-destructive">
                       Fechar Mesa
                     </DropdownMenuItem>
                   </DropdownMenuContent>
@@ -425,6 +496,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
           {tab==="catalog"&&<FoodOwnerCatalog companyId={companyId} data={data} disabled={disabled} onChanged={refresh}/>}
           {tab==="inventory"&&<Suspense fallback={<Skeleton className="h-64 rounded-2xl"/>}><FoodOwnerInventory companyId={companyId} products={data.products} disabled={disabled} onChanged={refresh}/></Suspense>}
           {tab==="orders"&&<FoodOwnerOrders companyId={companyId} data={data} disabled={disabled} loading={loading} onPageChange={setOrdersPage} onChanged={refresh}/>}
+          {tab==="kitchen"&&<FoodKdsPanel companyId={companyId} disabled={disabled} onChanged={refresh}/>}
           {tab==="print"&&<FoodOwnerPrint companyId={companyId} data={data} disabled={disabled} onChanged={refresh}/>}
           {tab==="cashier"&&<Suspense fallback={<Skeleton className="h-64 rounded-2xl"/>}><FoodCashierPanel companyId={companyId} companyName={companyName} role={role}/></Suspense>}
           {tab==="reports"&&<Suspense fallback={<Skeleton className="h-64 rounded-2xl"/>}><FoodOwnerReports companyId={companyId}/></Suspense>}
@@ -531,7 +603,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                     <X aria-hidden="true" className="size-4"/> Fechar painel
                   </DropdownMenuItem>
                   <DropdownMenuItem disabled={disabled} className="text-destructive"
-                    onSelect={()=>{setClosingError("");setClosing(viewing);setViewing(null);setShowOrderComposer(false)}}>
+                    onSelect={()=>{prepareClose(viewing);setViewing(null);setShowOrderComposer(false)}}>
                     Fechar Mesa
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -607,7 +679,7 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
                 disabled={busy||orderSending} onClick={showAddOrder}>Adicionar pedido</Button>
               <Button type="button" variant="outline"
                 className="min-h-12 min-w-0 flex-1 rounded-xl px-2 text-[12px] font-medium text-muted-foreground hover:text-foreground"
-                disabled={busy||orderSending} onClick={showAddOrder}>Finalizar pedido</Button>
+                disabled={busy||orderSending} onClick={finalizeCurrentOrder}>Finalizar pedido</Button>
             </>):<Button type="button" variant="outline" className="min-h-12 w-full rounded-xl"
             onClick={()=>{setSheetView("orders");setTransferConfirm(false);setSheetError("")}}>
             <ArrowLeft aria-hidden="true" className="size-4"/> Voltar à comanda
@@ -619,7 +691,9 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
     {splitAccount&&<FoodSplitDialog key={splitAccount.targetId} companyId={companyId} account={splitAccount}
       onClose={()=>{const id=splitAccount.targetId;setSplitAccount(null);setSheetView("orders");setViewing(id)}}
       onChanged={async()=>{setOrderRevision(old=>old+1);await refresh()}}/>}
-    <Sheet open={Boolean(closing)} onOpenChange={value=>{if(!value&&!busy){setClosing(null);setClosingError("")}}}>
+    <Sheet open={Boolean(closing)} onOpenChange={value=>{
+      if(!value&&!busy){setClosing(null);setClosingError("");setClosePreview(null);closeAttempt.current=null}
+    }}>
       <SheetContent side="bottom" showCloseButton={false} data-food-table-close-sheet
         className="max-h-[calc(100dvh-12px)] w-full gap-0 overflow-y-auto overscroll-contain rounded-t-[28px] border-x-0 border-b-0 border-t border-border bg-background p-0 shadow-2xl sm:mx-auto sm:max-w-lg">
         <div aria-hidden="true" className="mx-auto mt-3 h-1.5 w-10 shrink-0 rounded-full bg-muted-foreground/25"/>
@@ -631,12 +705,35 @@ export function FoodOwnerPanel({companyId,companyName,role,userId,userEmail,comp
           </SheetDescription>
         </SheetHeader>
         <div className="space-y-4 px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-3 sm:px-6">
-          <p className="text-[12px] text-muted-foreground">O fechamento não emite nota fiscal.</p>
+          {closeStatus?<div data-food-close-preview className="space-y-3 rounded-2xl border border-border/70 bg-muted/25 p-4">
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div><p className="text-[11px] text-muted-foreground">Pedidos</p><p className="mt-1 text-[14px] font-semibold tabular-nums">{brl(closeStatus.totalCents)}</p></div>
+              <div><p className="text-[11px] text-muted-foreground">Recebido</p><p className="mt-1 text-[14px] font-semibold tabular-nums">{brl(closeStatus.paidCents)}</p></div>
+              <div><p className="text-[11px] text-muted-foreground">Saldo</p><p className="mt-1 text-[14px] font-semibold tabular-nums">{brl(closeStatus.remainingCents)}</p></div>
+            </div>
+            <p role="status" className="text-[12px] text-muted-foreground">
+              {closeStatus.status!=="open"?"Esta comanda já foi encerrada no servidor.":
+               closeStatus.pendingOrders>0?closeStatus.pendingOrders+" pedido(s) ainda não estão prontos.":
+               closeStatus.remainingCents!==0?"Confira e registre o saldo no Caixa antes de fechar.":
+               "Pronta para fechamento. Nenhum pedido pendente e saldo quitado."}
+            </p>
+          </div>:<p role="status" className="text-[12px] text-muted-foreground">
+            {closePreviewError||"Conferindo pedidos e pagamentos registrados…"}
+          </p>}
+          <p className="text-[12px] text-muted-foreground">Não emite nota fiscal nem confirma pagamentos automaticamente.</p>
           {closingError&&<p role="alert" className="rounded-xl bg-destructive/5 p-3 text-[13px] text-destructive">{closingError}</p>}
+          {closePreviewError&&<Button type="button" variant="outline" className="min-h-11 w-full"
+            onClick={()=>{setClosePreviewError("");setClosePreviewLoading(true);setClosePreviewRevision(rev=>rev+1)}}>
+            Consultar novamente
+          </Button>}
+          {closeStatus?.status==="open"&&!closeStatus.canClose&&<Button type="button" variant="outline" className="min-h-11 w-full"
+            onClick={()=>{
+              setClosing(null);setTab(closeStatus.pendingOrders>0?"orders":"cashier")
+            }}>{closeStatus.pendingOrders>0?"Ver pedidos em andamento":"Abrir Caixa"}</Button>}
           <div className="grid grid-cols-2 gap-3">
             <Button type="button" variant="outline" className="min-h-12 rounded-xl" disabled={busy}
-              onClick={()=>{setClosing(null);setClosingError("")}}>Cancelar</Button>
-            <Button type="button" className="min-h-12 rounded-xl" disabled={busy||!closing}
+              onClick={()=>{setClosing(null);setClosingError("");setClosePreview(null);closeAttempt.current=null}}>Cancelar</Button>
+            <Button type="button" className="min-h-12 rounded-xl" disabled={busy||!closeStatus?.canClose||closePreviewLoading}
               onClick={()=>void closeCheck()}>{busy?"Fechando...":"Fechar Mesa"}</Button>
           </div>
         </div>

@@ -406,9 +406,10 @@ export function deleteCompany(db, user, id, body, config = null) {
     if (db.prepare('SELECT 1 FROM food_cash_shifts WHERE company_id=? LIMIT 1').get(id)) {
       return { error: 'COMPANY_HAS_FOOD_CASH_RECORDS' }
     }
-    // tenant_audit uses ON DELETE RESTRICT; remove only this company's entries,
-    // then allow SQLite cascades to clean memberships, branding and workspaces.
-    db.prepare('DELETE FROM tenant_audit WHERE company_id=?').run(id)
+    // tenant_audit is NEVER deleted with the company (v25): company_id is
+    // nullable with ON DELETE SET NULL and company_id_retained keeps the
+    // original UUID, so the audit trail survives the deletion it records.
+    // SQLite cascades clean memberships, branding and workspaces.
     db.prepare('DELETE FROM companies WHERE id=?').run(id)
     // Preserve a minimal actor/UUID audit, without name, phone or images.
     auditCompany(db, 'admin.company_deleted', user.id, id, { permanent: true })

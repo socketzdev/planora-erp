@@ -1,5 +1,7 @@
 # CircleCI Free: CI oficial e exclusivo do Planora
 
+> **DESCONTINUADO em 05/12/2026 por decisão do proprietário — não usar.** O CI oficial passou a ser GitHub Actions (`.github/workflows/ci.yml`, job `planora-quality`), com substituto local `npm run ci:local`. Este documento é histórico.
+
 **Situação em 17/11/2026:** projeto CircleCI efetivamente conectado ao GitHub, acionamento por push funcionando e **pipeline `build-and-test` verde no commit `9a49d701cd` da branch de trabalho**, confirmado por captura fornecida pelo proprietário. A configuração foi posteriormente ampliada com novos cenários; o status remoto da versão ampliada **ainda precisa ser confirmado**. Isso não comprova `main` verde nem produção homologada.
 
 A bateria estendida, testada localmente em Linux isolado com **60 testes Node, 39 Playwright E2E, 4 testes multi-browser, 1.300.000 verificações de estresse e 4 casos de recovery**, está documentada em [HOMOLOGATION_CIRCLECI_EXTENDED_2026-11-17.md](HOMOLOGATION_CIRCLECI_EXTENDED_2026-11-17.md).

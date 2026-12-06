@@ -50,7 +50,7 @@ test("Owner and waiter tables are square compact shadcn tiles; actions and statu
   assert.match(owner,/data-food-table-action=\{table\.checkId\?"view":"open"\}/)
   assert.match(owner,/foodClient\.check\(companyId,\{/)
   assert.match(owner,/if\(table\.checkId\)\{setSheetTableNumber\(table\.number\);setSheetView\("orders"\);setShowOrderComposer\(false\);setSheetError\(""\);setViewing\(table\.checkId\)\}/)
-  assert.match(owner,/onSelect=\{\(\)=>\{setClosingError\(""\);setClosing\(table\.checkId\)\}\}/)
+  assert.match(owner,/onSelect=\{\(\)=>prepareClose\(table\.checkId\)\}/)
   assert.match(owner,/disabled=\{disabled\}/)
   assert.match(waiter,/disabled=\{!table\.checkId&&!canDraft\}/)
   assert.match(waiter,/setSelectedTableId\(table\.id\)/)

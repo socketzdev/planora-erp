@@ -1,7 +1,7 @@
 # Arquitetura atual do Planora
 
-> **Sincronizado com a `main` em 05/12/2026, HEAD `3ef74f1baa663bb0b165b104ec4c04596f930425` (22/11/2026).**
-> A versão anterior deste arquivo era um snapshot v6 (branch `feat/team-and-workspace-foundation-v6-20261117`) com a nota de que a `main` estava na v4 — isso **não é mais verdade**. A `main` atual inclui migrações até v23, Food operacional v18–v23, billing manual, notificações (v16) e equipe de plataforma. O snapshot v6 foi movido para o apêndice **[histórico]** no fim deste arquivo.
+> **Sincronizado com a `main` em 05/12/2026, HEAD `f87e16e8` (05/12/2026).**
+> A versão anterior deste arquivo era um snapshot v6 (branch `feat/team-and-workspace-foundation-v6-20261117`) com a nota de que a `main` estava na v4 — isso **não é mais verdade**. A integração da homologação (branch `fix/homologacao-integracao-20261206`, ainda sem merge na `main`) inclui migrações até v26 (pizzas v24, segurança v25, balcão/SSE v26), Food operacional v18–v26, billing manual, notificações (v16) e equipe de plataforma. O snapshot v6 foi movido para o apêndice **[histórico]** no fim deste arquivo.
 > Arquitetura **single-server**, sem serviços externos mandatórios em runtime da API.
 
 ## Visão geral
@@ -36,7 +36,7 @@ Browser  http://localhost:5173  (dev)
          ├─ /api/tenants/*: associação explícita e settings por empresa
          ├─ /api/admin/companies/:id/isolation: metadados administrativos
          ├─ /api/admin/companies/:id/food-panel: leitura Food auditada, sem impersonação
-         └─ SQLite DatabaseSync / WAL: db.mjs + db-schema.mjs (v1–v15) + *-schema.mjs (v18–v23)
+         └─ SQLite DatabaseSync / WAL: db.mjs + db-schema.mjs (v1–v15) + *-schema.mjs (v18–v26)
                 ├─ users / sessions / login_limits / recovery_codes
                 ├─ companies / company_settings / company_memberships
                 ├─ company_invitations (hash e estado de convite v5)
@@ -56,7 +56,7 @@ Browser  http://localhost:5173  (dev)
                 └─ auth_audit / admin_audit / schema_migrations
 ~~~
 
-Não existe ORM, microserviço, Redis, fila, Postgres, GraphQL ou gateway. **Existem** convites por link manual, gestão de colaboradores v5, páginas por tenant, billing manual sem cobrança real, notificações persistidas e Food operacional v18–v23 — sem verificação externa de e-mail, sem NFC-e e sem homologação de produção. **Há isolamento lógico de acesso por empresa** com vínculos explícitos, FKs compostas nos dados Food e autenticação no servidor. Consulte [TENANCY.md](TENANCY.md).
+Não existe ORM, microserviço, Redis, fila, Postgres, GraphQL ou gateway. **Existem** convites por link manual, gestão de colaboradores v5, páginas por tenant, billing manual sem cobrança real, notificações persistidas e Food operacional v18–v26 (integração, sem merge na `main`) — sem verificação externa de e-mail, sem NFC-e e sem homologação de produção. **Há isolamento lógico de acesso por empresa** com vínculos explícitos, FKs compostas nos dados Food e autenticação no servidor. Consulte [TENANCY.md](TENANCY.md).
 
 ## Frontend
 
@@ -79,7 +79,7 @@ Não existe ORM, microserviço, Redis, fila, Postgres, GraphQL ou gateway. **Exi
 - `server/admin.mjs`: consulta agregada do dashboard, listagem SQL, criação idempotente e transição de status com auditoria.
 - `server/tenancy.mjs`: contexto tenant por user/company, listagem restrita, settings protegidas por owner/manager e resumo administrativo.
 - `server/team.mjs`: convites por token hash, cadastro/aceitação, cargo por empresa (inclui courier), revogação e auditoria. Serviço reutilizado por Admin e owner/manager.
-- `server/db.mjs` / `server/db-schema.mjs` / `server/db-transaction.mjs`: schema, índices, migrações aditivas v1–v23 e `BEGIN IMMEDIATE`/`COMMIT` com rollback.
+- `server/db.mjs` / `server/db-schema.mjs` / `server/db-transaction.mjs`: schema, índices, migrações aditivas v1–v26 e `BEGIN IMMEDIATE`/`COMMIT` com rollback.
 - `server/backup.mjs` e `backup-cli.mjs`: snapshot SQLite, criptografia e restauração para novo arquivo.
 - `server/food-*.mjs`: serviços Food com revalidação de sessão, vínculo, cargo, licença e workspace **dentro** de `BEGIN IMMEDIATE`; chave UUID idempotente e fingerprint por operação; preços capturados (snapshot) pelo servidor no aceite; impressão criada na mesma transação do pedido.
 - `server/subscriptions.mjs` / `server/billing-*.mjs`: entitlement temporal, catálogo versionado, trial 14 dias, cortesia 30 dias — **sem gateway, webhook ou cobrança real**.
@@ -103,11 +103,11 @@ Não existe ORM, microserviço, Redis, fila, Postgres, GraphQL ou gateway. **Exi
 
 Existe na `main` (fundação operacional, **sem homologação de produção**): mesas e comandas, categorias/produtos em centavos, pedidos por mesa e delivery, transferência e divisão de conta, caixa manual com turnos e pagamentos parciais informados pelo operador, estoque com fichas técnicas e baixa transacional, relatórios 7/30 dias, delivery com bairros, entregador courier, garçom offline com IndexedDB, impressão **não fiscal** com fila transacional e confirmação humana. Ver [FOOD_ARCHITECTURE_2026-11-21.md](FOOD_ARCHITECTURE_2026-11-21.md), [FOOD_PHASE2_2026-11-21.md](FOOD_PHASE2_2026-11-21.md) e [FOOD_PHASE3_2026-11-21.md](FOOD_PHASE3_2026-11-21.md).
 
-Não existe: NFC-e/NF-e, gateway de pagamento, Pix/TEF automático, KDS, app mobile nativo, SSE maduro em produção, impressora ESC/POS física homologada, sincronização automática offline. A confirmação humana de impressão **não** é prova física de que o papel saiu. Detalhes e limites em [FOOD_ARCHITECTURE_2026-11-21.md](FOOD_ARCHITECTURE_2026-11-21.md).
+Não existe: NFC-e/NF-e, gateway de pagamento, Pix/TEF automático, app mobile nativo, impressora ESC/POS física homologada, sincronização automática offline. O tempo real (SSE) existe em processo único com hub em memória (sem pub/sub entre instâncias) e o KDS existe como tela de tickets abertos. A confirmação humana de impressão **não** é prova física de que o papel saiu. Detalhes e limites em [FOOD_ARCHITECTURE_2026-11-21.md](FOOD_ARCHITECTURE_2026-11-21.md).
 
 ## Arquitetura ainda ausente
 
-Isolamento lógico v4/v5/v6, cargos, convites, billing manual e Food v18–v23 existem. Ainda faltam: homologação de produção (domínio HTTPS, backup offsite, restore drill, monitoramento), segregação de credenciais de identidade vs. runtime (issue #66), recuperação institucional de MFA (issue #67), testes de concorrência/carga real, auditoria WCAG e validação visual em aparelhos reais. Não apresentar a fundação como ERP operacional pronto. Veja [TENANCY.md](TENANCY.md) e `docs/PRODUCTION_READINESS_2026-11-17.md` (snapshot de 17/11 — os gates lá listados continuam abertos).
+Isolamento lógico v4/v5/v6, cargos, convites, billing manual e Food v18–v26 existem na integração. Ainda faltam: homologação de produção (domínio HTTPS, backup offsite, restore drill, monitoramento), segregação de credenciais de identidade vs. runtime (issue #66), recuperação institucional de MFA (issue #67), testes de concorrência/carga real, auditoria WCAG e validação visual em aparelhos reais. Não apresentar a fundação como ERP operacional pronto. Veja [TENANCY.md](TENANCY.md) e `docs/PRODUCTION_READINESS_2026-11-17.md` (snapshot de 17/11 — os gates lá listados continuam abertos).
 
 ## Não quebrar a arquitetura sem ADR
 

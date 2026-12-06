@@ -4,7 +4,7 @@ Adicionar coluna opcional UNIQUE users.whatsapp_phone; tabela whatsapp_challenge
 
 # Banco de dados e migrações (contrato atual)
 
-**Implementação fonte:** `server/db.mjs`, `server/admin.mjs`, `server/tenancy.mjs` e `server/provisioning.mjs`. Banco único SQLite via `node:sqlite`/`DatabaseSync`. A migração v4 implementa **isolamento lógico na API** para recursos existentes, sem bases físicas independentes e sem operações Food. Consulte [TENANCY.md](TENANCY.md). Arquivo padrão: `./data/planora-auth.sqlite` (definido por `AUTH_DATABASE_PATH`).
+**Implementação fonte:** `server/db.mjs`, `server/admin.mjs`, `server/tenancy.mjs` e `server/provisioning.mjs`. Banco único SQLite via `node:sqlite`/`DatabaseSync`. As migrações v4–v5 implementam **isolamento lógico na API** (associação explícita usuário/empresa, cargos por tenant, convites de uso único), sem bases físicas independentes; as migrações v18–v26 acrescentam a operação Food (mesas, comandas, pedidos, caixa, estoque, impressão, delivery, despesas, tamanhos de pizza v24, segurança v25, balcão/SSE v26) sobre a mesma base. Consulte [TENANCY.md](TENANCY.md). Arquivo padrão: `./data/planora-auth.sqlite` (definido por `AUTH_DATABASE_PATH`).
 
 ## Conexão e transações
 
@@ -57,7 +57,9 @@ PK composta `(user_id, code_hash)`, FK CASCADE. Código de recuperação é pers
 | `created_at` | INTEGER | criação ms |
 | `created_by` | FK users RESTRICT | operador de cadastro |
 
-**Importante:** `setup_status='ready'` é valor permitido no schema, mas **não existe API implementada de provisionamento**. Não marcar empresa pronta artificialmente.
+**Importante:** `setup_status='ready'` é valor permitido no schema e existe API
+implementada de provisionamento (`POST /api/admin/companies/:id/provision`, ver
+[API.md](API.md)). Não marcar empresa pronta artificialmente.
 
 ### `company_settings`
 
@@ -88,6 +90,26 @@ PK composta `(company_id, user_id)`, ambas FKs. A coluna legada `permission` per
 3. Idempotência, setup, company_settings e details_json.
 4. Associação explícita usuário/empresa e auditoria tenant sem acesso implícito.
 5. Cargo granular por empresa e convites de uso único com token hash; preserva vínculos da v4.
+6. Bootstrap técnico de workspace por empresa (`company_provisioning`, `food_workspaces`, `food_categories`, `food_tables`).
+7. WhatsApp verificado: `users.whatsapp_phone`, `whatsapp_challenges`, `whatsapp_limits`.
+8. Outbox durável de OTP WhatsApp (cifrado).
+9. Idempotência por sessão no vínculo de WhatsApp (`link_session_hash`).
+10. Cadastro verificado de primeiro proprietário por WhatsApp.
+11. Equipe administrativa global (owner/admin/viewer).
+12. Convites administrativos globais.
+13. Assinaturas comerciais, eventos e ledger de billing.
+14. Avisos duráveis de recuperação de licença.
+15. Catálogo de planos versionado e imutável.
+16. Notificações persistidas do Superadmin.
+17. Branding de empresa (`company_branding`).
+18. Food base: cargos, comandas, pedidos, idempotência, impressão e auditoria (`food_events`).
+19. Caixa manual: turnos, pagamentos, movimentos.
+20. Estoque: itens, fichas técnicas, consumos e movimentos.
+21. Autorização única para iniciar cada tentativa de impressão.
+22. Divisão de conta, estações de impressão e bairros de delivery.
+23. Despesas operacionais Food.
+
+Fonte das descrições: `server/db-schema.mjs` e `server/food-*-schema.mjs`.
 
 `openDatabase` executa `CREATE TABLE IF NOT EXISTS`, inspeciona `PRAGMA table_info`, adiciona colunas legadas e registra versões sob transação. **Esta não é uma plataforma genérica de migrações versionadas.** A v4 é aditiva e precisa ser exercitada numa cópia restaurada do banco antes da produção. Para mudanças grandes, criar mecanismo de migrations explícitas e reversíveis/planejáveis em PR própria.
 
@@ -112,10 +134,15 @@ PK composta `(company_id, user_id)`, ambas FKs. A coluna legada `permission` per
 
 ## Migração futura para tenancy
 
-A fundação v4/v5 definiu associação usuário/empresa, escopo e cargos. **Antes de criar tabelas de pedidos**, garantir `company_id` não nulo por recurso, FKs/índices compostos para impedir relações cruzadas, permissões Food por ação, testes adversariais e versionamento/concorrência do banco. Veja [TENANCY.md](TENANCY.md). **Não** usar apenas a URL ou um ID vindo do cliente como autoridade.
+A fundação v4/v5 definiu associação usuário/empresa, escopo e cargos. Os
+requisitos abaixo para tabelas de pedidos foram **cumpridos na v18** (Food base):
+`company_id` não nulo por recurso, FKs/índices compostos para impedir relações
+cruzadas, permissões Food por ação, testes adversariais e versionamento/
+concorrência do banco. Veja [TENANCY.md](TENANCY.md). **Não** usar apenas a URL
+ou um ID vindo do cliente como autoridade.
 
 ## Migração v6: preparação técnica por empresa
 
 A v6 adiciona `company_provisioning` (`company_id` PK, status `pending|provisioning|ready|failed`, contador de tentativas e datas), `food_workspaces` (`company_id` PK, schema_version), `food_categories` e `food_tables` com escopo obrigatório `company_id` e chaves compostas. Não há dados fictícios/seeding em categorias e mesas. O cadastro novo grava a estrutura de forma atômica (`BEGIN IMMEDIATE`); empresas antigas permanecem pendentes até POST administrativo de provisionamento. Leia [WORKSPACE_PROVISIONING.md](WORKSPACE_PROVISIONING.md).
 
-`companies.setup_status='ready'` passa a indicar **somente bootstrap técnico** da empresa. A API de workspace verifica de forma independente a presença real da raiz técnica; esse estado **não habilita** pedidos, PDV, pagamentos ou impressão. Antes de aplicar v6 em DB persistente, gerar e restaurar backup em ambiente isolado.
+`companies.setup_status='ready'` passa a indicar **somente bootstrap técnico** da empresa. A API de workspace verifica de forma independente a presença real da raiz técnica; esse estado **não habilita** por si só a operação Food — pedidos, caixa manual, pagamentos, impressão e PDV de balcão existem como módulos v18–v26 (integração da homologação, sem merge na `main`) e exigem workspace, licença ativa e cargo. Antes de aplicar v6 em DB persistente, gerar e restaurar backup em ambiente isolado.

@@ -135,6 +135,9 @@ const SECURITY_EVENTS = Object.freeze({
   'auth.mfa_enabled': ['Autenticador ativado', 'A verificação em duas etapas foi ativada na sua conta.'],
   'auth.mfa_disabled': ['Autenticador desativado', 'A verificação em duas etapas foi desativada na sua conta.'],
   'auth.mfa_recovery_rotated': ['Códigos de recuperação renovados', 'Os códigos de recuperação da sua conta foram renovados.'],
+  'auth.mfa_recovery_requested': ['Recuperação de autenticador solicitada', 'Uma recuperação do autenticador da sua conta foi solicitada e aguarda aprovação.'],
+  'auth.mfa_recovery_approved': ['Recuperação de autenticador aprovada', 'A recuperação do autenticador da sua conta foi aprovada por outro Superadmin.'],
+  'auth.mfa_recovery_executed': ['Autenticador desativado por recuperação', 'O autenticador da sua conta foi desativado por uma recuperação aprovada.'],
   'auth.sessions_revoked': ['Sessões encerradas', 'As sessões da sua conta foram encerradas.'],
 })
 export function notifySecurityAudit(db, auditId, event, userId, now = Date.now()) {

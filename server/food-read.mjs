@@ -20,7 +20,9 @@ export function foodSnapshot(db,user,companyId,requestedPage=1) {
   // Each device gets an availability hint. The authoritative stock check
   // still runs inside the order transaction, especially after offline replay.
   const products=db.prepare(
-    "SELECT p.id,p.category_id AS categoryId,p.name,p.price_cents AS priceCents,p.active,p.print_station AS station,"+
+    "SELECT p.id,p.category_id AS categoryId,"+
+    " CASE WHEN p.size IS NULL THEN p.name ELSE p.name || ' · ' || p.size END AS name,"+
+    " p.name AS baseName,p.size,p.price_cents AS priceCents,p.active,p.print_station AS station,"+
     " EXISTS(SELECT 1 FROM food_product_ingredients r WHERE r.company_id=p.company_id AND r.product_id=p.id) AS stockTracked,"+
     " (p.active=1 AND NOT EXISTS(SELECT 1 FROM food_product_ingredients r"+
     " JOIN food_stock_items s ON s.company_id=r.company_id AND s.id=r.stock_item_id"+
@@ -78,7 +80,8 @@ export function foodCourierOrderCatalog(db,user,companyId) {
   const scope=foodAccess(db,user,companyId,['courier'])
   if(scope.error)return scope
   const products=db.prepare(
-    "SELECT p.id,p.name,p.price_cents AS priceCents,p.category_id AS categoryId,p.active,"+
+    "SELECT p.id,CASE WHEN p.size IS NULL THEN p.name ELSE p.name || ' · ' || p.size END AS name,"+
+    " p.name AS baseName,p.size,p.price_cents AS priceCents,p.category_id AS categoryId,p.active,"+
     " (NOT EXISTS(SELECT 1 FROM food_product_ingredients r JOIN food_stock_items s"+
     " ON s.company_id=r.company_id AND s.id=r.stock_item_id"+
     " WHERE r.company_id=p.company_id AND r.product_id=p.id"+
@@ -105,6 +108,46 @@ export function assignedFoodDeliveries(db,user,companyId,tab='all',requestedPage
   `).all(companyId,user.id,tab,tab,DELIVERY_PAGE_SIZE+1,(page-1)*DELIVERY_PAGE_SIZE)
   return {deliveries:rows.slice(0,DELIVERY_PAGE_SIZE),page,hasMore:rows.length>DELIVERY_PAGE_SIZE,
     canWrite:accessForCompany(db,companyId).canWrite}
+}
+
+export function readFoodKds(db,user,companyId,station='all',now=Date.now()) {
+  const scope=foodAccess(db,user,companyId,['owner','manager','waiter','cashier'])
+  if (scope.error) return scope
+  if (!['all','kitchen','bar'].includes(station)) return failure('INVALID_FOOD_PAGE')
+  // Open tickets only, oldest first. Ready tickets stay visible awaiting
+  // pickup; cancelled/delivered orders leave the screen.
+  const orders=db.prepare(`
+    SELECT o.id,o.channel,o.customer_name AS customerName,o.status,
+      o.total_cents AS totalCents,o.created_at AS createdAt,o.updated_at AS updatedAt,
+      t.number AS tableNumber,
+      EXISTS(SELECT 1 FROM food_print_jobs j WHERE j.company_id=o.company_id AND j.order_id=o.id
+        AND j.status IN ('queued','claimed','failed','uncertain')
+        AND COALESCE(j.last_error,'')!='ORDER_CANCELLED') AS printPending
+    FROM food_orders o
+    LEFT JOIN food_checks ch ON ch.company_id=o.company_id AND ch.id=o.check_id
+    LEFT JOIN food_tables t ON t.company_id=ch.company_id AND t.id=ch.table_id
+    WHERE o.company_id=? AND o.status IN ('confirmed','preparing','ready')
+      AND (?='all' OR EXISTS(SELECT 1 FROM food_order_items i
+        WHERE i.company_id=o.company_id AND i.order_id=o.id AND i.print_station=?))
+    ORDER BY o.created_at ASC,o.id ASC LIMIT 100
+  `).all(companyId,station,station)
+  const itemRows=db.prepare(
+    'SELECT order_id AS orderId,position,product_id AS productId,name,quantity,' +
+    'unit_price_cents AS unitPriceCents,print_station AS station,note FROM food_order_items ' +
+    'WHERE company_id=? AND (?=\'all\' OR print_station=?) ORDER BY order_id,position'
+  ).all(companyId,station,station)
+  const itemsByOrder=new Map()
+  for (const item of itemRows) {
+    if (!itemsByOrder.has(item.orderId)) itemsByOrder.set(item.orderId,[])
+    itemsByOrder.get(item.orderId).push(item)
+  }
+  const tickets=orders.map(order=>({
+    ...order,printPending:order.printPending===1,
+    elapsedSeconds:Math.max(0,Math.floor((now-order.createdAt)/1000)),
+    statusSeconds:Math.max(0,Math.floor((now-order.updatedAt)/1000)),
+    items:itemsByOrder.get(order.id)??[],
+  }))
+  return {kds:{tickets,station,now}}
 }
 
 export function recentFoodEvents(db,user,companyId) {

@@ -6,7 +6,7 @@ import { brl, type FoodCashRegister } from "@/lib/api/food"
 
 export const paymentMethodLabel:Record<string,string>={cash:"Dinheiro",pix:"Pix informado",card:"Cartão informado"}
 export function RegisterSummary({data}:{data:FoodCashRegister}){
-  const openBalance=[...data.checks,...data.deliveries].reduce((n,c)=>n+Math.max(0,c.remainingCents),0)
+  const openBalance=[...data.checks,...data.deliveries,...(data.counterOrders??[])].reduce((n,c)=>n+Math.max(0,c.remainingCents),0)
   const values=[
     {label:"Comandas abertas",value:String(data.checks.length),icon:ReceiptText},
     {label:"Saldo a receber",value:brl(openBalance),icon:CreditCard},
@@ -19,7 +19,7 @@ export function RegisterSummary({data}:{data:FoodCashRegister}){
 }
 
 export function RegisterAccounts({data,selected,onSelect}:{data:FoodCashRegister;selected:string;onSelect:(value:string)=>void}){
-  const accounts=[...data.checks,...data.deliveries].filter(item=>item.remainingCents>0)
+  const accounts=[...data.checks,...data.deliveries,...(data.counterOrders??[])].filter(item=>item.remainingCents>0)
   return <Card className="gap-4 rounded-xl border-border/70 bg-white shadow-none">
     <CardHeader><CardTitle className="text-sm">Contas a receber</CardTitle></CardHeader>
     <CardContent data-food-group className="space-y-2">
@@ -28,7 +28,7 @@ export function RegisterAccounts({data,selected,onSelect}:{data:FoodCashRegister
           const key=item.targetType+":"+item.targetId
           return <Button data-food-row type="button" variant="ghost" key={key} onClick={()=>onSelect(key)} aria-pressed={selected===key}
             className={"h-auto min-h-[78px] w-full flex-wrap justify-between gap-3 whitespace-normal rounded-2xl border p-3.5 text-left shadow-none transition-colors "+(selected===key?"border-primary/30 bg-accent hover:bg-accent":"border-border bg-white hover:bg-muted/30")}>
-            <div className="min-w-0"><p className="truncate text-sm font-semibold">{item.targetType==="check"?"Mesa "+(item.tableNumber??"?"):"Entrega"} · {item.guestName??item.customerName}</p>
+            <div className="min-w-0"><p className="truncate text-sm font-semibold">{item.targetType==="check"?"Mesa "+(item.tableNumber??"?"):item.targetType==="counter"?"Balcão":"Entrega"} · {item.guestName??item.customerName}</p>
               <p className="mt-1 text-xs text-muted-foreground">{brl(item.paidCents)} de {brl(item.totalCents)} informado(s)</p></div>
             <div className="shrink-0 text-right"><p className="text-sm font-semibold">{brl(item.remainingCents)}</p><Badge variant="outline">Pendente</Badge></div>
           </Button>

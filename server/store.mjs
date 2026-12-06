@@ -2,7 +2,7 @@ import { createHmac, createHash, randomBytes, randomUUID } from 'node:crypto'
 import { isIP } from 'node:net'
 import { inTransaction } from './db.mjs'
 import { notifySecurityAudit, pruneNotifications } from './notifications.mjs'
-import { matchingTotpStep, recoveryCodeHash, decryptSecret } from './mfa.mjs'
+import { matchingTotpStep, recoveryCodeHash, decryptSecret, deriveSubkey } from './mfa.mjs'
 
 const SESSION_IDLE_MS = 60 * 60 * 1000
 const SESSION_ABSOLUTE_MS = 7 * 24 * 60 * 60 * 1000
@@ -25,10 +25,79 @@ export function nextAdminAuditStamp(db, now = Date.now()) {
   return Math.max(now,last+1)
 }
 
-export function audit(db, event, userId = null) {
+export function audit(db, event, userId = null, context = null) {
   const id = randomUUID(), now = Date.now()
-  db.prepare('INSERT INTO auth_audit (id, user_id, event, created_at) VALUES (?, ?, ?, ?)').run(id, userId, event, now)
+  const ip = context?.ip ?? null
+  const userAgent = context?.userAgent ?? null
+  const details = context?.details === undefined ? null :
+    (typeof context.details === 'string' ? context.details : JSON.stringify(context.details))
+  const prevHash = db.prepare('SELECT entry_hash FROM auth_audit ORDER BY rowid DESC LIMIT 1').get()?.entry_hash ?? null
+  const entryHash = computeAuthAuditEntryHash({ id, userId, event, createdAt: now, ip, userAgent, details, prevHash })
+  db.prepare('INSERT INTO auth_audit (id, user_id, event, created_at, ip_address, user_agent, details_json, prev_hash, entry_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .run(id, userId, event, now, ip, userAgent, details, prevHash, entryHash)
   notifySecurityAudit(db, id, event, userId, now)
+  return id
+}
+
+// Canonical hash-chain input. Field order and separators are part of the
+// format: changing them invalidates every stored entry_hash.
+export function computeAuthAuditEntryHash({ id, userId, event, createdAt, ip, userAgent, details, prevHash }) {
+  return createHash('sha256').update([
+    prevHash ?? '', id, userId ?? '', event, String(createdAt),
+    ip ?? '', userAgent ?? '', details ?? '',
+  ].join('|')).digest('hex')
+}
+
+// Verify the auth_audit hash chain in insertion (rowid) order.
+// Rows written before v25 have no hashes and act as anchors: the chain
+// restarts after them. Returns { ok, checked, anchors, errors } where each
+// error names the row id and the failure (tampered fields, broken link, or
+// a missing row detected only as a link mismatch).
+export function verifyAuthAuditChain(db) {
+  const rows = db.prepare('SELECT rowid AS rowid, id, user_id, event, created_at, ip_address, user_agent, details_json, prev_hash, entry_hash FROM auth_audit ORDER BY rowid').all()
+  const errors = []
+  let checked = 0, anchors = 0, expectedPrev = null
+  for (const row of rows) {
+    if (row.entry_hash === null) {
+      anchors++
+      expectedPrev = null
+      continue
+    }
+    checked++
+    if (row.prev_hash !== expectedPrev) {
+      errors.push({ id: row.id, error: 'BROKEN_LINK', detail: 'prev_hash does not match the previous entry (a row may have been deleted or reordered)' })
+    }
+    const recomputed = computeAuthAuditEntryHash({
+      id: row.id, userId: row.user_id, event: row.event, createdAt: row.created_at,
+      ip: row.ip_address, userAgent: row.user_agent, details: row.details_json, prevHash: row.prev_hash,
+    })
+    if (recomputed !== row.entry_hash) {
+      errors.push({ id: row.id, error: 'TAMPERED', detail: 'entry_hash does not match the stored fields' })
+    }
+    expectedPrev = row.entry_hash
+  }
+  return { ok: errors.length === 0, checked, anchors, errors }
+}
+
+// Request attribution for audit events: client IP (proxy-aware) and
+// user-agent. Never include credentials, tokens or request bodies.
+export function auditContext(req, config, details = undefined) {
+  return {
+    ip: requestIp(req, config),
+    userAgent: typeof req.headers?.['user-agent'] === 'string' ? req.headers['user-agent'].slice(0, 512) : null,
+    details,
+  }
+}
+
+// Resolve the authenticated user for rate-limit keying without touching
+// last_seen_at. Returns the user id, or null for anonymous/invalid sessions.
+export function sessionUserId(db, token, now = Date.now()) {
+  if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null
+  const row = db.prepare(
+    'SELECT s.user_id FROM sessions s JOIN users u ON u.id = s.user_id ' +
+    'WHERE s.token_hash = ? AND s.idle_until > ? AND s.expires_at > ? AND u.active = 1'
+  ).get(createHash('sha256').update(token).digest('hex'), now, now)
+  return row?.user_id ?? null
 }
 
 function digestToken(token) { return createHash('sha256').update(token).digest('hex') }
@@ -85,7 +154,9 @@ export function publicUser(user) {
 }
 
 function bucket(key, config) {
-  return createHmac('sha256', config.encryptionKey).update(`rate:${key}`).digest('hex')
+  // Rate-limit buckets are HMACs under a purpose-derived subkey, never the
+  // raw MFA encryption key (#66 phase 1).
+  return createHmac('sha256', deriveSubkey(config.encryptionKey, 'rate-limit')).update(`rate:${key}`).digest('hex')
 }
 
 export function requestIp(req, config) {
@@ -181,6 +252,18 @@ export function pruneOldData(db, now = Date.now()) {
   db.prepare('DELETE FROM sessions WHERE idle_until <= ? OR expires_at <= ?').run(now, now)
   db.prepare('DELETE FROM login_limits WHERE window_start < ? AND blocked_until < ?').run(now - LIMIT_WINDOW_MS, now)
   db.prepare('DELETE FROM auth_audit WHERE created_at < ?').run(now - 90 * 24 * 60 * 60 * 1000)
+  // Pruning must never silently break the hash chain: the first retained row
+  // becomes the new anchor (prev_hash NULL, entry_hash recomputed), so a
+  // deleted middle row is still detected by a broken link afterwards.
+  const first = db.prepare('SELECT rowid AS rowid, id, user_id, event, created_at, ip_address, user_agent, details_json, prev_hash, entry_hash FROM auth_audit ORDER BY rowid LIMIT 1').get()
+  if (first && first.entry_hash !== null && first.prev_hash !== null) {
+    const entryHash = computeAuthAuditEntryHash({
+      id: first.id, userId: first.user_id, event: first.event, createdAt: first.created_at,
+      ip: first.ip_address, userAgent: first.user_agent, details: first.details_json, prevHash: null,
+    })
+    db.prepare('UPDATE auth_audit SET prev_hash = NULL, entry_hash = ? WHERE rowid = ?').run(entryHash, first.rowid)
+  }
+  db.prepare('DELETE FROM api_rate_limits WHERE window_start < ?').run(now - 60 * 1000)
   pruneExpiredInvitations(db, now)
   pruneNotifications(db, now)
   // Keep platform invitation metadata for at most 30 days after expiry.

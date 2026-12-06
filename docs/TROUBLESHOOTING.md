@@ -24,7 +24,7 @@
 - **403 FORBIDDEN no Superadmin:** usuário não tem `role=superadmin`; apenas operador local autorizado pode concedê-la com `auth:grant-superadmin`. Isso revoga sessões antigas.
 - **429 TRY_LATER:** limite por IP/conta ou sobrecarga scrypt. Conferir origem e proxy, não remover rate limit.
 - **Conta criada mas não vê Superadmin:** CLI cria `role=user` por segurança. Promoção offline: `npm run auth:grant-superadmin -- email@dominio.com`.
-- **Perdeu MFA:** recuperação por código no login ou, após identificação autorizada, `npm run auth:disable-mfa -- email@dominio.com` no terminal do servidor. Não criar endpoint público de reset.
+- **Perdeu MFA:** recuperação por código no login ou, após identificação autorizada, recuperação em duas pessoas (#67): `npm run auth:disable-mfa -- email@dominio.com --requested-by superadmin@dominio.com` no terminal do servidor, aprovação de outro Superadmin via API e `disable-mfa --execute <request-id>`. Não criar endpoint público de reset.
 
 ## Backend não inicia
 

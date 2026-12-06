@@ -4,7 +4,7 @@ export const PLAN_CATALOG = Object.freeze([
   Object.freeze({
     code: 'core', name: 'Core', monthlyCents: 7990, annualCents: 79900,
     maxUsers: 4, maxTerminals: 1, locations: 1,
-    features: ['Mesas e comandas', 'PDV e caixa', 'Impressão de comandas',
+    features: ['Mesas e comandas', 'Caixa manual e turnos', 'Impressão de comandas',
       'Equipe com permissões', 'Relatórios essenciais', 'Pedidos sem comissão da plataforma'],
     releaseState: 'planned_food',
   }),

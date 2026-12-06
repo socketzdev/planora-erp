@@ -12,7 +12,7 @@ O proprietário autorizou expressamente iniciar o Food neste chat, incluindo mes
 
 ## Novo login WhatsApp na branch da PR #127 (v7)
 
-Login pelo número somente após vínculo verificado por OTP oficial Meta, senha e MFA exigidos ao vincular, OTP de cinco minutos e limites de solicitação/tentativas. MFA continua ativo após entrada por WhatsApp; e-mail/senha permanece como recuperação. Sem credenciais Meta, feature desabilitada. Nunca usar wa.me como autenticação nem alegar gratuidade infinita. Leia [docs/WHATSAPP_AUTH.md](docs/WHATSAPP_AUTH.md). CI único CircleCI, exigir HEAD verde antes de merge; sem Planora Food.
+Login pelo número somente após vínculo verificado por OTP oficial Meta, senha e MFA exigidos ao vincular, OTP de cinco minutos e limites de solicitação/tentativas. MFA continua ativo após entrada por WhatsApp; e-mail/senha permanece como recuperação. Sem credenciais Meta, feature desabilitada. Nunca usar wa.me como autenticação nem alegar gratuidade infinita. Leia [docs/WHATSAPP_AUTH.md](docs/WHATSAPP_AUTH.md). CI oficial GitHub Actions (CircleCI descontinuado pelo proprietário em 05/12/2026), exigir HEAD verde antes de merge.
 
 # AGENTS.md | Contrato obrigatório para IAs que trabalham no Planora
 
@@ -77,9 +77,9 @@ Login pelo número somente após vínculo verificado por OTP oficial Meta, senha
 8. Atualizar documentação canônica, [docs/CHANGELOG.md](docs/CHANGELOG.md) e o handoff de forma coerente com o trabalho.
 9. Abrir PR, fazer review e **não fazer merge de mudança funcional não validada**. Relatar SHA, branch, PR, evidências e limitações ao final.
 
-## CI oficial: CircleCI (decisão de 19/11/2026)
+## CI oficial: GitHub Actions (decisão do proprietário, 05/12/2026)
 
-**Único provedor de CI automatizado:** CircleCI Free, workflow `planora-ci`, job `planora-quality`. Arquivo canônico: `.circleci/config.yml` e instruções em [docs/CIRCLECI.md](docs/CIRCLECI.md). O workflow antigo do GitHub Actions foi removido da **branch da PR #127** por orientação expressa do proprietário e não deve ser reintroduzido. A `main` só receberá a exclusão depois do merge revisado. **Gate remoto = CircleCI verde no SHA exato**, não testes de sandbox nem GitHub Actions. Se o status não estiver acessível, registrar como não confirmado, nunca declarar verde.
+**Único provedor de CI automatizado:** GitHub Actions, workflow `.github/workflows/ci.yml`, job `planora-quality`. **CircleCI foi descontinuado pelo proprietário em 05/12/2026 — não usar, não reintroduzir** (config e gate removidos na integração da homologação; [docs/CIRCLECI.md](docs/CIRCLECI.md) é histórico). Substituto local: `npm run ci:local` (`scripts/ci-local.sh`), que registra o SHA exato testado. **Gate = CI verde no SHA exato** (GitHub Actions ou `ci:local` documentado). Se o status não estiver acessível, registrar como não confirmado, nunca declarar verde.
 
 ## Convenções para próximos agentes
 
